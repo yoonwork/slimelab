@@ -2,3 +2,6 @@
 html.slime-web .premium-home,
 html.slime-web [data-hs="premium"],
 html.slime-web .ad-privacy-link { display: none !important; }
+/* 웹 홈 배너(web-ads.js, BANNER_SLOT 넣었을 때만) — 앱 AdMob 배너처럼 맨 아래 가운데 */
+#webBanner { position: fixed; left: 0; right: 0; bottom: env(safe-area-inset-bottom, 0px); z-index: 50; display: flex; justify-content: center; pointer-events: auto; }
+#webBanner[hidden] { display: none !important; }
