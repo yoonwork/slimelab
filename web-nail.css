@@ -1,0 +1,14 @@
+/* 12/10 웹 PC(넓은 화면)에서 네일 첫 화면·손 고르기 카드를 크게. 앱에는 안 들어가요(그림 주소는 이 파일 기준 nail/) */
+@media (orientation:landscape) and (min-width:800px){
+ #dialog:has(.card.opening.reception),.dialog:has(.new-hand-tones){background:#f4c6d4 url(nail/art/salon-pixel.webp) center bottom/auto 100% repeat-x;image-rendering:pixelated}
+ .card.opening.reception{padding:8px 4% !important}
+ .card.reception .hosts{display:none}
+ .reception .mode-keys{justify-content:center;gap:calc(40px / var(--ui,1))}
+ .reception .mode-key{width:calc(min(30vw,62dvh * .8) / var(--ui,1));height:calc(min(62dvh,40vw,100dvh - 190px) / var(--ui,1));padding:16px 12px 40px}
+ /* 저장한 작업(계속하기) 단추가 생기면 그만큼 카드를 줄여서 위아래가 안 잘리게 */
+ .workplace-picker:has(.draft-keys>*) .mode-key{height:calc(min(50dvh,40vw,100dvh - 300px) / var(--ui,1))}
+ .reception .mode-key b{font-size:calc(22px / var(--ui,1))}
+ .card.opening>.key,.card.new-hand-tones>.key{width:calc(76px / var(--ui,1));height:calc(78px / var(--ui,1))}
+ .card.new-hand-tones{width:calc(min(86vw,74dvh * 1.9) / var(--ui,1))}
+ .card.new-hand-tones .tone-row{gap:calc(18px / var(--ui,1))}
+}

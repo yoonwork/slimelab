@@ -5,6 +5,15 @@
 (function () {
   'use strict';
   window.SLIME_WEB = true;
+  // 웹사이트 첫 화면은 SLIME LAB OS(os.html). 맨 위 창에서 index.html 을 열면 그리로 보내요.
+  // 예외: 플레이어 창 안(iframe), ?app, 설치한 앱(PWA, ?source=pwa·standalone), 선물 링크(#gift=)
+  try {
+    var sa = window.matchMedia && matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    if (window.top === window && !sa && !/[?&](app|source=pwa)\b/.test(location.search) && !/gift=/.test(location.hash) && /(^|\/)(index\.html)?$/.test(location.pathname)) {
+      location.replace(location.pathname.replace(/index\.html$/, '') + 'os.html' + location.hash);
+      return;
+    }
+  } catch (e) {}
   var d = document.documentElement;
   d.classList.add('slime-web');
   var mq = window.matchMedia ? matchMedia('(hover: hover) and (pointer: fine)') : null;
