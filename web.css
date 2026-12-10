@@ -1,0 +1,4 @@
+/* 웹 버전 전용(web-dist 에만). 앱 전용 버튼 숨기기 */
+html.slime-web .premium-home,
+html.slime-web [data-hs="premium"],
+html.slime-web .ad-privacy-link { display: none !important; }

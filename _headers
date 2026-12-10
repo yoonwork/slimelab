@@ -1,0 +1,24 @@
+# Cloudflare Pages 캐시 규칙 (Vercel은 vercel.json)
+/sw.js
+  Cache-Control: no-cache
+/sw-assets.json
+  Cache-Control: no-cache
+/*.html
+  Cache-Control: no-cache
+/*.js
+  Cache-Control: public, max-age=0, must-revalidate
+/*.css
+  Cache-Control: public, max-age=0, must-revalidate
+/*.webp
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/*.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/*.jpg
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/*.m4a
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/*.wasm
+  Cache-Control: public, max-age=604800
+/*
+  X-Content-Type-Options: nosniff
+  Permissions-Policy: camera=(self), microphone=(self), geolocation=()

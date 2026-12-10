@@ -1,0 +1,1467 @@
+{
+  "rabbit": {
+    "walk-down": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/rabbit-walk-down1.webp",
+        "cells/rabbit-walk-down2.webp",
+        "cells/rabbit-walk-down3.webp",
+        "cells/rabbit-walk-down4.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "walk-up": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/rabbit-walk-up1.webp",
+        "cells/rabbit-walk-up2.webp",
+        "cells/rabbit-walk-up3.webp",
+        "cells/rabbit-walk-up4.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "walk-side": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/rabbit-walk-side1.webp",
+        "cells/rabbit-walk-side2.webp",
+        "cells/rabbit-walk-side3.webp",
+        "cells/rabbit-walk-side4.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "stand-front": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/rabbit-stand-front1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "sit-front": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/rabbit-sit-front1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "sit-side": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/rabbit-sit-side1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "sleep": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/rabbit-sleep1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "happy-jump": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/rabbit-happy-jump1.webp",
+        "cells/rabbit-happy-jump2.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "carry-a-box": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/rabbit-carry-a-box1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "hold-umbrella": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/rabbit-hold-umbrella1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "shy": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/rabbit-shy1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "cry": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/rabbit-cry1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "wave": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/rabbit-wave1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "water-the-plant": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/rabbit-water-the-plant1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "smell-a-flower": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/rabbit-smell-a-flower1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    }
+  },
+  "bear": {
+    "walk-down": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/bear-walk-down1.webp",
+        "cells/bear-walk-down2.webp",
+        "cells/bear-walk-down3.webp",
+        "cells/bear-walk-down4.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "walk-up": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/bear-walk-up1.webp",
+        "cells/bear-walk-up2.webp",
+        "cells/bear-walk-up3.webp",
+        "cells/bear-walk-up4.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "walk-side": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/bear-walk-side1.webp",
+        "cells/bear-walk-side2.webp",
+        "cells/bear-walk-side3.webp",
+        "cells/bear-walk-side4.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "stand-front": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/bear-stand-front1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "sit-front": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/bear-sit-front1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "sit-side": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/bear-sit-side1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "sleep": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/bear-sleep1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "happy-jump": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/bear-happy-jump1.webp",
+        "cells/bear-happy-jump2.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "carry-a-box": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/bear-carry-a-box1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "hold-umbrella": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/bear-hold-umbrella1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "shy": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/bear-shy1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "cry": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/bear-cry1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "wave": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/bear-wave1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "water-the-plant": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/bear-water-the-plant1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "smell-a-flower": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/bear-smell-a-flower1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    }
+  },
+  "puppy": {
+    "walk-down": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/puppy-walk-down1.webp",
+        "cells/puppy-walk-down2.webp",
+        "cells/puppy-walk-down3.webp",
+        "cells/puppy-walk-down4.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "walk-up": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/puppy-walk-up1.webp",
+        "cells/puppy-walk-up2.webp",
+        "cells/puppy-walk-up3.webp",
+        "cells/puppy-walk-up4.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "walk-side": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/puppy-walk-side1.webp",
+        "cells/puppy-walk-side2.webp",
+        "cells/puppy-walk-side3.webp",
+        "cells/puppy-walk-side4.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "stand-front": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/puppy-stand-front1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "sit-front": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/puppy-sit-front1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "sit-side": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/puppy-sit-side1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "sleep": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/puppy-sleep1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "happy-jump": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/puppy-happy-jump1.webp",
+        "cells/puppy-happy-jump2.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "carry-a-box": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/puppy-carry-a-box1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "hold-umbrella": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/puppy-hold-umbrella1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "shy": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/puppy-shy1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "cry": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/puppy-cry1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "wave": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/puppy-wave1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "water-the-plant": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/puppy-water-the-plant1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "smell-a-flower": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/puppy-smell-a-flower1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    }
+  },
+  "kitten": {
+    "walk-down": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/kitten-walk-down1.webp",
+        "cells/kitten-walk-down2.webp",
+        "cells/kitten-walk-down3.webp",
+        "cells/kitten-walk-down4.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "walk-up": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/kitten-walk-up1.webp",
+        "cells/kitten-walk-up2.webp",
+        "cells/kitten-walk-up3.webp",
+        "cells/kitten-walk-up4.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "walk-side": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/kitten-walk-side1.webp",
+        "cells/kitten-walk-side2.webp",
+        "cells/kitten-walk-side3.webp",
+        "cells/kitten-walk-side4.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "stand-front": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/kitten-stand-front1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "sit-front": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/kitten-sit-front1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "sit-side": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/kitten-sit-side1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "sleep": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/kitten-sleep1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "happy-jump": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/kitten-happy-jump1.webp",
+        "cells/kitten-happy-jump2.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "carry-a-box": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/kitten-carry-a-box1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "hold-umbrella": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/kitten-hold-umbrella1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "shy": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/kitten-shy1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "cry": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/kitten-cry1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "wave": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/kitten-wave1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "water-the-plant": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/kitten-water-the-plant1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "smell-a-flower": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/kitten-smell-a-flower1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    }
+  },
+  "hamster": {
+    "walk-down": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/hamster-walk-down1.webp",
+        "cells/hamster-walk-down2.webp",
+        "cells/hamster-walk-down3.webp",
+        "cells/hamster-walk-down4.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "walk-up": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/hamster-walk-up1.webp",
+        "cells/hamster-walk-up2.webp",
+        "cells/hamster-walk-up3.webp",
+        "cells/hamster-walk-up4.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "walk-side": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/hamster-walk-side1.webp",
+        "cells/hamster-walk-side2.webp",
+        "cells/hamster-walk-side3.webp",
+        "cells/hamster-walk-side4.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "stand-front": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/hamster-stand-front1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "sit-front": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/hamster-sit-front1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "sit-side": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/hamster-sit-side1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "sleep": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/hamster-sleep1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "happy-jump": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/hamster-happy-jump1.webp",
+        "cells/hamster-happy-jump2.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "carry-a-box": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/hamster-carry-a-box1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "hold-umbrella": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/hamster-hold-umbrella1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "shy": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/hamster-shy1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "cry": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/hamster-cry1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "wave": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/hamster-wave1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "water-the-plant": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/hamster-water-the-plant1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "smell-a-flower": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/hamster-smell-a-flower1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    }
+  },
+  "lamb": {
+    "walk-down": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/lamb-walk-down1.webp",
+        "cells/lamb-walk-down2.webp",
+        "cells/lamb-walk-down3.webp",
+        "cells/lamb-walk-down4.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "walk-up": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/lamb-walk-up1.webp",
+        "cells/lamb-walk-up2.webp",
+        "cells/lamb-walk-up3.webp",
+        "cells/lamb-walk-up4.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "walk-side": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/lamb-walk-side1.webp",
+        "cells/lamb-walk-side2.webp",
+        "cells/lamb-walk-side3.webp",
+        "cells/lamb-walk-side4.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "stand-front": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/lamb-stand-front1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "sit-front": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/lamb-sit-front1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "sit-side": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/lamb-sit-side1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "sleep": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/lamb-sleep1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "happy-jump": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/lamb-happy-jump1.webp",
+        "cells/lamb-happy-jump2.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "carry-a-box": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/lamb-carry-a-box1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "hold-umbrella": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/lamb-hold-umbrella1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "shy": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/lamb-shy1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "cry": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/lamb-cry1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "wave": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/lamb-wave1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "water-the-plant": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/lamb-water-the-plant1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "smell-a-flower": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/lamb-smell-a-flower1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    }
+  },
+  "seal": {
+    "walk-down": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/seal-walk-down1.webp",
+        "cells/seal-walk-down2.webp",
+        "cells/seal-walk-down3.webp",
+        "cells/seal-walk-down4.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "walk-up": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/seal-walk-up1.webp",
+        "cells/seal-walk-up2.webp",
+        "cells/seal-walk-up3.webp",
+        "cells/seal-walk-up4.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "walk-side": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/seal-walk-side1.webp",
+        "cells/seal-walk-side2.webp",
+        "cells/seal-walk-side3.webp",
+        "cells/seal-walk-side4.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "stand-front": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/seal-stand-front1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "sit-front": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/seal-sit-front1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "sit-side": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/seal-sit-side1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "sleep": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/seal-sleep1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "happy-jump": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/seal-happy-jump1.webp",
+        "cells/seal-happy-jump2.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "carry-a-box": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/seal-carry-a-box1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "hold-umbrella": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/seal-hold-umbrella1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "shy": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/seal-shy1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "cry": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/seal-cry1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "wave": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/seal-wave1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "water-the-plant": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/seal-water-the-plant1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "smell-a-flower": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/seal-smell-a-flower1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    }
+  },
+  "duckling": {
+    "walk-down": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/duckling-walk-down1.webp",
+        "cells/duckling-walk-down2.webp",
+        "cells/duckling-walk-down3.webp",
+        "cells/duckling-walk-down4.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "walk-up": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/duckling-walk-up1.webp",
+        "cells/duckling-walk-up2.webp",
+        "cells/duckling-walk-up3.webp",
+        "cells/duckling-walk-up4.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "walk-side": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/duckling-walk-side1.webp",
+        "cells/duckling-walk-side2.webp",
+        "cells/duckling-walk-side3.webp",
+        "cells/duckling-walk-side4.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "stand-front": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/duckling-stand-front1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "sit-front": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/duckling-sit-front1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "sit-side": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/duckling-sit-side1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "sleep": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/duckling-sleep1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "happy-jump": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/duckling-happy-jump1.webp",
+        "cells/duckling-happy-jump2.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "carry-a-box": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/duckling-carry-a-box1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "hold-umbrella": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/duckling-hold-umbrella1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "shy": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/duckling-shy1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "cry": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/duckling-cry1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "wave": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/duckling-wave1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "water-the-plant": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/duckling-water-the-plant1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "smell-a-flower": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/duckling-smell-a-flower1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    }
+  },
+  "courier-bear": {
+    "walk-side": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/courier-bear-walk-side1.webp",
+        "cells/courier-bear-walk-side2.webp",
+        "cells/courier-bear-walk-side3.webp",
+        "cells/courier-bear-walk-side4.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "stand-front": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/courier-bear-stand-front1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "carry-parcel": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/courier-bear-carry-parcel1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    },
+    "wave": {
+      "w": 96,
+      "h": 80,
+      "frames": [
+        "cells/courier-bear-wave1.webp"
+      ],
+      "anchor": [
+        48,
+        74
+      ]
+    }
+  }
+}

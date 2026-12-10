@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>SLIME LAB</title>
+  <style>
+    *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;box-sizing:border-box}
+    html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(#fdf1f4,#f8e6ec 55%,#f0d8e1);touch-action:none;font-family:'Galmuri11',ui-monospace,Consolas,"Noto Sans KR",monospace;color:#85255f}
+    @font-face{font-family:'Galmuri11';font-weight:700;src:url('fonts/Galmuri11-Bold.woff2') format('woff2')}
+    canvas#c{display:block;width:100%;height:100%;touch-action:none;position:fixed;inset:0}
+    button{font:inherit;font-weight:700;color:#fff;border:3px solid #ae387e;background:#ff9fd0;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 4px 0 #c795cb;border-radius:0;min-width:46px;min-height:46px;padding:6px 10px;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation;cursor:pointer}
+    button:active{transform:translateY(2px);box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 2px 0 #c795cb}
+    .bar{position:fixed;left:0;right:0;top:max(14px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;padding:0 16px;pointer-events:none;z-index:5}
+    .bar button{pointer-events:auto}
+    .bar .pixel-icon{width:22px;height:22px}
+    .hint{position:fixed;left:50%;transform:translateX(-50%);bottom:120px;font:700 13px/1.25 'Galmuri11',system-ui,sans-serif;background:#fff;border:2px solid #ae387e;padding:6px 12px;white-space:normal;text-align:center;width:max-content;max-width:92vw;transition:opacity .5s;z-index:5;pointer-events:none}
+    .dock{position:fixed;left:0;right:0;bottom:0;padding:6px max(10px,env(safe-area-inset-left)) calc(max(10px,env(safe-area-inset-bottom)) + 6px) max(10px,env(safe-area-inset-right));z-index:6;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+    .dock>*{pointer-events:auto}
+    .row{display:flex;gap:10px;justify-content:center;width:100%;max-width:520px}
+    .sw{flex:0 0 46px;width:46px;height:46px;padding:0;box-shadow:inset 3px 3px rgba(255,255,255,.45),inset -3px -3px rgba(0,0,0,.1),0 4px 0 #c795cb}
+    .sw:active{box-shadow:inset 3px 3px rgba(255,255,255,.45),inset -3px -3px rgba(0,0,0,.1),0 2px 0 #c795cb}
+    .sw.on{outline:3px solid #fff;outline-offset:-9px}
+    body.thumb>*:not(canvas){display:none!important}
+  
+/* 12/09 마감 점검: 갤럭시 좁은 폭 */
+@media (max-width:400px){.row{gap:6px}.sw{flex:1 1 0;min-width:0;width:auto;max-width:46px;height:auto;aspect-ratio:1}}
+</style>
+  <script src="i18n-strings.js"></script>
+  <script>
+  // 이 장난감에서 새로 쓰는 말만 번역표에 보태요(이 페이지 안에서만 써요).
+  { const rows = {
+    '그물 공 말랑이': ['Mesh Squish Ball','メッシュスクイーズボール','网兜捏捏球','網兜捏捏球','Bola de malla blandita','Balle filet à presser','Netz-Quetschball','Bolinha de rede','Bola Jaring Squishy','Bóng lưới bóp mềm'],
+    '분홍': ['Pink','ピンク','粉色','粉色','Rosa','Rose','Rosa','Rosa','Merah muda','Hồng'],
+    '보라': ['Purple','むらさき','紫色','紫色','Morado','Violet','Lila','Roxo','Ungu','Tím'],
+    '노랑': ['Yellow','きいろ','黄色','黃色','Amarillo','Jaune','Gelb','Amarelo','Kuning','Vàng'],
+    '파랑': ['Blue','あお','蓝色','藍色','Azul','Bleu','Blau','Azul','Biru','Xanh dương'],
+    '초록': ['Green','みどり','绿色','綠色','Verde','Vert','Grün','Verde','Hijau','Xanh lá'],
+    '꾹 누르면 그물 사이로 볼록 나와요': ['Press and hold. Bubbles pop out through the net','ぎゅっと押すと、あみの間からぷくっと出てくるよ','用力按住，会从网眼里鼓出来','用力按住，會從網眼裡鼓出來','Mantén pulsado y saldrán burbujas por la red','Appuie fort, des bulles sortent du filet','Fest drücken, dann quellen Blasen durchs Netz','Aperte e segure, bolhas saem pela rede','Tekan dan tahan, gelembung muncul dari jaring','Nhấn giữ để bong bóng phồng ra qua lưới']
+  }; const langs = ['en','ja','zh-Hans','zh-Hant','es','fr','de','pt','id','vi'];
+  window.SLIME_STRINGS = window.SLIME_STRINGS || {}; for (const [key, values] of Object.entries(rows)) langs.forEach((lang, i) => { const d = window.SLIME_STRINGS[lang] = window.SLIME_STRINGS[lang] || {}; if (!d[key]) d[key] = values[i]; }); }
+  </script>
+  <script src="i18n.js"></script><script src="color-pick.js"></script><script src="sound-setting.js"></script><script src="audio-unmute.js"></script><script src="feel-audio.js"></script>
+</head>
+<body class="app">
+  <canvas id="c" role="img" aria-label="그물 공 말랑이"></canvas>
+  <div class="bar"><button id="back" aria-label="홈으로">⌂</button><button id="snd" aria-label="소리">♫</button></div>
+  <div class="hint" id="hint">꾹 누르면 그물 사이로 볼록 나와요</div>
+  <div class="dock" id="dock"><div class="row" id="chips"></div></div>
+<script src="pixel-icons.js"></script>
+<script>
+{ const I = window.PixelIcons; if (I) I.apply(document.getElementById('back'), 'home'); SlimeSound.button(document.getElementById('snd'));
+  document.getElementById('back').onclick = () => { try { if (parent !== window && parent.closeBall) return parent.closeBall('home'); } catch (e) {} history.back(); }; }
+</script>
+<script type="module">
+// 그물 공 말랑이: 말랑한 젤 공을 쫀쫀한 그물이 감싸고 있어요. 꾹 누르면 손끝 자리는 폭 꺼지고,
+// 밀려난 젤이 그물 구멍마다 반들반들한 방울로 볼록볼록 솟아요(손끝 둘레와 반대쪽이 가장 커요). 놓으면 쏙 들어가며 탱글 흔들려요.
+// 방울 모양은 그래픽카드가 계산해요(구멍마다 '얼마나 부풀었나' 숫자 하나만 넘겨요). 그래서 폰에서도 가벼워요.
+import * as THREE from './three.module.min.js';
+const P0 = window.parent !== window ? window.parent : null;
+const $ = id => document.getElementById(id);
+const Q = new URLSearchParams(location.search), THUMB = Q.has('thumb');
+if (THUMB) document.body.classList.add('thumb');
+const cv = $('c');
+function toyFail(msg) { if (toyFail.done) return; toyFail.done = 1; try { if (P0 && P0.slimeToyFail) return P0.slimeToyFail(msg); } catch (e) {} try { if (P0 && P0.closeBall) return P0.closeBall(); } catch (e) {} try { location.replace('index.html'); } catch (e) {} }
+let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' }); } catch (e) { toyFail('장난감을 열지 못했어요'); throw e; }
+renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1; renderer.setClearColor(0x000000, 0);
+let alive = true, resScale = 1, slowN = 0, need = true;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, 1, .1, 60);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, sst = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+function rng(seed) { let s = seed | 0; return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const rnd = rng(20261111);
+
+// ---- 색 5가지: 젤(겉·골·비치는 빛)과 그물, 바닥 그림자 ----
+const TONES = [
+  { id: 'pink', ko: '분홍', chip: '#f43c95', gel: 0xee1f8c, deep: 0xa20c60, lite: 0xff4fa8, glow: 0xff3d9e, net: 0xffd8ea, shade: 0xa8436f },
+  { id: 'purple', ko: '보라', chip: '#9257e2', gel: 0x7a3dcc, deep: 0x43188f, lite: 0xa873ff, glow: 0x9a5cff, net: 0xebe0ff, shade: 0x6b4a9c },
+  { id: 'yellow', ko: '노랑', chip: '#fad332', gel: 0xf9d11a, deep: 0xe0a208, lite: 0xffe64e, glow: 0xffd823, net: 0xfff8d6, shade: 0xab9048 },
+  { id: 'blue', ko: '파랑', chip: '#3792ef', gel: 0x2075d8, deep: 0x0b3c92, lite: 0x4ca6ff, glow: 0x3a98ff, net: 0xdcedff, shade: 0x436d9f },
+  { id: 'green', ko: '초록', chip: '#48c852', gel: 0x30aa42, deep: 0x106624, lite: 0x62df58, glow: 0x4fd447, net: 0xe2f7d0, shade: 0x4d8a52 }
+];
+let toneI = 0;
+function toneFrom(hex) { const C = new THREE.Color(hex), h = {}; C.getHSL(h); const L = (s2, l2) => new THREE.Color().setHSL(h.h, Math.min(1, s2), Math.max(0, Math.min(1, l2))).getHex(); return { id: 'my:' + hex, ko: '내 색', chip: hex, gel: C.getHex(), deep: L(h.s, h.l * .42), lite: L(h.s * 1.05, Math.min(.75, h.l + .12)), glow: L(h.s, Math.min(.7, h.l + .06)), net: L(h.s * .6, .93), shade: L(h.s * .35, h.l * .55) }; } // 내 맘대로 색 하나로 젤·그물·그늘 색을 만들어요(사용자 11/12)
+try { const sv = localStorage.getItem('meshball-color') || ''; if (/^my:#[0-9a-f]{6}$/i.test(sv)) TONES.push(toneFrom(sv.slice(3))); } catch (e) {}
+{ let t = Q.get('color'); if (!t && !THUMB) { try { t = localStorage.getItem('meshball-color'); } catch (e) {} } const i = TONES.findIndex(x => x.id === t); if (i >= 0) toneI = i; }
+
+// ---- 그물 무늬: 공을 고르게 덮는 벌집 구멍 162개(가운데 점들을 흩어서 손으로 짠 듯 크기·모양이 조금씩 달라요) ----
+const SEG = 4, RINGS = 6, NB = 3;
+const NETG = (() => {
+  const src = new THREE.IcosahedronGeometry(1, 3), p = src.attributes.position, seen = new Map(), C = [], tri = [];
+  const rot = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(.37, .52, .21)), v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); const key = Math.round(v.x * 1e4) + ',' + Math.round(v.y * 1e4) + ',' + Math.round(v.z * 1e4); let k = seen.get(key);
+    if (k === undefined) { k = C.length; seen.set(key, k); C.push(v.clone().applyMatrix4(rot)); } tri.push(k); }
+  src.dispose();
+  for (const c of C) { const a = new THREE.Vector3(rnd() - .5, rnd() - .5, rnd() - .5); a.addScaledVector(c, -a.dot(c)).setLength(.01 + rnd() * .028); c.add(a).normalize(); }
+  // 구멍의 꼭짓점 = 이웃한 세 구멍의 한가운데
+  const NT = tri.length / 3, corner = [], lists = C.map(() => []);
+  for (let f = 0; f < NT; f++) { corner.push(new THREE.Vector3().add(C[tri[f * 3]]).add(C[tri[f * 3 + 1]]).add(C[tri[f * 3 + 2]]).normalize()); lists[tri[f * 3]].push(f); lists[tri[f * 3 + 1]].push(f); lists[tri[f * 3 + 2]].push(f); }
+  const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), b = new THREE.Vector3(), u = new THREE.Vector3(), crest = new Map();
+  // 구멍마다: 벌집 테두리(r0)와, 모서리를 둥글린 안쪽 구멍(ro). 그 사이가 그물 줄이에요(모서리에서는 넓은 물갈퀴처럼 이어져요)
+  const cells = lists.map((list, i) => { const c = C[i]; e1.set(0, 1, 0); if (Math.abs(c.y) > .9) e1.set(1, 0, 0); e1.addScaledVector(c, -e1.dot(c)).normalize(); e2.crossVectors(c, e1);
+    const ang = new Map(); list.forEach(f => ang.set(f, Math.atan2(corner[f].dot(e2), corner[f].dot(e1)))); list.sort((x, y) => ang.get(x) - ang.get(y));
+    const k = list.length, S = k * SEG, us = [], r0 = [], len = [];
+    for (let j = 0; j < k; j++) { const q0 = corner[list[j]], q1 = corner[list[(j + 1) % k]]; len.push(Math.acos(clamp(q0.dot(q1), -1, 1)));
+      for (let s = 0; s < SEG; s++) { b.copy(q0).lerp(q1, s / SEG).normalize(); r0.push(Math.acos(clamp(b.dot(c), -1, 1))); u.copy(b).addScaledVector(c, -b.dot(c)).normalize(); us.push(u.x, u.y, u.z); } }
+    const blur = (arr, ker) => arr.map((_, n) => { let sum = 0, ws = 0; const h = ker.length >> 1; for (let m = 0; m < ker.length; m++) { sum += arr[(n + m - h + S) % S] * ker[m]; ws += ker[m]; } return sum / ws; });
+    const r1 = blur(r0, [1, 2, 3, 4, 3, 2, 1]), inset = .075 + rnd() * .03, rr = blur(r0.map((x, n) => Math.min(x, r1[n])), [1, 2, 3, 2, 1]), ro = r0.map((x, n) => Math.min((x + (rr[n] - x) * .95) * (1 - inset), x - .006));
+    let rom = 0; ro.forEach(x => rom += x); rom /= S;
+    return { c, list, k, S, us, r0, ro, rom, len }; });
+  // 줄 등마루 높이: 양쪽 구멍이 똑같은 값을 써야 이음매가 안 벌어져요
+  const keyOf = (cell, j, s) => { const f1 = cell.list[j], f2 = cell.list[(j + 1) % cell.k]; if (s === 0) return 'c' + f1; if (s === SEG) return 'c' + f2; return Math.min(f1, f2) + '_' + Math.max(f1, f2) + '_' + (f1 < f2 ? s : SEG - s); };
+  cells.forEach(cell => { for (let j = 0; j < cell.k; j++) for (let s = 0; s <= SEG; s++) { if (s === SEG && cell.k) { /* 끝 모서리는 다음 변의 시작점과 같아요 */ continue; } const n = j * SEG + s, key = keyOf(cell, j, s), e = crest.get(key) || { w: 0, n: 0 }; e.w += cell.r0[n] - cell.ro[n]; e.n++; crest.set(key, e); } });
+  const crestH = (cell, j, s) => { const e = crest.get(keyOf(cell, j, s)); return clamp(e.w / e.n * 1.1, .009, .019); };
+  return { C, cells, crestH };
+})();
+const NC = NETG.C.length;
+
+// ---- 젤 공: 구멍마다 부챗살 그물(가운데 점 + 고리 6줄). 실제 솟은 모양은 그릴 때 계산해요 ----
+const ballGeo = (() => { const pos = [], aC = [], aU = [], aQ = [], index = [];
+  NETG.cells.forEach((cell, i) => { const { c, S, us, ro, rom } = cell, base = pos.length / 3;
+    pos.push(c.x, c.y, c.z); aC.push(c.x, c.y, c.z); aU.push(us[0], us[1], us[2]); aQ.push(0, rom, i, rom);
+    for (let r = 1; r <= RINGS; r++) { const t = r / RINGS; for (let s = 0; s < S; s++) { const ux = us[s * 3], uy = us[s * 3 + 1], uz = us[s * 3 + 2], ang = t * ro[s], co = Math.cos(ang), si = Math.sin(ang);
+        pos.push(c.x * co + ux * si, c.y * co + uy * si, c.z * co + uz * si); aC.push(c.x, c.y, c.z); aU.push(ux, uy, uz); aQ.push(t, ro[s], i, rom); } }
+    for (let s = 0; s < S; s++) index.push(base, base + 1 + s, base + 1 + (s + 1) % S);
+    for (let r = 1; r < RINGS; r++) { const o0 = base + 1 + (r - 1) * S, o1 = o0 + S; for (let s = 0; s < S; s++) { const s1 = (s + 1) % S; index.push(o0 + s, o1 + s, o0 + s1, o1 + s, o1 + s1, o0 + s1); } } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aC', new THREE.Float32BufferAttribute(aC, 3)); g.setAttribute('aU', new THREE.Float32BufferAttribute(aU, 3)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(aQ, 4)); g.setIndex(index);
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1.6); return g; })();
+
+// ---- 그물: 구멍 둘레를 도는 도톰한 띠(구멍 가장자리에서 솟아 이웃 구멍과 등마루에서 만나요). 전부 한 덩어리라 한 번에 그려요 ----
+const netGeo = (() => { const pos = [], aC = [], aU = [], aN = [], aK = [], index = [];
+  NETG.cells.forEach((cell, i) => { const { c, k, S, us, r0, ro, len } = cell;
+    for (let j = 0; j < k; j++) { const base = pos.length / 3;
+      for (let s = 0; s <= SEG; s++) { const n = (j * SEG + s) % S, ux = us[n * 3], uy = us[n * 3 + 1], uz = us[n * 3 + 2], h = NETG.crestH(cell, j, s), along = (s / SEG - .5) * len[j];
+        for (let r = 0; r <= NB; r++) { const co = Math.cos(r0[n]), si = Math.sin(r0[n]); pos.push(c.x * co + ux * si, c.y * co + uy * si, c.z * co + uz * si); aC.push(c.x, c.y, c.z); aU.push(ux, uy, uz); aN.push(r / NB, ro[n], r0[n], h); aK.push(along, i); } }
+      for (let s = 0; s < SEG; s++) for (let r = 0; r < NB; r++) { const A = base + s * (NB + 1) + r, B = A + NB + 1; index.push(A, A + 1, B, A + 1, B + 1, B); } } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aC', new THREE.Float32BufferAttribute(aC, 3)); g.setAttribute('aU', new THREE.Float32BufferAttribute(aU, 3)); g.setAttribute('aN', new THREE.Float32BufferAttribute(aN, 4)); g.setAttribute('aK', new THREE.Float32BufferAttribute(aK, 2)); g.setIndex(index);
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1.6); return g; })();
+
+// ---- 구멍마다 부푼 정도(0~1.6)를 담는 작은 표: 한 줄짜리 그림(256×1)으로 그래픽카드에 넘겨요 ----
+const cellPix = new Uint8Array(256 * 4), cellTex = new THREE.DataTexture(cellPix, 256, 1, THREE.RGBAFormat, THREE.UnsignedByteType);
+cellTex.minFilter = cellTex.magFilter = THREE.NearestFilter; cellTex.generateMipmaps = false; cellTex.colorSpace = THREE.NoColorSpace; cellTex.needsUpdate = true;
+const AMAX = 1.6, AFLAT = .075, FLOORD = .972, ACAP = .9;
+const U = { uP: { value: [new THREE.Vector4(0, 0, 1, 0), new THREE.Vector4(0, 0, 1, 0)] }, uDown: { value: new THREE.Vector4(0, -1, 0, FLOORD) }, uCells: { value: cellTex }, uKeyV: { value: new THREE.Vector3(0, 1, 0) },
+  uDeep: { value: new THREE.Color() }, uLite: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uNetGlow: { value: new THREE.Color() } };
+// 공 전체가 눌리는 모양(손끝 자리는 꺼지고 옆구리는 조금 불룩) + 바닥에 닿는 쪽은 살포시 납작. 젤과 그물이 똑같은 식을 써요
+const GLSL_COMMON = `
+uniform vec4 uP[2]; uniform vec4 uDown; uniform sampler2D uCells;
+float gF; vec3 gGrad; float gDent;
+void macro(vec3 d) { gF = 1.0; gGrad = vec3(0.0); gDent = 0.0;
+  for (int i = 0; i < 2; i++) { float s = uP[i].w; vec3 p = uP[i].xyz; float c = dot(d, p), e = exp((c - 1.0) * 5.2);
+    gF += s * (-e + 0.03 + 0.1 * (1.0 - c * c)); gGrad += s * (-5.2 * e - 0.2 * c) * (p - d * c); gDent += max(s, 0.0) * e; } }
+float cellA(float id) { vec4 t = texelFetch(uCells, ivec2(int(id + 0.5), 0), 0); return (t.r * 65280.0 + t.g * 255.0) / 65535.0 * ${AMAX.toFixed(2)}; }
+vec3 onFloor(vec3 x) { float dp = dot(x, uDown.xyz), t0 = uDown.w - 0.13; if (dp > t0) x -= uDown.xyz * (dp - (t0 + 0.13 * (1.0 - exp(-(dp - t0) / 0.13)))); return x; }
+`;
+const gelMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .5, metalness: 0, clearcoat: 1, clearcoatRoughness: .09, ior: 1.45, specularIntensity: .6, envMapIntensity: 1.25 });
+gelMat.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+attribute vec3 aC; attribute vec3 aU; attribute vec4 aQ;
+varying vec4 vBub; varying vec2 vAux; varying vec3 vCn; varying vec3 vGn; vec3 gPos;
+${GLSL_COMMON}`).replace('#include <beginnormal_vertex>', `
+  float bA = max(cellA(aQ.z), 0.04), bPhi = 2.0 * atan(bA), bSp = sin(bPhi), bT = aQ.x * bPhi;
+  float bR = mix(aQ.w, aQ.y, aQ.x * aQ.x);
+  gPos = aC * (cos(bR) + aQ.w * (cos(bT) - cos(bPhi)) / bSp) + aU * (sin(bR) * sin(bT) / bSp);
+  vec3 objectNormal = aC * cos(bT) + aU * sin(bT);
+  macro(aC); vec3 bCn = normalize(aC - gGrad / gF);
+  vec3 bD = normalize(gPos); macro(bD);
+  gPos *= gF; objectNormal = normalize(objectNormal - gGrad * (dot(bD, objectNormal) / gF));
+  gPos = onFloor(gPos);
+  vBub = vec4(aQ.x, bA, fract(sin(aQ.z * 12.9898) * 43758.5453), dot(bD, uDown.xyz));
+  vAux = vec2(aQ.w * (cos(bT) - cos(bPhi)) / bSp / min(0.05, 0.8 * aQ.w * bA), gDent);
+  vCn = normalize(normalMatrix * bCn); vGn = normalize(normalMatrix * normalize(bD - gGrad / gF));`).replace('#include <begin_vertex>', 'vec3 transformed = gPos;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec4 vBub; varying vec2 vAux; varying vec3 vCn; varying vec3 vGn; uniform vec3 uKeyV; uniform vec3 uDeep; uniform vec3 uLite; uniform vec3 uGlow; float gOcc; float gSt; float gGr; float gS; float gThin;`).replace('#include <color_fragment>', `#include <color_fragment>
+  { float a = vBub.y, groove = 1.0 - smoothstep(0.0, 1.0, vAux.x), fl = smoothstep(0.55, 0.98, vBub.w) + 0.22 * smoothstep(-0.1, 0.75, vBub.w);
+    float nv = clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0), st = clamp((a - 0.28) * 1.6, 0.0, 1.0), top = 1.0 - vBub.x * vBub.x;
+    vec3 base = diffuseColor.rgb * (0.95 + 0.1 * vBub.z);
+    float thin = st * (1.0 - vBub.x * vBub.x) * nv;
+    base = mix(base, uLite, st * (0.12 + 0.36 * top) * nv * nv); base = mix(base, vec3(1.0), st * 0.07 * top * nv);
+    base = mix(base, uDeep, st * 0.62 * (1.0 - nv) * (1.0 - nv) + 0.08 * (1.0 - st));
+    float sink = groove * mix(0.6, 0.2, st);
+    diffuseColor.rgb = mix(base, uDeep, clamp(sink + fl * 0.5 + vAux.y * 0.5, 0.0, 1.0)) * (1.0 - 0.3 * st);
+    gOcc = clamp(1.0 - groove * mix(0.8, 0.45, st) - fl * 0.6 - vAux.y * 0.4, 0.0, 1.0); gSt = st * nv; gGr = groove; gS = st; gThin = thin; }`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  { vec3 cN = normalize(vCn), gN = normalize(vGn);
+    vec3 w = normal - cN * dot(normal, cN), lt = uKeyV - cN * dot(uKeyV, cN), ln = lt / max(length(lt), 0.05);
+    float sp = 2.0 * vBub.y / (1.0 + vBub.y * vBub.y), far = -dot(w, ln), lit = clamp(dot(cN, uKeyV) * 0.8 + 0.45, 0.0, 1.0);
+    vec3 wp = w + ln * far; float q = (far - 0.56 * sp) / (0.3 * sp);
+    float inner = exp(-q * q - dot(wp, wp) / (0.2 * sp * sp)) * lit * (0.06 + 0.9 * clamp(vBub.y - 0.32, 0.0, 1.0));
+    float thru = smoothstep(0.25, -0.7, dot(gN, uKeyV)), soft = 0.62 + 0.38 * gOcc;
+    totalEmissiveRadiance += (uGlow * (thru * 0.2 + 0.07 + gSt * 0.08 + gThin * 0.34) + (uLite * 0.85 + 0.15) * inner * 0.7) * soft + uGlow * gGr * 0.13; }`).replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+  material.clearcoat *= gOcc * (0.62 + 0.38 * clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0)) * (0.16 + 0.84 * gS); material.roughness = mix(material.roughness, 0.4, gS); material.specularColor *= 0.75 + 0.25 * gS; material.specularF90 *= gOcc; material.specularColor *= gOcc;`); };
+gelMat.customProgramCacheKey = () => 'meshball-gel-19';
+// 그물 띠: 살짝 비치는 짠 끈. 가장자리는 밝고 가운데에는 뜨개 구멍이 점점이 있어요
+const netMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .74, metalness: 0, envMapIntensity: .55 });
+netMat.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+attribute vec3 aC; attribute vec3 aU; attribute vec4 aN; attribute vec2 aK; varying vec4 vNet; vec3 gPos;
+${GLSL_COMMON}`).replace('#include <beginnormal_vertex>', `
+  float nPs = aN.x * 1.5708, nW = aN.z - aN.y, nAng = aN.y + nW * (1.0 - cos(nPs));
+  vec3 nD = aC * cos(nAng) + aU * sin(nAng), nTg = aU * cos(nAng) - aC * sin(nAng);
+  vec3 objectNormal = normalize(nD * (sin(nPs) * nW) - nTg * (cos(nPs) * aN.w));
+  macro(nD); objectNormal = normalize(objectNormal - gGrad * (dot(nD, objectNormal) / gF));
+  gPos = onFloor(nD * (gF + aN.w * sin(nPs)));
+  float nA = cellA(aK.y);
+  vNet = vec4(aN.x, aK.x, clamp(nA - 0.3, 0.0, 1.0), smoothstep(0.55, 0.98, dot(nD, uDown.xyz)));`).replace('#include <begin_vertex>', 'vec3 transformed = gPos;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec4 vNet; uniform vec3 uNetGlow; float nOcc;`).replace('#include <color_fragment>', `#include <color_fragment>
+  { float x = vNet.x, st = vNet.y * 205.0, fade = clamp(1.4 - fwidth(st) * 0.55, 0.0, 1.0);
+    float dash = (0.5 + 0.5 * cos(st)) * fade, gap = smoothstep(0.55, 0.95, dash) * fade, mid = smoothstep(0.55, 0.95, x), edge = smoothstep(0.0, 0.3, x) * (1.0 - smoothstep(0.35, 0.7, x));
+    vec3 col = diffuseColor.rgb * (0.86 + 0.14 * edge + 0.08 * (1.0 - gap));
+    col = mix(col, mix(diffuseColor.rgb, uNetGlow, 0.5), gap * (0.18 + 0.2 * mid) + 0.1 * (1.0 - x));
+    nOcc = (1.0 - (1.0 - x) * (1.0 - x) * (0.3 + 0.12 * vNet.z)) * (1.0 - 0.55 * vNet.w);
+    diffuseColor.rgb = mix(uNetGlow * 0.6, col, nOcc); }`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  totalEmissiveRadiance += uNetGlow * 0.07 * nOcc;`); };
+netMat.customProgramCacheKey = () => 'meshball-net-7';
+
+// ---- 장면: 바닥 그림자 → (눌림 통) → (돌리기 통) → 젤 공 + 그물 ----
+const SQG = new THREE.Group(), ROT = new THREE.Group(); scene.add(SQG); SQG.add(ROT);
+const gel = new THREE.Mesh(ballGeo, gelMat), net = new THREE.Mesh(netGeo, netMat); gel.frustumCulled = net.frustumCulled = false; ROT.add(gel); ROT.add(net);
+// 부드러운 동그란 얼룩 그림(바닥 그림자·비친 빛). 숫자 그림(DataTexture)이라 아이폰에서도 알갱이가 안 생겨요
+function blobTex(fn) { const n = 128, d = new Uint8Array(n * n * 4); for (let y = 0, o = 0; y < n; y++) for (let x = 0; x < n; x++, o += 4) { const r = Math.hypot(x + .5 - n / 2, y + .5 - n / 2) / (n / 2); d[o] = d[o + 1] = d[o + 2] = 255; d[o + 3] = Math.round(clamp(fn(r) * 255 + (rnd() - .5) * 1.2, 0, 255)); }
+  const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat, THREE.UnsignedByteType); t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; return t; }
+const shTex = blobTex(r => r >= 1 ? 0 : Math.pow(1 - r * r, 2.2)), coreTex = blobTex(r => r >= 1 ? 0 : Math.pow(1 - r, 1.6));
+const mkBlob = (tex, op) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: op, depthWrite: false, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.renderOrder = -2; scene.add(m); return m; };
+const shadow = mkBlob(shTex, .4), core = mkBlob(coreTex, .5), tint = mkBlob(shTex, .3); core.renderOrder = -1; tint.renderOrder = -1;
+
+// ---- 빛: 창문 같은 밝은 판들(방울마다 또렷한 반짝임) + 따뜻한 주광 + 차가운 보조광 ----
+const buildEnv = () => { if (scene.environment) scene.environment.dispose(); const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene(), box = new THREE.Mesh(new THREE.BoxGeometry(20, 14, 20), new THREE.MeshBasicMaterial({ color: 0xb09aa6, side: THREE.BackSide })); es.add(box);
+  const panel = (w, h, x, y, z, k, c) => { const col = new THREE.Color(c || 0xffffff).multiplyScalar(k), m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); es.add(m); };
+  panel(5.4, 4, -4.5, 6, 5.5, 8); panel(3, 5, 8, 1.5, 4, 2.6, 0xfff1e6); panel(9, 2.4, 0, -6, 6, 1.4, 0xffe9f0); panel(4, 2.2, 3, 6.4, -6, 2.6, 0xe8f0ff); panel(2, 2.4, -9, 1, -1, 2);
+  scene.environment = pm.fromScene(es, .04).texture; pm.dispose(); es.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); };
+buildEnv(); // 그래픽이 끊겼다 돌아오면 다시 불러요
+const hemi = new THREE.HemisphereLight(0xfffaf6, 0xe9c3d2, .58); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff4ea, 2.45); sun.position.set(-3.4, 6.2, 5.6); scene.add(sun);
+const fill = new THREE.DirectionalLight(0xe6eeff, .26); fill.position.set(5, 1.2, 3.5); scene.add(fill);
+
+function applyTone(i) { toneI = i; const t = TONES[i]; gelMat.color.setHex(t.gel); U.uDeep.value.setHex(t.deep); U.uLite.value.setHex(t.lite); U.uGlow.value.setHex(t.glow); netMat.color.setHex(t.net); U.uNetGlow.value.setHex(t.gel);
+  shadow.material.color.setHex(t.shade); core.material.color.setHex(t.shade).multiplyScalar(.72); tint.material.color.setHex(t.glow);
+  hemi.groundColor.setHex(0xeed4dc).lerp(new THREE.Color(t.lite), .35);
+  document.querySelectorAll('.sw').forEach((b, k) => b.classList.toggle('on', k === i)); need = true; }
+
+// ---- 카메라: 위 버튼과 아래 색 줄을 뺀 빈 곳 가운데에 공이 오게 ----
+const CAM = { d: 12, td: 12, zoom: 1, off: 0, toff: 0 }, BODY_R = 1.2, EL = .27, CY = -.02;
+let viewTop = 80, viewBot = 600;
+function measureView() { const H = innerHeight || 1; if (THUMB) { viewTop = 0; viewBot = H; return; } const bar = document.querySelector('.bar').getBoundingClientRect(), dk = $('dock').getBoundingClientRect(); viewTop = bar.bottom + 6; viewBot = Math.max(viewTop + 120, dk.top - 4); }
+function fitCam(snap) { measureView(); const h = innerHeight || 1, tan = Math.tan(camera.fov * Math.PI / 360), avail = viewBot - viewTop, r = BODY_R * (THUMB ? .98 : 1);
+  const dH = r * h / (.9 * avail * tan), dW = r / (.95 * tan * camera.aspect); CAM.td = Math.max(dH, dW); CAM.toff = h / 2 - (viewTop + viewBot) / 2; if (snap) { CAM.d = CAM.td; CAM.off = CAM.toff; } placeCam(); }
+function placeCam() { const d = CAM.d / CAM.zoom; camera.position.set(0, CY + Math.sin(EL) * d, Math.cos(EL) * d); camera.lookAt(0, CY, 0); const w = innerWidth || 1, h = innerHeight || 1;
+  camera.setViewOffset(w, h, 0, CAM.off, w, h); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); need = true; }
+function resize() { const w = innerWidth || 1, h = innerHeight || 1; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, THUMB ? 2 : 2.4, Math.sqrt(2.4e6 / (w * h))) * resScale); renderer.setSize(w, h, false); camera.aspect = w / h; fitCam(true); placeHint(); need = true; }
+function placeHint() { const dk = $('dock').getBoundingClientRect(); $('hint').style.bottom = Math.round(innerHeight - dk.top + 12) + 'px'; }
+
+// ---- 돌리기·확대(빈 곳을 밀면 공이 빙글, 두 손가락 벌리면 크게, 빈 곳 두 번 톡 = 처음처럼) ----
+const YAW0 = -.3, ORB = { yaw: YAW0, pitch: .12, vy: 0, vp: 0, pinch: null, lastTap: 0 }, _im = new THREE.Matrix4(), _dn = new THREE.Vector3();
+function applyRot() { ROT.rotation.set(ORB.pitch, ORB.yaw, 0, 'XYZ'); ROT.updateMatrix(); _im.copy(ROT.matrix).invert(); _dn.set(0, -1, 0).transformDirection(_im); U.uDown.value.set(_dn.x, _dn.y, _dn.z, FLOORD); need = true; }
+
+// ---- 소리(진짜 녹음만)·진동 ----
+// 누를 때·끌 때·뗄 때: 젤을 손으로 주무르는 녹음(FeelAudio 'slime' 재질 = press_slime, bed_slime_slow/fast, lift_slime). 깊이 눌려 방울이 솟을 때: 젖은 말랑이 녹음(squish_press)
+if (!THUMB) { try { FeelAudio.load('slime'); } catch (e) {} }
+const Hap = (() => { let H = null, lt = -1e9; try { H = P0 && P0.Capacitor && P0.Capacitor.isNativePlatform && P0.Capacitor.isNativePlatform() ? P0.Capacitor.Plugins && P0.Capacitor.Plugins.Haptics : null; } catch (e) {} const q = p => { try { p && p.catch && p.catch(() => {}); } catch (e) {} };
+  return { light() { const n = performance.now(); if (!H || n - lt < 300) return; lt = n; q(H.impact({ style: 'LIGHT' })); }, tick() { const t = performance.now(); if (!H || t - lt < 120) return; lt = t; q(H.selectionChanged()); } }; })();
+const feel = (e, o) => { if (THUMB) return; try { FeelAudio.feel('slime', e, o); } catch (er) {} };
+
+// ---- 손가락: 공 위를 누르면 그 자리가 눌려요(두 손가락까지). 끌면 눌린 자리가 따라와요 ----
+const mkPress = () => ({ on: false, live: false, id: -1, dir: new THREE.Vector3(0, 0, 1), tdir: new THREE.Vector3(0, 0, 1), s: 0, sv: 0, P: 0, t0: 0, force: 0, deep: false });
+const PR = [mkPress(), mkPress()], bg = new Map(), DRAG_PX = 8, RH = 1.07;
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), _o = new THREE.Vector3(), _v = new THREE.Vector3(), _wm = new THREE.Matrix4(), _hit = new THREE.Vector3();
+// 손끝 아래의 공 겉면 방향(공 안 좌표). near=true면 공 밖이어도 가장 가까운 가장자리를 돌려줘요(끌다가 살짝 벗어나도 놓치지 않게)
+function ballDir(e, near) { const r = cv.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
+  ROT.updateWorldMatrix(true, false); _wm.copy(ROT.matrixWorld).invert(); _o.copy(ray.ray.origin).applyMatrix4(_wm); _v.copy(ray.ray.direction).transformDirection(_wm);
+  const b = _o.dot(_v), c = _o.dot(_o) - RH * RH, disc = b * b - c; if (disc < 0) { if (!near) return null; return _hit.copy(_o).addScaledVector(_v, -b).normalize(); }
+  return _hit.copy(_o).addScaledVector(_v, -b - Math.sqrt(disc)).normalize(); }
+function addBg(id, x, y) { bg.set(id, { x, y, x0: x, y0: y, t0: performance.now(), moved: false }); if (bg.size === 2) { const it = bg.values(), a = it.next().value, b = it.next().value; ORB.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: CAM.zoom }; } }
+cv.addEventListener('pointerdown', e => { if (!alive) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (er) {} kick();
+  const d = bg.size ? null : ballDir(e, false), slot = d ? (PR.find(s => !s.live) || PR.find(s => !s.on)) : null;
+  if (!slot) { addBg(e.pointerId, e.clientX, e.clientY); return; }
+  $('hint').style.opacity = 0;
+  if (!slot.live) { slot.dir.copy(d); slot.s = slot.sv = slot.P = 0; } slot.tdir.copy(d); slot.on = slot.live = true; slot.id = e.pointerId; slot.t0 = performance.now(); slot.deep = false; slot.force = Math.max(0, (e.pressure - .5) * 2);
+  feel(e, { strength: .72 }); Hap.light(); });
+cv.addEventListener('pointermove', e => { const b = bg.get(e.pointerId);
+  if (b) { e.preventDefault(); const dx = e.clientX - b.x, dy = e.clientY - b.y; b.x = e.clientX; b.y = e.clientY; if (Math.hypot(b.x - b.x0, b.y - b.y0) > DRAG_PX) b.moved = true;
+    if (bg.size >= 2 && ORB.pinch) { const it = bg.values(), a = it.next().value, c = it.next().value; CAM.zoom = clamp(ORB.pinch.z * Math.hypot(a.x - c.x, a.y - c.y) / Math.max(20, ORB.pinch.d), .7, 1.8); placeCam(); }
+    else { ORB.yaw += dx * .009; ORB.pitch = clamp(ORB.pitch + dy * .007, -1.2, 1.2); ORB.vy = dx * .009 * 60; ORB.vp = dy * .007 * 60; applyRot(); } kick(); return; }
+  const s = PR[0].on && PR[0].id === e.pointerId ? PR[0] : PR[1].on && PR[1].id === e.pointerId ? PR[1] : null; if (!s) return; e.preventDefault();
+  const d = ballDir(e, true); if (d) s.tdir.copy(d); s.force = Math.max(0, (e.pressure - .5) * 2); feel(e); kick(); });
+const up = e => { const b = bg.get(e.pointerId);
+  if (b) { bg.delete(e.pointerId); if (bg.size < 2) ORB.pinch = null; const now = performance.now();
+    if (!b.moved && now - b.t0 < 260 && e.type === 'pointerup') { if (now - ORB.lastTap < 320) { ORB.yaw = YAW0; ORB.pitch = .12; ORB.vy = ORB.vp = 0; CAM.zoom = 1; applyRot(); placeCam(); } ORB.lastTap = now; } kick(); return; }
+  const s = PR[0].on && PR[0].id === e.pointerId ? PR[0] : PR[1].on && PR[1].id === e.pointerId ? PR[1] : null; if (!s) return;
+  s.on = false; s.id = -1; BODY.v += .5 * s.P; feel(e); kick(); };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
+['touchstart', 'touchmove', 'touchend'].forEach(n => cv.addEventListener(n, ev => ev.preventDefault(), { passive: false }));
+['contextmenu', 'selectstart', 'gesturestart', 'dblclick'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+const letGo = () => { PR.forEach(s => { s.on = false; s.id = -1; }); bg.clear(); ORB.pinch = null; try { FeelAudio.stop(); FeelAudio.pressure(null); } catch (e) {} kick(); };
+addEventListener('blur', letGo); document.addEventListener('visibilitychange', letGo);
+
+// ---- 한 걸음: 구멍 162개가 저마다 작은 용수철이에요(부푸는 빠르기가 조금씩 달라서 볼록볼록 따로 흔들려요) ----
+const CX = new Float32Array(NC), CY3 = new Float32Array(NC), CZ = new Float32Array(NC), A = new Float32Array(NC), AV = new Float32Array(NC), TG = new Float32Array(NC), REST = new Float32Array(NC), GAIN = new Float32Array(NC), KS = new Float32Array(NC), KD = new Float32Array(NC), TAU = new Float32Array(NC);
+for (let i = 0; i < NC; i++) { const c = NETG.C[i]; CX[i] = c.x; CY3[i] = c.y; CZ[i] = c.z; REST[i] = .13 + rnd() * .07; GAIN[i] = .8 + rnd() * .42; KS[i] = 230 + rnd() * 150; KD[i] = 8 + rnd() * 4; TAU[i] = .012 + rnd() * .05; A[i] = TG[i] = REST[i]; }
+const BODY = { s: 0, v: 0, goal: 0 }, SAG = .03;
+function targets(i) { let gain = 0, flat = 0; const x = CX[i], y = CY3[i], z = CZ[i];
+  for (let k = 0; k < 2; k++) { const s = PR[k]; if (!s.live || s.P < .002) continue; const th = Math.acos(clamp(x * s.dir.x + y * s.dir.y + z * s.dir.z, -1, 1));
+    const under = 1 - sst(.3, .68, th), r = (th - .84) / .37, ring = Math.exp(-r * r), opp = sst(2.05, 3.0, th);
+    gain += s.P * (.16 + .95 * ring + .32 * opp) * (1 - under); const f = s.P * under; if (f > flat) flat = f; }
+  const k = Math.min(1, flat * 1.7), up = REST[i] + (ACAP - REST[i]) * (1 - Math.exp(-gain * GAIN[i] * 1.5)); return up * (1 - k) + AFLAT * k; }
+function writeCells() { for (let i = 0, o = 0; i < NC; i++, o += 4) { const v = Math.round(clamp(A[i] / AMAX, 0, 1) * 65535); cellPix[o] = v >> 8; cellPix[o + 1] = v & 255; } cellTex.needsUpdate = true; }
+const _st = { moving: false, pMax: 0 };
+function sub(dt, now) { let moving = false, pMax = 0;
+  for (let k = 0; k < 2; k++) { const s = PR[k], u = U.uP.value[k]; if (!s.live) { u.w = 0; continue; } moving = true; let Pt = 0;
+    if (s.on) { const hold = (now - s.t0) / 1000; Pt = Math.min(1.12, (.36 + .64 * (1 - Math.exp(-hold * 1.6))) * (1 + .2 * s.force)); s.dir.lerp(s.tdir, 1 - Math.exp(-dt * 20)).normalize();
+      if (hold > .3 && !s.deep) { s.deep = true; if (!THUMB) { try { FeelAudio.play('squish_press', { strength: .8, db: -23, rate: .94 + Math.random() * .08 }); } catch (e) {} } Hap.light(); } }
+    s.P += (Pt - s.P) * (1 - Math.exp(-dt * (s.on ? 8 : 15)));
+    const sT = s.on ? .13 + .25 * s.P : 0, kS = s.on ? 420 : 250, cS = s.on ? 30 : 15; s.sv += ((sT - s.s) * kS - s.sv * cS) * dt; s.s += s.sv * dt;
+    if (!s.on && Math.abs(s.s) < .0012 && Math.abs(s.sv) < .015 && s.P < .008) { s.live = false; s.s = s.sv = s.P = 0; }
+    if (s.on && s.P > pMax) pMax = s.P; u.set(s.dir.x, s.dir.y, s.dir.z, s.s); }
+  for (let i = 0; i < NC; i++) { const tg = targets(i); TG[i] += (tg - TG[i]) * (1 - Math.exp(-dt / TAU[i])); AV[i] += ((TG[i] - A[i]) * KS[i] - AV[i] * KD[i]) * dt; let a = A[i] + AV[i] * dt; if (a < .03) { a = .03; AV[i] = 0; } else if (a > 1.02) { a = 1.02; AV[i] = 0; } A[i] = a;
+    if (Math.abs(AV[i]) > .012 || Math.abs(TG[i] - a) > .0015) moving = true; }
+  BODY.goal = .09 * pMax; BODY.v += ((BODY.goal - BODY.s) * 210 - BODY.v * 8.5) * dt; BODY.s += BODY.v * dt; if (Math.abs(BODY.v) + Math.abs(BODY.goal - BODY.s) > 2e-4) moving = true; else { BODY.s = BODY.goal; BODY.v = 0; }
+  _st.moving = moving; _st.pMax = pMax; return _st; }
+function step(dt, now) { const n = dt > .02 ? 2 : 1; let r = _st; for (let i = 0; i < n; i++) r = sub(dt / n, now);
+  writeCells(); layout(); try { if (!THUMB) FeelAudio.pressure(r.pMax > .01 ? Math.min(1, r.pMax) : null); } catch (e) {} return r.moving; }
+function layout() { const sq = SAG + BODY.s, wide = 1 / Math.sqrt(1 - sq), fy = -FLOORD; SQG.scale.set(wide, 1 - sq, wide); SQG.position.y = fy * sq;
+  const k = wide * (1 + .25 * BODY.s); shadow.position.set(.16, fy - .004, -.1); shadow.scale.set(2.95 * k, 2.5 * k, 1); core.position.set(.05, fy - .003, -.02); core.scale.set(1.5 * k, 1.25 * k, 1); tint.position.set(.42, fy - .002, -.3); tint.scale.set(1.5 * k, 1.2 * k, 1); }
+
+// ---- 색 고르기 ----
+function buildUI() { const row = $('chips'); TONES.forEach((t, i) => { const b = document.createElement('button'); b.className = 'sw'; b.style.background = t.chip; b.setAttribute('aria-label', t.ko);
+    b.onclick = e => { e.preventDefault(); if (i === toneI) return; applyTone(i); try { localStorage.setItem('meshball-color', t.id); } catch (er) {} for (let k = 0; k < NC; k++) AV[k] += 1.1 + rnd() * .9; BODY.v -= .35; Hap.tick(); kick(); }; row.appendChild(b); });
+  if (window.SlimeColorPick) { const mb = SlimeColorPick.button('sw'); mb.onclick = e => { e.preventDefault(); SlimeColorPick.open({ hex: TONES[toneI].chip, onPick: h => { const t = toneFrom(h), k = TONES.findIndex(x => /^my:/.test(x.id)); if (k >= 0) TONES[k] = t; else TONES.push(t); applyTone(TONES.indexOf(t)); try { localStorage.setItem('meshball-color', t.id); } catch (er) {} for (let q = 0; q < NC; q++) AV[q] += 1.1 + rnd() * .9; BODY.v -= .35; kick(); } }); }; row.appendChild(mb); } }
+
+// ---- 그리기 루프: 움직일 때만 돌고, 다 멈추면 쉬어요 ----
+let last = performance.now(), rafId = 0; const _nm = new THREE.Vector3();
+function frameLoop(now) { rafId = 0; if (!alive) return; const raw = (now - last) / 1000, dt = Math.max(0, Math.min(.04, raw)); last = now; let busy = false;
+  if (!bg.size && (Math.abs(ORB.vy) > .01 || Math.abs(ORB.vp) > .01)) { ORB.yaw += ORB.vy * dt; ORB.pitch = clamp(ORB.pitch + ORB.vp * dt, -1.2, 1.2); const k = Math.exp(-dt * 6); ORB.vy *= k; ORB.vp *= k; applyRot(); busy = true; } else if (!bg.size) { ORB.vy = ORB.vp = 0; }
+  if (Math.abs(CAM.d - CAM.td) > .002 || Math.abs(CAM.off - CAM.toff) > .3) { const k = 1 - Math.exp(-dt * 9); CAM.d += (CAM.td - CAM.d) * k; CAM.off += (CAM.toff - CAM.off) * k; placeCam(); busy = true; }
+  if (step(dt, now)) busy = true;
+  const pressing = PR[0].on || PR[1].on; if (pressing || bg.size) busy = true;
+  if (busy || need) { U.uKeyV.value.copy(_nm.copy(sun.position).normalize().transformDirection(camera.matrixWorldInverse)); renderer.render(scene, camera); need = false;
+    if (pressing && raw > .042 && raw < .12) { if (++slowN > 45 && resScale > .7) { slowN = 0; resScale *= .85; resize(); } } else if (slowN) slowN--; }
+  if (busy) rafId = requestAnimationFrame(frameLoop); }
+function kick() { if (!rafId && alive) { last = performance.now(); rafId = requestAnimationFrame(frameLoop); } }
+addEventListener('resize', () => { resize(); kick(); });
+
+// ---- 시작 ----
+buildUI(); applyTone(toneI); applyRot();
+if (THUMB) { // 갤러리 사진: 가운데를 살짝 꾹 누른 순간(그물 사이로 방울이 볼록, 그물 줄도 또렷)
+  const s = PR[0]; s.live = true; s.on = false; s.dir.set(-.1, .12, .99).normalize(); _im.copy(ROT.matrix).invert(); s.dir.transformDirection(_im); s.P = .62; s.s = .28; U.uP.value[0].set(s.dir.x, s.dir.y, s.dir.z, s.s);
+  for (let i = 0; i < NC; i++) A[i] = TG[i] = targets(i); writeCells(); BODY.s = .05; }
+layout(); resize();
+if (THUMB) { let n = 0; const go = () => { U.uKeyV.value.copy(_nm.copy(sun.position).normalize().transformDirection(camera.matrixWorldInverse)); renderer.render(scene, camera); if (++n < 4) requestAnimationFrame(go); else setTimeout(() => { window.__thumbReady = true; }, 120); }; requestAnimationFrame(go); }
+else { writeCells(); kick(); try { P0 && P0.slimeToyReady && P0.slimeToyReady(); } catch (e) {} setTimeout(() => { $('hint').style.opacity = 0; }, 6000); }
+
+// 시험용: 상태 보기
+window.__mb = { info() { let mx = 0, mn = 9, sum = 0; for (let i = 0; i < NC; i++) { mx = Math.max(mx, A[i]); mn = Math.min(mn, A[i]); sum += A[i]; } return { tone: TONES[toneI].id, cells: NC, max: +mx.toFixed(3), min: +mn.toFixed(3), mean: +(sum / NC).toFixed(3), press: PR.map(s => ({ on: s.on, live: s.live, P: +s.P.toFixed(3), s: +s.s.toFixed(3) })), body: +BODY.s.toFixed(4), raf: !!rafId, tris: (ballGeo.index.count + netGeo.index.count) / 3, verts: ballGeo.attributes.position.count + netGeo.attributes.position.count, calls: renderer.info.render.calls, dpr: renderer.getPixelRatio() }; },
+  project(x, y, z) { const v = new THREE.Vector3(x, y, z); ROT.localToWorld(v); v.project(camera); const r = cv.getBoundingClientRect(); return [r.left + (v.x * .5 + .5) * r.width, r.top + (1 - (v.y * .5 + .5)) * r.height]; }, tone: i => { applyTone(i); kick(); } };
+
+// ---- 앱이 닫을 때·화면이 멈출 때 ----
+window.slimeBack = () => { try { if (P0 && P0.closeBall) P0.closeBall('home'); } catch (e) {} return true; };
+let lostTimer = 0; cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!alive) return; clearTimeout(lostTimer); lostTimer = setTimeout(() => { if (!alive) return; alive = false; cancelAnimationFrame(rafId); toyFail('화면이 멈춰서 닫았어요'); }, 3000); });
+cv.addEventListener('webglcontextrestored', () => { clearTimeout(lostTimer); try { buildEnv(); } catch (e) {} cellTex.needsUpdate = true; shTex.needsUpdate = true; coreTex.needsUpdate = true; need = true; kick(); });
+window.slimeDispose = () => { alive = false; cancelAnimationFrame(rafId); try { FeelAudio.stop(); FeelAudio.pressure(null); } catch (e) {}
+  scene.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); cellTex.dispose(); shTex.dispose(); coreTex.dispose(); if (scene.environment) scene.environment.dispose(); renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) {} };
+</script>
+<script src="emoji-art.js"></script>
+</body>
+</html>

@@ -1,0 +1,870 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>SLIME LAB</title>
+<script src="i18n-strings.js"></script>
+<script>/* 새 만들기 화면(make.html) 말 — 영어·일본어·중국어(간체·번체)·스페인어·프랑스어·독일어·포르투갈어·인도네시아어·베트남어. 다른 언어는 영어로 보여요 */
+{const L=['en','ja','zh-Hans','zh-Hant','es','fr','de','pt','id','vi'],R={
+'만들기':['Make','つくる','制作','製作','Crear','Créer','Basteln','Criar','Buat','Làm'],
+'슬라임':['Slime','スライム','史莱姆','史萊姆','Slime','Slime','Slime','Slime','Slime','Slime'],
+'말랑이':['Squishy','スクイーズ','捏捏乐','捏捏樂','Squishy','Squishy','Squishy','Squishy','Squishy','Squishy'],
+'풀':['Glue','のり','胶水','膠水','Pegamento','Colle','Kleber','Cola','Lem','Keo'],
+'활성제':['Activator','かためる液','活化剂','活化劑','Activador','Activateur','Aktivator','Ativador','Aktivator','Chất kích hoạt'],
+'색소':['Color','いろ','色素','色素','Color','Couleur','Farbe','Cor','Warna','Màu'],
+'파츠':['Charms','パーツ','配件','配件','Adornos','Breloques','Anhänger','Enfeites','Hiasan','Phụ kiện'],
+'투명 풀':['Clear glue','とうめいのり','透明胶水','透明膠水','Pegamento transparente','Colle transparente','Klarer Kleber','Cola transparente','Lem bening','Keo trong'],
+'흰 풀':['White glue','しろいのり','白胶水','白膠水','Pegamento blanco','Colle blanche','Weißer Kleber','Cola branca','Lem putih','Keo trắng'],
+'비우기':['Empty','からにする','清空','清空','Vaciar','Vider','Leeren','Esvaziar','Kosongkan','Đổ đi'],
+'섞기':['Mix','まぜる','搅拌','攪拌','Mezclar','Mélanger','Mischen','Misturar','Aduk','Trộn'],
+'손가락으로 빙글빙글 저어 주세요':['Stir round and round with your finger','ゆびでぐるぐるまぜてね','用手指转圈搅拌吧','用手指轉圈攪拌吧','Remueve en círculos con el dedo','Mélange en rond avec ton doigt','Rühr mit dem Finger im Kreis','Mexa em círculos com o dedo','Aduk memutar dengan jarimu','Dùng ngón tay khuấy vòng tròn nhé'],
+'완성!':['Done!','かんせい！','完成！','完成！','¡Listo!','Terminé !','Fertig!','Pronto!','Selesai!','Xong rồi!'],
+'놀기':['Play','あそぶ','玩','玩','Jugar','Jouer','Spielen','Brincar','Main','Chơi'],
+'왁뿌볼':['Wax ball','ワックスボール','蜡球','蠟球','Bola de cera','Boule de cire','Wachsball','Bola de cera','Bola lilin','Bóng sáp'],
+'다시 만들기':['Make another','もういちどつくる','再做一个','再做一個','Hacer otro','En refaire un','Noch einmal','Fazer outro','Buat lagi','Làm cái mới'],
+'풀을 먼저 넣어 주세요':['Add glue first','まずのりを入れてね','请先加胶水','請先加膠水','Primero añade pegamento','Ajoute d’abord de la colle','Zuerst Kleber hinein','Coloque cola primeiro','Masukkan lem dulu','Hãy cho keo vào trước'],
+'활성제를 넣어야 굳어요':['Add activator so it firms up','かためる液を入れるとかたまるよ','加活化剂才会成形','加活化劑才會成形','Añade activador para que cuaje','Ajoute de l’activateur pour qu’il prenne','Mit Aktivator wird es fest','Adicione ativador para firmar','Tambah aktivator supaya mengental','Thêm chất kích hoạt để đông lại'],
+'가득 찼어요':['It’s full','いっぱいだよ','已经满了','已經滿了','Ya está lleno','C’est plein','Schon voll','Está cheio','Sudah penuh','Đầy rồi'],
+'색은 4가지까지 넣을 수 있어요':['Up to 4 colors','色は4つまでだよ','最多4种颜色','最多4種顏色','Hasta 4 colores','Jusqu’à 4 couleurs','Bis zu 4 Farben','Até 4 cores','Maksimal 4 warna','Tối đa 4 màu'],
+'파츠 고르기':['Pick charms','パーツをえらぶ','选择配件','選擇配件','Elige adornos','Choisis des breloques','Anhänger wählen','Escolha enfeites','Pilih hiasan','Chọn phụ kiện'],
+'조금':['A little','すこし','少一点','少一點','Poco','Un peu','Wenig','Pouco','Sedikit','Một ít'],
+'보통':['Some','ふつう','普通','普通','Normal','Moyen','Mittel','Médio','Sedang','Vừa'],
+'많이':['Lots','たくさん','多一点','多一點','Mucho','Beaucoup','Viel','Muito','Banyak','Nhiều'],
+'잠겨 있어요':['Locked','ロック中','已锁定','已鎖定','Bloqueado','Verrouillé','Gesperrt','Bloqueado','Terkunci','Đã khóa'],
+'도안':['Templates','ぬりえ','图样','圖樣','Plantillas','Modèles','Vorlagen','Moldes','Pola','Mẫu'],
+'휴지':['Tissue','ティッシュ','纸巾','紙巾','Pañuelo','Mouchoir','Taschentuch','Lenço','Tisu','Khăn giấy'],
+'종이':['Paper','かみ','纸','紙','Papel','Papier','Papier','Papel','Kertas','Giấy'],
+'스퀴시':['Custom','カスタム','自制','自製','Personalizado','Perso','Eigener','Personalizado','Kustom','Tùy chỉnh'],
+'도화지를 눌러 그려요':['Tap the paper to draw','がようしをタップしてかこう','点画纸来画画','點畫紙來畫畫','Toca el papel para dibujar','Touche la feuille pour dessiner','Tippe aufs Papier zum Malen','Toque no papel para desenhar','Ketuk kertas untuk menggambar','Chạm vào giấy để vẽ'],
+'다 그렸어요':['Done drawing','かけた！','画好了','畫好了','Ya dibujé','J’ai fini','Fertig gemalt','Terminei','Selesai menggambar','Vẽ xong rồi'],
+'내 슬라임':['My slime','わたしのスライム','我的史莱姆','我的史萊姆','Mi slime','Mon slime','Mein Slime','Meu slime','Slime-ku','Slime của tôi'],
+'통을 눌러 재료를 쏟아 보세요':['Tap a jar to pour it in','びんをタップしてそそいでね','点瓶子把材料倒进去吧','點瓶子把材料倒進去吧','Toca un frasco para verterlo','Touche un pot pour le verser','Tippe ein Glas an zum Eingießen','Toque num pote para despejar','Ketuk toples untuk menuangkan','Chạm vào lọ để đổ vào nhé'],
+'종류를 고르고 도화지에 그려요':['Pick a type, then draw on the paper','しゅるいをえらんでがようしにかこう','选好种类，在画纸上画吧','選好種類，在畫紙上畫吧','Elige el tipo y dibuja en el papel','Choisis le type puis dessine','Wähle die Art und male aufs Papier','Escolha o tipo e desenhe no papel','Pilih jenisnya lalu gambar di kertas','Chọn loại rồi vẽ lên giấy']
+};window.SLIME_STRINGS=window.SLIME_STRINGS||{};for(const[k,v]of Object.entries(R))L.forEach((l,i)=>{const d=window.SLIME_STRINGS[l]=window.SLIME_STRINGS[l]||{};if(v[i])d[k]=v[i];});}</script>
+<script>/* 그림판 말(paint.html과 같아요) */
+{const L=['en','ja','zh-Hans','zh-Hant','es','fr','de','pt','id','vi'],R={
+'그림판':['Paint','お絵かき','画板','畫板','Dibujo','Dessin','Zeichnen','Desenho','Gambar','Vẽ'],
+'펜':['Pen','ペン','画笔','畫筆','Lápiz','Stylo','Stift','Caneta','Pena','Bút'],
+'지우개':['Eraser','けしゴム','橡皮','橡皮擦','Borrador','Gomme','Radierer','Borracha','Penghapus','Cục tẩy'],
+'칠하기':['Fill','ぬりつぶし','填色','填色','Rellenar','Remplir','Füllen','Preencher','Isi warna','Tô màu'],
+'되돌리기':['Undo','もどす','撤销','復原','Deshacer','Annuler','Zurück','Desfazer','Urungkan','Hoàn tác'],
+'사진 깔기':['Photo under','写真をしく','垫照片','墊照片','Foto de fondo','Photo en fond','Foto unterlegen','Foto de fundo','Foto latar','Ảnh nền'],
+'사진 빼기':['Remove photo','写真をはずす','移除照片','移除照片','Quitar foto','Retirer la photo','Foto entfernen','Remover foto','Hapus foto','Bỏ ảnh'],
+'다시 그리기':['Start over','かきなおす','重新画','重新畫','Empezar de nuevo','Recommencer','Neu beginnen','Recomeçar','Mulai lagi','Vẽ lại'],
+'스퀴시로 만들기':['Make a squishy','スクイーズにする','做成捏捏乐','做成捏捏樂','Hacer un squishy','En faire un squishy','Squishy daraus machen','Fazer um squishy','Jadikan squishy','Làm thành squishy'],
+'뭘로 만들까요?':['Make it into…?','なににする？','做成什么？','做成什麼？','¿En qué lo convertimos?','On en fait quoi ?','Woraus soll’s werden?','Em que vamos transformar?','Mau dijadikan apa?','Làm thành gì nào?'],
+'종이 스퀴시':['Paper squishy','ペーパースクイーズ','纸捏捏乐','紙捏捏樂','Squishy de papel','Squishy en papier','Papier-Squishy','Squishy de papel','Squishy kertas','Squishy giấy'],
+'커스텀 스퀴시':['Custom squishy','カスタムスクイーズ','自制捏捏乐','自製捏捏樂','Squishy personalizado','Squishy perso','Eigener Squishy','Squishy personalizado','Squishy kustom','Squishy tùy chỉnh'],
+'왁뿌볼(왁스)':['Wax ball','ワックスボール','蜡球','蠟球','Bola de cera','Boule de cire','Wachsball','Bola de cera','Bola lilin','Bóng sáp'],
+'먼저 그림을 그려 주세요':['Draw something first','まずは絵をかいてね','先画点什么吧','先畫點什麼吧','Primero dibuja algo','Dessine d’abord quelque chose','Zeichne zuerst etwas','Desenhe algo primeiro','Gambar sesuatu dulu','Hãy vẽ gì đó trước nhé'],
+'선이 이어진 칸을 눌러 주세요':['Tap inside a closed shape','つながった線の中をタップ','点按封闭线条的里面','點按封閉線條的裡面','Toca dentro de una forma cerrada','Touche l’intérieur d’une forme fermée','Tippe in eine geschlossene Form','Toque dentro de uma forma fechada','Ketuk di dalam bentuk tertutup','Chạm vào trong hình kín'],
+'칸이 덜 닫혔어요. 선을 이어 주세요':['The shape isn’t closed. Join the lines','すきまがあるよ。線をつないでね','还有缺口，请把线连起来','還有缺口，請把線連起來','La forma no está cerrada. Une las líneas','La forme n’est pas fermée. Relie les traits','Die Form ist nicht geschlossen. Linien verbinden','A forma não está fechada. Una as linhas','Bentuk belum tertutup. Sambungkan garisnya','Hình chưa kín. Hãy nối các nét lại'],
+'사진 진하기':['Photo opacity','写真のこさ','照片浓度','照片濃度','Opacidad de la foto','Opacité de la photo','Foto-Deckkraft','Opacidade da foto','Kepekatan foto','Độ đậm ảnh'],
+'굵기':['Size','ふとさ','粗细','粗細','Grosor','Épaisseur','Stärke','Espessura','Ketebalan','Độ dày'],
+'닫기':['Close','とじる','关闭','關閉','Cerrar','Fermer','Schließen','Fechar','Tutup','Đóng'],
+'한 번 더 누르면 모두 지워요':['Tap again to clear everything','もう一度おすと全部消えるよ','再点一次将全部清除','再點一次將全部清除','Toca otra vez para borrar todo','Touche encore pour tout effacer','Nochmal tippen, um alles zu löschen','Toque de novo para apagar tudo','Ketuk lagi untuk hapus semua','Chạm lần nữa để xóa hết'],
+'사진을 불러오지 못했어요':['Could not open the photo','写真をひらけなかったよ','无法打开照片','無法打開照片','No se pudo abrir la foto','Impossible d’ouvrir la photo','Foto konnte nicht geöffnet werden','Não foi possível abrir a foto','Foto tidak bisa dibuka','Không mở được ảnh'],
+'내 색 고르기':['Pick my color','じぶんの色をえらぶ','选我的颜色','選我的顏色','Elegir mi color','Choisir ma couleur','Eigene Farbe wählen','Escolher minha cor','Pilih warnaku','Chọn màu của tôi'],
+'이 색으로':['Use this color','この色にする','用这个颜色','用這個顏色','Usar este color','Utiliser cette couleur','Diese Farbe nehmen','Usar esta cor','Pakai warna ini','Dùng màu này'],
+'저장하지 못했어요':['Couldn’t save','ほぞんできなかったよ','无法保存','無法儲存','No se pudo guardar','Impossible d’enregistrer','Speichern fehlgeschlagen','Não foi possível salvar','Gagal menyimpan','Không lưu được']
+};window.SLIME_STRINGS=window.SLIME_STRINGS||{};for(const[k,v]of Object.entries(R))L.forEach((l,i)=>{const d=window.SLIME_STRINGS[l]=window.SLIME_STRINGS[l]||{};if(v[i])d[k]=v[i];});}</script>
+<script>/* 만들기 화면 추가 말 */
+{const L=['en','ja','zh-Hans','zh-Hant','es','fr','de','pt','id','vi'],R={
+'말랑말랑 잘 늘어나요':['Soft and stretchy','ふわふわよくのびるよ','软软的很好拉','軟軟的很好拉','Suave y elástico','Tout doux et élastique','Weich und dehnbar','Macio e elástico','Lembut dan melar','Mềm và dẻo'],
+'쫀득쫀득 딱 좋아요':['Chewy and just right','もちもちでちょうどいい','软糯刚刚好','軟糯剛剛好','Elástico y perfecto','Moelleux, parfait','Zäh und genau richtig','Puxa-puxa, no ponto','Kenyal dan pas','Dai dai vừa đẹp'],
+'탱글탱글 단단해요':['Bouncy and firm','ぷるぷるでかため','弹弹的很结实','彈彈的很結實','Firme y saltarín','Ferme et rebondissant','Fest und federnd','Firme e saltitante','Kenyal dan padat','Đàn hồi và chắc'],
+'넣기':['Add','入れる','放入','放入','Añadir','Ajouter','Hinzufügen','Adicionar','Masukkan','Thêm'],
+'색 더 보기':['More colors','もっと色','更多颜色','更多顏色','Más colores','Plus de couleurs','Mehr Farben','Mais cores','Warna lain','Thêm màu']
+};window.SLIME_STRINGS=window.SLIME_STRINGS||{};for(const[k,v]of Object.entries(R))L.forEach((l,i)=>{const d=window.SLIME_STRINGS[l]=window.SLIME_STRINGS[l]||{};if(v[i])d[k]=v[i];});}</script>
+<script src="i18n.js"></script>
+<script src="make-strings.js"></script>
+<script src="color-pick.js"></script><script src="img/paperdiy/core.js"></script>
+<script src="sound-setting.js"></script><script src="audio-unmute.js"></script>
+<style>
+/* 공주풍 도트 부엌: 분홍 줄무늬 벽지 + 레이스, 가운데 슬라임만 반짝이는 3D. 글씨는 갈무리(도트) */
+@font-face{font-family:'Galmuri11';font-weight:700;font-display:swap;src:url('fonts/Galmuri11-Bold.woff2') format('woff2')}
+:root{--ink:#a3245f;--hot:#e6409a;--pink:#ff8fc8;--soft:#ffe3f1;--cream:#fff8fc;--lilac:#b58cff;--lilacD:#6f45b8;--gold:#ffd76a;--goldD:#c9922a;--shadow:#f3a9cf}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#ffe4f1;color:var(--ink);font:700 14px 'Galmuri11',system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#bg{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;z-index:0}
+/* 11/14 지피티 도트 실험실 배경(사진 참고해 그림) */
+body.lab{background:#f6c6dc url(img/make-lab.webp) 50% 100%/cover no-repeat}body.lab #bg{display:none}body.lab .cloth{display:none}body.lab .spark{display:none}
+/* 11/14 '버튼이 AI로 만든 것 같아' → 지피티가 같은 그림체로 그린 젤리 사탕 버튼을 늘려서 깔아요 */
+body.lab .px,body.lab .tab{border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important;isolation:isolate;text-shadow:0 1px 0 rgba(255,255,255,.7);color:var(--ink)}
+body.lab .px::before,body.lab .tab::before,body.lab .tab[aria-selected=true]::before{content:"";position:absolute;inset:0;width:auto;height:auto;margin:0;background:none;z-index:-1;border-style:solid;border-width:6px 10px 16px 10px;border-image:url(img/mk/kc-white.png) 40 60 85 60 fill / 6px 10px 16px 10px stretch;pointer-events:none}
+body.lab .px.pk::before,body.lab .tab[aria-selected=true]::before{border-image-source:url(img/mk/kc-pink.png)}
+body.lab .px.li::before{border-image-source:url(img/mk/kc-lav.png)}body.lab .px.li{color:#4a2a7a}
+body.lab .px.go::before{border-image-source:url(img/mk/kc-lav.png)}body.lab .px.go{color:#7a4a00}
+body.lab .px:active::before,body.lab .tab:active::before{filter:brightness(.95);transform:translateY(2px)}
+body.lab .px:disabled{opacity:.55;filter:saturate(.5)}
+/* 11/14 '다시 만들기 버튼이 너무 작아' — 완성 뒤 세 버튼은 같은 크기로 */
+#actB .px{flex:1 1 0!important;font-size:15px!important;white-space:nowrap;padding-left:4px!important;padding-right:4px!important}#actB{gap:8px!important}
+/* 11/14 '만들기 버튼 키보드로' — 젤리 사탕 대신 도트 키캡, 누르면 치마가 얇아지며 쑥 */
+body.lab .px::before,body.lab .tab::before,body.lab .tab[aria-selected=true]::before{border-width:6px 10px 16px 10px!important;border-image:url(img/mk/kc-white.png) 40 60 85 60 fill / 6px 10px 16px 10px stretch!important}
+body.lab .px.pk::before,body.lab .tab[aria-selected=true]::before{border-image-source:url(img/mk/kc-pink.png)!important;border-image-slice:40 60 95 60 fill!important}
+body.lab .px.li::before,body.lab .px.go::before{border-image-source:url(img/mk/kc-lav.png)!important}
+body.lab .px,body.lab .tab{padding-bottom:12px!important}
+body.lab .px:active::before,body.lab .tab:active::before{transform:none!important;filter:none!important;top:8px;border-width:6px 10px 8px 10px!important;border-image:url(img/mk/kc-white-dn.png) 40 60 40 60 fill / 6px 10px 8px 10px stretch!important}
+body.lab .px.pk:active::before{border-image-source:url(img/mk/kc-pink-dn.png)!important;border-image-slice:40 60 45 60 fill!important}
+body.lab .px.li:active::before,body.lab .px.go:active::before{border-image-source:url(img/mk/kc-lav-dn.png)!important}
+body.lab .px:active,body.lab .tab:active{padding-top:8px!important;padding-bottom:4px!important}
+body.lab .px.pk,body.lab .tab[aria-selected=true]{color:#7a0b3f;text-shadow:0 1px 0 rgba(255,255,255,.6)}body.lab .px.li,body.lab .px.go{color:#4a2a7a}
+body.lab .tile b{border-radius:999px!important;background:linear-gradient(#fff 0 45%,#fff3f9 55%);box-shadow:inset 0 -3px 0 #f6cfe3,0 2px 0 var(--shadow)}body.lab .tile.on b{background:linear-gradient(#ffb3d6 0 45%,#ff8fc8 55%);box-shadow:inset 0 -3px 0 #e86aa8,0 2px 0 var(--shadow)}body.lab .chips span{border-radius:999px}
+.pop .rgbBtn{flex-basis:100%;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;font-size:15px}.pop .rgbBtn .sw{width:26px;height:26px;display:inline-block;flex:none}.pop .sw{width:32px;height:32px}
+#hand.mkhand{width:46px;height:56px;image-rendering:auto;animation-name:pokeM}@keyframes pokeM{0%,100%{transform:translate(-68%,-92%)}50%{transform:translate(-68%,-78%)}}
+/* 11/14 '네모가 너무 네모네모' → 모서리 둥글게 */
+body.lab .px,body.lab .tab{border-radius:14px}body.lab .shelf{border-radius:18px}body.lab .bub{border-radius:12px}body.lab .chips span{border-radius:10px}body.lab .pop{border-radius:16px}body.lab .tile b{border-radius:8px}body.lab .paper{border-radius:6px}body.lab #back{border-radius:14px}body.lab #stir{border-radius:14px}body.lab #stir i,body.lab #stirBar{border-radius:6px}body.lab .done{border-radius:16px}
+body.lab #sheet .card,body.lab #draw .px{border-radius:12px}
+/* 말랑이 탭은 위에서 본 미술 책상 */
+body.lab.tabM{background-image:url(img/make-desk.webp);background-position:50% 50%}
+.tile.mkimg canvas{aspect-ratio:1;image-rendering:auto;max-width:76px}canvas.mkimg{image-rendering:auto!important}
+body.lab .shelf{background:rgba(255,246,251,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:3px solid var(--ink);box-shadow:0 4px 0 var(--shadow);padding:8px 8px 4px}body.lab .shelf::before,body.lab .shelf::after{display:none}
+.spark{position:fixed;z-index:1;width:18px;height:18px;image-rendering:pixelated;background-size:100% 100%;pointer-events:none;animation:tw 3.2s steps(6) infinite}
+@keyframes tw{0%,100%{opacity:.15;transform:scale(.7)}50%{opacity:1;transform:scale(1)}}
+#app{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 10px);gap:8px}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+.px{border:3px solid var(--ink);background:#fff;box-shadow:0 4px 0 var(--shadow);border-radius:0;padding:6px 12px;min-height:44px;color:var(--ink);font-size:15px;position:relative}
+.px:active{transform:translateY(3px);box-shadow:0 1px 0 var(--shadow)}
+.px:disabled{background:#eee3ea;color:#9a7a8c;border-color:#b48aa2;box-shadow:0 3px 0 #d6bfcc}
+.px.pk{background:var(--pink);color:var(--ink);text-shadow:none}
+.px.li{background:var(--lilac);border-color:var(--lilacD);color:#fff;box-shadow:0 4px 0 #8c6ad6;text-shadow:0 2px 0 var(--lilacD)}
+.px.go{background:var(--gold);border-color:var(--goldD);color:#7a4a00;box-shadow:0 4px 0 #e0b04c}
+header{display:flex;align-items:center;gap:8px;flex:none}
+#back{width:46px;padding:0;font-size:22px;flex:none}#bRand{width:46px;padding:0!important;font-size:22px;line-height:1;flex:none!important}body.lab #bRand{border-radius:14px}body.tabM #bRand{visibility:hidden} /* 12/10 🎲 랜덤 만들기(말랑이 탭에선 자리만) */html.skinaqua #back,html.skin98 #back{border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important}#back svg{transform:translateY(-2px)} /* 11/16 키캡 위에 스킨 테두리가 겹쳐 보이던 것 */
+.tabs{flex:1;display:flex;justify-content:center;gap:6px}
+.tab{min-width:0;flex:1;max-width:150px;border:3px solid var(--ink);background:#fff;color:var(--ink);padding:8px 6px 7px;font-size:16px;box-shadow:0 4px 0 var(--shadow);position:relative}
+.tab[aria-selected=true]{background:var(--pink);color:var(--ink);text-shadow:none}
+.tab[aria-selected=true]::before{content:"";position:absolute;left:50%;top:-15px;width:26px;height:14px;margin-left:-13px;background:var(--crown) center/100% 100% no-repeat;image-rendering:pixelated}
+.hint{flex:none;text-align:center;font-size:13px;color:#b0457e;min-height:18px}
+#sHint{display:none}
+/* 공주 슬라임 길잡이 + 다음에 누를 곳을 콕콕 가리키는 손(핀터레스트 쿠킹게임 참고) */
+#guide{position:absolute;left:4px;top:2px;z-index:2;display:flex;align-items:flex-start;gap:6px;pointer-events:none;transition:opacity .2s}
+#guide canvas{width:64px;height:59px;image-rendering:pixelated;animation:bob 1.6s steps(4) infinite;flex:none}
+#guide .bub{max-width:min(220px,60vw);background:#fff;border:3px solid var(--ink);padding:6px 9px 5px;font-size:13px;line-height:1.35;position:relative;box-shadow:0 3px 0 var(--shadow);margin-top:8px}
+#guide .bub::before{content:"";position:absolute;left:-12px;top:10px;border:6px solid transparent;border-right-color:var(--ink)}
+#guide .bub:empty{display:none}
+@keyframes jarWig{0%,55%,100%{rotate:0deg}62%{rotate:-7deg}69%{rotate:6deg}76%{rotate:-4deg}83%{rotate:2deg}90%{rotate:0deg}}.nudge{animation:jarWig 1.5s ease-in-out infinite;transform-origin:50% 92%}@media (prefers-reduced-motion:reduce){.nudge{animation:none}}
+#hand{position:fixed;z-index:15;width:36px;height:42px;image-rendering:pixelated;pointer-events:none;display:none;transform:translate(-50%,-100%);animation:poke .9s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes poke{0%,100%{transform:translate(-50%,-100%)}50%{transform:translate(-50%,-82%)}}
+.shelf{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:6px 10px 16px;background:none;border:0;position:relative}
+.shelf::before{content:"";position:absolute;left:0;right:0;bottom:0;height:14px;background:linear-gradient(#ffe2b8 0 3px,#f2b77c 3px 10px,#c9814a 10px);border:3px solid #8a4b2a;box-shadow:0 4px 0 rgba(163,36,95,.18)}
+.shelf::after{content:"";position:absolute;left:12%;right:12%;bottom:-14px;height:12px;background:linear-gradient(90deg,#8a4b2a 0 6px,transparent 6px calc(100% - 6px),#8a4b2a calc(100% - 6px));pointer-events:none}
+.shelf>*{position:relative;z-index:1}
+.tile{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:0;min-width:0}
+.tile canvas,.paper canvas{pointer-events:none}
+.tile canvas{width:100%;max-width:84px;aspect-ratio:36/30;image-rendering:pixelated;display:block;transition:transform .12s}
+.tile:active canvas{transform:translateY(2px) scale(.96)}
+.tile b{display:block;width:100%;font-size:13px;background:#fff;box-shadow:0 3px 0 var(--shadow);margin-bottom:4px;border:2px solid var(--ink);padding:3px 2px 2px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.on b{background:var(--pink);color:#fff}
+.tile.on canvas{filter:drop-shadow(0 0 0 #fff) drop-shadow(0 0 3px #fff)}
+.pop{flex:none;display:none;flex-wrap:wrap;gap:8px;justify-content:center;padding:8px;background:#fff;border:3px solid var(--ink);box-shadow:0 4px 0 var(--shadow);margin-top:6px}
+.pop.show{display:flex}
+.pop .sw{width:34px;height:34px;border:3px solid var(--ink);border-radius:50%;padding:0;box-shadow:0 2px 0 var(--shadow)}
+.pop .sw.my{background:conic-gradient(#ff5f7e,#ffb13d,#ffe45c,#5fd38a,#4fb4ff,#a77bff,#ff5f7e)}
+.pop .px{min-height:40px;font-size:14px}
+.bench{flex:1;min-height:0;position:relative}
+/* 11/27 도안 고르기(도화지 자리) */.patpick{position:absolute;left:3%;right:3%;top:var(--pp-top,13%);bottom:2%;z-index:2;overflow:auto;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:max-content;gap:8px;padding:10px;background:#fff;border:4px solid var(--ink);box-shadow:0 6px 0 var(--shadow);scrollbar-width:none}.patpick::-webkit-scrollbar{display:none}.patpick canvas{pointer-events:none}.patpick button{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px 5px;background:var(--cream);border:3px solid #f2c4da;cursor:pointer;font:inherit;color:var(--ink);font-size:11px}.patpick button canvas{width:100%;height:auto;aspect-ratio:3/4}.patpick button.on{border-color:var(--hot);background:#ffe3f1;box-shadow:0 0 0 2px #fff inset,0 3px 0 var(--shadow)}.patpick button.lock{opacity:.5;cursor:default}.patpick button.lock::after{content:"🔒";position:absolute;top:3px;right:4px;font-size:11px}
+#bench{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.chips{flex:none;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-height:32px}
+.chips span{background:#fff;border:3px solid var(--ink);padding:4px 9px 3px;font-size:14px;box-shadow:0 2px 0 var(--shadow)}
+.chips span i{font-style:normal;color:var(--hot)}
+.actions{flex:none;display:flex;gap:10px}
+.actions .px{flex:1;min-height:54px;font-size:18px}
+.actions .px.sm{flex:.62;font-size:13px;white-space:nowrap;padding:6px 6px}
+.stir{position:absolute;left:8px;right:8px;top:6px;z-index:4;display:none;flex-direction:column;align-items:center;gap:6px;background:#fffdfe;border:3px solid var(--ink);box-shadow:0 4px 0 var(--shadow);padding:8px 10px}
+.stir.show{display:flex}
+.stir p{margin:0;font-size:15px;text-align:center}
+.bar{width:100%;height:14px;border:3px solid var(--ink);background:#fff;position:relative}
+.bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:repeating-linear-gradient(90deg,#ff8fc8 0 8px,#ffb3da 8px 16px)}
+.done{position:absolute;left:50%;top:4px;z-index:3;transform:translateX(-50%) scale(.6);opacity:0;pointer-events:none;transition:transform .35s cubic-bezier(.3,1.6,.5,1),opacity .2s;text-align:center}
+.done.show{opacity:1;transform:translateX(-50%) scale(1)}
+.done b{display:inline-block;font-size:30px;color:#fff;background:var(--hot);border:3px solid var(--ink);padding:6px 18px 4px;box-shadow:0 5px 0 #c2267a;text-shadow:0 3px 0 #a3245f}
+.done small{display:block;margin-top:8px;font-size:14px;color:var(--ink);background:#fff;border:2px solid var(--ink);padding:3px 8px 2px}
+/* 파츠 고르기 */
+.sheet{position:fixed;inset:0;z-index:20;display:none;align-items:flex-end;justify-content:center;background:rgba(122,40,90,.35)}
+.sheet.show{display:flex}
+.sheet .box{width:100%;max-width:520px;max-height:78%;display:flex;flex-direction:column;background:var(--cream);border:4px solid var(--hot);border-bottom:0;padding:12px 12px calc(env(safe-area-inset-bottom) + 12px);gap:10px;box-shadow:0 -6px 0 #f7b6d6}
+.sheet h2{margin:0;font-size:18px;text-align:center;color:#c2267a}
+.packs{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;touch-action:pan-y;padding:2px}
+.pack{border:3px solid var(--ink);background:#fff;padding:4px 4px 6px;display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:0 3px 0 var(--shadow);position:relative;font-size:11px;line-height:1.2;text-align:center}
+.pack img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#fff4fa}
+.pack.on{background:#ffe3f2;border-color:var(--hot);box-shadow:0 0 0 3px #fff,0 0 0 6px var(--hot)}
+.pack.lock img{filter:saturate(.5) opacity(.55)}
+.pack.lock::after{content:"";position:absolute;top:6px;right:6px;width:20px;height:20px;background:var(--lock) center/100% 100% no-repeat;image-rendering:pixelated}
+.amt{display:flex;gap:8px}
+.amt .px{flex:1;min-height:40px}
+.amt .px.on{background:var(--pink);color:#fff}
+.row2{display:flex;gap:10px}.row2 .px{flex:1;min-height:50px;font-size:17px}
+/* 말랑이 */
+.tabp{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0}.tabp.hide{display:none!important}
+/* 가로 모드(11/14): 왼쪽 선반·버튼, 오른쪽 큰 그릇 / 그림판은 왼쪽 도화지, 오른쪽 도구 */
+@media (orientation:landscape) and (max-height:600px){
+ body.lab{background-image:url(img/make-lab-wide.webp);background-position:50% 100%} body.lab.tabM{background-image:url(img/make-desk-wide.webp);background-position:50% 50%}
+ #app{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+ .tabp:not(.hide){display:grid;grid-template-columns:minmax(300px,42%) 1fr;grid-template-rows:auto auto 1fr auto auto;column-gap:16px;row-gap:6px}
+ .tabp>.shelf{grid-column:1;grid-row:1}.tabp>.pop{grid-column:1;grid-row:2}.tabp>.bench{grid-column:2;grid-row:1/6}
+ .tabp>.chips{grid-column:1;grid-row:4;align-self:end}.tabp>.actions{grid-column:1;grid-row:5}
+ #mallang>.actions{grid-row:5}
+ /* 11/14 '아직도 작아' — 탭 줄은 왼쪽 칸에만, 오른쪽 그릇·도화지는 화면 위끝부터 */
+ #app>header{width:calc(42% - 8px);min-width:300px}#app>header .tab{max-width:none}
+ .tabp>.bench{margin-top:-60px}
+ #mallang .mguide{position:fixed;left:max(16px,env(safe-area-inset-left));top:auto;bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:3}
+ .tile canvas{max-width:60px}.actions .px{min-height:48px;font-size:16px}
+ body #draw.show{display:grid;grid-template-columns:1fr minmax(300px,46%);grid-template-rows:auto auto auto auto 1fr;column-gap:16px;padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+ body #draw header{grid-column:1/3}body #dStage{grid-column:1;grid-row:2/6}body #draw .trow,body #pal{grid-column:2}
+ body #pal{grid-template-rows:repeat(3,32px);grid-auto-columns:32px;align-self:start;min-height:122px}
+}
+.paper{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);z-index:2;border:4px solid var(--ink);background:#fff;box-shadow:0 6px 0 var(--shadow);cursor:pointer;padding:0}
+.paper canvas{display:block;width:100%;height:100%}
+.paper.round{border-radius:46%}
+.paper::before{content:"";position:absolute;left:50%;top:-12px;width:64px;height:20px;margin-left:-32px;background:repeating-linear-gradient(90deg,#ffc2dd 0 6px,#ffe3f0 6px 12px);opacity:.92;box-shadow:0 1px 0 rgba(122,31,85,.25);z-index:1}
+.cloth{position:absolute;left:-12px;right:-12px;bottom:0;height:46%;background:repeating-linear-gradient(90deg,rgba(255,150,200,.38) 0 16px,transparent 16px 32px),repeating-linear-gradient(0deg,rgba(255,150,200,.38) 0 16px,#fff4f9 16px 32px);border-top:4px solid #ff8fc8}
+.cloth::before{content:"";position:absolute;left:0;right:0;top:-2px;height:8px;background:var(--lace) repeat-x;background-size:16px 8px;image-rendering:pixelated}
+.mguide{position:absolute;left:4px;top:2px;z-index:3;display:flex;align-items:flex-start;gap:6px;pointer-events:none}
+.mguide canvas{width:64px;height:59px;image-rendering:pixelated;animation:bob 1.6s steps(4) infinite;flex:none}
+.mguide .bub{max-width:min(220px,60vw);background:#fff;border:3px solid var(--ink);padding:6px 9px 5px;font-size:13px;line-height:1.35;position:relative;box-shadow:0 3px 0 var(--shadow);margin-top:8px}
+.mguide .bub::before{content:"";position:absolute;left:-12px;top:10px;border:6px solid transparent;border-right-color:var(--ink)}
+/* 큰 도화지 */
+#draw{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;gap:8px;background:#fff6fb;padding:calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 10px);transform-origin:50% 50%}
+#draw.show{display:flex;animation:zin .28s cubic-bezier(.2,1.2,.4,1)}
+@keyframes zin{from{transform:scale(.35);opacity:0}to{transform:none;opacity:1}}
+#draw header h1{flex:1;margin:0;text-align:center;font-size:18px;color:#c2267a}
+#dStage{flex:1;min-height:0;display:grid;place-items:center}
+#dWrap{position:relative;border:4px solid var(--ink);background:#fff;box-shadow:0 5px 0 var(--shadow);touch-action:none}
+#dWrap.round{border-radius:46%;overflow:hidden}
+#cv{display:block;width:100%;height:100%;touch-action:none}
+.trow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;flex:none}
+.trow .px{min-height:44px;padding:4px 10px;font-size:14px}
+.trow .px.on{background:var(--pink);color:#fff}
+.sl{display:flex;align-items:center;gap:8px;flex:1;min-width:120px;font-size:12px}
+.sl input{flex:1;min-width:0;accent-color:var(--hot)}
+#pal{flex:none;display:grid;grid-auto-flow:column;grid-template-rows:repeat(3,32px);grid-auto-columns:32px;gap:6px;overflow-x:auto;padding:4px 2px 6px;touch-action:pan-x}
+#pal i,#pal button{width:32px;height:32px;border:3px solid var(--ink);border-radius:50%;display:block;padding:0}
+#pal i.on{box-shadow:0 0 0 2px #fff,0 0 0 5px var(--hot)}
+#pal button{background:conic-gradient(#ff5f7e,#ffb13d,#ffe45c,#5fd38a,#4fb4ff,#a77bff,#ff5f7e)}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 64px);transform:translateX(-50%);max-width:88vw;background:var(--ink);color:#fff;padding:8px 14px 7px;font-size:14px;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s;text-align:center;border:3px solid #fff;box-shadow:0 4px 0 #f3a9cf}
+#toast.show{opacity:1}
+@media (max-height:700px){.tile canvas{max-width:64px}.actions .px{min-height:48px;font-size:16px}#app{gap:6px}}
+@media (prefers-reduced-motion:reduce){.spark,#draw.show{animation:none}}
+/* 11/15 키캡 틀 선이 끊기거나 삐져나오지 않게 부드럽게 줄여요 */
+button,.px{image-rendering:auto!important}
+</style>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<div id="app">
+  <header><button class="px" id="back" aria-label="홈으로">⌂</button>
+    <div class="tabs" role="tablist"><button class="tab" role="tab" id="tabS" aria-selected="true" data-t="슬라임"></button><button class="tab" role="tab" id="tabM" aria-selected="false" data-t="말랑이"></button></div>
+    <button class="px" id="bRand" aria-label="랜덤 슬라임">🎲</button></header>
+  <section id="slime" class="tabp">
+    <div class="shelf" id="shelf">
+      <button class="tile" id="tGlue"><canvas width="36" height="30"></canvas><b data-t="풀"></b></button>
+      <button class="tile" id="tAct"><canvas width="36" height="30"></canvas><b data-t="활성제"></b></button>
+      <button class="tile" id="tCol"><canvas width="36" height="30"></canvas><b data-t="색소"></b></button>
+      <button class="tile" id="tParts"><canvas width="36" height="30"></canvas><b data-t="파츠"></b></button>
+    </div>
+    <div class="pop" id="pop"></div>
+    <div class="hint" id="sHint" data-t="통을 눌러 재료를 쏟아 보세요"></div>
+    <div class="bench" id="benchWrap"><canvas id="bench" aria-label="슬라임 그릇"></canvas>
+      <div id="guide" aria-live="polite"><canvas id="mascot" width="24" height="22" aria-hidden="true"></canvas><div class="bub" id="bub"></div></div>
+      <div class="stir" id="stir"><p data-t="손가락으로 빙글빙글 저어 주세요"></p><div class="bar"><i id="stirBar"></i></div></div>
+      <div class="done" id="done"><b data-t="완성!"></b><small id="doneSub"></small></div>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="actions" id="actA"><button class="px sm" id="bEmpty" data-t="비우기"></button><button class="px li" id="bMix" data-t="섞기"></button></div>
+    <div class="actions" id="actB" style="display:none"><button class="px sm" id="bAgain" data-t="다시 만들기"></button><button class="px pk" id="bPlay" data-t="놀기"></button><button class="px go" id="bWax" data-t="왁뿌볼"></button></div>
+  </section>
+  <section id="mallang" class="tabp hide">
+    <div class="shelf" style="grid-template-columns:repeat(3,1fr)">
+      <button class="tile" data-k="pattern"><canvas width="36" height="30"></canvas><b data-t="도안"></b></button>
+      <button class="tile" data-k="paper"><canvas width="36" height="30"></canvas><b data-t="종이"></b></button>
+      <button class="tile" data-k="custom"><canvas width="36" height="30"></canvas><b data-t="스퀴시"></b></button>
+    </div>
+        <div class="bench" id="mBench"><div class="cloth" aria-hidden="true"></div><div class="mguide"><canvas id="mascot2" width="24" height="22" aria-hidden="true"></canvas><div class="bub" id="mbub" data-t="종류를 고르고 도화지에 그려요"></div></div><button class="paper" id="paper" aria-label="도화지"><canvas id="pv" width="256" height="256"></canvas></button><div class="patpick" id="patPick" hidden></div></div>
+    <div class="actions"><button class="px sm" id="mClear" data-t="다시 그리기"></button><button class="px pk" id="mMake" data-t="만들기"></button></div>
+  </section>
+</div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="box">
+  <h2 data-t="파츠 고르기"></h2>
+  <div class="packs" id="packs"></div>
+  <div class="amt" id="amt"><button class="px" data-n="6" data-t="조금"></button><button class="px on" data-n="14" data-t="보통"></button><button class="px" data-n="28" data-t="많이"></button></div>
+  <div class="row2"><button class="px" id="pkClose" data-t="닫기"></button><button class="px pk" id="pkAdd" data-t="넣기"></button></div>
+</div></div>
+<div id="draw" role="dialog" aria-modal="true">
+  <header><span style="width:46px"></span><h1 data-t="그림판"></h1><button class="px pk" id="dDone" data-t="다 그렸어요"></button></header>
+  <div id="dStage"><div id="dWrap"><canvas id="cv"></canvas></div></div>
+  <div class="trow"><button class="px on" id="tPen" data-t="펜"></button><button class="px" id="tFill" data-t="칠하기"></button><button class="px" id="tEra" data-t="지우개"></button><button class="px" id="bUndo" data-t="되돌리기"></button><div class="sl"><span data-t="굵기"></span><input id="size" type="range" min="3" max="48" value="10"></div></div>
+  <div id="pal"></div>
+  <div class="trow"><button class="px" id="bPhoto" data-t="사진 깔기"></button><button class="px" id="bNoPhoto" data-t="사진 빼기" disabled></button><div class="sl" id="slPhoto" style="display:none"><span data-t="사진 진하기"></span><input id="photoA" type="range" min="10" max="90" value="38"></div></div>
+</div>
+<input id="file" type="file" accept="image/*" hidden>
+<script src="pixel-icons.js"></script>
+<canvas id="hand" width="12" height="13" aria-hidden="true"></canvas>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+(function () {
+'use strict';
+/* ── 공통 ─────────────────────────────────────────────── */
+const $ = id => document.getElementById(id), P0 = window.parent !== window ? window.parent : null;
+const LANG = (window.I18N && I18N.lang) || 'ko';
+// 번역이 없는 언어(이 화면 말을 10개 언어로만 넣었어요)는 영어로, 한국어는 그대로
+const T = s => { try { const S = window.SLIME_STRINGS || {}, d = S[LANG], mk = (window.MAKE_STRINGS || {})[LANG]; if (d && d[s]) return d[s]; if (mk && mk[s]) return mk[s]; if (LANG !== 'ko' && S.en && S.en[s]) return S.en[s]; } catch (e) {} return s; };
+document.querySelectorAll('[data-t]').forEach(e => { e.textContent = T(e.dataset.t); });
+const toast = s => { const t = $('toast'); t.textContent = T(s); t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 1800); };
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+const hexRgb = h => { h = String(h).replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); const n = parseInt(h, 16) || 0; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+const rgbStr = (c, a) => 'rgba(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ',' + (a == null ? 1 : a) + ')';
+const mixRgb = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+const shade = (c, k) => k >= 0 ? mixRgb(c, [255, 255, 255], k) : mixRgb(c, [70, 20, 50], -k);
+let seedN = 7; const rnd = () => { seedN = (seedN * 16807) % 2147483647; return (seedN - 1) / 2147483646; };
+
+/* 진동(앱 안에서만)과 작은 소리(설정에서 소리를 끄면 안 나요) */
+const Hap = (() => { let H = null; try { H = P0 && P0.Capacitor && P0.Capacitor.isNativePlatform && P0.Capacitor.isNativePlatform() ? P0.Capacitor.Plugins.Haptics : null; } catch (e) {} let lt = 0;
+  return (style, gap) => { const n = performance.now(); if (!H || n - lt < (gap || 60)) return; lt = n; try { const p = H.impact({ style: style || 'LIGHT' }); p && p.catch && p.catch(() => {}); } catch (e) {} }; })();
+const soundOn = () => { try { return localStorage.getItem('slime-lab-sound') !== '0'; } catch (e) { return true; } };
+let AC = null;
+function ac() { if (!soundOn()) return null; try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state !== 'running') AC.resume().catch(() => {}); } catch (e) { AC = null; } return AC; }
+document.addEventListener('visibilitychange', () => { try { if (AC) { if (document.hidden) AC.suspend(); else AC.resume(); } } catch (e) {} });
+function tone(f0, f1, dur, type, vol, delay) { const a = ac(); if (!a) return; const t = a.currentTime + (delay || 0), o = a.createOscillator(), g = a.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol || .18, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + .02); }
+function noise(dur, lo, hi, vol, delay) { const a = ac(); if (!a) return; const t = a.currentTime + (delay || 0), n = Math.max(1, Math.floor(a.sampleRate * dur)), b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n); const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); f.type = 'bandpass'; f.frequency.setValueAtTime(lo, t); f.frequency.linearRampToValueAtTime(hi, t + dur); f.Q.value = 1.2; g.gain.value = vol || .2; s.buffer = b; s.connect(f); f.connect(g); g.connect(a.destination); s.start(t); }
+const SND = {
+  plop() { tone(240, 90, .16, 'sine', .22); noise(.08, 300, 700, .12); },
+  drip() { tone(1100, 520, .09, 'sine', .16); tone(760, 380, .08, 'sine', .1, .07); },
+  bloop() { tone(520, 260, .12, 'triangle', .14); tone(880, 640, .06, 'sine', .08, .05); },
+  tick(n) { for (let i = 0; i < n; i++) tone(1300 + Math.random() * 900, 900, .035, 'triangle', .06, i * .045); },
+  squish() { noise(.11, 380 + Math.random() * 200, 900, .14); tone(160, 110, .08, 'sine', .07); },
+  chime() { [1046, 1318, 1568, 2093].forEach((f, i) => tone(f, f * .98, .5, 'sine', .1, i * .09)); },
+  tap() { tone(700, 500, .05, 'square', .04); }
+};
+
+/* ── 도트 그림 도구: 작은 캔버스에 칸 단위로 칠해요 ─────── */
+function pix(cv) { const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+  const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, P = (x, y, c) => R(x, y, 1, 1, c);
+  const E = (cx, cy, rx, ry, fn) => { for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) { const dx = (x + .5 - cx) / rx, dy = (y + .5 - cy) / ry, d = dx * dx + dy * dy; if (d <= 1) { const c = fn(x, y, d, dx, dy); if (c) P(x, y, c); } } };
+  const MAP = (rows, x0, y0, pal) => rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) { const c = pal[r[i]]; if (c) P(x0 + i, y0 + j, c); } });
+  return { g, R, P, E, MAP };
+}
+const sprite = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(pix(c)); return c; };
+const CROWN = ['..y...y...y..', '.yGy.yGy.yGy.', '.yyyyyyyyyyy.', 'yyPyyyyyyPyyy', 'yyyyyyyyyyyyy', '.ddddddddddd.'];
+const HEART = ['.hh.hh.', 'hHhhhhh', 'hhhhhhh', '.hhhhh.', '..hhh..', '...h...'];
+const STAR = ['...w...', '...w...', '..www..', 'wwwWwww', '..www..', '...w...', '...w...'];
+const PALC = { y: '#ffd76a', G: '#7fd8ff', P: '#ff5fa5', d: '#c9922a', h: '#ff8fc8', H: '#ffffff', w: '#fff3b0', W: '#ffffff' };
+document.documentElement.style.setProperty('--crown', 'url(' + sprite(13, 6, p => p.MAP(CROWN, 0, 0, PALC)).toDataURL() + ')');
+document.documentElement.style.setProperty('--lace', 'url(' + sprite(16, 8, p => { p.R(0, 0, 16, 3, '#ffffff'); p.E(4, 3, 4, 4, () => '#ffffff'); p.E(12, 3, 4, 4, () => '#ffffff'); p.P(4, 4, '#ffd6ea'); p.P(12, 4, '#ffd6ea'); }).toDataURL() + ')');
+document.documentElement.style.setProperty('--lock', 'url(' + sprite(10, 10, p => { p.R(2, 0, 6, 1, '#a3245f'); p.R(1, 1, 1, 4, '#a3245f'); p.R(8, 1, 1, 4, '#a3245f'); p.R(0, 4, 10, 6, '#a3245f'); p.R(1, 5, 8, 4, '#ffd76a'); p.R(4, 6, 2, 2, '#a3245f'); }).toDataURL() + ')');
+
+/* 벽지: 분홍 줄무늬 + 작은 하트, 위는 레이스 띠, 아래는 크림 조리대 */
+const LAB = true; document.body.classList.toggle('lab', LAB);
+function drawBg() { if (LAB) return;
+  /* 11/14 '더 멋지게': 줄무늬 차양 + 가랜드 + 그릇 뒤 하늘 창문 + 햇빛 → 납작한 벽지 대신 진짜 공주 부엌 장면 */
+  const cv = $('bg'), K = 3, W = Math.ceil(innerWidth / K), H = Math.ceil(innerHeight / K); cv.width = W; cv.height = H; const p = pix(cv);
+  p.R(0, 0, W, H, '#ffeaf4'); for (let x = 0; x < W; x += 10) p.R(x, 0, 5, H, '#ffe2ef');
+  for (let y = 14; y < H; y += 22) for (let x = ((y / 22) % 2) * 11 + 3; x < W; x += 22) p.MAP(['.h.h.', 'hhhhh', '.hhh.', '..h..'], x, y, { h: '#ffd3e7' });
+  const vis = el => { const r = el && el.getBoundingClientRect(); return r && r.width ? r : null; };
+  const br = vis($('benchWrap')) || vis($('mBench'));
+  /* 창문: 그릇(도화지) 뒤, 하늘·구름·커튼 */
+  if (br) {
+    const ww = Math.round(Math.min(br.width * .78, br.height * .62) / K), wh = Math.round(br.height * .56 / K), wx = Math.round((br.left + br.width / 2) / K - ww / 2), wy = Math.round((br.top + Math.max(78, br.height * .16)) / K);
+    const g = p.g, glow = g.createRadialGradient(wx + ww / 2, wy + wh * .6, 2, wx + ww / 2, wy + wh * .6, ww * .95); glow.addColorStop(0, 'rgba(255,255,255,.9)'); glow.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = glow; g.fillRect(wx - ww, wy - wh / 2, ww * 3, wh * 2);
+    const ar = Math.round(ww / 2);
+    const inWin = (x, y) => y >= wy + ar ? (x >= wx && x < wx + ww && y < wy + wh) : ((x + .5 - (wx + ar)) ** 2 + (y + .5 - (wy + ar)) ** 2 <= ar * ar);
+    for (let y = wy - 3; y < wy + wh + 3; y++) for (let x = wx - 3; x < wx + ww + 3; x++) {
+      let fr = 0; for (let d = 1; d <= 3 && !fr; d++) if (!inWin(x, y) && (inWin(x + d, y) || inWin(x - d, y) || inWin(x, y + d) || inWin(x, y - d))) fr = d;
+      if (inWin(x, y)) { const t = (y - wy) / wh; p.P(x, y, t < .35 ? '#9fd8ff' : t < .6 ? '#b9e4ff' : t < .8 ? '#d6efff' : '#ffe3f1'); }
+      else if (fr) p.P(x, y, fr === 3 ? '#a3245f' : '#ffffff');
+    }
+    const cloud = (cx, cy, s) => { p.E(cx, cy, 6 * s, 3 * s, () => '#ffffff'); p.E(cx - 4 * s, cy + 1, 4 * s, 2.5 * s, () => '#ffffff'); p.E(cx + 5 * s, cy + 1, 4 * s, 2 * s, () => '#ffffff'); p.R(Math.round(cx - 8 * s), Math.round(cy + 2 * s), Math.round(17 * s), 1, '#e3f3ff'); };
+    cloud(wx + ww * .3, wy + wh * .3, 1); cloud(wx + ww * .72, wy + wh * .48, .8); cloud(wx + ww * .55, wy + wh * .16, .6);
+    p.MAP(['..y..', '.yyy.', 'yyYyy', '.yyy.', '..y..'], Math.round(wx + ww * .78), Math.round(wy + ar * .5), { y: '#ffe27a', Y: '#fff6c8' });
+    p.R(wx + ar - 1, wy, 2, wh, '#ffffff'); p.R(wx, wy + Math.round(wh * .55), ww, 2, '#ffffff');
+    /* 커튼 */
+    const cw = Math.max(6, Math.round(ww * .2));
+    for (const side of [0, 1]) for (let y = wy - 4; y < wy + wh + 2; y++) { const t = (y - wy) / wh, pinch = t > .5 && t < .62 ? .45 : t > .62 ? .75 + (t - .62) * .6 : 1, w = Math.round(cw * pinch);
+      for (let i = 0; i < w; i++) { const x = side ? wx + ww + 3 - i : wx - 4 + i; p.P(x, y, i === w - 1 ? '#e6409a' : (i % 4 === 0 ? '#f07ab3' : i % 4 === 1 ? '#ffc4e0' : '#ff9fcb')); } }
+    for (const side of [0, 1]) { const x = side ? wx + ww + 3 - Math.round(cw * .45) : wx - 4 + Math.round(cw * .45) - 3; p.R(x, Math.round(wy + wh * .55), 4, 3, '#ffd76a'); p.P(x + 1, Math.round(wy + wh * .55) + 1, '#fff6c8'); }
+    p.R(wx - cw - 6, wy - 6, ww + cw * 2 + 12, 3, '#c9922a'); p.R(wx - cw - 6, wy - 6, ww + cw * 2 + 12, 1, '#ffd76a'); p.E(wx - cw - 7, wy - 5, 2, 2, () => '#ffd76a'); p.E(wx + ww + cw + 6, wy - 5, 2, 2, () => '#ffd76a');
+    for (let x = wx - cw - 4; x < wx + ww + cw + 4; x += 8) { p.R(x, wy - 4, 8, 4, '#ff8fc8'); p.E(x + 4, wy, 4, 3, (xx, yy) => yy >= wy ? '#ff8fc8' : null); p.E(x + 4, wy + 1, 4, 3, (xx, yy) => yy >= wy + 3 ? '#e6409a' : null); p.P(x + 4, wy + 1, '#ffffff'); }
+    p.R(wx - cw - 4, wy - 4, ww + cw * 2 + 8, 1, '#ffd3e7');
+    /* 창틀 선반 */
+    const sy = wy + wh + 2; p.R(wx - 4, sy, ww + 8, 3, '#ffffff'); p.R(wx - 4, sy + 3, ww + 8, 1, '#e8b6d0');
+  }
+  /* 맨 위 줄무늬 차양 + 가리비 끝 */
+  const hb = document.querySelector('#app>header'), aw = Math.max(12, Math.round(((hb ? hb.getBoundingClientRect().bottom : 60) - 14) / K)); for (let x = 0; x < W; x++) { const st = Math.floor(x / 8) % 2; p.R(x, 0, 1, aw, st ? '#ffffff' : '#ff8fc8'); }
+  for (let x = 0; x < W; x += 8) { const st = Math.floor(x / 8) % 2; p.E(x + 4, aw, 4, 3.5, (xx, yy) => yy >= aw ? (st ? '#ffffff' : '#ff8fc8') : null); p.E(x + 4, aw + 1, 4, 3.5, (xx, yy) => yy >= aw + 3 ? 'rgba(163,36,95,.18)' : null); }
+  p.R(0, aw - 1, W, 1, 'rgba(163,36,95,.25)');
+  /* 바닥 원목 */
+  const cy = Math.round(H * .82); p.R(0, cy, W, H - cy, '#fff1df'); p.R(0, cy, W, 2, '#ff9fd1'); p.R(0, cy + 2, W, 1, '#ffffff');
+  for (let x = 0; x < W; x += 8) p.E(x + 4, cy + 3, 4, 2, () => '#ffffff');
+  for (let x = 0; x < W; x += 12) p.R(x, cy + 8, 1, H, '#f6dcc0');
+}
+drawBg(); addEventListener('resize', () => { drawBg(); }); new ResizeObserver(() => drawBg()).observe($('benchWrap')); new ResizeObserver(() => drawBg()).observe($('mBench'));
+{ const sp = sprite(7, 7, p => p.MAP(STAR, 0, 0, PALC)).toDataURL(), hp = sprite(7, 6, p => p.MAP(HEART, 0, 0, PALC)).toDataURL();
+  [[8, 18, 0], [86, 14, 1], [92, 46, 0], [4, 60, 1], [88, 74, 0], [10, 86, 1], [50, 10, 0]].forEach(([x, y, h], i) => { const s = document.createElement('i'); s.className = 'spark'; s.style.left = x + 'vw'; s.style.top = y + 'vh'; s.style.backgroundImage = 'url(' + (h ? hp : sp) + ')'; s.style.animationDelay = (i * .45) + 's'; document.body.appendChild(s); }); }
+
+/* 선반 칸 그림: 분홍 뚜껑 유리병(풀·활성제·색소), 리본 상자(파츠), 말랑이 종류 */
+function jar(cv, fill) { const p = pix(cv); p.g.clearRect(0, 0, 36, 30);
+  p.R(8, 1, 20, 6, '#a3245f'); p.R(9, 2, 18, 4, '#ff8fc8'); p.R(9, 2, 18, 1, '#ffc2e0'); p.R(9, 5, 18, 1, '#ffd76a');
+  p.R(5, 7, 26, 22, '#7d5aa8'); p.R(6, 8, 24, 20, '#f6f1ff'); fill(p); p.R(8, 9, 2, 14, 'rgba(255,255,255,.85)'); p.R(26, 10, 1, 8, 'rgba(255,255,255,.6)');
+  p.MAP(HEART, 15, 21, { h: '#ff5fa5', H: '#ffd6ea' }); }
+function liquid(p, top, a, b, c) { for (let y = top; y < 28; y++) for (let x = 6; x < 30; x++) { const r = Math.sin(x * 1.7 + y * 3.1) * .5 + .5; p.P(x, y, y === top ? b : r > .86 ? b : r < .1 ? c : a); } }
+const TILE = {
+  tGlue: cv => jar(cv, p => liquid(p, 12, '#ffffff', '#ffffff', '#e2e4f4')),
+  tAct: cv => jar(cv, p => { liquid(p, 13, '#8fd3ff', '#cdeeff', '#5fb4e6'); [[12, 17], [20, 22], [24, 15], [15, 25]].forEach(([x, y]) => { p.P(x, y, '#ffffff'); p.P(x + 1, y, '#e6f7ff'); }); }),
+  tCol: cv => jar(cv, p => { const C = ['#ff7fbf', '#ffd76a', '#8ee6b0', '#7fc8ff', '#c49bff']; for (let y = 12; y < 28; y++) for (let x = 6; x < 30; x++) p.P(x, y, C[Math.floor((x + y * .7) / 5) % 5]); p.R(6, 12, 24, 1, 'rgba(255,255,255,.7)'); }),
+  tParts: cv => { const p = pix(cv); p.g.clearRect(0, 0, 36, 30); p.R(4, 9, 28, 20, '#5b3a92'); p.R(5, 10, 26, 18, '#b58cff'); p.R(5, 10, 26, 2, '#d5bfff'); p.R(16, 9, 4, 20, '#ff8fc8'); p.R(3, 7, 30, 5, '#5b3a92'); p.R(4, 8, 28, 3, '#c9a8ff'); p.R(16, 7, 4, 5, '#ff5fa5');
+    p.MAP(['hh..hh', 'hHh.hhh', '.hhhhh.'.slice(0, 6), '..hh..'], 12, 2, { h: '#ff5fa5', H: '#ffd6ea' }); p.MAP(['hh..hh', 'hhhhhh', '.hhhh.', '..hh..'], 18, 2, { h: '#ff5fa5' });
+    p.MAP(STAR, 6, 14, PALC); p.MAP(['.G.', 'GWG', '.G.'], 25, 15, { G: '#7fd8ff', W: '#fff' }); p.MAP(HEART, 22, 21, { h: '#ffd76a', H: '#fff6c8' }); p.P(9, 24, '#fff'); p.P(28, 25, '#fff'); },
+  tissue: cv => { const p = pix(cv); p.g.clearRect(0, 0, 36, 30); p.R(4, 13, 28, 15, '#a3245f'); p.R(5, 14, 26, 13, '#ff8fc8'); p.R(5, 14, 26, 2, '#ffc2e0'); p.R(11, 12, 14, 3, '#a3245f'); p.MAP(HEART, 15, 19, { h: '#ffffff', H: '#ffe3f2' });
+    p.E(18, 8, 8, 6, (x, y, d) => d > .78 ? '#c9b8d8' : '#ffffff'); p.E(13, 10, 4, 3, (x, y, d) => d > .7 ? '#c9b8d8' : '#ffffff'); p.E(23, 10, 4, 3, (x, y, d) => d > .7 ? '#c9b8d8' : '#ffffff'); },
+  paper: cv => { const p = pix(cv); p.g.clearRect(0, 0, 36, 30); p.R(7, 3, 22, 25, '#a3245f'); p.R(8, 4, 20, 23, '#ffffff'); p.R(22, 4, 6, 6, '#f1e6f7'); p.R(22, 9, 6, 1, '#a3245f'); p.R(22, 4, 1, 6, '#a3245f');
+    p.MAP(HEART, 11, 9, { h: '#ff8fc8', H: '#ffd6ea' }); p.MAP(STAR, 16, 15, PALC); for (let i = 0; i < 12; i++) p.P(10 + i, 24 - Math.round(Math.sin(i / 2) * 1.5), '#7fc8ff'); },
+  custom: cv => { const p = pix(cv); p.g.clearRect(0, 0, 36, 30); p.E(18, 17, 14, 11, (x, y, d, dx, dy) => d > .82 ? '#a3245f' : (-dx * .4 - dy * .7 > .35 ? '#ffd6ea' : -dx * .4 - dy * .7 > -.2 ? '#ff9fd1' : '#f077b4'));
+    p.R(12, 16, 2, 3, '#5a1f3e'); p.R(22, 16, 2, 3, '#5a1f3e'); p.R(16, 21, 4, 1, '#5a1f3e'); p.R(9, 19, 3, 2, '#ff6fae'); p.R(24, 19, 3, 2, '#ff6fae'); p.MAP(CROWN, 12, 1, PALC); }
+};
+['tGlue', 'tAct', 'tCol', 'tParts'].forEach(id => TILE[id]($(id).querySelector('canvas')));
+/* 11/14 지피티가 배경과 같은 그림체로 그린 소품(병·그릇·고양이) — 직접 찍은 도트보다 훨씬 고와서 바꿔 써요 */
+const MK = {}, MKJAR = { tGlue: 'glue', tAct: 'act', tCol: 'color', tParts: 'parts' };
+function mkFit(cv, im, W, H) { cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; const k = Math.min(W / im.naturalWidth, H / im.naturalHeight); g.drawImage(im, (W - im.naturalWidth * k) / 2, (H - im.naturalHeight * k) / 2, im.naturalWidth * k, im.naturalHeight * k); }
+const MKM = { tissue: 'tissue', paper: 'paper', custom: 'squishy' };
+/* 11/19 코덱스 스킨별 고양이(왕관·목장식이 스킨마다 다름), 없으면 옛 cat.png */
+const MK_CAT_SKIN = (c => c.contains('skin98') ? '_98' : c.contains('skinaqua') ? '_aqua' : c.contains('skinaero') ? '_aero' : '_pink')(document.documentElement.classList);
+['glue', 'act', 'color', 'parts', 'bowl', 'bowl_front', 'cat', 'cat_happy', 'tissue', 'paper', 'squishy', 'hand', 'spatula'].forEach(n => { const im = new Image(); im.onload = () => { needDraw = true;
+  Object.keys(MKJAR).forEach(id => { if (MKJAR[id] === n) { mkFit($(id).querySelector('canvas'), im, 180, 180); $(id).classList.add('mkimg'); } });
+  document.querySelectorAll('#mallang .tile').forEach(b => { if (MKM[b.dataset.k] === n) { mkFit(b.querySelector('canvas'), im, 180, 180); b.classList.add('mkimg'); } });
+  if (n === 'hand') { mkFit($('hand'), im, 181, 220); $('hand').classList.add('mkhand'); }
+  if (n === 'cat') ['mascot', 'mascot2'].forEach(c => { const cv = $(c); if (cv) { mkFit(cv, im, 240, 226); cv.classList.add('mkimg'); } });
+}; const sk = (n === 'cat' || n === 'cat_happy') ? MK_CAT_SKIN : ''; if (sk) im.onerror = () => { im.onerror = null; im.src = 'img/mk/' + n + '.png'; }; im.src = 'img/mk/' + n + sk + '.png'; MK[n] = im; });
+document.querySelectorAll('#mallang .tile').forEach(b => TILE[b.dataset.k] && TILE[b.dataset.k](b.querySelector('canvas')));
+
+/* ── 탭 ───────────────────────────────────────────────── */
+function setTab(m) { $('tabS').setAttribute('aria-selected', !m); $('tabM').setAttribute('aria-selected', !!m); $('slime').classList.toggle('hide', !!m); $('mallang').classList.toggle('hide', !m); document.body.classList.toggle('tabM', !!m); closePop(); SND.tap(); if (m) fitPaper(); else fitBench();
+  try { localStorage.setItem('make-tab', m ? 'm' : 's'); } catch (e) {} }
+$('tabS').onclick = () => setTab(0); $('tabM').onclick = () => setTab(1);
+
+/* ── 슬라임 ────────────────────────────────────────────── */
+// 재료는 숟가락 수로 세요. 풀(투명/흰)이 몸, 활성제가 굳히고, 색소는 4가지까지, 파츠는 패키지에서 골라 넣어요
+const MAXG = 6, MAXA = 6, MAXC = 4, MAXDROPS = 12, MAXPARTS = 60;
+const SW = ['#ef4561', '#ff6fae', '#ffb3c6', '#ff963c', '#ffcba4', '#f5d842', '#fff1b8', '#a8e05f', '#56bd79', '#b5ecd4', '#7fe0e0', '#46a7ee', '#bfe3ff', '#6663ce', '#c9b6f0', '#b579e3', '#e0a3ff', '#c98a5e', '#8c8c9c', '#2b2b3a', '#ffffff', '#ffd6f0', '#d4f7ff', '#ffe9a8'];
+const S = { glueClear: 0, glueMilky: 0, act: 0, colors: [], drops: 0, parts: [], gems: [], mix: 0, stirring: false, done: false };
+const glueN = () => S.glueClear + S.glueMilky;
+// 화면에 보이는 양은 천천히 따라와요(숟가락이 들어갈 때 쑥 차오르게)
+const V = { amt: 0, rot: 0, squash: 0, sqV: 0, pulse: 0 };
+
+function chips() { needDraw = true; setTimeout(guide, 0);
+  const el = $('chips'); el.textContent = ''; const add = (k, n) => { if (!n) return; const s = document.createElement('span'); s.innerHTML = '<i></i> '; s.querySelector('i').textContent = '×' + n; s.prepend(document.createTextNode(T(k))); el.appendChild(s); };
+  add('투명 풀', S.glueClear); add('흰 풀', S.glueMilky); add('활성제', S.act); if (S.colors.length) { const s = document.createElement('span'); s.textContent = T('색소') + ' '; S.colors.forEach(c => { const d = document.createElement('i'); d.textContent = '●'; d.style.color = c; s.appendChild(d); }); el.appendChild(s); } add('파츠', S.parts.length);
+}
+function canAdd() { if (S.stirring) { toast('손가락으로 빙글빙글 저어 주세요'); return false; } if (S.done) reset(); /* 완성 뒤에 통을 누르면 새 슬라임으로 */ return true; }
+
+/* 선반 칸 눌렀을 때: 풀·색소는 고르는 줄이 열리고, 활성제는 바로 한 숟가락 */
+let popFor = '';
+function closePop() { popFor = ''; $('pop').classList.remove('show'); document.querySelectorAll('#shelf .tile').forEach(t => t.classList.remove('on')); }
+function openPop(kind) {
+  if (popFor === kind) { closePop(); return; } closePop(); popFor = kind; $(kind === 'glue' ? 'tGlue' : 'tCol').classList.add('on');
+  const el = $('pop'); el.textContent = '';
+  if (kind === 'glue') {
+    [['clear', '투명 풀', 'px'], ['milky', '흰 풀', 'px']].forEach(([k, n, c]) => { const b = document.createElement('button'); b.className = c; b.textContent = T(n); b.onclick = () => addGlue(k); el.appendChild(b); });
+  } else {
+    let list = SW.slice(); try { (window.SlimeColorPick && SlimeColorPick.recent() || []).forEach(h => { if (!list.includes(h)) list.push(h); }); } catch (e) {}
+    if (window.SlimeColorPick) { const b = document.createElement('button'); b.className = 'px rgbBtn'; b.innerHTML = '<i class="sw my"></i>' + T('내 색 고르기') + ' (RGB)'; b.onclick = () => SlimeColorPick.open({ hex: S.colors[S.colors.length - 1] || '#ff8fc8', onPick: h => addColor(h) }); el.appendChild(b); } /* 11/14 '색소도 알지비로' — 맨 앞에 크게 */
+    list.slice(0, 30).forEach(h => { const b = document.createElement('button'); b.className = 'sw'; b.style.background = h; b.setAttribute('aria-label', h); b.onclick = () => addColor(h); el.appendChild(b); });
+  }
+  el.classList.add('show'); requestAnimationFrame(fitBench);
+}
+$('tGlue').onclick = () => { if (canAdd()) openPop('glue'); };
+$('tCol').onclick = () => { if (canAdd()) openPop('col'); };
+$('tAct').onclick = () => { if (!canAdd()) return; closePop(); if (S.act >= MAXA) { toast('가득 찼어요'); return; } S.act++; spoon('tAct', [143, 214, 255], 'drip'); };
+$('tParts').onclick = () => { if (!canAdd()) return; closePop(); openSheet(); };
+function addGlue(k) { if (glueN() >= MAXG) { toast('가득 찼어요'); return; } if (k === 'clear') S.glueClear++; else S.glueMilky++; spoon('tGlue', k === 'clear' ? [232, 244, 255] : [255, 255, 255], 'plop'); }
+function addColor(h) { h = h.toLowerCase(); if (!S.colors.includes(h)) { if (S.colors.length >= MAXC) { toast('색은 4가지까지 넣을 수 있어요'); return; } S.colors.push(h); } if (S.drops >= MAXDROPS) { toast('가득 찼어요'); return; } S.drops++;
+  const c = hexRgb(h); S.blobs = S.blobs || []; S.blobs.push({ c, a: rnd() * 6.283, r: .15 + rnd() * .55, s: .16 + rnd() * .08 }); spoon('tCol', c, 'bloop'); }
+
+/* 그릇(도트) — 120×84 칸. 뒤쪽(접시·유리 안쪽)과 앞쪽(테두리·반짝임)을 따로 그려 슬라임을 사이에 넣어요 */
+const GW = 120, GH = 84, BCX = 60, BOY = 32, BRX = 46, BRY = 11, BBY = 74; // 그릇 입구 타원(BCX,BOY,BRX,BRY), 바닥 BBY
+const inEl = (cx, cy, rx, ry) => (x, y) => { const dx = (x + .5 - cx) / rx, dy = (y + .5 - cy) / ry; return dx * dx + dy * dy <= 1; };
+const ring = (p, inside, x0, y0, x1, y1, col, keep) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (inside(x, y) && (!inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1)) && (!keep || keep(x, y))) p.P(x, y, col); };
+const inBowl = (x, y) => { const dx = (x + .5 - BCX) / BRX, dy = (y + .5 - BOY) / (BBY - BOY); return y + .5 >= BOY && dx * dx + dy * dy <= 1; };
+const BACK = sprite(GW, GH, p => {
+  p.E(60, 78, 56, 6, (x, y, d) => d > .8 ? '#e88fbe' : '#ffb6d9'); p.E(60, 77, 52, 4, () => '#ffd0e7'); for (let x = 8; x < 113; x += 6) p.E(x, 82, 3, 2, () => '#ffffff');
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (inBowl(x, y)) p.P(x, y, 'rgba(236,228,255,.55)');
+  const mouth = inEl(BCX, BOY, BRX, BRY); p.E(BCX, BOY, BRX, BRY, () => 'rgba(222,210,250,.45)'); ring(p, mouth, 10, 18, 110, 46, '#9a7cc8');
+  ring(p, inEl(60, 78, 56, 6), 0, 70, 119, 84, '#e88fbe');
+});
+const FRONT = sprite(GW, GH, p => {
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (inBowl(x, y) && (!inBowl(x - 1, y) || !inBowl(x + 1, y) || !inBowl(x, y + 1))) p.P(x, y, '#7d5aa8');
+  ring(p, inEl(BCX, BOY, BRX, BRY), 10, 18, 110, 46, '#7d5aa8', (x, y) => y + .5 > BOY); ring(p, inEl(BCX, BOY, BRX - 2, BRY - 2), 10, 18, 110, 46, 'rgba(255,255,255,.7)', (x, y) => y + .5 > BOY + 2);
+  for (let i = 0; i < 18; i++) { p.P(22 + Math.round(i * .25), 40 + i, 'rgba(255,255,255,.85)'); p.P(23 + Math.round(i * .25), 40 + i, 'rgba(255,255,255,.5)'); }
+  p.R(94, 44, 2, 6, 'rgba(255,255,255,.7)'); p.MAP(HEART, 97, 56, { h: '#ff8fc8', H: '#ffe3f2' });
+});
+const STIRSP = sprite(18, 46, p => { /* 도트 주걱: 위 하트, 분홍 손잡이, 아래 하얀 주걱 (11/14 매끈한 막대 대신) */
+  const pts = []; for (let i = 0; i <= 34; i++) pts.push([Math.round(4 + i * 8 / 34), Math.round(40 - i)]);
+  pts.forEach(([x, y]) => { p.R(x - 2, y - 1, 5, 3, '#a3245f'); }); pts.forEach(([x, y]) => { p.R(x - 1, y, 3, 1, '#ff8fc8'); p.P(x - 1, y, '#ffc2e0'); });
+  p.E(4, 41, 3.6, 4.6, () => '#a3245f'); p.E(4, 41, 2.6, 3.6, (x, y, d, dx) => dx < -.2 ? '#ffffff' : '#f3e6ff'); p.P(3, 39, '#ffffff');
+  p.MAP(['.oo.oo.', 'ohhohho', 'ohHhhho', 'ohhhhho', '.ohhho.', '..oho..', '...o...'], 9, 0, { o: '#a3245f', h: '#ff5fa5', H: '#ffd6ea' }); });
+const bench = $('bench'), bg = bench.getContext('2d');
+let BX = 0, BY = 0, BS = 1, DPR = 1, CW = 0, CH = 0; // 칸 → 화면 좌표: X = BX + x*BS
+const G = (x, y) => [BX + x * BS, BY + y * BS];
+function fitBench() { const r = bench.getBoundingClientRect(); if (!r.width) return; needDraw = true; DPR = Math.min(3, devicePixelRatio || 1); CW = r.width; CH = r.height; bench.width = Math.round(CW * DPR); bench.height = Math.round(CH * DPR);
+  BS = Math.max(1, Math.floor(Math.min(CW / 136, CH / (GH + 24)) * DPR)) / DPR; /* 그릇을 크게(접시 끝은 살짝 잘려도 괜찮아요) */ /* 도트가 화면 픽셀에 딱 맞게(정수배) */ BX = Math.round((CW - GW * BS) / 2 * DPR) / DPR; BY = Math.round(((CH - GH * BS) * .6 + 3 * BS) * DPR) / DPR; }
+new ResizeObserver(fitBench).observe($('benchWrap')); addEventListener('resize', fitBench);
+
+/* 진짜 슬라임 사진 질감: 투명은 clear-slime, 크림(흰 풀)은 butter-slime 사진을 고른 색으로 물들여요(색조만 바꾸고 밝기·윤기는 사진 그대로) */
+const TEXB = { clear: new Image(), milky: new Image() }; TEXB.clear.src = 'img/clear-slime.jpg'; TEXB.milky.src = 'img/butter-slime.jpg'; TEXB.clear.onload = TEXB.milky.onload = () => { needDraw = true; };
+const texCache = new Map();
+function slimeTex(col, clear) { const b = clear ? TEXB.clear : TEXB.milky; if (!b.naturalWidth) return null; const key = (clear ? 'c' : 'm') + col.map(v => v | 0).join(','); if (texCache.has(key)) return texCache.get(key);
+  const c = document.createElement('canvas'); c.width = c.height = 384; const x = c.getContext('2d'); x.drawImage(b, 0, 0, 384, 384);
+  x.globalCompositeOperation = 'color'; x.fillStyle = rgbStr(col); x.fillRect(0, 0, 384, 384);
+  x.globalCompositeOperation = clear ? 'soft-light' : 'multiply'; x.fillStyle = rgbStr(clear ? shade(col, .3) : shade(col, .55)); x.fillRect(0, 0, 384, 384); x.globalCompositeOperation = 'source-over';
+  if (texCache.size > 12) texCache.clear(); texCache.set(key, c); return c; }
+/* 진짜 슬라임 표면의 접힌 자국·기포(한 번 정해 두고 천천히 돌아요) */
+const FOLDS = Array.from({ length: 7 }, (_, n) => ({ a0: n * .9 + .2, a1: n * .9 + 1.6 + (n % 3) * .3, r: .25 + (n % 4) * .17, w: 1 + (n % 2), th: 1.1 + (n % 3) * .35, p: n * .37 })), BUBS = Array.from({ length: 9 }, (_, n) => ({ a: n * 2.39, r: .2 + (n * .37) % .7, s: .5 + (n % 3) * .3 }));
+/* 3D 느낌 슬라임: 덩어리 모양 + 빛(왼쪽 위) + 아래 반사광 + 하이라이트 */
+function blobPath(g, cx, cy, rx, ry, wob, t) { g.beginPath(); const n = 28; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, k = 1 + Math.sin(a * 3 + wob + t * 1.3) * .035 + Math.sin(a * 2 - wob * 2 + t) * .03, s = Math.sin(a); const px = cx + Math.cos(a) * rx * k, py = cy + s * ry * k * (s > 0 ? .78 : 1); i ? g.lineTo(px, py) : g.moveTo(px, py); } g.closePath(); }
+function glossy(g, cx, cy, rx, ry, col, alpha, wob, t, clear) {
+  g.save(); g.globalAlpha = alpha; g.shadowColor = 'rgba(120,40,90,.35)'; g.shadowBlur = 14; g.shadowOffsetY = 6; blobPath(g, cx, cy, rx, ry, wob, t); g.fillStyle = rgbStr(col, clear ? .82 : 1); g.fill(); g.restore();
+  g.save(); g.globalAlpha = alpha; const gr = g.createRadialGradient(cx - rx * .35, cy - ry * .55, ry * .1, cx, cy, rx * 1.15); gr.addColorStop(0, rgbStr(shade(col, .65), clear ? .9 : 1)); gr.addColorStop(.5, rgbStr(col, clear ? .78 : 1)); gr.addColorStop(1, rgbStr(shade(col, -.32), clear ? .85 : 1));
+  blobPath(g, cx, cy, rx, ry, wob, t); g.fillStyle = gr; g.fill(); g.clip();
+  const b = g.createRadialGradient(cx + rx * .1, cy + ry * .95, ry * .1, cx + rx * .1, cy + ry * .95, ry * .9); b.addColorStop(0, 'rgba(255,255,255,.4)'); b.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = b; g.fillRect(cx - rx * 1.3, cy - ry * 1.3, rx * 2.6, ry * 2.6);
+  g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = Math.max(1.5, rx * .04); blobPath(g, cx, cy, rx * .92, ry * .88, wob, t); g.stroke(); g.restore();
+  g.save(); g.globalAlpha = alpha * .92; g.fillStyle = '#fff'; g.beginPath(); g.ellipse(cx - rx * .38, cy - ry * .5, rx * .2, ry * .12, -.45, 0, 7); g.fill(); g.beginPath(); g.ellipse(cx - rx * .1, cy - ry * .66, rx * .06, ry * .045, -.3, 0, 7); g.fill(); g.globalAlpha = alpha * .5; g.beginPath(); g.ellipse(cx + rx * .4, cy + ry * .28, rx * .09, ry * .05, .4, 0, 7); g.fill(); g.restore();
+}
+/* 앱에 원래 있던 파츠 그림(index.html partSrc)을 그대로 써요. 못 받으면 반짝 구슬로 */
+const PIMG = {};
+function partImg(id) { if (!id) return null; if (PIMG[id]) return PIMG[id]; let src = ''; try { src = P0 && P0.slimePartSrc ? P0.slimePartSrc(id) : ''; } catch (e) {} if (!src) return null; const im = new Image(); im.onload = () => { needDraw = true; }; im.src = src; return (PIMG[id] = im); }
+function part(g, q, x, y, scale) { const im = partImg(q.id); if (im && im.naturalWidth) { const s = q.z * BS * 3.3 * scale, k = s / Math.max(im.naturalWidth, im.naturalHeight); g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; if ('filter' in g) g.filter = 'saturate(1.3) brightness(1.08) contrast(1.05)'; g.shadowColor = 'rgba(255,255,255,.9)'; g.shadowBlur = 3; /* 11/14 '보석이 탁해' — 매끈하게·크게·맑게 */ g.translate(x, y); g.rotate((q.a * 3) % .9 - .45); g.drawImage(im, -im.naturalWidth * k / 2, -im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k); g.restore(); } else gem(g, x, y, q.z * BS * scale, q.c, q.k); }
+function gem(g, x, y, r, c, kind) {
+  g.save(); const gr = g.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); gr.addColorStop(0, '#fff'); gr.addColorStop(.5, rgbStr(c)); gr.addColorStop(1, rgbStr(shade(c, -.35))); g.fillStyle = gr; g.beginPath();
+  if (kind === 1) { for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .48 : r * 1.15; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); }
+  else if (kind === 2) { g.moveTo(x, y + r * .95); g.bezierCurveTo(x - r * 1.5, y + r * .1, x - r * .9, y - r * 1.05, x, y - r * .35); g.bezierCurveTo(x + r * .9, y - r * 1.05, x + r * 1.5, y + r * .1, x, y + r * .95); }
+  else g.arc(x, y, r, 0, 7);
+  g.fill(); g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.ellipse(x - r * .35, y - r * .4, r * .26, r * .15, -.5, 0, 7); g.fill(); g.restore();
+}
+const mixColor = () => { const base = S.glueMilky > S.glueClear ? [252, 248, 255] : [226, 240, 255]; if (!S.colors.length) return base; const cs = S.colors.map(hexRgb), avg = [0, 1, 2].map(i => cs.reduce((s, c) => s + c[i], 0) / cs.length); return mixRgb(base, avg, clamp(.55 + S.drops * .07, .55, .95)); };
+const clearLook = () => S.glueClear >= S.glueMilky;
+
+/* 숟가락 연출: 선반 칸에서 그릇 위로 날아와 기울이면 한 방울이 떨어져요 */
+const anims = [], splashes = [], sparks = [];
+function tileCenter(id) { const r = $(id).querySelector('canvas').getBoundingClientRect(), b = bench.getBoundingClientRect(); return [r.left + r.width / 2 - b.left, r.top + r.height * .45 - b.top]; }
+function spoon(id, col, snd) { anims.push({ t0: performance.now(), from: tileCenter(id), col, snd, played: false, img: $(id).querySelector('canvas') }); Hap('LIGHT'); $('sHint').style.visibility = 'hidden'; chips(); }
+function surfaceY() { return BBY - lerp(2, 30, clamp(V.amt / 6, 0, 1)); }
+function halfWidthAt(y) { const t = (y - BOY) / (BBY - BOY); return t <= 0 ? BRX : BRX * Math.sqrt(Math.max(0, 1 - t * t)); }
+
+let lastNow = 0, needDraw = true, oddF = 0;
+let rafM = 0; /* 11/15 검토: 화면이 숨겨지면 그리기를 멈춰요(배터리) */
+function frame(now) {
+  rafM = 0; if (document.hidden) return; rafM = requestAnimationFrame(frame);
+  const dt = Math.min(.05, lastNow ? (now - lastNow) / 1000 : 1 / 60); lastNow = now;
+  if (!CW || $('slime').classList.contains('hide') || document.hidden) return;
+  const target = glueN() + S.act * .6 + S.drops * .12 + S.parts.length * .02;
+  const busy = needDraw || anims.length || splashes.length || sparks.length || S.stirring || Math.abs(V.squash) > .002 || Math.abs(V.sqV) > .02 || Math.abs(target - V.amt) > .003;
+  if (!busy && !S.done) return; if (!busy && S.done && (oddF = !oddF)) return; /* 가만히 있으면 쉬고, 완성 뒤 말랑 흔들림은 반 속도로 */ needDraw = false;
+  const t = now / 1000, g = bg; g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, CW, CH); g.imageSmoothingEnabled = false;
+  V.amt += (target - V.amt) * (1 - Math.pow(.92, dt * 60));
+  for (let st = dt; st > 0; st -= 1 / 120) { const h = Math.min(st, 1 / 120); V.sqV += (-V.squash * 170 - V.sqV * 12) * h; V.squash += V.sqV * h; }
+  if (!LAB) { const s4 = 4 * BS, y0 = G(0, 63)[1]; for (let x = 0, i = 0; x < CW; x += s4, i++) for (let y = y0, j = 0; y < CH; y += s4, j++) { g.fillStyle = (i % 2 && j % 2) ? '#ffb7d5' : (i % 2 || j % 2) ? '#ffd6e8' : '#fff4f9'; g.fillRect(x, y, s4 + .5, s4 + .5); }
+    g.fillStyle = '#ff8fc8'; g.fillRect(0, y0 - BS, CW, BS); g.fillStyle = '#ffffff'; for (let x = 0; x < CW; x += s4 * 1.5) { g.beginPath(); g.arc(x + s4 * .75, y0, s4 * .55, 0, Math.PI); g.fill(); } } // 분홍 체크 식탁보 + 레이스 끝단
+  const bowlOK = MK.bowl && MK.bowl.naturalWidth && MK.bowl_front.naturalWidth, BWX = G(12, 0)[0], BWW = 96 * BS, BWH = BWW * 325 / 520, BWY = G(0, 23)[1];
+  if (bowlOK) { g.save(); g.fillStyle = 'rgba(150,70,130,.18)'; g.beginPath(); g.ellipse(BWX + BWW / 2, BWY + BWH * .97, BWW * .36, BWH * .07, 0, 0, 7); g.fill(); g.imageSmoothingEnabled = true; g.drawImage(MK.bowl, BWX, BWY, BWW, BWH); g.restore(); }
+  else g.drawImage(BACK, BX, BY, GW * BS, GH * BS);
+  const col = mixColor(), clear = clearLook(), m = S.mix, e = clamp((m - .45) / .55, 0, 1), sy = surfaceY();
+  const glueC = S.glueMilky > S.glueClear ? [255, 250, 244] : [236, 242, 252], qcol = mixRgb(glueC, col, clamp(m * 1.25, 0, 1)).map(v => Math.round(v / 12) * 12), texNow = V.amt > .05 ? slimeTex(qcol, clear) : null; // 붓는 순간부터 진짜 슬라임 사진 질감(저을수록 색이 퍼져요)
+  if (V.amt > .05 && e < 1 && !texNow) {
+    // ① 아직 안 섞인 물: 그릇 안 액체 + 수면 + 아직 안 퍼진 색 방울(저을수록 빙글 돌며 번져요)
+    g.save(); g.globalAlpha = 1 - e; g.beginPath(); for (let y = Math.floor(BOY); y <= BBY; y++) { const hw = halfWidthAt(y + .5) - .6; if (hw > 0) g.rect(...G(BCX - hw, y), hw * 2 * BS, BS + .5); } g.clip();
+    const top = G(0, sy)[1], bot = G(0, BBY)[1], baseC = S.glueMilky > S.glueClear ? [250, 247, 253] : [196, 226, 255], liq = mixRgb(baseC, col, m * .85);
+    const gl = g.createLinearGradient(0, top, 0, bot); gl.addColorStop(0, rgbStr(shade(liq, .3), clear ? .82 : .97)); gl.addColorStop(1, rgbStr(shade(liq, -.22), clear ? .92 : 1)); g.fillStyle = gl; g.fillRect(BX, top, GW * BS, bot - top + BS);
+    if (S.act) { g.strokeStyle = 'rgba(110,190,255,' + (.6 * (1 - m)) + ')'; g.lineWidth = 2.4 * BS; const [cx, cy] = G(BCX, sy + 5); g.beginPath(); g.ellipse(cx, cy, halfWidthAt(sy + 5) * .5 * BS, 2.6 * BS, 0, V.rot, V.rot + 4.2); g.stroke(); }
+    g.restore();
+    const hw = halfWidthAt(sy), [scx, scy] = G(BCX, sy); g.save(); g.globalAlpha = 1 - e; g.fillStyle = rgbStr(shade(mixRgb(baseC, col, m * .85), .45), clear ? .9 : 1); g.beginPath(); g.ellipse(scx, scy, (hw - .6) * BS, Math.max(2, hw * .22) * BS, 0, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = BS * .8; g.beginPath(); g.ellipse(scx, scy, (hw - 1.4) * BS, Math.max(1.5, hw * .2) * BS, 0, Math.PI * 1.05, Math.PI * 1.6); g.stroke();
+    (S.blobs || []).forEach(b => { const a = b.a + V.rot * (1.2 - b.r * .5), rr = b.r * hw * BS, x = scx + Math.cos(a) * rr, y = scy + Math.sin(a) * rr * .22, sz = b.s * hw * BS * 1.5;
+      if (m > 0) { g.strokeStyle = rgbStr(b.c, .8 * (1 - m)); g.lineWidth = sz * .5; g.lineCap = 'round'; g.beginPath(); g.ellipse(scx, scy, rr, rr * .22, 0, a - m * 3.4, a); g.stroke(); }
+      g.fillStyle = rgbStr(b.c, (1 - m * .9)); g.beginPath(); g.ellipse(x, y, sz * (1 + m), sz * .3, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,' + (.6 * (1 - m)) + ')'; g.beginPath(); g.ellipse(x - sz * .3, y - sz * .08, sz * .25, sz * .07, 0, 0, 7); g.fill(); });
+    if (e === 0) S.gems.forEach(q => { const a = q.a + V.rot * .6, rr = q.r * (hw - 3) * BS; part(g, q, scx + Math.cos(a) * rr, scy + Math.sin(a) * rr * .22 - 1.2 * BS, 1); });
+    g.restore();
+  } else if (V.amt <= .05 && !LAB) { g.save(); g.fillStyle = 'rgba(163,36,95,.35)'; g.font = '700 ' + Math.round(6 * BS) + 'px Galmuri11, system-ui'; g.textAlign = 'center'; g.fillText('♡', ...G(BCX, 60)); g.restore(); }
+  // ② 섞일수록 몽글몽글 뭉치는 반짝이는 덩어리 — 그릇(바구니) 안에 담겨 보이게 앞 유리보다 먼저 그려요(사용자 11/14)
+  if (V.amt > .05 && (e > 0 || texNow)) { const ea = texNow ? 1 : e; // 진짜 슬라임처럼(사용자 11/14, 실물 사진 참고): 그릇 안에 평평하게 퍼진 표면 + 접힌 물결 자국 + 유리 닿는 밝은 테두리 + 하이라이트·기포, 아래로 갈수록 진한 색
+    const lvl = lerp(sy, BOY + lerp(17, 11, clamp(V.amt / 6, 0, 1)), ease(e)), hw = halfWidthAt(lvl) - .8, [cx, ly] = G(BCX, lvl), RX = hw * BS, RY = Math.max(2, hw * .24) * BS, sq = 1 - V.squash * .5, wob = S.done ? Math.sin(t * 1.7) * .4 : 0;
+    const tex = texNow;
+    if (tex) { // 진짜 슬라임 사진 질감(앱의 img/*-slime.jpg)을 고른 색으로 물들여 그릇 속에 깔아요. 저으면 질감이 빙글 돌아요
+      g.save(); g.globalAlpha = ea; g.beginPath(); for (let y = Math.floor(lvl); y <= BBY; y++) { const w = halfWidthAt(y + .5) - .8; if (w > 0) g.rect(...G(BCX - w, y), w * 2 * BS, BS + .5); } g.clip();
+      const by = G(0, BBY)[1]; g.drawImage(tex, BX + 4 * BS, ly - RY, GW * BS - 8 * BS, (by - ly) * 1.6 + RY);
+      const dk = g.createLinearGradient(0, ly, 0, by); dk.addColorStop(0, 'rgba(60,10,40,0)'); dk.addColorStop(1, 'rgba(60,10,40,.38)'); g.fillStyle = dk; g.fillRect(BX, ly, GW * BS, by - ly + BS);
+      for (let y = Math.floor(lvl); y <= BBY; y++) { const w = halfWidthAt(y + .5) - .8; if (w > 2) { g.fillStyle = 'rgba(60,10,40,.22)'; g.fillRect(...G(BCX - w, y), 2 * BS, BS + .5); g.fillRect(...G(BCX + w - 2, y), 2 * BS, BS + .5); } }
+      g.restore();
+      g.save(); g.globalAlpha = ea; g.translate(cx, ly); g.scale(1, RY / RX * sq); g.beginPath(); g.arc(0, 0, RX, 0, 7); g.clip(); g.rotate(V.rot * .35 + (S.done ? t * .02 : 0)); g.drawImage(tex, -RX * 1.25, -RX * 1.25, RX * 2.5, RX * 2.5); g.rotate(-(V.rot * .35 + (S.done ? t * .02 : 0)));
+      const lt = g.createRadialGradient(-RX * .35, -RX * .45, RX * .05, 0, 0, RX); lt.addColorStop(0, 'rgba(255,255,255,.28)'); lt.addColorStop(.6, 'rgba(255,255,255,0)'); lt.addColorStop(1, 'rgba(60,10,40,.18)'); g.fillStyle = lt; g.fillRect(-RX, -RX, RX * 2, RX * 2);
+      if (m < 1) (S.blobs || []).forEach(b => { const a = b.a + V.rot * (1.2 - b.r * .5), rr = b.r * RX * .85, x = Math.cos(a) * rr, y = Math.sin(a) * rr, sz = b.s * RX * .8; if (m > 0) { g.strokeStyle = rgbStr(b.c, .55 * (1 - m)); g.lineWidth = sz * .55; g.lineCap = 'round'; g.beginPath(); g.arc(0, 0, rr, a - m * 3.2, a); g.stroke(); } g.fillStyle = rgbStr(b.c, .92 * (1 - m)); g.beginPath(); g.ellipse(x, y, sz * (1 + m * 1.5), sz * .8, a, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,' + (.5 * (1 - m)) + ')'; g.beginPath(); g.ellipse(x - sz * .3, y - sz * .25, sz * .3, sz * .18, a, 0, 7); g.fill(); }); // 아직 안 섞인 색소 방울
+      g.restore();
+      g.save(); g.globalAlpha = ea; g.translate(cx, ly); g.lineWidth = BS * 1.1; g.strokeStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.ellipse(0, 0, RX - BS * .5, RY * sq - BS * .4, 0, 0, 7); g.stroke(); g.restore();
+    } else {
+    g.save(); g.globalAlpha = ea; g.beginPath(); for (let y = Math.floor(lvl); y <= BBY; y++) { const w = halfWidthAt(y + .5) - .8; if (w > 0) g.rect(...G(BCX - w, y), w * 2 * BS, BS + .5); } g.clip();
+    const gb = g.createLinearGradient(0, ly, 0, G(0, BBY)[1]); gb.addColorStop(0, rgbStr(shade(col, .05), clear ? .86 : 1)); gb.addColorStop(1, rgbStr(shade(col, -.42), clear ? .95 : 1)); g.fillStyle = gb; g.fillRect(BX, ly, GW * BS, G(0, BBY)[1] - ly + BS);
+    for (let y = Math.floor(lvl); y <= BBY; y++) { const w = halfWidthAt(y + .5) - .8; if (w > 2) { g.fillStyle = rgbStr(shade(col, -.5), .3); g.fillRect(...G(BCX - w, y), 2 * BS, BS + .5); g.fillRect(...G(BCX + w - 2, y), 2 * BS, BS + .5); } }
+    g.restore();
+    g.save(); g.globalAlpha = ea; g.translate(cx, ly); g.scale(1, sq);
+    const sf = g.createRadialGradient(-RX * .25, -RY * .3, RX * .05, 0, 0, RX); sf.addColorStop(0, rgbStr(shade(col, .55))); sf.addColorStop(.6, rgbStr(shade(col, .22))); sf.addColorStop(1, rgbStr(shade(col, -.08)));
+    g.beginPath(); g.ellipse(0, 0, RX, RY, 0, 0, 7); g.fillStyle = sf; g.fill(); g.save(); g.clip();
+    FOLDS.forEach((f, n) => { const ph = (S.done ? t * .25 : 0) + V.rot * .15 + f.p; g.lineCap = 'round';
+      const path = () => { g.beginPath(); for (let k = 0; k <= 24; k++) { const u = k / 24, a = f.a0 + (f.a1 - f.a0) * u + ph, r = f.r + Math.sin(u * 6.28 * f.w + n) * .06 + wob * .01; const px = Math.cos(a) * r * RX, py = Math.sin(a) * r * RY; k ? g.lineTo(px, py) : g.moveTo(px, py); } };
+      g.translate(0, BS * .7); path(); g.strokeStyle = rgbStr(shade(col, -.32), .5); g.lineWidth = BS * f.th; g.stroke(); g.translate(0, -BS * .7);
+      path(); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = BS * f.th * .55; g.stroke(); });
+    BUBS.forEach(b => { const px = Math.cos(b.a + V.rot * .1) * b.r * RX, py = Math.sin(b.a + V.rot * .1) * b.r * RY; g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = BS * .35; g.beginPath(); g.arc(px, py, b.s * BS, 0, 7); g.stroke(); g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(px - b.s * BS * .5, py - b.s * BS * .6, BS * .5, BS * .5); });
+    g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.ellipse(-RX * .42, -RY * .38, RX * .16, RY * .16, -.2, 0, 7); g.fill(); g.beginPath(); g.ellipse(-RX * .2, -RY * .55, RX * .05, RY * .07, 0, 0, 7); g.fill();
+    g.restore();
+    g.lineWidth = BS * 1.1; g.strokeStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.ellipse(0, 0, RX - BS * .5, RY - BS * .4, 0, 0, 7); g.stroke(); // 유리에 닿은 밝은 테두리(메니스커스)
+    g.lineWidth = BS * .6; g.strokeStyle = rgbStr(shade(col, -.35), .45); g.beginPath(); g.ellipse(0, BS * .3, RX - BS * 1.6, RY - BS * 1.1, 0, Math.PI * .05, Math.PI * .95); g.stroke();
+    g.restore();
+    }
+    const mound = 0;
+    S.gems.forEach(q => { const a = q.a + V.rot * .2, rr = q.r * (hw - 4) * BS; part(g, q, cx + Math.cos(a) * rr, ly + Math.sin(a) * rr * .22 - BS, 1); }); }
+  if (bowlOK) { g.save(); g.imageSmoothingEnabled = true; g.drawImage(MK.bowl_front, BWX, BWY, BWW, BWH); g.restore(); g.imageSmoothingEnabled = false; } else { g.imageSmoothingEnabled = false; g.drawImage(FRONT, BX, BY, GW * BS, GH * BS); }
+  // 통째로 쏟기: 선반의 통이 그릇 위로 날아와 기울어지면 주르륵(사용자 11/14: 통에서 쏟아 붓기)
+  for (let i = anims.length - 1; i >= 0; i--) { const a = anims[i], u = (now - a.t0) / 1700, k = BS * .95, JS = 50, end = G(BCX + 20, BOY - 34); /* 11/14 '통이 와서 진짜로 붓게' — 크게·천천히·병 입구에서 */
+    if (u >= 1) { anims.splice(i, 1); continue; }
+    let x, y, ang, sc = 1;
+    if (u < .32) { const v = ease(u / .32); x = lerp(a.from[0], end[0], v); y = lerp(a.from[1], end[1], v) - Math.sin(v * Math.PI) * 18 * BS; ang = 0; sc = lerp(.8, 1, v); }
+    else if (u < .86) { const v = clamp((u - .32) / .14, 0, 1); x = end[0] - v * 4 * BS; y = end[1] + v * 4 * BS; ang = -ease(v) * 2.15 + Math.sin(now / 90) * .05 * v; }
+    else { const v = (u - .86) / .14; x = lerp(end[0], a.from[0], ease(v)); y = lerp(end[1], a.from[1], ease(v)); ang = -2.05 * (1 - v); sc = 1 - v * .3; g.globalAlpha = 1 - v; }
+    const mo = (a.img.width === a.img.height ? -.44 * JS : -15) * k * sc, mx = x - mo * Math.sin(ang), my = y + mo * Math.cos(ang);
+    if (u >= .44 && u < .86) { if (!a.played) { a.played = true; SND[a.snd] && SND[a.snd](); } const sy2 = G(0, surfaceY())[1], w = (3.4 + Math.sin(now / 45) * .7) * BS * (u > .8 ? (.86 - u) / .06 : 1);
+      g.save(); g.lineCap = 'round'; g.strokeStyle = rgbStr(shade(a.col, -.12), .95); g.lineWidth = w + BS; g.beginPath(); g.moveTo(mx, my); g.quadraticCurveTo(mx - 3 * BS, (my + sy2) / 2, mx - 4 * BS, sy2); g.stroke();
+      g.strokeStyle = rgbStr(a.col, 1); g.lineWidth = w; g.stroke(); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = Math.max(1, w * .28); g.beginPath(); g.moveTo(mx - w * .2, my + 2); g.quadraticCurveTo(mx - 3.4 * BS, (my + sy2) / 2, mx - 4.4 * BS, sy2 - 2); g.stroke(); g.restore();
+      if (now - (a.ls || 0) > 120) { a.ls = now; splashes.push({ t0: now, c: a.col, x: mx - 4 * BS }); V.pulse = 1; } }
+    g.save(); g.translate(x, y); g.rotate(ang); g.imageSmoothingEnabled = false; const sq1 = a.img.width === a.img.height, jw = (sq1 ? JS : 36) * k * sc, jh = (sq1 ? JS : 30) * k * sc; g.imageSmoothingEnabled = sq1; g.drawImage(a.img, -jw / 2, -jh / 2, jw, jh); g.restore(); g.globalAlpha = 1; }
+  for (let i = splashes.length - 1; i >= 0; i--) { const s = splashes[i], u = (now - s.t0) / 520; if (u >= 1) { splashes.splice(i, 1); continue; } const x = s.x != null ? s.x : G(BCX - 8, 0)[0], y = G(0, surfaceY())[1]; g.strokeStyle = 'rgba(255,255,255,' + (.8 * (1 - u)) + ')'; g.lineWidth = 1.5 * BS * (1 - u); g.beginPath(); g.ellipse(x, y, (4 + u * 16) * BS, (1 + u * 3.5) * BS, 0, 0, 7); g.stroke();
+    for (let k = 0; k < 5; k++) { const a = -Math.PI * (.15 + k * .17), d = u * 11 * BS; g.fillStyle = rgbStr(s.c, 1 - u); g.beginPath(); g.arc(x + Math.cos(a) * d, y + Math.sin(a) * d + u * u * 8 * BS, 1.1 * BS, 0, 7); g.fill(); } }
+  // 젓기: 빙글 화살표(처음에만) + 손가락 따라 도는 나무 주걱
+  if (S.stirring) { const [cx, cy] = G(BCX, lerp(surfaceY(), BOY + 18, .6)), R = 26 * BS;
+    if (S.mix < .08) { g.save(); g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 4 * BS * .6; g.lineCap = 'round'; const a0 = t * 2.4; g.beginPath(); g.ellipse(cx, cy, R, R * .45, 0, a0, a0 + 4.4); g.stroke(); const ex = cx + Math.cos(a0 + 4.4) * R, ey = cy + Math.sin(a0 + 4.4) * R * .45; g.fillStyle = '#fff'; g.beginPath(); g.arc(ex, ey, 3 * BS * .7, 0, 7); g.fill(); g.restore(); }
+    const p = stir.pt || [cx + R * .6, cy]; g.save(); g.imageSmoothingEnabled = false; const sp = MK.spatula; if (sp && sp.naturalWidth) { const h = 42 * BS, w = h * sp.naturalWidth / sp.naturalHeight; g.imageSmoothingEnabled = true; g.drawImage(sp, p[0] - w * .25, p[1] - h * .93, w, h); } else g.drawImage(STIRSP, Math.round(p[0] - 3 * BS), Math.round(p[1] - 41 * BS), 18 * BS, 46 * BS); g.restore(); }
+  for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i], f60 = dt * 60; s.x += s.vx * f60; s.y += s.vy * f60; s.vy += .05 * f60; s.life -= dt; if (s.life <= 0) { sparks.splice(i, 1); continue; } g.save(); g.globalAlpha = Math.min(1, s.life * 2); if (s.h) gem(g, s.x, s.y, s.r, s.c, 2); else { g.fillStyle = s.c; g.translate(s.x, s.y); g.rotate(s.life * 4); g.fillRect(-s.r, -s.r * .25, s.r * 2, s.r * .5); g.fillRect(-s.r * .25, -s.r, s.r * .5, s.r * 2); } g.restore(); }
+  if (S.done) V.rot += .12 * dt;
+}
+rafM = requestAnimationFrame(frame); document.addEventListener('visibilitychange', () => { if (!document.hidden && !rafM) rafM = requestAnimationFrame(frame); });
+
+/* 길잡이: 지금 할 일을 말풍선으로(이미 번역된 문구만 써요) + 누를 곳을 손가락으로 */
+{ const p = pix($('mascot')); /* 길잡이 고양이: 핀터레스트 도트 고양이처럼(큰 머리·따뜻한 갈색 선·한쪽 그림자·세로 눈·분홍 코와 볼·꼬리), 왕관과 분홍 리본 */
+  p.MAP(["..........y.y.y.........", "....o....oyyyyyo...o....", "...owoo..oyGyPyo.oowo...", "...owwwooodddddoowwwo...", "...owpwwwwwwwwwwwwpwo...", "...owpppwwwwwwwwpppwo...", "..owwpwwwwwwwwwwwwpwwo..", "..owwwwwwwwwwwwwwwwwwo..", "..owwwwwwwwwwwwwwwwwwo..", ".owwwwhkwwwwwwwwhkwwwwo.", ".owwwwkkwwwwwwwwkkwwwso.", "..owwwkkwwwwwwwwkkwwso..", "..owbbwwwwwwnwwwwwbbswo.", "...owwwwwwwmwmwwssssoowo", "....owwwwwwwwwwsssso.owo", ".....owRRRRRqRRRRRo.owo.", "....owwwwwwRsRwwwwsoowo.", "....owwwwwwwwwwwwssowo..", ".....owwwwwwwwwwssowo...", ".....owwwwwwwwwsssoo....", "......oowwwwowssoo......", "........oooooooo........"], 0, 0, { o: '#6e3448', w: '#ffffff', s: '#ece0ec', p: '#ffb0c8', k: '#3a1e2e', h: '#ffffff', n: '#ff6ea0', m: '#6e3448', b: '#ffc4d6', R: '#ff5fa5', q: '#ffd76a', y: '#ffd76a', G: '#7fd8ff', P: '#ff5fa5', d: '#c9922a' }); }
+{ const hp = pix($('hand')), H = ['...oooooo...', '..owwwwwwo..', '..owwwwwwo..', '.owwwwwwwwo.', '.owwwwwwwwwo', '.owwwwwwwwwo', '..oowwwwwoo.', '...owwooo...', '...owwo.....', '...owwo.....', '...owwo.....', '...owwo.....', '....oo......'];
+  hp.MAP(H, 0, 0, { o: '#7a1f55', w: '#ffffff' }); hp.R(4, 1, 4, 1, '#ffe3f2'); }
+function mguide() { if (window.__mkPat) { const mb = $('mbub'); mb.textContent = window.__mkPat; mb.style.visibility = ''; return; } const has = (() => { try { const d = ig.getImageData(0, 0, N, N).data; for (let i = 3; i < d.length; i += 4 * 97) if (d[i] > 40) return true; } catch (e) {} return false; })(); $('mbub').textContent = has ? T('스퀴시로 만들기') : ''; const mb = $('mbub'); mb.style.visibility = has ? '' : 'hidden'; }
+let nudged = null; // 11/16 사용자 '손가락 말고 통이 살짝 흔들리는 모션': 누를 통을 살랑 흔들어 알려요
+function nudge(el) { if (nudged === el) return; if (nudged) nudged.classList.remove('nudge'); nudged = el; if (el) el.classList.add('nudge'); }
+function guide() {
+  const bub = $('bub'), hand = $('hand'); let txt = '', tgt = null;
+  if (S.done) txt = T(feel()); else if (S.stirring) txt = ''; else if (!glueN()) { txt = T('풀을 먼저 넣어 주세요'); tgt = $('tGlue').querySelector('canvas'); }
+  else if (!S.act) { txt = T('활성제를 넣어야 굳어요'); tgt = $('tAct').querySelector('canvas'); } else { txt = T('통을 눌러 재료를 쏟아 보세요'); tgt = $('bMix'); }
+  bub.textContent = txt; $('guide').style.opacity = S.done && !S.stirring ? '1' : '0'; // 11/26 안내 말풍선은 안 보여요(통이 살랑 흔들려 알려 줘요)
+  hand.style.display = 'none';
+  if (!tgt || popFor || $('slime').classList.contains('hide') || anims.length || $('sheet').classList.contains('show')) { nudge(null); return; }
+  nudge(tgt); }
+addEventListener('resize', () => setTimeout(guide, 50)); setInterval(guide, 700);
+
+/* 섞기 → 손으로 젓기 */
+const stir = { on: false, last: null, pt: null, acc: 0, mile: 0, dir: 0, id: null };
+$('bMix').onclick = () => {
+  if (S.stirring || S.done) return; closePop();
+  if (!glueN()) { toast('풀을 먼저 넣어 주세요'); return; } if (!S.act) { toast('활성제를 넣어야 굳어요'); return; }
+  S.stirring = true; S.mix = 0; stir.mile = 0; stir.dir = 0; $('stir').classList.add('show'); $('stirBar').style.width = '0%'; $('bMix').disabled = true; SND.tap(); Hap('MEDIUM');
+};
+function benchCenter() { return G(BCX, lerp(surfaceY(), BOY + 18, .6)); }
+bench.addEventListener('pointerdown', e => { const r = bench.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  if (S.stirring) { e.preventDefault(); try { bench.setPointerCapture(e.pointerId); } catch (er) {} if (stir.on && e.pointerId !== stir.id) return; stir.on = true; stir.id = e.pointerId; stir.pt = [x, y]; const [cx, cy] = benchCenter(); stir.last = Math.atan2((y - cy) / .45, x - cx); return; }
+  if (S.done) { const [cx, cy] = benchCenter(); if (Math.hypot(x - cx, (y - cy) * 1.4) < 40 * BS) { V.sqV += 7; SND.squish(); Hap('LIGHT', 90); } } });
+bench.addEventListener('pointermove', e => { if (!S.stirring || !stir.on || e.pointerId !== stir.id) return; e.preventDefault(); const r = bench.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, [cx, cy] = benchCenter(); stir.pt = [x, y];
+  const a = Math.atan2((y - cy) / .45, x - cx); let d = a - stir.last; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; stir.last = a; if (Math.abs(d) > 1.2 || Math.hypot(x - cx, (y - cy) / .45) < 9 * BS) return; /* 가운데 바로 위 흔들기는 안 쳐요 */
+  if (!stir.dir && Math.abs(d) > .05) stir.dir = Math.sign(d); const fwd = stir.dir ? Math.max(0, d * stir.dir) : 0; /* 한 방향으로 빙글빙글 돈 만큼만 섞여요 */
+  V.rot += d; S.mix = clamp(S.mix + fwd / (2 * Math.PI * 3.2), 0, 1); stir.acc += fwd; if (stir.acc > .55) { stir.acc = 0; SND.squish(); }
+  const ms = Math.floor(S.mix * 4); if (ms > stir.mile) { stir.mile = ms; Hap('LIGHT'); } $('stirBar').style.width = Math.round(S.mix * 100) + '%'; if (S.mix >= 1) finish(); });
+const endStir = e => { if (e && stir.id != null && e.pointerId !== stir.id) return; stir.on = false; stir.pt = null; stir.id = null; }; bench.addEventListener('pointerup', endStir); bench.addEventListener('pointercancel', endStir);
+
+function feel() { const r = S.act / Math.max(1, glueN()); return r < .5 ? '말랑말랑 잘 늘어나요' : r <= 1 ? '쫀득쫀득 딱 좋아요' : '탱글탱글 단단해요'; }
+function finish() {
+  S.stirring = false; S.done = true; stir.on = false; $('stir').classList.remove('show'); $('doneSub').textContent = T(feel()); $('done').classList.add('show'); $('actA').style.display = 'none'; $('actB').style.display = 'flex';
+  SND.chime(); Hap('HEAVY'); V.sqV = 9; const [cx, cy] = benchCenter();
+  for (let i = 0; i < 36; i++) { const a = rnd() * 6.283, sp = 1.5 + rnd() * 3.5; sparks.push({ x: cx, y: cy - 10, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 2.5, r: 3 + rnd() * 4, c: ['#ffd76a', '#ffffff', '#ff8fc8', '#c9a8ff'][i % 4], h: i % 5 === 0 ? 1 : 0, life: 1 + rnd() * .6 }); }
+  if (sparks.some(s => s.h)) sparks.forEach(s => { if (s.h) s.c = hexRgb('#ff8fc8'); });
+  setTimeout(() => $('done').classList.remove('show'), 2600);
+}
+function reset() { Object.assign(S, { glueClear: 0, glueMilky: 0, act: 0, colors: [], drops: 0, parts: [], gems: [], blobs: [], mix: 0, stirring: false, done: false }); V.rot = 0; $('stir').classList.remove('show'); $('done').classList.remove('show'); $('actA').style.display = 'flex'; $('actB').style.display = 'none'; $('bMix').disabled = false; $('sHint').style.visibility = ''; chips(); }
+$('bEmpty').onclick = () => { if (S.stirring) return; closePop(); if (V.amt > .1) { SND.plop(); } reset(); };
+$('bAgain').onclick = () => { SND.tap(); reset(); };
+
+/* 완성한 슬라임 → 놀기(3D 슬라임) / 왁뿌볼(내 슬라임이 든 왁뿌볼) */
+function recipe() { return { id: 'make-' + Date.now(), base: 'ocean', parts: S.parts.slice(), layout: [], partSize: 9, sizeScale: 10 /* 11/14 2D에서 파츠가 너무 작아요 → 9단계(2.1배). 3D는 layout이 비어 있어 크기 그대로 */, material: 'slime', finish: S.glueMilky > S.glueClear ? 'milky' : 'clear', texture: 'jelly', look: '', colors: S.colors.slice(), colorStrength: clamp(58 + S.drops * 4, 60, 85) /* 11/14 "놀 때 탁해" — 32면 뿌옇고 70쯤이 맑고 선명해요 */, name: T('내 슬라임') }; }
+function flushCount() { try { P0 && P0.ToyCount && P0.ToyCount.flush(); } catch (e) {} }
+$('bPlay').onclick = () => { const r = recipe(); flushCount(); try { if (P0 && P0.openMadeSlime) { P0.openMadeSlime(r); return; } } catch (e) {} toast('저장하지 못했어요'); };
+$('bWax').onclick = () => { const r = recipe(); flushCount(); try { if (P0 && P0.openMadeWaxBall) { P0.openMadeWaxBall(r); return; } } catch (e) {} try { localStorage.setItem('clear-slime-draft', JSON.stringify(r)); } catch (e) {} location.href = 'ball.html?mine=1'; };
+/* 12/10 '슬라임 만들기 귀찮아 하는 사람이 있네' — 🎲 한 번이면 앱(index.html slimeRandomMake)이 어울리는 랜덤 슬라임을 골라 바로 놀기 화면으로 */
+{ const rnd = (() => { try { return P0 && P0.slimeRandomMake; } catch (e) { return null; } })(); if (!rnd) $('bRand').style.visibility = 'hidden'; else $('bRand').onclick = async () => { SND.tap(); Hap('LIGHT'); if (S.stirring || glueN() || S.act || S.colors.length || S.parts.length) { let ok = true; try { if (P0.koConfirm) ok = await P0.koConfirm('만들던 슬라임은 사라져요. 랜덤 슬라임으로 바꿀까요?', '바꾸기', '취소'); } catch (e) {} if (!ok) return; } /* 검토: 재료를 넣던 중이면 먼저 물어봐요 */ flushCount(); try { P0.slimeRandomMake(); } catch (e) {} }; }
+
+/* 파츠: 패키지 고르기(무료·열린 패키지만 넣어요. 잠긴 건 프리미엄 안내) */
+const packList = () => { try { return ((P0 && P0.CRAFT_PACKS) || window.CRAFT_PACKS || []).filter(p => p && p.ids && p.ids.length && p.thumb); } catch (e) { return []; } }; // 앱의 파츠 목록은 늦게 불러와질 수 있어서 열 때마다 읽어요
+const packOpen = p => { try { const SP = P0 && P0.SlimePremium; if (!SP) return true; if (SP.packOpen) return SP.packOpen(p.name); return SP.active || (SP.freePacks && SP.freePacks.has(p.name)); } catch (e) { return true; } };
+let pickPack = null, pickN = 14;
+const packName = n => { const t = T(n); return t === n && LANG === 'ko' ? n.replace(/ 패키지$/, '') : t; };
+function openSheet() { const el = $('packs'); el.textContent = ''; pickPack = null;
+  packList().forEach(p => { const b = document.createElement('button'); b.className = 'pack' + (packOpen(p) ? '' : ' lock'); const im = document.createElement('img'); im.src = p.thumb; im.alt = ''; im.loading = 'lazy'; const s = document.createElement('span'); s.textContent = packName(p.name); b.append(im, s);
+    b.onclick = () => { if (!packOpen(p)) { toast('잠겨 있어요'); try { P0 && P0.SlimePremium && P0.SlimePremium.open(); } catch (e) {} return; } pickPack = p; el.querySelectorAll('.pack').forEach(x => x.classList.toggle('on', x === b)); SND.tap(); };
+    el.appendChild(b); if (!pickPack && packOpen(p)) { pickPack = p; b.classList.add('on'); } });
+  $('sheet').classList.add('show'); }
+$('amt').querySelectorAll('button').forEach(b => b.onclick = () => { pickN = +b.dataset.n; $('amt').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); SND.tap(); });
+$('pkClose').onclick = () => $('sheet').classList.remove('show');
+$('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('sheet').classList.remove('show'); });
+$('pkAdd').onclick = () => { if (!pickPack) return; const room = MAXPARTS - S.parts.length; if (room <= 0) { toast('가득 찼어요'); return; } const n = Math.min(pickN, room), ids = pickPack.ids, pal = [[255, 143, 200], [201, 168, 255], [127, 216, 255], [255, 215, 106], [255, 255, 255], [155, 231, 176]];
+  for (let i = 0; i < n; i++) { const id = ids[Math.floor(rnd() * ids.length)]; S.parts.push(id); partImg(id); if (S.gems.length < 26) S.gems.push({ id, a: rnd() * 6.283, r: .15 + rnd() * .75, z: 2 + rnd() * 1.6, c: pal[Math.floor(rnd() * pal.length)], k: Math.floor(rnd() * 3) }); }
+  $('sheet').classList.remove('show'); SND.tick(Math.min(10, n)); Hap('LIGHT'); V.pulse = 1; $('sHint').style.visibility = 'hidden'; chips();
+  const [cx] = G(BCX, 0); for (let i = 0; i < Math.min(16, n); i++) sparks.push({ x: cx + (rnd() - .5) * 60 * BS, y: 10, vx: (rnd() - .5) * 1.2, vy: 1 + rnd() * 2, r: 2.5 + rnd() * 2, c: '#ffd76a', h: 0, life: .7 + rnd() * .3 }); };
+
+/* ── 말랑이: 종류 고르기 → 도화지 눌러 크게 그리기 → 만들기(종이 스퀴시·커스텀 스퀴시로 넘겨요) ── */
+let kind = 'paper'; try { const k = localStorage.getItem('make-mallang'); if (['paper', 'custom', 'pattern'].includes(k)) kind = k; } catch (e) {} /* 11/27 사용자: 휴지 빼고 도안으로 */
+function setKind(k) { kind = k; patMode(k === 'pattern'); document.querySelectorAll('#mallang .tile').forEach(b => b.classList.toggle('on', b.dataset.k === k)); $('paper').classList.toggle('round', k === 'tissue'); $('dWrap').classList.toggle('round', k === 'tissue'); try { localStorage.setItem('make-mallang', k); } catch (e) {} fitPaper(); }
+document.querySelectorAll('#mallang .tile').forEach(b => b.onclick = () => { setKind(b.dataset.k); SND.tap(); Hap('LIGHT'); });
+/* 11/27 도안: 누르면 종이 스퀴시 공방(색칠 도안 → 코팅 → 오리기 → 솜 → 놀기)이 열려요. 타일 그림은 첫 도안 */
+const PAT_LIST = () => (window.PaperDIY && (PaperDIY.LIST || PaperDIY.REGISTRY)) || []; /* 11/28 사용자 '일단 도넛만' */
+let patSel = (PAT_LIST()[0] || {}).id || 'donut'; try { const q = localStorage.getItem('make-pattern'); if (q && PAT_LIST().some(r => r.id === q && r.ready)) patSel = q; } catch (e) {}
+const PAT_EMO = {'banana-milk':'🍌','blueberry-milk':'🫐','grape-soda':'🍇',fries:'🍟','jelly-bag':'🍬',chips:'🥔',donut:'🍩',macaron:'🍪',dumpling:'🥟',icecream:'🍦',bread:'🍞',strawberry:'🍓',bunny:'🐰',cat:'🐱',bear:'🐻'};
+function patName() { const r = window.PaperDIY && PaperDIY.REGISTRY.find(x => x.id === patSel); return r ? T(r.name) : ''; }
+function patMode(on) { $('paper').hidden = on; $('patPick').hidden = !on; $('mClear').style.visibility = on ? 'hidden' : ''; window.__mkPat = on ? patName() : ''; if (on) buildPats(); try { mguide(); } catch (e) {} }
+function buildPats() { const box = $('patPick'); if (box.childElementCount || !window.PaperDIY) { markPats(); return; }
+  const mb = $('mBench').getBoundingClientRect(), gd = document.querySelector('.mguide').getBoundingClientRect(); if (mb.height && gd.bottom > mb.top) box.style.setProperty('--pp-top', Math.max(8, gd.bottom - mb.top + 6) + 'px');
+  for (const r of PAT_LIST()) { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = r.id; if (!r.ready) b.className = 'lock'; const c = document.createElement('canvas'); c.width = 150; c.height = 200; const n = document.createElement('span'); n.textContent = T(r.name); b.append(c, n); box.appendChild(b);
+    if (r.ready) PaperDIY.load(r.id).then(pt => PaperDIY.renderSide(c.getContext('2d'), pt, 'front', null, { s: 150 / pt.W, y: (200 - pt.H * 150 / pt.W) / 2, sample: true, clip: true })).catch(() => {});
+    else { const g = c.getContext('2d'); g.font = '46px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(PAT_EMO[r.id] || '✦', 75, 100); }
+    b.onclick = () => { if (!r.ready) { SND.tap(); return; } patSel = r.id; try { localStorage.setItem('make-pattern', r.id); } catch (e) {} window.__mkPat = patName(); mguide(); markPats(); SND.tap(); Hap('LIGHT'); }; }
+  markPats(); }
+function markPats() { $('patPick').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.id === patSel)); }
+function openDIY() { const url = 'paint.html?from=make&pat=' + encodeURIComponent(patSel); /* 11/27 사용자: 도안도 그림판에서 칠해요 */ try { if (P0 && P0.openBall) { P0.openBall(url); return; } } catch (e) {} location.href = url; }
+try { const pb = document.querySelector('#mallang .tile[data-k=pattern]'); if (window.PaperDIY) PaperDIY.load('strawberry-milk').then(pt => { const c = pb.querySelector('canvas'); c.width = c.height = 180; const s = 170 / pt.H; PaperDIY.renderSide(c.getContext('2d'), pt, 'front', null, { s, x: (180 - pt.W * s) / 2, y: 5, sample: true, clip: true }); pb.classList.add('mkimg'); }).catch(() => {}); } catch (e) {}
+function fitPaper() { const r = $('mBench').getBoundingClientRect(); if (!r.width) return; const gd = document.querySelector('.mguide'), gr = gd && gd.getBoundingClientRect(), gh = !gr ? 60 : gr.right <= r.left + 4 ? 14 : gr.height + 10; /* 가로에선 고양이가 왼쪽 빈자리로 가서 도화지가 꽉 차요 */ const s = Math.max(120, Math.min(r.width * .94, r.height - gh - 12)); $('paper').style.top = Math.min(r.height - 4 - s / 2, Math.max(r.height * .54, gh + 4 + s / 2)) + 'px'; /* 11/14 '도화지가 너무 작아'(가로도) — 말풍선 바로 아래부터 바닥까지 크게 */ $('paper').style.width = $('paper').style.height = s + 'px'; }
+new ResizeObserver(fitPaper).observe($('mBench'));
+
+/* 그리기(그림판 paint.html과 같은 방식: 512칸, 선·칠·사진, 쓰던 그림은 같은 저장 칸에 이어서) */
+const N = 512, DRAFT = 'slime-paint-draft', HAND = 'slime-paint-handoff';
+const cv = $('cv'), dg = cv.getContext('2d'); cv.width = cv.height = N;
+const mk = () => { const c = document.createElement('canvas'); c.width = c.height = N; return c; };
+const ink = mk(), fil = mk(), ig = ink.getContext('2d', { willReadFrequently: true }), fg = fil.getContext('2d', { willReadFrequently: true });
+let photo = null, tool = 'pen', color = '#ff5f9e', stroke = null, undo = [];
+function fitDraw() { const st = $('dStage'), s = Math.max(120, Math.floor(Math.min(st.clientWidth, st.clientHeight))); $('dWrap').style.width = $('dWrap').style.height = s + 'px'; }
+new ResizeObserver(fitDraw).observe($('dStage'));
+function redraw() { dg.clearRect(0, 0, N, N); dg.fillStyle = '#fff'; dg.fillRect(0, 0, N, N);
+  if (photo) { const k = Math.min(N / photo.width, N / photo.height), w = photo.width * k, h = photo.height * k; dg.globalAlpha = +$('photoA').value / 100; dg.drawImage(photo, (N - w) / 2, (N - h) / 2, w, h); dg.globalAlpha = 1; }
+  dg.drawImage(fil, 0, 0); dg.drawImage(ink, 0, 0); }
+function preview() { const p = $('pv').getContext('2d'); p.fillStyle = '#fff'; p.fillRect(0, 0, 256, 256); p.drawImage(cv, 0, 0, 256, 256); }
+const snapNow = () => ({ i: ig.getImageData(0, 0, N, N), f: fg.getImageData(0, 0, N, N) });
+function pushUndo() { undo.push(snapNow()); if (undo.length > 12) undo.shift(); $('bUndo').disabled = false; }
+function doUndo() { const s = undo.pop(); if (!s) return; ig.putImageData(s.i, 0, 0); fg.putImageData(s.f, 0, 0); redraw(); $('bUndo').disabled = !undo.length; saveDraftSoon(); }
+$('bUndo').disabled = true;
+function setTool(t) { tool = t; $('tPen').classList.toggle('on', t === 'pen'); $('tFill').classList.toggle('on', t === 'fill'); $('tEra').classList.toggle('on', t === 'era'); if (t === 'fill') toast('선이 이어진 칸을 눌러 주세요'); }
+$('tPen').onclick = () => setTool('pen'); $('tFill').onclick = () => setTool('fill'); $('tEra').onclick = () => setTool('era'); $('bUndo').onclick = doUndo;
+/* 색: 48가지(빨강→분홍→보라→파랑→초록→노랑→갈색→흰·검정, 파스텔 포함) + 최근 고른 색 + 내 색 */
+const PAL = ['#ff2d55', '#ff5f7e', '#ff8fa3', '#ffc2cf', '#ff3d9a', '#ff5f9e', '#ff8fc8', '#ffc2e0', '#e040fb', '#c77dff', '#b58cff', '#e0c8ff', '#7b5cff', '#6663ce', '#9fa8ff', '#d4d8ff',
+  '#2f7cf6', '#46a7ee', '#7fc8ff', '#c7e7ff', '#00bcd4', '#3dd6d0', '#8ff0ea', '#d4fbf6', '#22b573', '#56bd79', '#8ee6b0', '#d3f6df', '#9ccc3c', '#c6e86b', '#e8f7b0', '#fffbd1',
+  '#ffd400', '#ffe45c', '#fff1a6', '#ffb000', '#ff963c', '#ffcba4', '#ff6a3d', '#e2553a', '#8b5a3c', '#b07a52', '#d9b48f', '#f2e0cc', '#222222', '#666666', '#b8b8b8', '#ffffff'];
+function drawPal() { const el = $('pal'); el.textContent = ''; let list = PAL.slice(); try { (window.SlimeColorPick && SlimeColorPick.recent() || []).forEach(h => { if (!list.includes(h)) list.unshift(h); }); } catch (e) {}
+  if (window.SlimeColorPick) { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', T('내 색 고르기')); b.onclick = () => SlimeColorPick.open({ hex: color, onPick: h => { color = h; if (tool === 'era') setTool('pen'); drawPal(); } }); el.appendChild(b); }
+  list.forEach(h => { const i = document.createElement('i'); i.style.background = h; if (h.toLowerCase() === color.toLowerCase()) i.className = 'on'; i.onclick = () => { color = h; if (tool === 'era') setTool('pen'); drawPal(); SND.tap(); }; el.appendChild(i); }); }
+drawPal();
+const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * N, (e.clientY - r.top) / r.height * N]; };
+function strokeTo(c, a, b, w, erase, col) { c.globalCompositeOperation = erase ? 'destination-out' : 'source-over'; c.strokeStyle = c.fillStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); c.globalCompositeOperation = 'source-over'; }
+const sizePx = () => +$('size').value;
+let ready = true;
+cv.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); if (stroke || !ready) return; const p = pos(e); if (tool === 'fill') { floodFill(p); return; }
+  pushUndo(); try { cv.setPointerCapture(e.pointerId); } catch (er) {} stroke = { id: e.pointerId, last: p }; const w = sizePx(), er = tool === 'era';
+  if (er) { strokeTo(ig, p, p, w * 1.4, true, '#000'); strokeTo(fg, p, p, w * 1.4, true, '#000'); } else strokeTo(ig, p, p, w, false, color); redraw(); });
+cv.addEventListener('pointermove', e => { if (!stroke || stroke.id !== e.pointerId) return; e.preventDefault(); const w = sizePx(), er = tool === 'era';
+  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; for (const ev of (evs.length ? evs : [e])) { const p = pos(ev); if (er) { strokeTo(ig, stroke.last, p, w * 1.4, true, '#000'); strokeTo(fg, stroke.last, p, w * 1.4, true, '#000'); } else strokeTo(ig, stroke.last, p, w, false, color); stroke.last = p; } redraw(); });
+const endStroke = e => { if (stroke && stroke.id === e.pointerId) { stroke = null; saveDraftSoon(); } }; cv.addEventListener('pointerup', endStroke); cv.addEventListener('pointercancel', endStroke); cv.addEventListener('lostpointercapture', endStroke);
+function floodFill(p) {
+  let x = Math.round(p[0]), y = Math.round(p[1]); if (x < 0 || y < 0 || x >= N || y >= N) return;
+  const id = ig.getImageData(0, 0, N, N).data, wall = new Uint8Array(N * N); for (let i = 0; i < N * N; i++) wall[i] = id[i * 4 + 3] >= 56 ? 1 : 0;
+  const dil = (src, r) => { let a = src; for (let k = 0; k < r; k++) { const b = a.slice(); for (let yy = 0; yy < N; yy++) for (let xx = 0; xx < N; xx++) { const i = yy * N + xx; if (a[i]) continue; if ((xx > 0 && a[i - 1]) || (xx < N - 1 && a[i + 1]) || (yy > 0 && a[i - N]) || (yy < N - 1 && a[i + N])) b[i] = 1; } a = b; } return a; };
+  const Wl = dil(wall, 2);
+  if (Wl[y * N + x]) { let f = false; for (let r = 1; r <= 8 && !f; r++) for (let dy = -r; dy <= r && !f; dy++) for (let dx = -r; dx <= r; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < N && yy < N && !Wl[yy * N + xx]) { x = xx; y = yy; f = true; break; } } if (!f) { toast('선이 이어진 칸을 눌러 주세요'); return; } }
+  const Rg = new Uint8Array(N * N), st = [y * N + x]; Rg[y * N + x] = 1; let touch = false;
+  while (st.length) { const i = st.pop(), xx = i % N, yy = (i / N) | 0; if (xx === 0 || yy === 0 || xx === N - 1 || yy === N - 1) touch = true;
+    if (xx > 0 && !Rg[i - 1] && !Wl[i - 1]) { Rg[i - 1] = 1; st.push(i - 1); } if (xx < N - 1 && !Rg[i + 1] && !Wl[i + 1]) { Rg[i + 1] = 1; st.push(i + 1); }
+    if (yy > 0 && !Rg[i - N] && !Wl[i - N]) { Rg[i - N] = 1; st.push(i - N); } if (yy < N - 1 && !Rg[i + N] && !Wl[i + N]) { Rg[i + N] = 1; st.push(i + N); } }
+  if (touch) { toast('칸이 덜 닫혔어요. 선을 이어 주세요'); return; }
+  pushUndo(); const RR = dil(Rg, 3), fd = fg.getImageData(0, 0, N, N), d = fd.data, c = hexRgb(color);
+  for (let i = 0; i < N * N; i++) if (RR[i]) { d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255; }
+  fg.putImageData(fd, 0, 0); redraw(); saveDraftSoon(); SND.bloop(); }
+/* 사진 깔기(큰 사진은 줄여서 풀어요: 아이폰 메모리) */
+function loadPhotoSmall(f, max, ok, bad) { let url; try { url = URL.createObjectURL(f); } catch (e) { bad(); return; }
+  const done = () => { try { URL.revokeObjectURL(url); } catch (e) {} };
+  if (typeof createImageBitmap === 'function') { createImageBitmap(f).then(b => { const k = Math.min(1, max / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(b.width * k)); c.height = Math.max(1, Math.round(b.height * k)); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); try { b.close(); } catch (e) {} done(); ok(c); }, () => viaImg()); } else viaImg();
+  function viaImg() { if (f.size > 8 * 1024 * 1024) { done(); bad(); return; } const im = new Image(); im.onload = () => { const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); done(); ok(c); }; im.onerror = () => { done(); bad(); }; im.src = url; } }
+const fileIn = $('file');
+$('bPhoto').onclick = () => { fileIn.value = ''; try { fileIn.click(); } catch (e) {} };
+fileIn.addEventListener('change', () => { const f = fileIn.files && fileIn.files[0]; if (!f) return; loadPhotoSmall(f, 1024, c => { photo = c; photoUI(); redraw(); }, () => toast('사진을 불러오지 못했어요')); });
+function photoUI() { $('bNoPhoto').disabled = !photo; $('slPhoto').style.display = photo ? '' : 'none'; $('bPhoto').classList.toggle('on', !!photo); }
+$('bNoPhoto').onclick = () => { photo = null; photoUI(); redraw(); };
+$('photoA').addEventListener('input', redraw);
+$('mClear').onclick = () => { /* 11/19 사용자: 두 번 누르기 없이 한 번에 지워요(되돌리기로 살릴 수 있어요) */
+  pushUndo(); ig.clearRect(0, 0, N, N); fg.clearRect(0, 0, N, N); photo = null; photoUI(); redraw(); preview(); saveDraftSoon(); };
+let dt = 0; function saveDraftSoon() { clearTimeout(dt); dt = setTimeout(saveDraft, 600); }
+function saveDraft() { if (!ready) return; /* 불러오는 중엔 빈 종이로 덮어쓰지 않아요 */ try { localStorage.setItem(DRAFT, JSON.stringify({ i: ink.toDataURL('image/png'), f: fil.toDataURL('image/png') })); } catch (e) {} }
+function loadDraft() { try { const d = JSON.parse(localStorage.getItem(DRAFT) || 'null'); if (!d) return; ready = false; setTimeout(() => { ready = true; }, 1500); const a = new Image(), b = new Image(); let n = 0; const done = () => { if (++n === 2) { ready = true; redraw(); preview(); } }; a.onload = () => { ig.drawImage(a, 0, 0); done(); }; b.onload = () => { fg.drawImage(b, 0, 0); done(); }; a.onerror = b.onerror = done; a.src = d.i; b.src = d.f; } catch (e) {} }
+loadDraft(); redraw(); preview(); try { $('mascot2').getContext('2d').drawImage($('mascot'), 0, 0); } catch (e) {} setTimeout(mguide, 1600);
+addEventListener('pagehide', saveDraft); document.addEventListener('visibilitychange', () => { if (document.hidden) saveDraft(); });
+/* 도화지 크게 열기 / 다 그렸으면 작게 */
+/* 11/15 사용자: 만들기에서도 새 그림판(paint.html, 분홍 레트로 창)으로 그려요. 같은 저장 칸(slime-paint-draft)이라 다 그리고 돌아오면 그대로 보여요 */
+$('paper').onclick = () => { saveDraft(); SND.bloop(); Hap('LIGHT'); location.href = 'paint.html?from=make'; };
+$('dDone').onclick = () => { stroke = null; $('draw').classList.remove('show'); preview(); saveDraft(); SND.tap(); mguide(); };
+/* 내보내기: 그린 곳만 잘라서 넘겨요(paint.html exportArt와 같아요) */
+function exportArt() {
+  const a = ig.getImageData(0, 0, N, N).data, b = fg.getImageData(0, 0, N, N).data; const ink0 = new Uint8Array(N * N); let cnt = 0;
+  for (let i = 0; i < N * N; i++) if (a[i * 4 + 3] > 40 || b[i * 4 + 3] > 40) { ink0[i] = 1; cnt++; }
+  if (cnt < 60) return null;
+  let d = ink0; for (let k = 0; k < 4; k++) { const n = d.slice(); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x; if (d[i]) continue; if ((x > 0 && d[i - 1]) || (x < N - 1 && d[i + 1]) || (y > 0 && d[i - N]) || (y < N - 1 && d[i + N])) n[i] = 1; } d = n; }
+  const out = new Uint8Array(N * N), st = []; const push = i => { if (!d[i] && !out[i]) { out[i] = 1; st.push(i); } };
+  for (let x = 0; x < N; x++) { push(x); push((N - 1) * N + x); } for (let y = 0; y < N; y++) { push(y * N); push(y * N + N - 1); }
+  while (st.length) { const i = st.pop(), x = i % N, y = (i / N) | 0; if (x > 0) push(i - 1); if (x < N - 1) push(i + 1); if (y > 0) push(i - N); if (y < N - 1) push(i + N); }
+  let x0 = N, y0 = N, x1 = -1, y1 = -1; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!out[y * N + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const A = mk(), ag = A.getContext('2d'), im = ag.createImageData(N, N); for (let i = 0; i < N * N; i++) if (!out[i]) { im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = 255; im.data[i * 4 + 3] = 255; }
+  ag.putImageData(im, 0, 0); ag.drawImage(fil, 0, 0); ag.drawImage(ink, 0, 0);
+  const used = new Set(), pd = ag.getImageData(0, 0, N, N).data; for (let i = 0; i < N * N; i += 3) if (!out[i]) used.add((pd[i * 4] >> 4) << 8 | (pd[i * 4 + 1] >> 4) << 4 | (pd[i * 4 + 2] >> 4));
+  const cand = ['#d9efe3', '#e6dcf5', '#f5e7c8', '#d6e8f7', '#f7d9e4', '#cfe9a8', '#bfe3f0', '#f0c9a9']; let bgc = cand[0], best = -1;
+  for (const c of cand) { const r = hexRgb(c); let m = 1e9; for (const u of used) { const ur = ((u >> 8) & 15) * 17, ugg = ((u >> 4) & 15) * 17, ub = (u & 15) * 17, dd = (ur - r[0]) ** 2 + (ugg - r[1]) ** 2 + (ub - r[2]) ** 2; if (dd < m) m = dd; } if (m > best) { best = m; bgc = c; } }
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, side = Math.max(w, h), pad = Math.round(side * .08), SZ = 384, k = SZ / (side + pad * 2), ox = (SZ - w * k) / 2, oy = (SZ - h * k) / 2;
+  const Tc = document.createElement('canvas'), F = document.createElement('canvas'); Tc.width = Tc.height = F.width = F.height = SZ;
+  const tg = Tc.getContext('2d'); tg.imageSmoothingQuality = 'high'; tg.drawImage(A, x0, y0, w, h, ox, oy, w * k, h * k);
+  const f2 = F.getContext('2d'); f2.fillStyle = bgc; f2.fillRect(0, 0, SZ, SZ); f2.drawImage(Tc, 0, 0);
+  return { img: Tc.toDataURL('image/png'), flat: F.toDataURL('image/png'), bg: bgc };
+}
+$('mMake').onclick = () => { if (kind === 'pattern') { SND.chime(); openDIY(); return; } const art = exportArt(); if (!art) { toast('먼저 그림을 그려 주세요'); $('paper').animate([{ transform: 'translate(-50%,-50%)' }, { transform: 'translate(-53%,-50%)' }, { transform: 'translate(-47%,-50%)' }, { transform: 'translate(-50%,-50%)' }], { duration: 300 }); return; }
+  saveDraft(); const put = () => localStorage.setItem(HAND, JSON.stringify(art)); try { put(); } catch (e) { try { localStorage.removeItem(DRAFT); put(); } catch (e2) { toast('저장하지 못했어요'); return; } }
+  const url = kind === 'custom' ? 'customsquishy3d.html?from=paint' : 'papersquishy.html?from=paint&mat=' + kind, pic = kind === 'custom' ? 'custom-squishy-3d' : undefined;
+  SND.chime(); flushCount(); try { if (P0 && P0.openBall) { P0.openBall(url, pic); return; } } catch (e) {} location.href = url; };
+
+/* ── 뒤로 ─────────────────────────────────────────────── */
+function goHome() { saveDraft(); try { if (P0 && P0.closeBall) return P0.closeBall('home'); } catch (e) {} history.back(); }
+$('back').onclick = goHome; { const I = window.PixelIcons; if (I) I.apply($('back'), 'home'); } // 11/16 사용자 '홈 버튼이 이상해': 다른 화면처럼 도트 집 아이콘
+window.slimeBack = () => { const cp = document.querySelector('.scp-dim'); if (cp) { cp.remove(); return true; } if ($('draw').classList.contains('show')) { $('dDone').click(); return true; } if ($('sheet').classList.contains('show')) { $('sheet').classList.remove('show'); return true; } if (popFor) { closePop(); return true; } goHome(); return true; };
+document.addEventListener('pointerdown', e => { if (popFor && !e.target.closest('#pop,#shelf,.scp-dim')) closePop(); }, true);
+
+/* 처음 연 탭: 지난번 탭 */
+setKind(kind); chips(); fitBench();
+try { if (localStorage.getItem('make-tab') === 'm') setTab(1); } catch (e) {}
+if (new URLSearchParams(location.search).get('tab') === 'paper') setTimeout(() => { setTab(1); try { preview(); } catch (e) {} try { mguide(); } catch (e) {} }, 300);
+window.__make = { S, setTab, addGlue, addColor, finish, get mix() { return S.mix; } };
+/* 확인용: make.html?demo=pour|mid|done|draw (화면 사진 찍을 때만) */
+{ const dm = new URLSearchParams(location.search).get('demo'); if (dm) setTimeout(() => {
+  const fill = () => { S.glueClear = 2; S.act = 1; S.colors = ['#ff8fc8', '#c49bff']; S.drops = 4; S.blobs = [{ c: [255, 143, 200], a: .5, r: .3, s: .2 }, { c: [196, 155, 255], a: 2.6, r: .55, s: .18 }, { c: [255, 143, 200], a: 4.2, r: .45, s: .17 }];
+    for (let i = 0; i < 14; i++) { const id = 'demo' + i; if (!PIMG[id]) { const im = new Image(); im.onload = () => { needDraw = true; }; im.src = 'cells/' + (809 + i * 2) + '.webp'; PIMG[id] = im; } S.parts.push(id); S.gems.push({ id, a: rnd() * 6.283, r: .15 + rnd() * .75, z: 2 + rnd() * 1.6, c: [[255, 143, 200], [201, 168, 255], [127, 216, 255], [255, 215, 106], [255, 255, 255]][i % 5], k: i % 3 }); } V.amt = 4; chips(); $('sHint').style.visibility = 'hidden'; };
+  if (dm !== 'draw' && dm !== 'mall') setTab(0); if (dm === 'empty') return;
+  if (dm === 'col') { addGlue('clear'); setTimeout(() => openPop('col'), 300); }
+  if (dm === 'pour') { let n = 0; const go = () => { if (n++ < 5) { [() => addGlue('clear'), () => $('tAct').click(), () => addColor('#ff8fc8')][n % 3](); setTimeout(go, 1400); } }; go(); }
+  if (dm === 'mid') { fill(); $('bMix').click(); S.mix = .5; V.rot = 2.2; $('stirBar').style.width = '50%'; }
+  if (dm === 'done') { fill(); $('bMix').click(); S.mix = 1; finish(); }
+  if (dm === 'draw') { setTab(1); $('paper').click(); }
+  if (dm === 'mall') setTab(1);
+}, 600); }
+})();
+</script>
+<script src="emoji-art.js"></script>
+</body>
+</html>

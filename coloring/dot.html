@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>도트 색칠</title>
+<script src="../compat.js"></script><script src="../i18n-strings.js"></script><script src="../i18n.js"></script>
+<style>
+/* 12/5 숫자 도트 색칠(시안 A 칠하는 화면 + C 그림 목록) — 하얀 깔끔한 모양 */
+:root{--fg:#22232b;--sub:#7b7f8c;--line:#e6e8ee;--soft:#f3f4f7;--acc:#ff5fa2;--acc2:#7c6cff;color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#fff;color:var(--fg);font:600 14px/1.25 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{position:fixed;inset:0}
+button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
+[hidden]{display:none!important}
+.view{position:absolute;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+.top{display:flex;align-items:center;gap:10px;padding:10px 14px 10px;flex:none}
+.ib{width:42px;height:42px;border-radius:50%;background:var(--soft);display:grid;place-items:center;border:0;color:var(--fg);flex:none;padding:0}
+.ib svg{width:21px;height:21px}
+.ib:active{transform:scale(.94)}
+.ib.off svg .w{display:none}.ib:not(.off) svg .x{display:none}
+h1{flex:1;min-width:0;margin:0 0 0 2px;font-size:24px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill{margin-left:auto;height:34px;padding:0 12px;border-radius:17px;background:var(--soft);display:flex;align-items:center;gap:7px;font-weight:800;font-size:13px}
+.pill i{width:58px;height:6px;border-radius:3px;background:#e2e4ea;overflow:hidden;display:block}.pill i b{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));width:0}
+/* 목록 */
+#list{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:4px 14px calc(20px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;align-content:start;max-width:1000px;width:100%;margin:0 auto}
+.card{border:0;border-radius:20px;background:#fff;box-shadow:0 0 0 1px var(--line),0 6px 16px rgba(30,30,60,.05);padding:10px;position:relative;text-align:left;display:block;width:100%}
+.card:active{transform:scale(.98)}
+.card canvas{width:100%;aspect-ratio:1;display:block;border-radius:12px;background:#fafbfc}
+.card .bar{height:6px;border-radius:3px;background:#eceef3;margin-top:9px;overflow:hidden}.card .bar b{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.card .bar.full b{background:#3ccf8e}
+.card .nm{display:flex;justify-content:space-between;gap:6px;font-size:12px;font-weight:700;color:var(--sub);margin-top:6px}
+.card .nm span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{position:absolute;right:16px;top:16px;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(30,30,60,.18);display:grid;place-items:center}
+.badge svg{width:14px;height:14px}
+/* 칠하기 */
+#stage{position:relative;flex:1;min-height:0;background:#fff;touch-action:none;overflow:hidden}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.tools{position:absolute;display:flex;flex-direction:column;gap:10px;bottom:14px}
+.tools.l{left:12px}.tools.r{right:12px}
+.tl{width:52px;height:52px;border-radius:50%;background:#fff;border:0;padding:0;box-shadow:0 4px 14px rgba(30,30,60,.14),0 0 0 1px rgba(30,30,60,.05);display:grid;place-items:center;position:relative;transition:transform .15s,opacity .2s}
+.tl svg{width:26px;height:26px}
+.tl.on{box-shadow:0 0 0 3px var(--acc),0 6px 16px rgba(255,95,162,.35);transform:scale(1.06)}
+.tl:disabled{opacity:.4}
+.tl em{position:absolute;right:-3px;bottom:-3px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--acc2);color:#fff;font:800 11px/20px system-ui;font-style:normal;text-align:center;border:2px solid #fff}
+#stage.fin .tools{opacity:0;pointer-events:none}
+#pal{display:flex;gap:10px;padding:14px 16px calc(16px + env(safe-area-inset-bottom));overflow-x:auto;overflow-y:hidden;scrollbar-width:none;border-top:1px solid var(--line);background:#fff;flex:none;-webkit-overflow-scrolling:touch}
+#pal::-webkit-scrollbar{display:none}
+.chip{flex:none;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font:800 16px system-ui;position:relative;border:0;padding:0;transition:transform .15s;margin:0 0 4px}
+.chip:after{content:"";position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(var(--acc) calc(var(--p)*1%),#eceef3 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px))}
+.chip.sel{transform:translateY(-3px) scale(1.08)}
+.chip.sel:before{content:"";position:absolute;inset:-9px;border-radius:50%;border:2px solid var(--fg)}
+.chip.done{opacity:.35}
+.chip u{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);min-width:22px;height:20px;padding:0 5px;border-radius:10px;background:var(--fg);color:#fff;font:800 11px/20px system-ui;text-decoration:none;z-index:2}
+#stage.fin~#pal{pointer-events:none}
+.toast{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) scale(.8);background:#fff;border-radius:24px;padding:18px 26px;font-size:20px;font-weight:900;box-shadow:0 10px 40px rgba(30,30,60,.2);opacity:0;transition:.3s;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.sheet{position:absolute;left:12px;right:12px;bottom:14px;display:flex;gap:8px;opacity:0;transform:translateY(16px);transition:.3s;pointer-events:none;max-width:520px;margin:0 auto}
+.sheet.on{opacity:1;transform:none;pointer-events:auto}
+.sheet button{flex:1;min-width:0;height:52px;border-radius:26px;border:0;font:900 15px/1.1 system-ui;padding:0 10px;overflow:hidden;overflow-wrap:anywhere}
+html:not([lang=ko]) .sheet button{font-size:13px}
+.sheet .a{background:var(--soft);color:var(--fg)}.sheet .b{background:linear-gradient(90deg,var(--acc),var(--acc2));color:#fff;flex:1.3}
+.sheet .c{flex:none;width:52px;background:var(--soft);display:grid;place-items:center}.sheet .c svg{width:22px;height:22px}
+@media(orientation:landscape) and (max-height:520px){
+ #play{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr)}
+ #play .top{grid-column:1/3;padding:6px 14px}
+ #pal{flex-direction:column;border-top:0;border-left:1px solid var(--line);overflow-x:hidden;overflow-y:auto;padding:10px calc(12px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) 12px}
+ .chip{width:44px;height:44px;font-size:14px}
+}
+</style></head><body>
+<div id="pick" class="view">
+ <div class="top"><button class="ib" id="out" aria-label="뒤로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h1>도트 색칠</h1><button class="ib" data-mute aria-label="소리"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path class="w" d="M15.5 9a4 4 0 010 6M18 6.5a7.5 7.5 0 010 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button></div>
+ <div id="list"></div>
+</div>
+<div id="play" class="view" hidden>
+ <div class="top"><button class="ib" id="back" aria-label="목록"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="pill"><span id="pct">0%</span><i><b id="pbar"></b></i></div><button class="ib" data-mute aria-label="소리"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path class="w" d="M15.5 9a4 4 0 010 6M18 6.5a7.5 7.5 0 010 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button></div>
+ <div id="stage"><canvas id="cv"></canvas>
+  <div class="tools l">
+   <button class="tl" id="tBucket" aria-label="물감통"><svg viewBox="0 0 32 32"><path d="M7 14l9-9 10 10-9 9z" fill="#ffd6e8" stroke="#22232b" stroke-width="2" stroke-linejoin="round"/><path d="M7 14h19" stroke="#22232b" stroke-width="2"/><path d="M26.5 19c1.6 2.2 2.5 3.6 2.5 4.7a2.5 2.5 0 01-5 0c0-1.1.9-2.5 2.5-4.7z" fill="#ff5fa2"/></svg><em id="nBucket">3</em></button>
+   <button class="tl" id="tBomb" aria-label="폭탄"><svg viewBox="0 0 32 32"><circle cx="14" cy="19" r="9" fill="#3a3b46"/><circle cx="11" cy="16" r="2.4" fill="#fff" opacity=".5"/><path d="M20 12l3-3" stroke="#3a3b46" stroke-width="3" stroke-linecap="round"/><path d="M24 8l1.5-3M25.5 9.5l3-1M24.5 6.5l3-2.5" stroke="#ffb02e" stroke-width="2" stroke-linecap="round"/></svg><em id="nBomb">2</em></button>
+  </div>
+  <div class="tools r">
+   <button class="tl" id="tFind" aria-label="찾기"><svg viewBox="0 0 32 32"><circle cx="14" cy="14" r="8" fill="#e8e5ff" stroke="#22232b" stroke-width="2.2"/><path d="M20 20l6 6" stroke="#22232b" stroke-width="3" stroke-linecap="round"/><path d="M11 12.5a3.5 3.5 0 013.5-3" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></button>
+  </div>
+  <div class="toast" id="toast">완성!</div>
+  <div class="sheet" id="sheet"><button class="a" id="again">다시 보기</button><button class="b" id="save">사진 저장</button><button class="c" id="reset" aria-label="다시"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v5h5"/></svg></button></div>
+ </div>
+ <div id="pal"></div>
+</div>
+<script src="app.js"></script><script src="dot.js"></script>
+</body></html>

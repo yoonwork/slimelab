@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><script src="../compat.js"></script><script src="lang.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>그린하우스 · SLIME LAB</title>
+<!-- 11/24 사용자: 그린하우스 안. 산 식물·가구를 칸에 놓아요(decor.js 'gh' 자리). 방 그림은 지피티 -->
+<style>
+@font-face{font-family:'Galmuri11';font-weight:700;src:url('../fonts/Galmuri11-Bold.woff2') format('woff2')}
+html,body{margin:0;height:100%;background:#f9e4ec;color:#733b57;font:700 14px/1.4 Galmuri11,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overflow:hidden}
+button{font:inherit;color:#7a1f55;-webkit-tap-highlight-color:transparent;touch-action:manipulation;cursor:pointer}
+[hidden]{display:none!important}
+.key{border:solid transparent;border-width:5px 8px 12px;border-image:url(../img/mk/kc-white.png) 40 60 85 60 fill stretch;background:#f7eef2 content-box;padding:3px 8px 1px;min-height:44px;min-width:46px}
+.key:active{transform:translateY(3px);border-image-source:url(../img/mk/kc-white-dn.png)}
+.key:not(.pink):active{border-image-slice:40 60 50 60 fill} /* 눌린 하얀 키 그림 높이 120에 맞게 */
+body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.key.pink{border-image-source:url(../img/mk/kc-pink.png);color:#541b3e}
+.key.pink:active{border-image-source:url(../img/mk/kc-pink-dn.png)}
+.wrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));box-sizing:border-box}
+.bar{width:100%;max-width:440px;display:flex;align-items:center;gap:6px}
+.bar h1{flex:1;margin:0;font-size:17px}
+.bar h1::before{content:"♥ ";font-size:14px}
+.bar svg{display:block;width:17px;height:17px;fill:currentColor}
+.stage{position:relative;width:min(100%,calc(100dvh - 272px));margin-block:auto;aspect-ratio:1;border-radius:6px;overflow:hidden;box-shadow:0 0 0 3px #95536d,0 6px 0 rgba(0,0,0,.12);background:#bfe3a8;flex:none}
+.stage canvas{width:100%;height:100%;display:block;image-rendering:pixelated;touch-action:none}
+.talk{width:100%;max-width:440px;min-height:64px;display:flex;align-items:center;gap:8px;box-sizing:border-box}
+.talk{height:66px;flex:none}.talk[hidden]{display:flex!important;visibility:hidden} /* 11/24 사용자: 대화가 없어도 마당 자리는 항상 그대로 */
+.talk[data-who="keeper"] .face{background-image:url(art/keeper-talk.webp)}
+.talk p,.bubble{white-space:pre-line}
+.talk p.long{font-size:12px;line-height:1.35;padding:5px 9px}
+.jel{display:inline-block;width:20px;height:17px;vertical-align:-3px;background:url(../img/research/jelly.webp) center/contain no-repeat}
+.purse{flex:none;display:flex;align-items:center;gap:5px;height:32px;padding:0 10px;margin-right:4px;background:#fff6e9;border:2px solid #9e3357;border-radius:8px;box-shadow:0 2px 0 #8b2444;font-size:15px;color:#8a2444;font-variant-numeric:tabular-nums}.purse[hidden]{display:none}
+.over.sea{background:#dff3f6}.fishhero{max-height:46%;image-rendering:auto!important}.fgrid{flex:1;min-height:0;width:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;align-content:center}.fgrid div{display:grid;justify-items:center;gap:2px;background:#fff;border:2px solid #9ccbd6;border-radius:8px;padding:5px 2px;font-size:10px;line-height:1.35;text-align:center;color:#2f5f6e}.fgrid img{width:86%;height:40px;object-fit:contain}.fgrid .no img{filter:brightness(0) opacity(.22)}
+.acts{flex-wrap:nowrap}
+.bag{display:flex;gap:6px;overflow-x:auto;width:100%;padding:2px 4px 6px;-webkit-overflow-scrolling:touch}.bagi{position:relative;flex:none;width:52px;height:52px;border:2px solid #e3b4c8;border-radius:8px;background:#fffaf1;padding:3px}.bagi img{width:100%;height:100%;object-fit:contain}.bagi b{position:absolute;right:2px;bottom:0;font-size:12px;color:#a1294c;text-shadow:0 0 2px #fff,0 0 2px #fff}
+.acts .hold{width:52px;height:52px;object-fit:contain}.acts.decoacts .key{min-width:84px}body.deco #yard{touch-action:none;cursor:grab}#decoBtn[aria-pressed="true"]{filter:saturate(1.6) brightness(.94)}#decoBtn[hidden]{display:none}
+.over.shop{position:fixed;z-index:30;background:#fff3f7;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))}.over.shop .x{top:max(12px,env(safe-area-inset-top));right:12px}.over.shop>.purse{position:absolute;z-index:4;right:62px;top:max(15px,env(safe-area-inset-top))}
+.shop .page{justify-content:flex-start;padding:0;gap:8px;width:100%;max-width:440px;margin:auto;overflow:hidden}.shophead{width:100%;display:flex;gap:8px;align-items:flex-end;padding-top:46px}.shophead img{width:78px;height:78px;object-fit:contain;flex:none}.shophead .bubble{text-align:left;font-size:13px;min-height:44px!important}
+.tabs{width:100%;display:flex;gap:5px;overflow-x:auto;flex:none;padding-bottom:3px}.tabs button{flex:none;border:2px solid #e3b4c8;border-radius:8px;background:#fff;padding:7px 11px;font-size:13px}.tabs [aria-selected="true"]{background:#e0457b;border-color:#a8336a;color:#fff}
+.goods{flex:1;min-height:0;width:100%;overflow-y:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:7px;align-content:start}.good{display:grid;justify-items:center;gap:3px;border:2px solid #ecd0db;border-radius:10px;background:#fffaf6;padding:8px 4px}.good img{width:80%;height:72px;object-fit:contain}.good span{font-size:12px}.good b{font-size:13px;color:#8a2444;display:flex;align-items:center;gap:3px}.good.on{border-color:#c0306c;background:#fde3ec}.good.lock img{filter:grayscale(1) opacity(.45)}.good.lock{opacity:.8}
+.buybar{flex:none;width:100%;display:flex;align-items:center;gap:8px;background:#fff;border:2px solid #c45b86;border-radius:12px;padding:6px 8px;box-sizing:border-box;font-size:13px}.buybar[hidden]{display:none}.buybar img{width:44px;height:44px;object-fit:contain}.buybar span{flex:1}.buybar .buy{min-width:96px;font-size:16px}.buybar .buy:disabled{filter:grayscale(.8) opacity(.6)}
+.bun{position:absolute;left:38%;top:17%;width:23%;height:21%;z-index:2;border:0;background:transparent;border-radius:40%}.bun:active{background:#ffffff40}
+.talk .face{flex:none;width:52px;height:52px;border-radius:10px;background:#fff6f0 url(art/rabbit-talk.png) center bottom/contain no-repeat;box-shadow:0 0 0 2px #c45b86}
+.talk p{flex:1;margin:0;background:#fff;border:2px solid #c45b86;border-radius:12px;padding:8px 10px;font-size:13px;line-height:1.45;color:#6b1f43;word-break:keep-all}
+.acts{width:100%;max-width:440px;display:flex;justify-content:center;gap:8px;min-height:56px}
+.acts .key{min-width:120px;font-size:15px}
+.pad{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,52px);gap:2px 4px;justify-content:center;margin-top:auto}
+.pad .key{min-width:0;width:56px;padding:0}
+.pad [data-dir=up]{grid-column:2}
+.pad [data-dir=left]{grid-column:1;grid-row:2}
+.pad [data-dir=down]{grid-column:2;grid-row:2}
+.pad [data-dir=right]{grid-column:3;grid-row:2}
+.over{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;background:#fff7fb}
+.over .page{padding-bottom:13%}
+.over .door-out{position:absolute;left:38%;bottom:0;width:24%;height:9%;z-index:2;border:0;background:transparent;border-radius:8px 8px 0 0}.over .door-out:active{background:#ffffff55}
+.over .x{position:absolute;top:6px;right:6px;z-index:3;width:38px;height:38px;border-radius:8px;border:0;background:#fff6f0;color:#a8336a;font-size:16px;box-shadow:0 0 0 2px #ae387e,0 2px 0 #7a1f55}
+.page{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;padding:8% 6% 6%;box-sizing:border-box;background-size:cover;background-position:center}
+.page img.hero{flex:1;min-height:0;width:100%;object-fit:contain;image-rendering:pixelated}
+.bubble{position:relative;width:100%;box-sizing:border-box;background:#fff;border:2px solid #c45b86;border-radius:14px;padding:10px 12px;text-align:center;font-size:clamp(13px,3.8vw,16px);line-height:1.5;color:#6b1f43;word-break:keep-all}
+.go{min-width:62%;font-size:16px}
+.over.pick{position:fixed;z-index:30;background:#f9e4ec;padding:max(12px,env(safe-area-inset-top)) 10px max(12px,env(safe-area-inset-bottom))}.pick .page{justify-content:center;padding:0;gap:14px;max-width:440px;width:100%;margin:auto}.pick .bubble{min-height:44px!important;font-size:15px}
+.pick .rooms{position:relative;flex:0 1 auto;min-height:0;width:min(100%,56dvh);display:flex;align-items:center;justify-content:center;gap:4px}
+.pick .rooms img{display:block;width:100%;aspect-ratio:1;object-fit:contain;border-radius:8px;box-shadow:0 0 0 3px #95536d;touch-action:pan-y}
+.pick .rooms .key{position:absolute;top:50%;margin-top:-22px;min-width:44px;padding:0}.pick .rooms .key[data-n='-1']{left:6px}.pick .rooms .key[data-n='1']{right:6px}.pick .rooms .key:active{transform:translateY(3px)}
+.pick .rname{font-size:17px;color:#6b1f43}
+.pick .dots{display:flex;gap:5px}.pick .dots button{width:52px;height:52px;padding:0;border:2px solid #e3b4c8;border-radius:6px;overflow:hidden;background:#fff}.pick .dots button[aria-pressed="true"]{border-color:#c0306c;box-shadow:0 0 0 2px #c0306c}.pick .dots img{display:block;width:100%;height:100%;object-fit:cover}
+.letter{position:relative;width:100%;flex:1;min-height:0;box-sizing:border-box;background:#fffaf3;border:2px solid #c45b86;border-radius:6px;padding:9% 8% 6%;background-image:repeating-linear-gradient(transparent 0 29px,#f3d6e1 29px 30px);background-position:0 40px;transform:rotate(-1deg);display:flex;flex-direction:column;gap:8px;text-align:left}
+.letter::before{content:"";position:absolute;left:0;right:0;top:0;height:7px;background:repeating-linear-gradient(90deg,#e0457b 0 12px,#fffaf3 12px 17px,#7fb3e0 17px 29px,#fffaf3 29px 34px)}
+.letter b{font-size:clamp(17px,5vw,21px);line-height:30px;color:#6b1f43}
+.letter small{margin-top:auto;align-self:flex-end;font-size:12px;color:#a8336a}
+@media(orientation:landscape){
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,32%);grid-template-rows:auto 1fr auto;justify-items:center}
+.stage{grid-area:1/1/4/2;width:min(100%,calc(100dvh - 30px));align-self:center;margin:0}
+.bar,.acts,.pad{grid-column:2;max-width:100%}.pad{grid-template-columns:repeat(3,minmax(40px,52px));margin:0}.pad .key{width:100%}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="bar">
+    <button class="key" id="home" type="button" aria-label="홈으로"><svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path d="M7 1h2v1h1v1h1v1h1v1h1v1h1v1h1v2h-1v6H9v-4H7v4H2V9H1V7h1V6h1V5h1V4h1V3h1V2h1z"/></svg></button>
+    <h1>그린하우스</h1>
+    <button class="key" id="decoBtn" type="button" aria-label="그린하우스 꾸미기" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path d="M11 1h2v1h1v1h1v2h-1v1h-1v1h-1V6h-1V5h-1V4H9V3h1V2h1zM8 5h1v1h1v1h1v1h1v1h-1v1h-1v1H9v1H8v1H7v1H2v1H1v-6h1V8h1V7h1V6h1V5z"/></svg></button>
+  </header>
+  <div class="stage" id="stage"><canvas id="yard" width="320" height="320" aria-label="그린하우스 안"></canvas></div>
+  <div class="acts" id="acts"></div>
+  <div class="pad" role="group" aria-label="걷기">
+    <button class="key" type="button" data-dir="up" aria-label="위로">▲</button>
+    <button class="key" type="button" data-dir="left" aria-label="왼쪽으로">◀</button>
+    <button class="key" type="button" data-dir="down" aria-label="아래로">▼</button>
+    <button class="key" type="button" data-dir="right" aria-label="오른쪽으로">▶</button>
+  </div>
+</div>
+<script>window.SLIME_DECOR_ZONE = 'gh';</script>
+<script src="economy.js"></script><script src="season.js"></script><script src="life.js"></script><script src="state.js"></script><script src="decor.js"></script><script src="voice.js"></script><script src="me.js"></script>
+<script>
+(() => {
+  (function () { const pad = document.querySelector('.pad'); if (pad) pad.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false }); document.addEventListener('selectstart', (e) => e.preventDefault()); })();
+  try { if (parent !== window && parent.slimeOrient) parent.slimeOrient(true); } catch (e) {}
+  const $ = (id) => document.getElementById(id), yard = $('yard'), acts = $('acts'), D = window.SlimeDecor, SIZE = 320;
+  const img = (src) => Object.assign(new Image(), { src, onload: () => draw() }), room = img('art/greenhouse-room.webp'); let body = img('art/avatar.png'), walk = null;
+  let x = 4, y = 8, facing = 'up', to = null, from = null, t0 = 0, held = null, leaving = false; const PACE = { x: 590, y: 860 }; let ms = 590, cont = null, settle = false, pressAt = 0, walkT0 = 0, queued = null; /* 12/10 사용자 '잘 안 멈춰져, 두 걸음씩': 섬과 똑같이 손 뗀 순간 막 시작한 칸은 되돌려요 */
+  const foot = (c, r) => [c * 32 + 16, r * 32 + 26], inRoom = (c, r) => c >= 1 && c <= 8 && r >= 3 && r <= 8;
+  const deco = { on: false, hold: null, at: null, off: [0, 0], drag: false, from: null };
+  const free = (c, r, hard) => inRoom(c, r) && !(hard && ((c === x && r === y) || ((c === 4 || c === 5) && r === 8)));
+  const vis = () => { if (!to) return foot(x, y); let k = Math.min(1, (performance.now() - t0) / ms); if (settle) k = 1 - (1 - k) * (1 - k); return [from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k]; };
+  function draw() {
+    const px = Math.max(SIZE, Math.round(yard.getBoundingClientRect().width * (devicePixelRatio || 1))); if (yard.width !== px) yard.width = yard.height = px; const g = yard.getContext('2d'), s = px / SIZE; g.setTransform(s, 0, 0, s, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.fillStyle = '#e9efe6'; g.fillRect(0, 0, SIZE, SIZE); if (room.naturalWidth) g.drawImage(room, 0, 0, SIZE, SIZE); D.ground(g);
+    const list = D.things().concat([{ kind: 'p', z: vis()[1] }]).sort((a, b) => a.z - b.z);
+    for (const o of list) { if (o.kind === 'd') { D.paint(g, o.p); continue; } const [a, b] = vis(), col = facing === 'down' ? 0 : facing === 'up' ? 2 : 1; g.fillStyle = 'rgba(60,40,30,.2)'; g.beginPath(); g.ellipse(a, b - 1, 9, 2.6, 0, 0, 7); g.fill(); g.save(); g.imageSmoothingEnabled = false; g.translate(a, b); if (facing === 'right') g.scale(-1, 1); if (to && !settle && walk) g.drawImage(walk, Math.floor((performance.now() - walkT0) / 115) % 8 * 80, col * 100, 80, 100, -20, -49, 40, 50); else if (body.width) g.drawImage(body, col * 80, 0, 80, 100, -20, -49, 40, 50); g.restore(); }
+    if (deco.on && deco.hold && deco.at) { const p = [deco.hold[0], deco.at[0], deco.at[1], deco.hold[1]], ok = D.fits(p, free), R = D.rect(p); g.fillStyle = ok ? 'rgba(255,255,255,.5)' : 'rgba(230,60,90,.45)'; g.fillRect(R.c * 32 + 1, R.r * 32 + 1, R.w * 32 - 2, R.h * 32 - 2); D.paint(g, p, ok ? .85 : .5); }
+    yard.dataset.cell = x + ',' + y;
+  }
+  function move(dir) {
+    if (to || leaving) return; facing = dir; const d = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir], c = x + d[0], r = y + d[1];
+    if (dir === 'down' && r > 8 && (x === 4 || x === 5) && !deco.on) { leaving = true; location.href = 'index.html'; return; }
+    if (!inRoom(c, r) || D.blocks(c, r)) return draw(); from = foot(x, y); x = c; y = r; to = foot(x, y); ms = d[0] ? PACE.x : PACE.y; t0 = performance.now();
+    settle = false; const loop = () => { draw(); if (performance.now() - t0 < ms) requestAnimationFrame(loop); else { const c = held && pressAt <= t0 ? [x, y] : null; to = from = null; cont = null; settle = false; draw(); if (held || queued) { const d = held || queued; queued = null; move(d); if (to) cont = c; } } }; requestAnimationFrame(loop); /* 12/10 검토: 걷는 중 톡 누른 것도 한 칸 */
+  }
+  const stop = () => { held = null; if (!cont || !to || settle) return; const k = Math.min(1, (performance.now() - t0) / ms); if (k < Math.min(.65, .5 + 100 / ms)) { const cur = vis(); [x, y] = cont; cont = null; settle = true; from = cur; to = foot(x, y); ms = Math.max(60, Math.min(220, (performance.now() - t0) * .5)); t0 = performance.now(); } else { cont = null; if ((1 - k) * ms > 220) { ms = 220 / (1 - k); t0 = performance.now() - k * ms; } } }; /* 12/10 사용자 '원하는 곳에 안 멈춰': 섬과 같은 규칙 — 이어 걷던 칸에서 손 떼면 보이는 위치에서 가까운 칸(늦게 뗀 0.1초 봐줌, 65%까지), 앞으로는 0.22초 안에 */
+  for (const k of document.querySelectorAll('[data-dir]')) { k.onpointerdown = (e) => { e.preventDefault(); try { k.setPointerCapture(e.pointerId); } catch (er) {} if (held !== k.dataset.dir) { if (!to) walkT0 = performance.now(); pressAt = performance.now(); held = k.dataset.dir; if (to) queued = held; move(held); } }; k.onpointerup = k.onpointercancel = k.onlostpointercapture = stop; k.onclick = (e) => { if (e.detail === 0) move(k.dataset.dir); }; }
+  addEventListener('blur', () => { queued = null; stop(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { queued = null; stop(); } });
+  $('home').onclick = () => { try { if (parent !== window && parent.closeBall) return parent.closeBall('home'); } catch (e) {} location.href = '../index.html'; };
+  window.slimeBackSoft = () => { if (deco.on) { $('decoBtn').click(); return true; } if (!leaving) { leaving = true; location.replace(new URL('index.html', location.href).href); } return true; }; /* 12/09 갤럭시 뒤로가기: 꾸미기 끄기 → 아래 문처럼 마당으로(주소는 이 페이지 기준) */
+  const btn = (t, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'key'; b.textContent = t; b.onclick = fn; return b; };
+  function show() {
+    acts.replaceChildren(); acts.classList.toggle('decoacts', deco.on); if (!deco.on) return;
+    if (deco.hold) { const im = document.createElement('img'); im.className = 'hold'; im.alt = D.ITEM.get(deco.hold[0]).name; im.src = 'art/shop/' + deco.hold[0] + '.webp'; acts.append(im, btn('돌리기', () => { deco.hold[1] ^= 1; draw(); }), btn('넣기', () => { D.flush(); deco.hold = deco.at = deco.from = null; show(); draw(); })); return; }
+    const box = document.createElement('div'); box.className = 'bag';
+    for (const id of Object.keys(D.own).filter((i) => D.left(i) > 0 && D.usable(i))) { const t = D.ITEM.get(id), b = document.createElement('button'); b.type = 'button'; b.className = 'bagi'; b.setAttribute('aria-label', t.name + ' ' + D.left(id) + '개'); b.innerHTML = '<img alt="" src="art/shop/' + id + '.webp"><b>' + D.left(id) + '</b>'; b.onclick = () => { deco.hold = [id, 0]; deco.from = null; deco.at = [4, 5]; show(); draw(); }; box.append(b); }
+    acts.append(box);
+  }
+  const cellAt = (e) => { const q = yard.getBoundingClientRect(); return [Math.floor((e.clientX - q.left) / q.width * 10), Math.floor((e.clientY - q.top) / q.height * 10)]; };
+  yard.addEventListener('pointerdown', (e) => { if (!deco.on) return; e.preventDefault(); try { yard.setPointerCapture(e.pointerId); } catch (er) {} const [c, r] = cellAt(e); if (!deco.hold) { const i = D.at(c, r); if (i >= 0) { const p = D.take(i); deco.hold = [p[0], p[3]]; deco.from = p; deco.at = [p[1], p[2]]; deco.off = [p[1] - c, p[2] - r]; deco.drag = true; show(); } } else { deco.off = [0, 0]; deco.at = [c, r]; deco.drag = true; } draw(); });
+  yard.addEventListener('pointermove', (e) => { if (!deco.drag || !deco.hold) return; const [c, r] = cellAt(e); deco.at = [c + deco.off[0], r + deco.off[1]]; draw(); });
+  const drop = () => { if (!deco.drag) return; deco.drag = false; if (!deco.hold || !deco.at) return; const p = [deco.hold[0], deco.at[0], deco.at[1], deco.hold[1]]; if (D.fits(p, free) && D.add(p, !!deco.from && deco.from[0] === p[0])) { SlimeVoice.pop(); deco.hold = deco.at = deco.from = null; } show(); draw(); };
+  yard.addEventListener('pointerup', ()=>IslandLife.serial(drop)); yard.addEventListener('pointercancel', ()=>{deco.drag=false;D.reload();deco.hold=deco.from=deco.at=null;show();draw();});
+  $('decoBtn').onclick = () => { if (deco.on && deco.hold && deco.from) { if (D.fits(deco.from, free)) D.add(deco.from, true); else D.flush(); } deco.hold = deco.from = deco.at = null; deco.drag = false; deco.on = !deco.on; $('decoBtn').setAttribute('aria-pressed', String(deco.on)); document.body.classList.toggle('deco', deco.on); show(); draw(); };
+  D.onload = draw; new ResizeObserver(draw).observe($('stage')); draw(); show();
+  /* 12/10 섬에서 입은 계절 옷(slimelab.island.wear.v1)을 식물원 안에서도 그대로 — 없으면 옷장 옷 */
+  (() => { let w = {}; try { w = JSON.parse(localStorage.getItem('slimelab.island.wear.v1') || 'null') || {}; } catch (e) {}
+    const S = ['spring', 'summer', 'autumn', 'winter'].includes(w.season) ? w.season : w.coat ? 'winter' : null;
+    const wardrobe = () => SlimeMe.load().then((c) => { if (c) { if (c.sheet) body = c.sheet; walk = c.walk; draw(); } });
+    if (!S || !['a', 'b', 'c'].includes(w.coat)) return wardrobe();
+    const M = 'art/me-' + S + '/' + w.coat + '-', ld = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+    Promise.all([ld(M + 'stand.png'), ld(M + 'walk.png')]).then(([s, k]) => { if (s && k) { body = s; walk = k; draw(); } else wardrobe(); }); })();
+})();
+</script>
+</body>
+</html>

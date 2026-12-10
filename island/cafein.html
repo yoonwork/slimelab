@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><script src="../compat.js"></script><script src="lang.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>숲속 카페 안 · SLIME LAB</title>
+<!-- 12/07 사용자 '알림 와서 젤리로 새것으로 교체': 숲속 카페 안. 쓰레기 5개 치우기 → 낡은 물건 6개를 젤리 내고 새것 3개 중에서 골라 바꾸기(반짝 → 뿅). 데이터는 places.js 'cafein', 그림은 아스트라(art/places/cafein) -->
+<style>
+@font-face{font-family:'Galmuri11';font-weight:700;src:url('../fonts/Galmuri11-Bold.woff2') format('woff2')}
+html,body{margin:0;height:100%;background:#f9e4ec;color:#733b57;font:700 14px/1.4 Galmuri11,system-ui,sans-serif;overflow:hidden}
+body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:#7a1f55;-webkit-tap-highlight-color:transparent;touch-action:manipulation;cursor:pointer}
+[hidden]{display:none!important}
+.key{border:solid transparent;border-width:5px 8px 12px;border-image:url(../img/mk/kc-white.png) 40 60 85 60 fill stretch;background:#f7eef2 content-box;padding:3px 8px 1px;min-height:44px;min-width:46px}
+.key:active{transform:translateY(3px);border-image-source:url(../img/mk/kc-white-dn.png)}
+.key:not(.pink):active{border-image-slice:40 60 50 60 fill}
+.key.pink{border-image-source:url(../img/mk/kc-pink.png);color:#541b3e}
+.key.pink:active{border-image-source:url(../img/mk/kc-pink-dn.png)}
+.key:disabled{filter:grayscale(.7) opacity(.6)}
+.wrap{position:absolute;inset:0;display:grid;grid-template:"bar" auto "scene" 1fr "talk" auto "acts" auto/100%;justify-items:center;gap:8px;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));box-sizing:border-box}
+.bar{grid-area:bar;width:var(--sw,100%);max-width:100%;display:flex;align-items:flex-start;gap:6px}
+.bar h1{flex:1;align-self:center;margin:0;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar h1::before{content:"♥ ";font-size:14px}
+.bar .key{padding:3px 0 1px;box-sizing:content-box;height:44px}
+.bar svg{display:block;margin:auto;width:17px;height:17px;fill:currentColor}
+.jel{display:inline-block;width:20px;height:17px;vertical-align:-3px;background:url(../img/research/jelly.webp) center/contain no-repeat}
+.purse{flex:none;display:flex;align-items:center;gap:5px;box-sizing:content-box;height:44px;padding:3px 10px 1px;border:solid transparent;border-width:5px 8px 12px;border-image:url(../img/mk/kc-white.png) 40 60 85 60 fill stretch;background:#f7eef2 content-box;font-size:15px;color:#8a2444;font-variant-numeric:tabular-nums}
+/* 그림 칸: 세로 화면에서는 방이 가로로 길어서 크게 보여 주고 좌우로 밀어 볼 수 있어요(할 일 쪽으로 저절로 움직여요) */
+.sbox{grid-area:scene;position:relative;width:100%;height:100%;min-height:0}
+.view{position:absolute;overflow:hidden;border-radius:8px;box-shadow:0 0 0 3px #95536d,0 6px 0 rgba(0,0,0,.12);background:#6d4b33;touch-action:none}
+.scene{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform .45s ease}
+.scene.drag{transition:none}
+.scene .bg{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none;transition:opacity .9s ease}
+.it{position:absolute;image-rendering:pixelated;pointer-events:none;transform-origin:50% 100%}
+.it.pop{animation:pop .55s cubic-bezier(.3,1.6,.5,1) both}
+.it.gone{animation:gone .45s ease-in forwards}
+.it.now{filter:drop-shadow(0 0 6px #fff6b0) drop-shadow(0 0 2px #fff)}
+@keyframes pop{from{transform:scale(.2);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes gone{to{transform:scale(.3) translateY(-20%);opacity:0}}
+.hit{position:absolute;background:none;border:0;padding:0;margin:0}
+.tag{position:absolute;transform:translate(-50%,-100%);display:flex;align-items:center;gap:4px;padding:4px 9px 4px 6px;border:2px solid #9e3357;border-radius:12px;background:#fff6e9;box-shadow:0 3px 0 #8b2444;font-size:13px;color:#8a2444;white-space:nowrap;z-index:3}
+.tag.rich{animation:bob 1.5s ease-in-out infinite}
+.tag:active{margin-top:2px}
+@keyframes bob{0%,100%{margin-top:0}50%{margin-top:-5px}}
+.spark{position:absolute;width:30px;height:30px;margin:-15px;background:url(art/construction/star.webp) center/contain no-repeat;pointer-events:none;image-rendering:pixelated;animation:tw 1.3s ease-in-out infinite;z-index:2}
+@keyframes tw{0%,100%{transform:scale(.55) rotate(0);opacity:.55}50%{transform:scale(1) rotate(25deg);opacity:1}}
+.puff{position:absolute;width:150px;height:150px;margin:-75px;background:url(../img/research/pix/fx/spawn-puff.webp) 0 0/500% 100% no-repeat;image-rendering:pixelated;pointer-events:none;animation:puff .6s steps(4) forwards;z-index:4}
+@keyframes puff{to{background-position:100% 0}}
+.star{position:absolute;width:34px;height:34px;margin:-17px;background:url(art/construction/star.webp) center/contain no-repeat;image-rendering:pixelated;pointer-events:none;animation:fly .85s ease-out forwards;z-index:4}
+@keyframes fly{from{transform:translate(0,0) scale(.3);opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(1);opacity:0}}
+.talk{grid-area:talk;width:var(--sw,100%);max-width:100%;height:66px;display:flex;align-items:center;gap:8px;box-sizing:border-box}
+.talk .face{flex:none;width:52px;height:52px;border-radius:10px;background:#fff6f0 center bottom/contain no-repeat;box-shadow:0 0 0 2px #c45b86;image-rendering:pixelated}
+.talk p{flex:1;margin:0;background:#fff;border:2px solid #c45b86;border-radius:12px;padding:8px 10px;font-size:13px;line-height:1.45;color:#6b1f43;word-break:keep-all;white-space:pre-line}
+.acts{grid-area:acts;width:var(--sw,100%);max-width:100%;min-height:62px;display:flex;gap:6px;justify-content:center;align-items:center}
+.acts .key{flex:1 1 0;min-width:0;font-size:13px;display:flex;align-items:center;justify-content:center;gap:4px}
+.acts .choice{flex:1 1 0;min-width:0;max-width:130px;height:78px;padding:3px;border:3px solid #e3b4c8;border-radius:12px;background:#fff;box-shadow:0 3px 0 #e3b4c8}
+.acts .choice img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.acts .choice:active{transform:translateY(2px);box-shadow:none}
+@media (orientation:landscape) and (max-height:560px){
+  /* 가로: 방 그림은 왼쪽(위 선 = 위 단추 선, 아래 선 = 아래 단추 선), 말·단추는 오른쪽 */
+  .wrap{--cw:min(calc((100dvh - max(10px, env(safe-area-inset-top)) - max(14px, env(safe-area-inset-bottom))) * 2),62vw);grid-template:"scene bar" auto "scene talk" auto "scene acts" auto/var(--cw) minmax(240px,380px);align-content:center;align-items:stretch;justify-items:stretch;justify-content:center;column-gap:16px}
+  .sbox{width:var(--cw);height:auto;align-self:stretch}
+  .bar,.talk,.acts{width:100%}
+  .bar{align-self:start}
+  .talk{height:auto;min-height:66px;align-self:end}
+  .acts{align-self:end;align-items:flex-end;flex-wrap:wrap}
+}
+@media (prefers-reduced-motion:reduce){.tag.rich,.spark{animation:none}.scene{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="bar">
+    <button class="key" id="home" type="button" aria-label="섬으로"><svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path d="M7 1h2v1h1v1h1v1h1v1h1v1h1v1h1v2h-1v6H9v-4H7v4H2V9H1V7h1V6h1V5h1V4h1V3h1V2h1z"/></svg></button>
+    <h1 id="title"></h1>
+    <span class="purse" id="purse" aria-label="연구소 젤리"><i class="jel" aria-hidden="true"></i><b></b></span>
+  </header>
+  <div class="sbox" id="sbox"><div class="view" id="view"><div class="scene" id="scene"></div></div></div>
+  <div class="talk" id="talk"><span class="face" aria-hidden="true"></span><p id="say"></p></div>
+  <div class="acts" id="acts"></div>
+</div>
+<script src="economy.js"></script><script src="season.js"></script><script src="life.js"></script><script src="places.js"></script><script src="voice.js"></script>
+<script>
+(async () => {
+  const P = IslandPlaces, Q = new URLSearchParams(location.search), ID = /^[a-z]+in$/.test(Q.get('p') || '') ? Q.get('p') : 'cafein', p = P.place(ID), OUT = p && P.place(p.inside), HOST = (p && p.host) || 'rabbit', $ = (id) => document.getElementById(id); // 12/07 다른 건물 안도 같은 화면으로(?p=bakeryin …)
+  const tr = (t) => (window.SlimeTr ? SlimeTr(t) : t);
+  // 섬으로: 카페 문 앞에 서서 아래를 보고 나와요
+  const back = () => { const x = +Q.get('x'), y = +Q.get('y'); if (Number.isInteger(x) && Number.isInteger(y) && x && y) try { sessionStorage.setItem('slimelab.island.pos', JSON.stringify({ x, y, f: 'down' })); } catch (e) {} location.href = 'index.html'; };
+  const toLab = () => { location.href = '../slimeresearch.html?from=yard'; };
+  let backGo = false; window.slimeBackSoft = () => { if (!backGo) { backGo = true; setTimeout(back, 0); } return true; }; /* 12/09 갤럭시 뒤로가기: 카페 문 앞 마당으로(위 홈 단추와 같은 길). 한 박자 뒤에 불러야 'index.html'이 홈이 아닌 섬 기준으로 풀려요 */
+  $('home').onclick = back;
+  if (!p || P.status(p) === 'hidden') { back(); return; }
+  $('title').textContent = tr(OUT ? OUT.name : '숲속 카페'); document.title = $('title').textContent + ' · SLIME LAB';
+  const ART = p.art;
+  const spot = await fetch(ART + 'place.json').then((r) => r.json()).catch(() => null);
+  if (!spot) { back(); return; }
+  const [BW, BH] = Array.isArray(spot._size) ? spot._size : [1774, 887], AR = BW / BH; // 12/07 식물원 안(12/5 방)은 정사각형
+  const scene = $('scene'), sbox = $('sbox'), view = $('view'), acts = $('acts'), sayEl = $('say'), face = $('talk').querySelector('.face');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const purse = () => { $('purse').querySelector('b').textContent = P.jelly(); };
+  const st = () => { const s = P.load(), o = s.p[ID] || {}; return { s, o, done: Array.isArray(o.done) ? o.done : [], pk: o.pk && typeof o.pk === 'object' ? o.pk : {} }; };
+  const say = (who, text) => { face.style.backgroundImage = 'url(' + (P.face[who] || P.face[HOST] || P.face.rabbit) + ')'; sayEl.textContent = tr(text); try { SlimeVoice.speak(sayEl, sayEl.textContent); } catch (e) {} };
+  const btn = (label, fn, pink, html) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'key' + (pink ? ' pink' : ''); if (html) b.innerHTML = html; else b.textContent = tr(label); b.onclick = fn; return b; };
+  const setActs = (list) => acts.replaceChildren(...list);
+  // ── 방 그림 ──
+  const mk = (src, cls) => { const i = new Image(); i.src = src; i.alt = ''; i.className = cls; i.draggable = false; return i; };
+  const bgOld = mk(ART + 'bg-old.webp', 'bg'), bgNew = mk(ART + 'bg-new.webp', 'bg'); bgNew.style.opacity = 0; scene.append(bgOld, bgNew);
+  const els = {};
+  const srcOf = (t, S) => { const k = p.tasks[t]; return ART + (k.junk ? k.junk : k.item + (S.pk[t] >= 0 ? '-new' + (S.pk[t] + 1) : '-old')) + '.webp'; };
+  function box(t, im) { // 배치.json: x,y = 아래 가운데, w = 그릴 폭(높이는 그림 비율)
+    const k = p.tasks[t], q = (k.one && st().pk[t] >= 0 && spot[k.item + ':new']) || spot[k.junk || k.item], w = q.w, h = im && im.naturalWidth ? w * im.naturalHeight / im.naturalWidth : w * .8;
+    return { x: q.x - w / 2, y: q.y - h, w, h, cx: q.x, top: q.y - h };
+  }
+  const place = (el, b) => Object.assign(el.style, { left: b.x + 'px', top: b.y + 'px', width: b.w + 'px', height: b.h + 'px' });
+  // 그리는 순서: 벽에 붙은 것 → 바닥 위 물건(아래쪽일수록 앞)
+  const order = p.tasks.map((k, t) => t).sort((a, b) => spot[p.tasks[a].junk || p.tasks[a].item].y - spot[p.tasks[b].junk || p.tasks[b].item].y);
+  let S = st();
+  for (const t of order) { const k = p.tasks[t]; if (k.junk && S.done.includes(t)) continue; const im = mk(srcOf(t, S), 'it'); els[t] = im; scene.append(im); im.onload = () => place(im, box(t, im)); }
+  const tagEl = document.createElement('button'); tagEl.type = 'button'; tagEl.className = 'tag'; tagEl.hidden = true; scene.append(tagEl);
+  const spark = document.createElement('i'); spark.className = 'spark'; spark.hidden = true; scene.append(spark);
+  // ── 크기·밀어 보기 ──
+  let k = 1, panX = 0, minX = 0;
+  function fit() { // 방 그림 창: 세로 화면은 방을 크게(좌우로 밀어 보기, 완성 뒤에도), 가로 화면만 방 전체가 보이게
+    sbox.style.height = ''; const r = sbox.getBoundingClientRect(); if (!r.width || !r.height) return;
+    const land = matchMedia('(orientation:landscape) and (max-height:560px)').matches, whole = land; // 12/07 사용자 '크게 해줘': 다 고친 뒤에도 세로 화면은 방을 크게(좌우로 밀어 보기)
+    let h = land ? r.width / AR : whole ? Math.min(r.height, r.width / AR) : Math.min(r.height, Math.max(r.width * 1.1, 330), 440);
+    if (land) sbox.style.height = h + 'px'; // 가로: 그림 높이 = 오른쪽 칸 높이(위·아래 단추 선을 그림 선에 맞춰요)
+    k = h / BH; const vw = Math.min(r.width, BW * k), vh = h;
+    Object.assign(view.style, { width: vw + 'px', height: vh + 'px', left: (r.width - vw) / 2 + 'px', top: (land ? 0 : (r.height - vh) / 2) + 'px' });
+    document.documentElement.style.setProperty('--sw', vw + 'px');
+    scene.style.width = BW + 'px'; scene.style.height = BH + 'px';
+    minX = Math.min(0, vw - BW * k); scene.dataset.y = 0; follow(true);
+  }
+  function apply() { panX = Math.max(minX, Math.min(0, panX)); scene.style.transform = 'translate(' + panX + 'px,' + (+scene.dataset.y || 0) + 'px) scale(' + k + ')'; }
+  function follow(now) { // 할 일 쪽으로
+    const t = current(); const r = view.getBoundingClientRect();
+    if (t >= 0 && els[t]) { const b = box(t, els[t]); panX = r.width / 2 - b.cx * k; } else if (now) panX = (r.width - BW * k) / 2;
+    if (now) scene.classList.add('drag'); apply(); if (now) requestAnimationFrame(() => scene.classList.remove('drag'));
+  }
+  { let d = null; view.addEventListener('pointerdown', (e) => { if (e.target.closest('.tag')) return; d = { x: e.clientX, p: panX, moved: false }; scene.classList.add('drag'); });
+    addEventListener('pointermove', (e) => { if (!d) return; const dx = e.clientX - d.x; if (Math.abs(dx) > 4) d.moved = true; panX = d.p + dx; apply(); });
+    addEventListener('pointerup', (e) => { if (!d) return; const tapped = !d.moved; d = null; scene.classList.remove('drag'); if (tapped) tapAt(e); }); }
+  function tapAt(e) { // 반짝이는 물건을 눌러도 돼요
+    const t = current(); if (t < 0 || !els[t]) return; const r = view.getBoundingClientRect(), y0 = 0;
+    const px = (e.clientX - r.left - panX) / k, py = (e.clientY - r.top - y0) / k, b = box(t, els[t]);
+    if (px > b.x - 20 && px < b.x + b.w + 20 && py > b.top - 50 && py < b.y + b.h + 20) act();
+  }
+  // ── 할 일 ──
+  let picking = -1, busy = false;
+  function current() { S = st(); const u = P.unpicked(p, S.s); if (u >= 0) return u; return P.next(p, S.s); }
+  function mark() {
+    S = st(); const t = current(), fin = !!S.o.fin;
+    for (const [i, el] of Object.entries(els)) el.classList.toggle('now', +i === t && !fin);
+    bgNew.style.opacity = S.done.filter((i) => p.tasks[i].junk).length >= p.tasks.filter((k) => k.junk).length ? 1 : 0;
+    if (t < 0 || fin || !els[t] || picking >= 0) { tagEl.hidden = spark.hidden = true; return; }
+    const b = box(t, els[t]), paid = S.done.includes(t), cost = p.tasks[t].cost;
+    tagEl.hidden = paid; tagEl.innerHTML = '<i class="jel"></i>' + cost; tagEl.classList.toggle('rich', P.jelly() >= cost);
+    tagEl.setAttribute('aria-label', tr(p.tasks[t].n) + ', 젤리 ' + cost + '개');
+    const tw = (tagEl.offsetWidth || 60) / k, th = (tagEl.offsetHeight || 32) / k; // 표가 그림 창 밖으로 잘리지 않게
+    Object.assign(tagEl.style, { left: Math.max(tw / 2 + 8 / k, Math.min(BW - tw / 2 - 8 / k, b.cx)) + 'px', top: Math.max(th + 8 / k, b.top - 6) + 'px', transform: 'translate(-50%,-100%) scale(' + (1 / k) + ')', transformOrigin: '50% 100%' });
+    spark.hidden = false; Object.assign(spark.style, { left: (b.x + b.w * .82) + 'px', top: (b.top + b.h * .22) + 'px', transform: 'scale(' + (1 / Math.max(k, .3)) * .9 + ')' });
+  }
+  tagEl.onclick = () => act();
+  function boom(t) {
+    const b = box(t, els[t]), cx = b.cx, cy = b.top + b.h / 2;
+    const pf = document.createElement('i'); pf.className = 'puff'; Object.assign(pf.style, { left: cx + 'px', top: cy + 'px', transform: 'scale(' + Math.max(1, b.w / 150) + ')' }); scene.append(pf); setTimeout(() => pf.remove(), 700);
+    for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2, s = document.createElement('i'); s.className = 'star'; Object.assign(s.style, { left: cx + 'px', top: cy + 'px' }); s.style.setProperty('--dx', Math.round(Math.cos(a) * b.w * .7) + 'px'); s.style.setProperty('--dy', Math.round(Math.sin(a) * b.h * .7) + 'px'); scene.append(s); setTimeout(() => s.remove(), 900); }
+    try { SlimeVoice.pop(); } catch (e) {}
+  }
+  async function act() {
+    if (busy) return; const t = current(); if (t < 0) return;
+    const task = p.tasks[t]; S = st();
+    if (S.done.includes(t)) return choose(t); // 낸 뒤 아직 안 고른 물건
+    busy = true; const r = await P.tx(() => P.pay(ID, t)); busy = false;
+    if (!r || !r.ok) { if (r && r.need > 0) { say(HOST, '“젤리가 ' + r.need + '개 더 필요해요!\n연구소에서 조금만 더 모아 와요~”'); setActs([btn('섬으로', back), btn('연구소 가기', toLab, true)]); } return; }
+    purse();
+    if (task.junk) { boom(t); const el = els[t]; delete els[t]; el.classList.remove('now'); el.classList.add('gone'); setTimeout(() => el.remove(), 480); say(task.say[0], task.say[1]); after(); return; }
+    choose(t);
+  }
+  function choose(t) { // 새것 셋 중에서 고르기
+    if (p.tasks[t].one) return pick(t, 0); // 12/07 새것이 하나뿐(식물원 안)이면 바로 바꿔요
+    picking = t; mark(); const task = p.tasks[t];
+    say(HOST, '“새 ' + tr(task.n) + ', 어떤 게 좋을까요?”');
+    const list = [0, 1, 2].map((i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'choice'; b.setAttribute('aria-label', tr(task.n) + ' ' + (i + 1)); b.append(mk(ART + task.item + '-new' + (i + 1) + '.webp', '')); b.onclick = () => pick(t, i); return b; });
+    setActs(list);
+  }
+  async function pick(t, i) {
+    if (busy) return; busy = true; const ok = await P.tx(() => P.choose(ID, i, t)); busy = false; if (!ok) return;
+    picking = -1; boom(t); const el = els[t]; el.classList.remove('pop'); el.src = ART + p.tasks[t].item + '-new' + (i + 1) + '.webp';
+    el.onload = () => { place(el, box(t, el)); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); };
+    say(p.tasks[t].say[0], p.tasks[t].say[1]); after();
+  }
+  function after() {
+    S = st();
+    if (P.next(p, S.s) < 0 && P.unpicked(p, S.s) < 0) { P.tx(() => P.finish(ID)).then(() => { mark(); setTimeout(() => { fit(); for (const el of Object.values(els)) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } say(p.after[0][0], p.after[0][1]); }, 1100); setActs([btn('섬으로', back, true)]); }); mark(); return; }
+    mark(); setTimeout(() => follow(false), 650); menu();
+  }
+  function menu() {
+    S = st(); const t = current();
+    if (S.o.fin || t < 0) { setActs([btn('섬으로', back, true)]); return; }
+    if (S.done.includes(t)) return choose(t);
+    const k = p.tasks[t]; setActs([btn('섬으로', back), btn('', act, true, tr(k.n) + ' <i class="jel"></i>' + k.cost)]);
+  }
+  purse(); fit(); mark(); menu();
+  addEventListener('resize', () => { fit(); mark(); });
+  S = st();
+  if (S.o.fin) say(HOST, p.hi || '“어서 오세요, 소장님~!\n언제든 놀러 오세요.”');
+  else if (current() >= 0 && S.done.includes(current())) choose(current());
+  else if (!S.o.seen) { say(p.enter[0][0], p.enter[0][1]); P.tx(() => P.mark(ID, 'seen')); }
+  else say(HOST, '“어서 오세요, 소장님!\n오늘도 같이 고쳐 볼까요?”');
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { purse(); mark(); } });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
+<title>SLIME LAB</title>
+<!-- 12/6 사용자 "도트 그리기로 가구 만들기 — 직접 만들어서 해 봐": 목업 A(가구 틀에 도트 칠하기)+B(빈 칸에 소품 그리기). 따로 만든 시험판, 마이룸 연결은 사용자 확인 뒤 -->
+<style>
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;font-family:ui-monospace,Consolas,"Noto Sans KR",monospace;color:#85255f;
+ background-color:#ffd9e8;background-image:radial-gradient(#ffc3dc 2.2px,transparent 2.6px);background-size:26px 26px}
+button{font:inherit;font-weight:700;color:#85255f;border:3px solid #ae387e;background:#fff3f8;box-shadow:inset 3px 3px #fff,inset -3px -3px #f6c7dc,0 4px 0 #c795cb;border-radius:0;min-width:44px;min-height:44px;padding:4px;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation;cursor:pointer}
+button:active{transform:translateY(2px);box-shadow:inset 3px 3px #fff,inset -3px -3px #f6c7dc,0 2px 0 #c795cb}
+button.on{background:#ff9fd0;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 4px 0 #c795cb}
+button img,button canvas{image-rendering:pixelated;pointer-events:none}
+[hidden]{display:none!important}
+.view{position:fixed;inset:0;display:flex;flex-direction:column;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));gap:8px}
+.bar{display:flex;align-items:center;gap:8px;flex:none}
+.bar .grow{flex:1}
+.bar .pixel-icon{width:22px;height:22px}
+.ico{width:26px;height:26px}
+/* 방 */
+#roomWrap{flex:1;min-height:0;position:relative;display:grid;place-items:center}
+#roomCv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#sel{position:absolute;display:flex;gap:6px;z-index:3;transform:translate(-50%,-100%)}
+#sel button{min-width:44px;min-height:44px}
+#sel button.ask{background:#ff6f9f}
+.drawer{flex:none;display:flex;gap:8px;align-items:center;overflow-x:auto;padding:6px 4px 10px;border:3px solid #ae387e;background:#fff7fb;box-shadow:inset 3px 3px #fff,inset -3px -3px #f6c7dc}
+.drawer button{flex:none;width:64px;height:64px;padding:3px;background:#fffafc}
+.drawer button.in{background:#ffe3f0}
+.drawer canvas{max-width:100%;max-height:100%}
+#add{background:#ff9fd0;color:#fff;font-size:30px;line-height:1}
+/* 공방 */
+.tpls{flex:none;display:flex;gap:6px;overflow-x:auto;padding:2px 2px 6px}
+.tpls button{flex:none;width:46px;height:50px;padding:2px;min-width:0}
+.tpls canvas{max-width:100%;max-height:100%}
+#edWrap{flex:1;min-height:0;position:relative;border:3px solid #ae387e;background:#fffafc;box-shadow:inset 3px 3px #fff,inset -3px -3px #f6c7dc}
+#edCv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.pal{flex:none;display:grid;grid-template-columns:repeat(9,1fr);gap:4px}
+.pal button{min-width:0;min-height:0;height:34px;padding:0;border-width:2px;box-shadow:0 3px 0 #c795cb}
+.pal button.on{outline:3px solid #85255f;outline-offset:1px}
+.tools{flex:none;display:flex;gap:6px;justify-content:space-between}
+.tools button{flex:1;min-width:0}
+@media (orientation:landscape){
+ #shop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);grid-template-rows:auto minmax(0,1fr) auto auto;column-gap:10px}
+ #shop .bar{grid-column:1/3}
+ #shop .tpls{grid-column:2;grid-row:2;flex-wrap:wrap;align-content:flex-start;overflow:auto}
+ #shop #edWrap{grid-column:1;grid-row:2/5}
+ #shop .pal{grid-column:2;grid-row:3}
+ #shop .tools{grid-column:2;grid-row:4}
+ #room{display:grid;grid-template-columns:minmax(0,1fr) 92px;grid-template-rows:auto minmax(0,1fr)}
+ #room .bar{grid-column:1/3}
+ #room #roomWrap{grid-column:1;grid-row:2}
+ #room .drawer{grid-column:2;grid-row:2;flex-direction:column;overflow-y:auto;overflow-x:hidden;min-height:0}
+}
+.pop{animation:pop .5s steps(5)}
+@keyframes pop{40%{transform:scale(1.15)}}
+</style>
+<script src="sound-setting.js"></script><script src="audio-unmute.js"></script>
+</head>
+<body>
+<section class="view" id="room">
+ <div class="bar"><button id="home" aria-label="홈으로">⌂</button><span class="grow"></span><button id="snd" aria-label="소리">♫</button></div>
+ <div id="roomWrap"><canvas id="roomCv"></canvas><div id="sel" hidden><button id="sEdit" aria-label="고치기"></button><button id="sBack" aria-label="서랍에 넣기"></button><button id="sDel" aria-label="버리기"></button></div></div>
+ <div class="drawer" id="drawer"><button id="add" aria-label="새로 만들기">+</button></div>
+</section>
+<section class="view" id="shop" hidden>
+ <div class="bar"><button id="back" aria-label="뒤로"></button><span class="grow"></span><button id="done" aria-label="완성"></button></div>
+ <div class="tpls" id="tpls"></div>
+ <div id="edWrap"><canvas id="edCv"></canvas></div>
+ <div class="pal" id="pal"></div>
+ <div class="tools" id="tools"></div>
+</section>
+<script src="pixel-icons.js"></script>
+<script>
+'use strict';
+const TPL = [{"id":"bed","w":27,"h":34,"pal":["#612c39","#572432","#673441","#965f3b","#7d4527","#a67853","#636f5b","#d9b996","#f5d7b7","#aa9f83","#684053","#7a495a","#799581","#4d3144","#855265"],"d":"...........AAAAB..............AA....ACDDDDECA....AA.....ADDA..ADFFFFFFFDA..ADDA....CFDBACDFDEEEEFDFDAABFFC....BEEEDFDEGFGFFFGEDDDEEEB....BEEEFDEGGGFFFFFGEDFEEEB....BEEEEGGGGGGFGGFGGGEEEEB....ADEGGGGGGGGGGGGGGGGGDDA....ADDFHHIIIHHFHHIIIHHFDDA....ADEFIHIHIHIIIHIHIHIFDDA....BEEFIIIHHHIIIHHHIIIJEEB....BEDJIIIIIIIIIIIIIIIJDEB....CHIIIIIIIHHHHHHHIIHHHHC...CFIIIIIHHHHHHHHHHHHHHHHFC..CFIIIIIIIIIIIIIIIIIIIHHFC..CFIIIIIIIIIIIIIIIIIIIIIFC..KJIIIIIHHHJJJJJJHHIIIIIHL..KJIHMGGGMMMMMMJMGGGGFJIHL..CHGMMMMMMMMMMMMMMJJMJGGHC.CFFMMMMMMMMMMMMMMMMMMMMJFFCKJGGMMMMMMMMMMMMMMMMMMMMGJK.KGMMMMMMMMMMMMMMMMMMMMMGK..NGMMMMMMMMMMMMMJMMMMMMMGN..NGMMMMMMMMJJMMMMMMMMMMMGN..NGMMMMMMMMJMMMMMMMMMMMJGN.NGFFGGGMMMGGGGGGMGGGGMGFGGNNGEFDGGMMMGGGGGGMGMMGGEEEGNNGEEEGGMMJJJJJJJJJMMGGEEEGNNGEEEHHHHHHHHHHHHHHHHHDEEGN.NEDDHHHHHHHHHHHHHHHHHDDEN..BEDDHHHHJIJIHHHHHHHHHDDEB..BEDELLLLKOKOLLLLLLLLLEDEB...BEB.................BEB.....B...................B..."},{"id":"sofa","w":34,"h":25,"pal":["#592733","#834f2c","#bbac89","#eacea6","#541f2c","#6e7762","#7b8f7a","#405041","#743618","#432f45","#496a5d","#513447","#40273b"],"d":".............AAAAAAAA....................AAAAAABBBBBBBBAAAAAA............AABBBBBBBBBBBBBBBBBBBBAA.........ABBBBBBCDDDDDDDDDDCBBBBBBE.......ABBFGGGGDDDDDCCDDDDDGGGGHBIE......JIHGGGGFDDDDCCCCDDDDKGGGGHIJ.....LKIKFKKFFFCDDDDDCDDCKKKKKFHHKJ...MFGFHKKKFFKKFDDDCDDFKKKKKKKHGGKM.MHGGGKGCDDCKKKKKGGKKKKKCDDCGKGGFHMMHGGGGDDCCCKKKKKKKKKKKKDCCDDFGGFHMMHGGGHDCCCDHKKKKKKKKKKKDCCCDHGGGHMMHGGFHCCCCDFHHHHHHHKKKFDCCDCHGGGHMJKFFGHCDDCGKKKFGGGGFKKFCCDDGKGFFKJMHBBHHFGFKKGKKGGGGGGKFGKKFCFKHBBHMEIBBBHKFGGGGFKGGGGGGKFGGGFKKHBBBIE.EIBBHGGGGGGFKGGGGGGKFGGGGGGHBBIE...EBBKGGGGGGGKGGGGGGKGGGGGGGHBBE....ABBHKKKKKKKHKKKKKKHKKKKKKHHBIE....ABBHHHHHHHHHHHHHHHHHHHHHHHHBIE....ABBBBBBBBBBBBBBBBBBHHHHHHHBBIE....EIBBBBHHBBBBBHHHHBBBHHHHHHBBIE....EIIIIBBBBBBBBBBBBBBBBBBBBIIIIE....EIIIIIIIIIIIIIIIIIIIIIIIIIIIIE.....EIEEEEEEEEEEEEEEEEEEEEEEEEIE.......E........................E...."},{"id":"chair","w":21,"h":32,"pal":["#343755","#394260","#208189","#2ea3a7","#79dcd9","#55d0cf","#deebf5","#f6f0f2","#8eb1c0","#e2d5ea","#5d4669","#7d5278","#48506e"],"d":"....ABBBBBBBBBBBA.......BCDDDDDDDDDDDCB.....BDEEEFFFFFFEEEEDB...BDGGEFFFFFFFEEEFFDB..BFGEDFFFFDFFFEDDFFB.BDEFFFFFFFFFFFGHEFFDBBDGFFFFFFFEEEEGGEDEDBACFDFFFFFFEEEEEEFDFCAACFDFFFFFFFFEEEEFDFCAACFDEFFFFFFFFEEEFDFCA.AFDEEEEEEEEEGGEEDFA..BDFFEEEFFFFEEGGFFDB..ACFDEFCCCCCCCFFFFCA..ACFDIIJJJJJJJIIDFCA..ACIIJJJJJJJJJJJJICA..KIJJJJGGGJJJJJJJJIK..LJJGGGHHGGJJJHHHJJL..KJJGGHHGGJJHHHHHJJK.KIJGGHHGGJJHHHHHGJJIKKIJGHHHGJJHHHHHGGGJIKKIJHHHHJJJGHHHGGHHJIKKIJHHHHHJJJGGGGHHHJIKACJJJJJJJJJJJJJJJJICA.ACIIIIIIIIIIIIIIICA..BDDDEFDDDDDDFFEDDDB..BDDDDDCCCCCCDDDDDDB..BDDCBBAAAAAABBBCDDB..BDFDB.........BDFDB..MFFDB.........BDFFM..BDFCA.........ACFDB..ACDCA.........ACCCA...ABA...........AAA.."},{"id":"drawers","w":29,"h":30,"pal":["#724d6c","#725170","#c3c6ca","#c3d2d5","#cddfe1","#e2dde1","#d9d4d8","#e7e0e4","#e8e2e5","#f3eff1","#7d5475","#7f5576","#7a5171","#845a7a","#805676"],"d":"....ABBBBBBBBBBBBBBBBBBBB......ABCDDDDDDDDDDDDDDDDDDDDBA...ACDDDDDEEEEEDDDDDEEEEEEEDCA..ADDDDDEEEEEDDDDDEEEEEEEEDDA.ACEEDEEEEEEEEDDDEEEEEEEEEEDCAACDEEEEEEEEEEEEEEEEFEEEEEEDCA.ACDDDDDDDDDDDDDDGGGDDDDDDCA..ACCGGGGGGGGGGGGGGGGGGGGGCCA..ACGFFFFGGGGGGGGFFFFFFFFFGCA..ACGGFHIIIIIFCCCFFIIIIIFFGCA..ACGGHHIIIIIHCCCFIIIIIIIFGCA..ACGGGIIIIIIIGCGIIIIIIIIGGCA..ACFGGGGGGGGGGGGGGGGGGGGGGCA..ACFFGGGGGGGGGIIIGGGGGGGGGCA..ACGFGGGGGGGGCCCGGGGGGGGGGCA..ACGFFHHHHIIFCCCGIIIIIIHFGCA..ACGFHHHHIIIICCCHIIIIIIIFGCA..ACGGIIIIIIIIICHIIIIJJIIGGCA..ACFGGGCGGCCGGGGGGGGGCGCGFCA..ACFFIHHHHFFFHFFHHHHHHHIFGCA..ACGFGHHHHHHFDCCFHHHHHHFFGCA..ACGFHHHHHHHHCCCGHIIHHIIFGCA..ACGFHHHHHHHHCCCHHHIHIIIIGCA..ACGGFHHHHHHHHGHHHHHHHHFCGCA.ACFIIFFFFGFFFFFFFFFFFFFFIFFCA.ACFIGCCCFFFFFFFFHHFGCCGHFCA...AGHCAAAKKCGFIHGCLKMAACIDA....NJICA....AMKOLMA....ACIICA...ACCA.................ACCA.....AA...................AA..."},{"id":"table","w":30,"h":30,"pal":["#6c3037","#5b2330","#b56b37","#884424","#ca7c3e","#bf7a41","#dab289","#ecd0ae","#f5dfc0","#501f2e","#6a381d","#70353b"],"d":"..........AAAAAAAAAA.................BAACCCCCCCCCCAAA............AADCCEFCFFFFCCCCCCAB.........ACCEECFGGGHHHHGGCFFCDA.......ACFFFFGHGHHHHHGHHHGFFFCA.....ACEFFGHGHIIIIIIIIHHHGFEECA...ACEEFGHHIIIIHHGGIIIHHHGCFFCB..AFEEFHHHIIIGGGGGGHIIIGHFCCEDBACEEEGHHIIIGGGGGGGGHIIHGGEEECAACEEEFHHIIIHGGGGGGHIIIHHGEEECAACEEEFHHIIIIGHGGGGIIIIHHFEEECABDEEEEGHHIIIIHHGHIIIIHHGFEEEDBJKFEEEFHHHHIIIIIIIIHHHHFEEEFKJ.JDEEEEFGHHHHIHIHHHHHHCEEEEDJ..JKDEEEEFFGHHHHGHHHGFFEEEEDKJ...JKDCEEEEEEFFGGFFFEEEEEFDKJ.....JKDDFEEEEEEEEEEEEEEFDDKJ.......JBKDDCFFEEEEEEFFCDDKKJ..........JBKKDDDDDDDDDDKKBJJ.............JJBBBKKKKKBBJJ...................JKDDKKKJ....................B.BKKDDDKB.B.................BDBDCDDDKDDBDB...............BDDDCCDDDKDDDDDB..............JKKDFDKKDKDDDKKJ...............JJCCKJJBJKDCJJ...............LFCCDJ....JDCCCB..............ACDDKJ.....BDDCDB.............JKDKJ.......BKDB...............JBJ.........JB........"},{"id":"rug","w":34,"h":31,"pal":["#412e44","#436559","#70856f","#8f9578","#a9a785","#b89571","#f2d2a7","#debe94","#f8d9b3","#f8dbb4"],"d":"..AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA...ABBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA.ABCCCCCCCCDCCCCCCCCCCCCCCCCCCDCCBAABDDCCCCCEEDDDDCDECDDEEDDEDDDDDDBAABDCFFFCGHEEDDDHGGHDEEEEHGDFFFCEBAABDCFFDDGEDDDCGGGGGGDDCDFGFDFFDEBAABDCFDEHGDDDHHGIIIIGGHECDGHEDFCEBAABDDDEHFHCDGGIJJIIJJJGHDCHFFEDCDBAABDDGGGHDHGGJJJJJJJJJJGGHDHGGDDEBAABDDEFDCEGIJJJJJHHJJJJJIGECDDDDDBAABDDEDDEHIJJJJJHDDHJIJJIJHEDDEDDBAABDDEDEHGIIJGIIHDDHJIIIJIIHEEEEDBAABDDEEGGJJIIHDEGHHGEFEJIIIGGEEEEBAABDDDHGJJIIIGFHHFFFHFGJJIIIGHDDEBAABDDHHIJIIHEIGHFHHFHGJEHIIJJGHDDBAABDDGGJIIICDDGFHFFHFHEDCDJJJGHDDBAABDDHGIIIIEFGGFFHHFFGGFEGIIJGGDDBAABDDEHGIIJIIGFFFFFFHEHIJIIIGHDDDBAABDDEEHGJJJIHDFGHHHFDHIIIIGHEDDDBAABDDECHGIIIIIGGGDDHGGIIIIIGHCDDDBAABDDEDDEHIIIIIIHDDEIIIIIIGHEDDDEBAABDDEFDCEGGIIJIJEEJJIIIGGECDFEDEBAABDDGGGHDEGGJIJIIJJJJIIGEDHGGGEDBAABDDDEHFHDEHGIIIIIIIIGHECHFHEDCEBAABDCFFFHGDDEGHGIIIIGGGEDDGHFFFDDBAABDCFFFDGEDCDDGHGGHHDDCFFGEFFFDDBAABDDFFFCGEEEEHDHGGHDEEEEHGCFFFDDBAABDDDDDDEEEEEEEDEEDEEEEEEEDDDDDDBAABBCCCCCCCCCCCCCCCCCCCCCCCCCCCCCBA.ABBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA...AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA..","flat":true}];
+const $ = id => document.getElementById(id);
+const QS = new URLSearchParams(location.search), MUTE = QS.has('mute');
+const KEY = 'slime-dotroom.v1', ROOM_SRC = 'myroom-topdown/art/rooms/pink.webp', UNITS = 140; /* 방 폭 = 140칸 */
+
+/* ---- 도구 아이콘: 그림판(paint.html)에 있던 도트 아이콘 그대로 ---- */
+const PC = { k: '#2b1d2e', w: '#ffffff', g: '#b9aab6', d: '#6a5468', p: '#ff9ccf', r: '#e0468f', y: '#fff3b8', o: '#f2c14e', n: '#f2cf9a', b: '#6f8fe6', c: '#dff1ff', l: '#cdb8f0', s: '#d3c6cf' };
+function grid(rows) { const c = document.createElement('canvas'); c.width = rows[0].length; c.height = rows.length; const x = c.getContext('2d');
+  rows.forEach((r, y) => [...r].forEach((ch, X) => { if (ch !== '.') { x.fillStyle = PC[ch] || ch; x.fillRect(X, y, 1, 1); } })); return c.toDataURL(); }
+const ICON = {
+  pencil: grid(['................', '............kk..', '...........kppk.', '..........kgkkk.', '.........kookk..', '........kook....', '.......kook.....', '......kook......', '.....kook.......', '....kook........', '...kook.........', '...kok..........', '..kyk...........', '..kk............', '................', '................']),
+  eraser: grid(['................', '................', '................', '.........kkkkkk.', '........kyyyyykk', '.......kyyyyykpk', '......kyyyyykppk', '.....kyyyyykppk.', '....kkkkkkkppk..', '...kppppppkpk...', '..kppppppkpk....', '..kppppppkk.....', '..kkkkkkkk......', '................', '................', '................']),
+  fill: grid(['................', '.....kk.........', '....k..k........', '....k...k.......', '...kkkkkkk......', '..klllllllk.....', '.kllllllllwk....', 'kllllllllwwkb...', '.kllllllwwk.bb..', '..klllllwk..bbb.', '...kllllk...bbb.', '....kllk.....b..', '.....kk.........', '................', '................', '................']),
+  pick: grid(['................', '............kk..', '...........kddk.', '..........kdddk.', '.........kkddk..', '........kckkk...', '.......kcck.....', '......kcck......', '.....kcck.......', '....kcck........', '...kbck.........', '...kbk..........', '..kbk...........', '..kk............', '................', '................']),
+  undo: grid(['................', '................', '....k...........', '...kk...........', '..kkkkkkkk......', '.kkkkkkkkkk.....', '..kkkkkkkkkk....', '...kk.....kkk...', '....k......kk...', '...........kk...', '...........kk...', '..........kk....', '........kkk.....', '................', '................', '................']),
+  mirror: grid(['................', '.......rr.......', '.k............k.', '.kk....rr....kk.', '.kpk...rr...kwk.', '.kppk......kwwk.', '.kpppk.rr.kwwwk.', '.kppppkrrkwwwwk.', '.kppppk..kwwwwk.', '.kpppk.rr.kwwwk.', '.kppk..rr..kwwk.', '.kpk........kwk.', '.kk....rr....kk.', '.k.....rr.....k.', '................', '................']),
+  x: grid(['kk.....kk', '.kk...kk.', '..kk.kk..', '...kkk...', '..kk.kk..', '.kk...kk.', 'kk.....kk', '.........']),
+};
+const img = (src, cls = 'ico') => { const i = new Image(); i.src = src; i.className = cls; i.alt = ''; return i; };
+
+/* ---- 소리·진동 (링 정리 장난감과 같은 소리 파일) ---- */
+const SND = { tick: [1, 2, 3, 4].map(n => `fidget/sfx/wax-click-${n}.wav`), clack: [1, 2, 3, 4].map(n => `fidget/sfx/marble_0${n}.wav`), thud: ['fidget/sfx/board_01.wav', 'fidget/sfx/board_02.wav'], ting: ['fidget/sfx/star_ting_01.m4a', 'fidget/sfx/star_ting_02.m4a'] };
+let ac = null, out = null; const bufs = {};
+try { if (!MUTE) { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = .9; out.connect(ac.destination);
+  for (const k in SND) { bufs[k] = []; for (const f of SND[k]) fetch(f).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(x => bufs[k].push(x)).catch(() => {}); } } } catch (e) { ac = null; }
+const soundOn = () => !!ac && (!window.SlimeSound || SlimeSound.on());
+let voices = 0; const lastPlay = {};
+function play(k, vol = 1, rate = 1) { if (!soundOn() || (window.slimeAudioActive && !slimeAudioActive())) return; const L = bufs[k]; if (!L || !L.length) return; const now = performance.now(); if (voices > 6 || now - (lastPlay[k] || 0) < 35) return; lastPlay[k] = now;
+  try { if (ac.state !== 'running') ac.resume(); const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = L[(Math.random() * L.length) | 0]; s.playbackRate.value = rate * (.94 + Math.random() * .12); g.gain.value = vol; s.connect(g).connect(out); voices++; setTimeout(() => voices--, s.buffer.duration / s.playbackRate.value * 1000 + 30); s.start(); } catch (e) {} }
+const Hap = (() => { let H = null, lt = -1e9; try { H = parent.Capacitor?.isNativePlatform?.() ? parent.Capacitor.Plugins?.Haptics : null; } catch (e) {}
+  return { hit(style = 'LIGHT', gap = 45) { const n = performance.now(); if (!H || n - lt < gap) return; lt = n; try { H.impact({ style }).catch(() => {}); } catch (e) {} } }; })();
+
+/* ---- 저장: 내가 만든 것 ---- */
+// 칸 색은 '#rrggbb' 또는 ''(빈칸). 저장할 땐 색 목록 + 글자 한 줄로 줄여요
+const pack = px => { const pal = [], d = []; for (const c of px) { if (!c) { d.push('.'); continue; } let i = pal.indexOf(c); if (i < 0) { i = pal.length; pal.push(c); } d.push(String.fromCharCode(48 + i)); } return { pal, d: d.join('') }; };
+const unpack = (pal, d, base = 48) => [...d].map(ch => ch === '.' ? '' : (pal[ch.charCodeAt(0) - base] || ''));
+let items = [];
+try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && Array.isArray(s.items)) items = s.items.filter(it => it && it.w > 0 && it.h > 0 && typeof it.d === 'string' && it.d.length === it.w * it.h).map(it => ({ ...it, px: unpack(it.pal || [], it.d) })); } catch (e) {}
+let nextId = items.reduce((m, it) => Math.max(m, it.id | 0), 0) + 1;
+function save() { try { localStorage.setItem(KEY, JSON.stringify({ items: items.map(it => { const p = pack(it.px); return { id: it.id, tpl: it.tpl, w: it.w, h: it.h, pal: p.pal, d: p.d, x: it.x, y: it.y, placed: !!it.placed, flat: !!it.flat }; }) })); } catch (e) {} }
+const sprites = new Map(); /* 가구마다 1칸=1점 그림 */
+function spriteOf(it) { let c = sprites.get(it); if (c) return c; c = document.createElement('canvas'); c.width = it.w; c.height = it.h; const x = c.getContext('2d'), im = x.createImageData(it.w, it.h);
+  it.px.forEach((col, i) => { if (!col) return; const n = parseInt(col.slice(1), 16); im.data[i * 4] = n >> 16; im.data[i * 4 + 1] = (n >> 8) & 255; im.data[i * 4 + 2] = n & 255; im.data[i * 4 + 3] = 255; });
+  x.putImageData(im, 0, 0); sprites.set(it, c); return c; }
+function thumb(it, size = 54) { const s = spriteOf(it), c = document.createElement('canvas'), k = Math.max(1, Math.floor(size / Math.max(it.w, it.h))); c.width = it.w * k; c.height = it.h * k; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(s, 0, 0, c.width, c.height); return c; }
+
+/* ---- 방 ---- */
+const roomCv = $('roomCv'), rx = roomCv.getContext('2d'), roomImg = new Image(); roomImg.src = ROOM_SRC; roomImg.onload = () => drawRoom();
+let RV = { s: 1, x: 0, y: 0 }, selected = null, drag = null, delAsk = 0;
+function fitRoom() { const r = roomCv.getBoundingClientRect(), dpr = Math.min(3, devicePixelRatio || 1); roomCv.width = Math.round(r.width * dpr); roomCv.height = Math.round(r.height * dpr);
+  const S = Math.min(r.width, r.height); RV = { S, x: (r.width - S) / 2, y: (r.height - S) / 2, dpr }; drawRoom(); }
+const cellPx = () => RV.S / UNITS;
+const SPOTS = [[.5, .74], [.28, .6], [.72, .6], [.28, .88], [.72, .88], [.5, .55]];
+function spot() { const on = items.filter(i => i.placed); for (const [x, y] of SPOTS) if (!on.some(i => Math.abs(i.x - x) < .12 && Math.abs(i.y - y) < .1)) return { x, y }; return { x: .5, y: .72 }; }
+function boxOf(it) { const k = cellPx(), w = it.w * k, h = it.h * k; return { x: RV.x + it.x * RV.S - w / 2, y: RV.y + it.y * RV.S - h, w, h }; }
+function drawRoom() { const { dpr } = RV; if (!dpr) return; rx.setTransform(dpr, 0, 0, dpr, 0, 0); rx.clearRect(0, 0, roomCv.width, roomCv.height); rx.imageSmoothingEnabled = false;
+  if (roomImg.complete && roomImg.naturalWidth) rx.drawImage(roomImg, RV.x, RV.y, RV.S, RV.S);
+  const list = items.filter(it => it.placed).sort((a, b) => (b.flat - a.flat) || (a.y - b.y));
+  for (const it of list) { const b = boxOf(it); rx.drawImage(spriteOf(it), b.x, b.y, b.w, b.h); }
+  if (selected && selected.placed) { const b = boxOf(selected); rx.strokeStyle = '#ff5fa2'; rx.lineWidth = 2; rx.setLineDash([6, 4]); rx.strokeRect(Math.round(b.x) - 3, Math.round(b.y) - 3, Math.round(b.w) + 6, Math.round(b.h) + 6); rx.setLineDash([]); }
+  placeSel(); }
+function hitItem(px, py) { const list = items.filter(it => it.placed).sort((a, b) => (b.flat - a.flat) || (a.y - b.y)).reverse();
+  for (const it of list) { const b = boxOf(it); if (px < b.x || py < b.y || px >= b.x + b.w || py >= b.y + b.h) continue; const cx = Math.floor((px - b.x) / b.w * it.w), cy = Math.floor((py - b.y) / b.h * it.h); if (it.px[cy * it.w + cx]) return it; }
+  for (const it of list) { const b = boxOf(it); if (px >= b.x - 6 && py >= b.y - 6 && px < b.x + b.w + 6 && py < b.y + b.h + 6) return it; } return null; }
+function placeSel() { const el = $('sel'); if (!selected || !selected.placed || drag) { el.hidden = true; return; } const b = boxOf(selected), wrap = $('roomWrap').getBoundingClientRect(), cr = roomCv.getBoundingClientRect();
+  el.hidden = false; const w = el.offsetWidth || 160; let cx = cr.left - wrap.left + b.x + b.w / 2; cx = Math.max(w / 2 + 2, Math.min(wrap.width - w / 2 - 2, cx)); let top = cr.top - wrap.top + b.y - 8; if (top < 56) top = cr.top - wrap.top + b.y + b.h + 64;
+  el.style.left = cx + 'px'; el.style.top = top + 'px'; $('sDel').classList.toggle('ask', !!delAsk); }
+function select(it) { selected = it; delAsk = 0; drawRoom(); renderDrawer(); }
+roomCv.addEventListener('pointerdown', e => { const r = roomCv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, it = hitItem(px, py);
+  if (!it) { if (selected) select(null); return; }
+  try { roomCv.setPointerCapture(e.pointerId); } catch (_) {} drag = { it, id: e.pointerId, sx: px, sy: py, ox: it.x, oy: it.y, moved: false }; play('tick', .3, .9); });
+roomCv.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const r = roomCv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+  if (!drag.moved && Math.hypot(px - drag.sx, py - drag.sy) < 6) return; if (!drag.moved) { drag.moved = true; selected = drag.it; delAsk = 0; }
+  const it = drag.it; it.x = Math.max(0, Math.min(1, drag.ox + (px - drag.sx) / RV.S)); it.y = Math.max(it.h * cellPx() / RV.S * .5, Math.min(1, drag.oy + (py - drag.sy) / RV.S)); drawRoom(); });
+function endDrag(e) { if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; if (d.moved) { play('thud', .4); Hap.hit('LIGHT'); save(); drawRoom(); renderDrawer(); } else select(d.it); }
+roomCv.addEventListener('pointerup', endDrag); roomCv.addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.id) { drag.it.x = drag.ox; drag.it.y = drag.oy; drag = null; drawRoom(); } });
+$('sEdit').append(img(ICON.pencil)); $('sBack').append(img('island/art/bag/bag.webp')); $('sDel').append(img(ICON.x));
+$('sEdit').onclick = () => { if (selected) openShop(selected); };
+$('sBack').onclick = () => { if (!selected) return; selected.placed = false; play('tick', .4, 1.2); const it = selected; selected = null; save(); drawRoom(); renderDrawer(it); };
+$('sDel').onclick = () => { if (!selected) return; if (!delAsk) { delAsk = 1; placeSel(); clearTimeout(placeSel.t); placeSel.t = setTimeout(() => { delAsk = 0; placeSel(); }, 2200); return; }
+  const it = selected; items = items.filter(x => x !== it); sprites.delete(it); selected = null; delAsk = 0; play('thud', .3, .7); save(); drawRoom(); renderDrawer(); };
+function renderDrawer(flash) { const d = $('drawer'), add = $('add'); d.innerHTML = ''; d.append(add);
+  for (const it of items.slice().reverse()) { const b = document.createElement('button'); b.setAttribute('aria-label', '내가 만든 것'); b.className = it.placed ? 'in' : ''; if (it === selected) b.classList.add('on'); b.append(thumb(it));
+    b.onclick = () => { if (!it.placed) { const p = spot(); it.placed = true; it.x = p.x; it.y = it.flat ? .8 : p.y; play('thud', .4); Hap.hit('LIGHT'); save(); } select(it); };
+    d.append(b); if (it === flash) { b.classList.add('pop'); } } }
+$('add').onclick = () => openShop(null);
+$('home').onclick = () => { try { if (parent !== window && parent.closeBall) return parent.closeBall('home'); } catch (e) {} history.back(); };
+
+/* ---- 공방(도트 그리기) ---- */
+const edCv = $('edCv'), ex = edCv.getContext('2d');
+const COLORS = ['#ffffff', '#fff1c9', '#ffd1e3', '#ff9fc6', '#ff6f91', '#e2364f', '#ff9a3d', '#ffd84d', '#c98a52', '#8a5332', '#4e2c22', '#b5e38a', '#5aa85e', '#9fd9f5', '#4a86d8', '#c8a6f0', '#8d7f93', '#2b1d2e'];
+let ed = null, color = '#ff6f91', tool = 'pencil', mirror = false, undo = [], editing = null, drafts = {}, EV = { s: 1, x: 0, y: 0 };
+const tplItem = (t, k) => ({ tpl: k, w: t.w, h: t.h, base: unpack(t.pal, t.d, 65), px: unpack(t.pal, t.d, 65), flat: !!t.flat });
+const blank = () => { const n = 24 * 24; return { tpl: -1, w: 24, h: 24, base: Array(n).fill(''), px: Array(n).fill(''), flat: false }; };
+function openShop(it) { editing = it; selected = null; drawRoom();
+  if (it) { ed = { tpl: it.tpl, w: it.w, h: it.h, px: it.px.slice(), base: it.tpl >= 0 && TPL[it.tpl] ? unpack(TPL[it.tpl].pal, TPL[it.tpl].d, 65) : Array(it.w * it.h).fill(''), flat: !!it.flat }; }
+  else ed = drafts[ed && !editing && ed.key != null ? ed.key : 0] || mk(0);
+  undo = []; $('tpls').hidden = !!it; renderTpls(); $('room').hidden = true; $('shop').hidden = false; requestAnimationFrame(fitEd); }
+function mk(k) { const e = k >= 0 && k < TPL.length ? tplItem(TPL[k], k) : blank(); e.key = k; drafts[k] = e; return e; }
+function renderTpls() { const box = $('tpls'); box.innerHTML = '';
+  [...TPL.map((t, k) => k), -1].forEach(k => { const b = document.createElement('button'); b.setAttribute('aria-label', k < 0 ? '빈 칸' : '가구 틀');
+    const preview = drafts[k] || (k < 0 ? blank() : tplItem(TPL[k], k));
+    if (k < 0 && !drafts[k]) { const c = document.createElement('canvas'); c.width = c.height = 24; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 24, 24); x.fillStyle = '#f3c6dc'; for (let i = 0; i <= 24; i += 6) { x.fillRect(Math.min(i, 23), 0, 1, 24); x.fillRect(0, Math.min(i, 23), 24, 1); } c.style.width = c.style.height = '40px'; b.append(c); }
+    else b.append(thumb(preview, 46));
+    b.classList.toggle('on', ed && ed.key === k); b.onclick = () => { if (ed.key === k) return; ed = drafts[k] || mk(k); undo = []; play('tick', .35, 1.1); renderTpls(); fitEd(); }; box.append(b); }); }
+function fitEd() { const r = edCv.getBoundingClientRect(), dpr = Math.min(3, devicePixelRatio || 1); edCv.width = Math.round(r.width * dpr); edCv.height = Math.round(r.height * dpr);
+  const s = Math.max(2, Math.floor(Math.min(r.width / ed.w, r.height / ed.h) * .94)); EV = { s, x: Math.round((r.width - ed.w * s) / 2), y: Math.round((r.height - ed.h * s) / 2), dpr, W: r.width, H: r.height }; drawEd(); }
+function drawEd() { const { dpr, s } = EV; if (!dpr || !ed) return; ex.setTransform(dpr, 0, 0, dpr, 0, 0); ex.clearRect(0, 0, EV.W, EV.H);
+  const x0 = EV.x, y0 = EV.y, W = ed.w * s, H = ed.h * s;
+  for (let y = 0; y < ed.h; y++) for (let x = 0; x < ed.w; x++) { ex.fillStyle = (x + y) & 1 ? '#fbeef4' : '#fff8fb'; ex.fillRect(x0 + x * s, y0 + y * s, s, s); }
+  for (let i = 0; i < ed.px.length; i++) { const c = ed.px[i]; if (!c) continue; ex.fillStyle = c; ex.fillRect(x0 + (i % ed.w) * s, y0 + ((i / ed.w) | 0) * s, s, s); }
+  if (s >= 7) { ex.fillStyle = 'rgba(133,37,95,.13)'; for (let x = 0; x <= ed.w; x++) ex.fillRect(x0 + x * s, y0, 1, H); for (let y = 0; y <= ed.h; y++) ex.fillRect(x0, y0 + y * s, W, 1); }
+  if (mirror) { ex.fillStyle = 'rgba(255,95,162,.55)'; ex.fillRect(x0 + W / 2 - 1, y0 - 4, 2, H + 8); }
+  ex.strokeStyle = '#ae387e'; ex.lineWidth = 2; ex.strokeRect(x0 - 1, y0 - 1, W + 2, H + 2); }
+const cellAt = (cx, cy) => { const x = Math.floor((cx - EV.x) / EV.s), y = Math.floor((cy - EV.y) / EV.s); return x < 0 || y < 0 || x >= ed.w || y >= ed.h ? null : [x, y]; };
+function setCell(x, y, c) { const i = y * ed.w + x; if (ed.px[i] === c) return false; ed.px[i] = c; return true; }
+function paint(x, y) { const c = tool === 'eraser' ? null : color; let ch = false;
+  for (const xx of mirror ? [x, ed.w - 1 - x] : [x]) { const i = y * ed.w + xx; ch = setCell(xx, y, c === null ? ed.base[i] : c) || ch; } return ch; }
+const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+const hex = a => '#' + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+const lum = a => a[0] * .299 + a[1] * .587 + a[2] * .114;
+function flood(x, y) { const i0 = y * ed.w + x, from = ed.px[i0], onTpl = ed.tpl !== -1;
+  if (onTpl && !from) return false; /* 가구 틀은 바깥 빈 곳을 채우지 않아요 */
+  /* 가구 틀: 비슷한 색끼리 한 번에 바꾸고 밝고 어두운 무늬(명암)는 그대로 남겨요. 빈 칸: 똑같은 색만 */
+  const F = from ? rgb(from) : null, T = rgb(color), lf = F ? lum(F) : 0, near = c => onTpl ? (c && Math.hypot(...rgb(c).map((v, k) => v - F[k])) < 74) : c === from;
+  const st = [i0], seen = new Uint8Array(ed.px.length), hit = [];
+  while (st.length) { const i = st.pop(); if (seen[i]) continue; seen[i] = 1; if (!near(ed.px[i])) continue; hit.push(i); const cx = i % ed.w, cy = (i / ed.w) | 0;
+    if (cx > 0) st.push(i - 1); if (cx < ed.w - 1) st.push(i + 1); if (cy > 0) st.push(i - ed.w); if (cy < ed.h - 1) st.push(i + ed.w); }
+  let ch = false; for (const i of hit) { const v = onTpl ? hex(T.map(t => t + (lum(rgb(ed.px[i])) - lf) * .9)) : color; if (ed.px[i] !== v) { ed.px[i] = v; ch = true; } } return ch; }
+const lineCells = (a, b, fn) => { let [x0, y0] = a; const [x1, y1] = b, dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1, dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1; let e = dx + dy; for (;;) { fn(x0, y0); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } } };
+const ptrs = new Map(); let stroke = null, pinch = null;
+function local(e) { const r = edCv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+edCv.addEventListener('pointerdown', e => { try { edCv.setPointerCapture(e.pointerId); } catch (_) {} ptrs.set(e.pointerId, local(e));
+  if (ptrs.size === 2) { if (stroke) { if (stroke.snap && performance.now() - stroke.t0 < 350) { ed.px = stroke.snap; undo.pop(); } stroke = null; }
+    const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], s: EV.s, x: EV.x, y: EV.y }; drawEd(); return; }
+  if (ptrs.size > 2) return; const p = ptrs.get(e.pointerId), c = cellAt(p[0], p[1]); if (!c) return;
+  if (tool === 'pick') { const v = ed.px[c[1] * ed.w + c[0]]; if (v) { setColor(v); play('tick', .4, 1.4); } setTool('pencil'); return; }
+  const snap = ed.px.slice();
+  if (tool === 'fill') { if (flood(c[0], c[1])) { pushUndo(snap); play('clack', .5); Hap.hit('LIGHT'); drawEd(); } return; }
+  stroke = { id: e.pointerId, last: c, snap, t0: performance.now(), ch: false }; if (paint(c[0], c[1])) { stroke.ch = true; play('tick', .35, tool === 'eraser' ? .8 : 1.2); } drawEd(); });
+edCv.addEventListener('pointermove', e => { if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, local(e));
+  if (pinch && ptrs.size >= 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const s = Math.max(3, Math.min(64, pinch.s * d / pinch.d)), k = s / pinch.s; EV.s = s; EV.x = m[0] - (pinch.m[0] - pinch.x) * k; EV.y = m[1] - (pinch.m[1] - pinch.y) * k; drawEd(); return; }
+  if (!stroke || e.pointerId !== stroke.id) return; const p = ptrs.get(e.pointerId), c = cellAt(p[0], p[1]); if (!c) { stroke.last = null; return; }
+  let ch = false; if (stroke.last) lineCells(stroke.last, c, (x, y) => { ch = paint(x, y) || ch; }); else ch = paint(c[0], c[1]); stroke.last = c; if (ch) { stroke.ch = true; play('tick', .3, tool === 'eraser' ? .8 : 1.2); drawEd(); } });
+function upEd(e) { ptrs.delete(e.pointerId); if (stroke && e.pointerId === stroke.id) { if (stroke.ch) pushUndo(stroke.snap); stroke = null; } if (ptrs.size < 2) pinch = null; }
+edCv.addEventListener('pointerup', upEd); edCv.addEventListener('pointercancel', e => { if (stroke && e.pointerId === stroke.id) { ed.px = stroke.snap; stroke = null; drawEd(); } ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; });
+function pushUndo(snap) { undo.push(snap); if (undo.length > 40) undo.shift(); }
+/* 팔레트 */
+const palBox = $('pal'); COLORS.forEach(c => { const b = document.createElement('button'); b.style.background = c; b.dataset.c = c; b.setAttribute('aria-label', '색'); b.onclick = () => { setColor(c); if (tool !== 'fill') setTool('pencil'); play('tick', .3, 1.5); }; palBox.append(b); });
+function setColor(c) { color = c; palBox.querySelectorAll('button[data-c]').forEach(b => b.classList.toggle('on', b.dataset.c === c)); }
+/* 도구 */
+const toolBox = $('tools'), TB = {};
+[['pencil', '연필'], ['eraser', '지우개'], ['fill', '채우기'], ['pick', '스포이트'], ['mirror', '대칭'], ['undo', '되돌리기']].forEach(([k, name]) => { const b = document.createElement('button'); b.setAttribute('aria-label', name);
+  b.append(img(ICON[k]));
+  b.onclick = () => { if (k === 'undo') { if (undo.length) { ed.px = undo.pop(); play('tick', .35, .7); drawEd(); } return; } if (k === 'mirror') { mirror = !mirror; b.classList.toggle('on', mirror); play('tick', .35, 1); drawEd(); return; } setTool(k); play('tick', .3, 1.3); };
+  TB[k] = b; toolBox.append(b); });
+function setTool(k) { tool = k; for (const t of ['pencil', 'eraser', 'fill', 'pick']) TB[t].classList.toggle('on', t === k); }
+$('done').append(img('data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 10" shape-rendering="crispEdges"><path fill="#85255f" d="M10 1h2v2h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1h-2v-1h-1v-1h-1v-1h-1v-2h2v1h1v1h2v-1h1v-1h1v-1h1z"/></svg>')));
+$('back').onclick = () => { $('shop').hidden = true; $('room').hidden = false; editing = null; requestAnimationFrame(fitRoom); };
+$('done').onclick = () => { if (!ed.px.some(Boolean)) { $('edWrap').classList.remove('pop'); void $('edWrap').offsetWidth; $('edWrap').classList.add('pop'); return; }
+  let it = editing; if (it) { it.px = ed.px.slice(); sprites.delete(it); }
+  else { it = { id: nextId++, tpl: ed.tpl, w: ed.w, h: ed.h, px: ed.px.slice(), flat: ed.flat, x: spot().x, y: ed.flat ? .8 : spot().y, placed: true }; items.push(it); delete drafts[ed.key]; ed = null; }
+  save(); play('ting', .55); Hap.hit('MEDIUM', 0); setTimeout(() => Hap.hit('LIGHT', 0), 140);
+  editing = null; $('shop').hidden = true; $('room').hidden = false; selected = it; requestAnimationFrame(() => { fitRoom(); renderDrawer(it); }); };
+setColor(color); setTool('pencil');
+addEventListener('resize', () => requestAnimationFrame(() => { if (!$('room').hidden) fitRoom(); if (!$('shop').hidden) fitEd(); }));
+{ const I = window.PixelIcons; if (I) { I.apply($('home'), 'home'); I.apply($('back'), 'back'); } if (window.SlimeSound) SlimeSound.button($('snd')); }
+renderDrawer(); requestAnimationFrame(fitRoom);
+window.__dotroom = { get items() { return items; }, get ed() { return ed; }, openShop, setTool, setColor, get EV() { return EV; }, get RV() { return RV; }, boxOf };
+</script>
+</body>
+</html>

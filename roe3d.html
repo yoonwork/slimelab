@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>SLIME LAB</title>
+  <style>
+    *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent} /* 길게 눌러도 아이폰 돋보기·메뉴가 안 떠요 */
+    html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(#fde9da,#fbdcc6 70%,#f8d2b8);touch-action:none;font-family:ui-monospace,Consolas,"Noto Sans KR",monospace;color:#85255f}
+    canvas{display:block;width:100%;height:100%;touch-action:none}
+    .bar{position:fixed;left:0;right:0;top:max(14px,env(safe-area-inset-top));display:flex;justify-content:space-between;padding:0 16px;pointer-events:none;z-index:5}
+    .bar button{pointer-events:auto;font:inherit;font-weight:800;border:3px solid #ae387e;background:#ff9fd0;color:#fff;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 4px 0 #c795cb;border-radius:0;padding:8px 12px;min-width:46px;min-height:46px;display:grid;place-items:center}
+    .bar .pixel-icon{width:22px;height:22px}
+    .hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 24px);font:700 13px/1.2 'Galmuri11',system-ui,sans-serif;background:#fff;border:2px solid #ae387e;padding:6px 12px;white-space:nowrap;transition:opacity .5s;z-index:5;pointer-events:none}
+    @font-face{font-family:'Galmuri11';font-weight:700;src:url('fonts/Galmuri11-Bold.woff2') format('woff2')}
+  </style>
+  <script src="i18n-strings.js"></script><script src="i18n.js"></script><script src="sound-setting.js"></script><script src="audio-unmute.js"></script><script src="soft-sound.js"></script><script src="sound-debug.js"></script><script src="orbit-zoom.js"></script>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="bar"><button id="back" aria-label="홈으로">⌂</button><button id="snd" aria-label="소리">♫</button></div>
+  <div class="hint" id="hint">꾹 눌러 보세요</div>
+<script src="pixel-icons.js"></script>
+<script>
+{ const I = window.PixelIcons; if (I) I.apply(document.getElementById('back'), 'home'); SlimeSound.button(document.getElementById('snd'));
+  const h = document.getElementById('hint'); if (window.I18N && I18N.lang !== 'ko' && I18N.t) h.textContent = I18N.t('꾹 눌러 보세요');
+  document.getElementById('back').onclick = () => { try { if (parent !== window && parent.closeBall) return parent.closeBall('home'); } catch (e) {} history.back(); }; }
+</script>
+<script type="module">
+// 연어알 젤리볼(3D): 두툼하고 맑은 젤리 공 속에 젖은 연어알이 가득 떠 있어요.
+// 누르면 겉면이 푹 들어가 출렁이고, 속 알은 서로 비집고 비켜나 구르다가, 놓으면 젤 속을 천천히 떠서 제자리로 돌아와요. 기울이면 알이 그쪽으로 쏠려요.
+import * as THREE from './three.module.min.js';
+const P0 = window.parent !== window ? window.parent : null;
+const cv = document.getElementById('c');
+// 3D를 못 켜거나 화면이 돌아오지 않으면: 짧게 알리고 갤러리로 돌아가요(빈 화면 대신). 알림과 닫기는 앱(index.html)이 해요
+function toyFail(msg) { if (toyFail.done) return; toyFail.done = 1; try { if (P0 && P0.slimeToyFail) return P0.slimeToyFail(msg); } catch (e) {} try { if (P0 && P0.closeBall) return P0.closeBall(); } catch (e) {} try { location.replace('index.html'); } catch (e) {} }
+let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' }); } catch (e) { toyFail('장난감을 열지 못했어요'); throw e; }
+// 3배율 폰에서도 또렷하게. 그림판은 다른 3D 장난감처럼 260만 화소까지(알 판의 4배 MSAA까지 얹혀서 3배 그대로면 메모리가 넘칠 수 있어요). 느리면 아래에서 내려요
+const prTop = () => Math.min(devicePixelRatio || 1, 3, Math.sqrt(2.6e6 / (innerWidth * innerHeight)));
+let pixelR = prTop(), slowN = 0;
+renderer.setPixelRatio(pixelR);
+const scene = new THREE.Scene(), eggScene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(34, 1, 1, 50), VP = new THREE.Matrix4(), camD = new THREE.Vector3(); let orbit = null;
+const RB = 1.2, FY = -.98, YS = .92, SAG = .13; // 공 반지름, 바닥 높이, 무게로 살짝 납작한 정도, 아래가 퍼지는 정도
+// 알만 먼저 판에 그려 두고, 젤리 겉면이 그 판을 렌즈처럼 꺾어서 보여 줘요(겉면이 파이면 속 알 모습도 같이 일그러져요)
+const rtEgg = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false, depthBuffer: false, samples: 4 });
+function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(pixelR, prTop())); renderer.setSize(w, h, false); const db = renderer.getDrawingBufferSize(new THREE.Vector2()); rtEgg.setSize(Math.min(2200, Math.ceil(db.x * .72)), Math.min(2200, Math.ceil(db.y * .72)));
+  camera.aspect = w / h; const tv = Math.tan(camera.fov * Math.PI / 360), half = RB * 1.12, dist = Math.max(half / (.82 * tv * camera.aspect), half / (.62 * tv)), el = .3; // 어떤 화면에서도 공 전체가 여백을 두고 들어와요
+  camera.position.set(0, Math.sin(el) * dist - .05, Math.cos(el) * dist); camera.lookAt(0, -.05, 0); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); if (orbit) { orbit.captureCamera(camera, { x: 0, y: -.05, z: 0 }); orbit.applyCamera(camera); } VP.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); camD.copy(camera.position).normalize(); }
+resize();
+
+// ---- 젤리 겉면: 구 위의 점마다 '반지름이 얼마나 늘고 줄었나'를 파동으로 풀어요(출렁임이 진짜로 번져 나가요) ----
+function icoSphere(sub) { const t = (1 + Math.sqrt(5)) / 2, V = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(v => { const l = Math.hypot(...v); return v.map(a => a / l); });
+  let F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+  for (let s = 0; s < sub; s++) { const mid = new Map(), G = [], M = (a, b) => { const k = a < b ? a * 65536 + b : b * 65536 + a; let i = mid.get(k); if (i === undefined) { const x = V[a][0] + V[b][0], y = V[a][1] + V[b][1], z = V[a][2] + V[b][2], l = Math.hypot(x, y, z); i = V.length; V.push([x / l, y / l, z / l]); mid.set(k, i); } return i; };
+    for (const [a, b, c] of F) { const ab = M(a, b), bc = M(b, c), ca = M(c, a); G.push([a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]); } F = G; }
+  return { V, F }; }
+const ico = icoSphere(4), SN = ico.V.length, TN = ico.F.length;
+const skDir = new Float32Array(SN * 3), skH = new Float32Array(SN), skV = new Float32Array(SN), skNb = new Uint16Array(SN * 6), skIdx = new Uint16Array(TN * 3), skPos = new Float32Array(SN * 3), skNor = new Float32Array(SN * 3);
+{ const sets = ico.V.map(() => new Set()); ico.V.forEach((v, i) => { skDir[i * 3] = v[0]; skDir[i * 3 + 1] = v[1]; skDir[i * 3 + 2] = v[2]; }); ico.F.forEach(([a, b, c], f) => { skIdx[f * 3] = a; skIdx[f * 3 + 1] = b; skIdx[f * 3 + 2] = c; sets[a].add(b).add(c); sets[b].add(a).add(c); sets[c].add(a).add(b); });
+  sets.forEach((s, i) => { const l = [...s]; for (let k = 0; k < 6; k++) skNb[i * 6 + k] = l[k % l.length]; }); } // 꼭짓점 12개는 이웃이 5개라 하나를 두 번 세요
+
+// 손으로 부어 굳힌 듯 아주 살짝 울퉁불퉁해요(완벽한 공이면 유리구슬처럼 보여요)
+const skLump = new Float32Array(SN); for (let i = 0; i < SN; i++) { const x = skDir[i * 3], y = skDir[i * 3 + 1], z = skDir[i * 3 + 2]; skLump[i] = .008 * Math.sin(2.1 * x + 1.3 * y + .7) * Math.cos(1.7 * z - .9 * y + .3) + .007 * Math.sin(3.4 * y - 2.2 * z + 1.9 * x + 2.1); }
+const skinGeo = new THREE.BufferGeometry(); skinGeo.setAttribute('position', new THREE.BufferAttribute(skPos, 3).setUsage(THREE.DynamicDrawUsage)); skinGeo.setAttribute('normal', new THREE.BufferAttribute(skNor, 3).setUsage(THREE.DynamicDrawUsage)); skinGeo.setIndex(new THREE.BufferAttribute(skIdx, 1));
+const KEY = new THREE.Vector3(-.5, .75, .6).normalize(), FILL = new THREE.Vector3(.7, .3, .5).normalize();
+const skinU = { uEggs: { value: rtEgg.texture }, uVP: { value: VP }, uKey: { value: KEY }, uC: { value: new THREE.Vector3(0, 0, 0) }, uR: { value: RB }, uFY: { value: FY }, uTable: { value: new THREE.Vector3(.985, .875, .79) } };
+const skinMat = new THREE.ShaderMaterial({ uniforms: skinU,
+  vertexShader: `uniform vec3 uC; uniform float uR; varying vec3 vP; varying vec3 vN; varying float vD; void main(){ vP = position; vN = normal; vD = clamp((uR - length(position - uC)) / .55, 0., 1.); gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
+  fragmentShader: `uniform sampler2D uEggs; uniform mat4 uVP; uniform vec3 uKey, uC, uTable; uniform float uR, uFY; varying vec3 vP; varying vec3 vN; varying float vD;
+    float box(vec2 q, vec2 h, float rd, float e){ vec2 d = abs(q) - h + rd; return 1. - smoothstep(-e, e, length(max(d, 0.)) + min(max(d.x, d.y), 0.) - rd); }
+    // 방: 아래는 테이블, 옆은 살짝 어스름한 벽, 위는 밝은 천장
+    vec3 room(vec3 r){ vec3 c = mix(uTable * .98, vec3(.84, .73, .66), smoothstep(-.26, .16, r.y)); return mix(c, vec3(1.06, 1.04, 1.), smoothstep(.04, .8, r.y)); }
+    // 겉면에 비치는 큰 창, 넓은 천장 판, 좁은 창(젖은 표시). 창 모서리가 또렷해야 맑은 겉면으로 보여요
+    vec3 env(vec3 r){ vec3 c = room(r);
+      c += vec3(1., .99, .97) * smoothstep(.55, .96, dot(r, normalize(vec3(-.15, .85, .5)))) * 1.7;
+      vec3 w = normalize(vec3(-.66, .82, .22)), wx = normalize(cross(vec3(0., 1., 0.), w)), wy = cross(w, wx); float dw = dot(r, w);
+      if (dw > 0.) { vec2 q = vec2(dot(r, wx), dot(r, wy)) / dw; c += vec3(1., .99, .97) * box(q, vec2(.34, .17), .1, .02) * (3. + 13. * smoothstep(-.17, .17, q.y)); c += vec3(1., .98, .95) * pow(dw, 12.) * 1.; }
+      vec3 w2 = normalize(vec3(.9, .26, -.36)), w2x = normalize(cross(vec3(0., 1., 0.), w2)), w2y = cross(w2, w2x); float dw2 = dot(r, w2);
+      if (dw2 > 0.) { vec2 q = vec2(dot(r, w2x), dot(r, w2y)) / dw2; c += vec3(.97, .98, 1.) * box(q, vec2(.06, .4), .05, .018) * 4.; }
+      return c; }
+    void main(){
+      vec3 n = normalize(vN), v = normalize(cameraPosition - vP), oc = vP - uC, n0 = normalize(oc); float ndv = max(dot(n, v), 0.), rho = length(cross(oc / uR, v));
+      // 시선이 젤리로 꺾여 들어가 공을 지나요
+      vec3 d = refract(-v, n, .735); float b = dot(oc, d), c = dot(oc, oc) - uR * uR, chord = clamp(-b + sqrt(max(b * b - c, 0.)), 0., 2.3 * uR);
+      vec3 Pe = vP + d * chord, Ne = normalize(Pe - uC), x = normalize(2. * d * dot(d, -v) + v);
+      vec3 T = exp(-vec3(.01, .035, .075) * chord);   // 맑지만 두꺼우면 아주 살짝 물들어요
+      vec3 back = room(x) * T;
+      // 공 속 알 빛이 젤에 번져, 가까울수록 주황으로 물들어요
+      back *= mix(vec3(1.), vec3(1., .76, .55), smoothstep(.98, .5, rho) * .75);
+      // 알 판: 공 가운데 면까지 꺾여 간 자리를 읽어요. 겉면 굴곡을 조금만 따라가서 알 모양이 뭉개지지 않아요
+      vec3 dg = refract(-v, normalize(mix(n0, n, .6)), .735), wc = normalize(cameraPosition - uC), dl = normalize(mix(-v, dg, .66)); float t = dot(uC - vP, wc) / min(dot(dl, wc), -.25);
+      vec4 cp = uVP * vec4(vP + dl * t, 1.); vec4 eg = texture2D(uEggs, cp.xy / cp.w * .5 + .5);
+      // 가장자리 쪽 알은 젤을 길게 지나 보여 살짝 뿌옇게 잠겨요
+      vec3 er = mix(eg.rgb, vec3(1., .8, .66) * eg.a, smoothstep(.35, 1., rho) * .3);
+      vec3 C = back * (1. - eg.a) + er * mix(vec3(1.), T, .5);
+      // 빛 반대쪽 아래에 빛이 모여요(투명한 덩어리의 표시)
+      float pool = max(dot(oc / uR, normalize(vec3(.42, -.72, .5))), 0.);
+      C += vec3(1., .88, .7) * pow(pool, 5.) * .3 * (1. - eg.a * .6);
+      // 뒷벽 안쪽에 되비친 창: 위아래가 뒤집혀 희미하게 보여요
+      C += vec3(1., .95, .88) * smoothstep(.62, .92, dot(reflect(d, -Ne), normalize(vec3(.35, -.62, .7)))) * .18 * (1. - eg.a * .6);
+      // 파인 자리는 살짝 그늘져요
+      C *= 1. - vD * .12;
+      // 가장자리: 젤을 비스듬히 길게 지나 진해져 두께가 읽혀요
+      float rim = pow(1. - ndv, 2.6); C *= mix(vec3(1.), vec3(.9, .72, .6), rim);
+      // 겉면 반사
+      vec3 r = reflect(-v, n); float Fr = .035 + .7 * pow(1. - ndv, 4.6); vec3 E = env(r);
+      C = C * (1. - Fr) + E * Fr;
+      // 바닥과 맞닿는 곳은 살짝 어두워요
+      C *= .88 + .12 * smoothstep(0., .16, vP.y - uFY);
+      gl_FragColor = vec4(min(C, vec3(1.)), 1.);
+    }` });
+const skinMesh = new THREE.Mesh(skinGeo, skinMat); skinMesh.frustumCulled = false; scene.add(skinMesh);
+
+// ---- 알: 겹치지 않게 서로 밀어내 공 속에 자리를 잡아요 ----
+const rnd = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+const eggs = [], E = 116, CLOUD = .89, CY = .03; // 알 개수, 알 덩어리 반지름(겉면까지 두꺼운 젤 층이 남아요), 무거워서 살짝 아래로
+for (let i = 0; i < E; i++) { let x, y, z; do { x = rnd() * 2 - 1; y = rnd() * 2 - 1; z = rnd() * 2 - 1; } while (x * x + y * y + z * z > 1); const oil = new THREE.Vector3(rnd() - .5, rnd() - .5, rnd() - .5).normalize(), oil2 = new THREE.Vector3(rnd() - .5, rnd() - .5, rnd() - .5).normalize();
+  eggs.push({ x: x * CLOUD * .8, y: y * CLOUD * .8 + CY, z: z * CLOUD * .8, r: .143 * (.95 + rnd() * .1), tint: rnd(), oil, oil2, k: 4.6 + rnd() * 2.2 }); }
+for (let it = 0; it < 140; it++) { for (let i = 0; i < E; i++) for (let j = 0; j < i; j++) { const a = eggs[i], b = eggs[j], dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-4, want = (a.r + b.r) * 1.02;
+    if (d < want) { const c = (want - d) * .5 / d; a.x += dx * c; a.y += dy * c; a.z += dz * c; b.x -= dx * c; b.y -= dy * c; b.z -= dz * c; } }
+  for (const e of eggs) { const yy = e.y - CY, l = Math.sqrt(e.x * e.x + yy * yy + e.z * e.z), lim = CLOUD - e.r; if (l > lim) { const k = lim / l; e.x *= k; e.y = CY + yy * k; e.z *= k; } } }
+for (const e of eggs) { e.hx = e.x; e.hy = e.y; e.hz = e.z; e.vx = e.vy = e.vz = e.px = e.py = e.pz = 0; e.s = e.sv = 0; e.ax = 0; e.ay = 1; e.az = 0; e.cx = e.cy = e.cz = 0; e.hit = 0; }
+
+const eggVert = `attribute float aTint; attribute vec3 aOil; attribute vec3 aOil2; varying vec3 vN; varying vec3 vV; varying float vT; varying vec3 vO; varying vec3 vO2; varying vec3 vA; varying float vZ;
+    void main(){ mat3 m = mat3(instanceMatrix); vec3 c = instanceMatrix[3].xyz; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.);
+      vN = normalize(normalMatrix * (m * (normal / vec3(dot(m[0], m[0]), dot(m[1], m[1]), dot(m[2], m[2]))))); vec4 mv = viewMatrix * w; vV = -mv.xyz; vT = aTint;
+      vO = normalize(normalMatrix * aOil); vO2 = normalize(normalMatrix * aOil2); vA = normalize(normalMatrix * c);
+      vZ = ((viewMatrix * vec4(c, 1.)).z - (viewMatrix * vec4(0., 0., 0., 1.)).z); gl_Position = projectionMatrix * mv; }`;
+const eggFrag = `uniform vec3 uKey; uniform vec3 uFill; varying vec3 vN; varying vec3 vV; varying float vT; varying vec3 vO; varying vec3 vO2; varying vec3 vA; varying float vZ;
+    void main(){
+      vec3 n = normalize(vN), v = normalize(vV);
+      vec3 K = normalize((viewMatrix * vec4(uKey, 0.)).xyz), F = normalize((viewMatrix * vec4(uFill, 0.)).xyz), Up = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz);
+      float face = max(dot(n, v), 0.);
+      // 시선이 물방울처럼 꺾여 들어가 알 속을 지나요(겉면 n, 뒷면 e는 단위 공 기준)
+      vec3 d = refract(-v, n, .74); float chord = max(-2. * dot(n, d), 0.); vec3 e = n + d * chord;
+      // 색은 겉막에 있어요: 정면은 맑고, 비스듬할수록 막을 길게 지나 짙은 주홍이 돼요
+      vec3 memb = exp(-vec3(.08, .34, .95) * (1. / (face + .22) - .82));
+      // 맑은 공의 표시: 렌즈라 위아래가 뒤집혀서 밝은 빛이 아랫쪽에 모이고, 윗쪽은 깊은 주홍이에요
+      vec3 x = refract(d, -e, 1.35), U = normalize(Up + K * .7);
+      float sky = smoothstep(-.8, .75, dot(x, U));
+      vec3 col = mix(vec3(.96, .33, .025), vec3(1., .67, .15), sky * sky) * memb;
+      col += vec3(1., .55, .1) * pow(1. - face, 2.2) * sky * sky * .55; // 빛이 빠져나가는 아래 가장자리가 환해요
+      // 노른자: 시선이 지나는 길에 있는 짙은 점. 알이 구르면 같이 굴러요
+      float yD = length(cross(vO * .42 - n, d)), yo = smoothstep(.21, .12, yD), ol2 = smoothstep(.09, .04, length(cross(vO2 * .56 - n, d)));
+      col = mix(col, col * vec3(.8, .5, .34), yo * .72); col += vec3(.12, .09, .012) * ol2;
+      col *= mix(.94, 1.05, vT);
+      // 뒤쪽 알은 젤 너머로 물러나 보여요
+      col *= mix(vec3(.64, .44, .32), vec3(1.), smoothstep(-.8, .45, vZ));
+      // 비쳐요: 정면은 맑아 뒤 알이 어렴풋이 보이고, 가장자리와 노른자는 진해요
+      float a = mix(.8, .985, pow(1. - face, 1.5)); a = max(a, yo * .96);
+      // 젖은 겉막: 비스듬할수록 주변을 비춰요
+      vec3 r = reflect(-v, n); float fr = .02 + .3 * pow(1. - face, 4.);
+      col = mix(col, mix(vec3(.82, .3, .1), vec3(1., .84, .72), smoothstep(-.1, .85, dot(r, Up))), fr);
+      // 젖은 반사: 창 모양(알마다 모양이 조금씩 달라 자리도 달라요) + 작은 반사 + 속에서 한 번 더 튕긴 빛
+      vec3 Kj = normalize(K + vec3(vT - .5, fract(vT * 7.) - .5, 0.) * .14), Kx = normalize(cross(Up, Kj)), Ky = cross(Kj, Kx); float rk = dot(r, Kj); vec2 q = rk > 0. ? vec2(dot(r, Kx), dot(r, Ky)) / rk : vec2(9.);
+      q.x += q.y * .25; vec2 qa = abs(q) / vec2(.31, .21); float win = smoothstep(1.05, .55, pow(qa.x * qa.x * qa.x + qa.y * qa.y * qa.y, 1. / 3.)) * (.62 + .5 * smoothstep(-.2, .2, q.y));
+      float sp = win + pow(max(rk, 0.), 24.) * .2 + pow(max(dot(r, F), 0.), 110.) * .55 + pow(max(dot(reflect(d, -e), K), 0.), 60.) * .34;
+      sp *= mix(.4, 1., smoothstep(-.6, .35, vZ));
+      // 앞 알을 지나 뒤 알이 비치도록 곱해 둔 값으로 내보내요
+      gl_FragColor = vec4(min(col, vec3(1.)) * a + vec3(1., .98, .95) * sp, min(1., a + sp));
+    }`;
+const eggU = { uKey: { value: KEY }, uFill: { value: FILL } };
+const eggGeo = new THREE.SphereGeometry(1, 26, 18);
+const aTint = new Float32Array(E); eggs.forEach((e, i) => { aTint[i] = e.tint; });
+const oilD = new Float32Array(E * 3), oil2D = new Float32Array(E * 3); eggs.forEach((e, i) => { e.oil.toArray(oilD, i * 3); e.oil2.toArray(oil2D, i * 3); });
+const tintA = new THREE.InstancedBufferAttribute(aTint, 1).setUsage(THREE.DynamicDrawUsage); eggGeo.setAttribute('aTint', tintA); const oilA = new THREE.InstancedBufferAttribute(oilD, 3).setUsage(THREE.DynamicDrawUsage), oil2A = new THREE.InstancedBufferAttribute(oil2D, 3).setUsage(THREE.DynamicDrawUsage); eggGeo.setAttribute('aOil', oilA); eggGeo.setAttribute('aOil2', oil2A);
+const eggMat = new THREE.ShaderMaterial({ uniforms: eggU, vertexShader: eggVert, fragmentShader: eggFrag, transparent: true, depthTest: false, depthWrite: false, premultipliedAlpha: true }); // 뒤 알부터 차례로 겹쳐 그려요
+const eggMesh = new THREE.InstancedMesh(eggGeo, eggMat, E); eggMesh.frustumCulled = false; eggMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); eggScene.add(eggMesh);
+
+// ---- 테이블 그늘: 닿는 곳은 진하고, 멀수록 번지고, 그늘 안에는 알을 지나 물든 주황 빛이 모여요 ----
+const shadowU = { uC2: { value: new THREE.Vector2() }, uRc: { value: .62 }, uR: { value: RB } };
+const shadowMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: shadowU,
+  vertexShader: `varying vec2 vQ; void main(){ vQ = position.xz; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
+  fragmentShader: `uniform vec2 uC2; uniform float uRc, uR; varying vec2 vQ;
+    void main(){ vec2 p = vQ - uC2; float d = length(p), ao = exp(-max(d - uRc, 0.) / .085) * .62;
+      vec2 q = p - vec2(.26, .2); float ds = length(q), cst = smoothstep(uR * 1.3, uR * .35, ds) * .3, ca = exp(-dot(q, q) / .5);
+      float a = max(max(ao, cst), ca * .4); vec3 col = mix(vec3(.56, .27, .15), vec3(1., .5, .16), ca * (1. - ao * .7));
+      gl_FragColor = vec4(col, a); }` });
+const shadow = new THREE.Mesh(new THREE.PlaneGeometry(9, 9).rotateX(-Math.PI / 2).translate(0, FY - .004, 0), shadowMat); shadow.frustumCulled = false; scene.add(shadow);
+
+// ---- 소리(진짜 녹음)·진동 ----
+// 알과 젤리는 jelly.html과 같은 말랑하고 젖은 소리예요(soft-sound.js): 손 빠르기를 따라가는 고리 하나와 누를 때 squish 한 번. 코드로 만든 소리는 없어요
+SoftSound.setup();
+const Hap = (() => { let H = null; try { H = parent.Capacitor?.isNativePlatform?.() ? parent.Capacitor.Plugins?.Haptics : null; } catch (e) {} let lt = -1e9;
+  return { light(gap = 300) { const n = performance.now(); if (!H || n - lt < gap) return; lt = n; try { H.impact({ style: 'LIGHT' }).catch(() => {}); } catch (e) {} } }; })();
+
+// ---- 만지기 ----
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), touches = new Map();
+let lastSnd = 0, lastTouch = performance.now();
+const hitS = new THREE.Sphere(new THREE.Vector3(0, 0, 0), RB * 1.08), hitP = new THREE.Vector3();
+function hit(e) { const r = cv.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
+  return ray.ray.intersectSphere(hitS, hitP) ? hitP.clone().normalize() : null; }
+orbit = SlimeOrbitZoom.create({ element: cv, hitTest: e => !!hit(e), onChange: () => { orbit.applyCamera(camera); VP.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); camD.copy(camera.position).normalize(); wake(); } });
+orbit.captureCamera(camera, { x: 0, y: -.05, z: 0 }); orbit.applyCamera(camera);
+cv.addEventListener('pointerdown', e => { const p = hit(e); if (!p) return; e.preventDefault(); wake(); lastTouch = performance.now(); try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+  touches.set(e.pointerId, makeTouch(p, e.clientX, e.clientY)); SoftSound.down(e); SoftSound.press(.9); Hap.light(); document.getElementById('hint').style.opacity = 0; });
+cv.addEventListener('pointermove', e => { const t = touches.get(e.pointerId); if (!t) return; e.preventDefault(); t.cx = e.clientX; t.cy = e.clientY;
+  if (t.p) { const p = hit(e), now = performance.now(); if (p) { const sp = p.distanceTo(t.p); t.p = p; SoftSound.move(e); if (sp > .05 && now - lastSnd > 200) { lastSnd = now; Hap.light(); } } }
+  t.lx = e.clientX; t.ly = e.clientY; });
+const up = e => { const t = touches.get(e.pointerId); if (!t) return; touches.delete(e.pointerId); lastTouch = performance.now(); SoftSound.up(e); if (t.p) tokQ = Math.min(tokQ + 2, 5); /* 알이 튕겨 돌아오는 진동 */ if (t.p && performance.now() - t.t0 > 250) SoftSound.press(.5, true); };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
+const stop = e => e.preventDefault(); ['touchstart', 'touchmove', 'touchend'].forEach(n => cv.addEventListener(n, stop, { passive: false })); // 터치 기본 동작을 막아야 돋보기가 안 떠요(포인터 이벤트는 그대로 와요)
+const letGo = () => touches.clear(); addEventListener('blur', letGo); document.addEventListener('visibilitychange', letGo);
+
+const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Sv = new THREE.Vector3(), Pv = new THREE.Vector3(), Zv = new THREE.Vector3(0, 0, 1), Av = new THREE.Vector3();
+const SH = 1 / 120, MAX_SUB = 8, DENT0 = .3, DENT1 = .26, DENT_W = .52, PUSH_R = .52, GEL = .13, WALL = RB - .13, DRAG = 6.5, IDLE_MAX = 14, DRAG_G = 1.5;
+// 겉면 파동: WAVE가 크면 빨리 번지고, TONE은 제자리로 돌아오는 힘, VISC는 잔물결을 먼저 지워요
+const WAVE = 8200, TONE = 46, VISC = 56, SKDAMP = 1.7;
+let last = performance.now(), odd = false, rafId = 0, tokQ = 0, nextTok = 0, acc = 0, ticks = 0, simT = 0, paused = false, wasMoving = true, skinBusy = true, eggBusy = true, stillAt = performance.now();
+let leanX = 0, leanZ = 0, leanVX = 0, leanVZ = 0, squash = 0, squashV = 0, stirAt = 0;
+const makeTouch = (p, cx, cy) => ({ p, t0: performance.now(), lx: cx, ly: cy, cx, cy, d: 0 });
+// 폰 기울기(gx, gz) + 흔들기(j) + 바탕을 끌어 기울이기(dx, dz: 천천히 풀려요)
+const tilt = { gx: 0, gz: 0, jx: 0, jy: 0, jz: 0, dx: 0, dz: 0 };
+// 작은 회전: 알이 구른 만큼 노른자도 같이 돌아요
+function roll(o, kx, ky, kz, th) { const cx = ky * o.z - kz * o.y, cy = kz * o.x - kx * o.z, cz = kx * o.y - ky * o.x; o.x += cx * th; o.y += cy * th; o.z += cz * th; o.normalize(); }
+
+// 겉면 한 걸음(고정 간격): 파동 → 손끝이 누른 자국 → 부피 맞추기(눌린 만큼 다른 곳이 부풀어요). 값은 범위 안으로 묶어 절대 터지지 않아요
+function stepSkin(dt) {
+  let tx = 0, tz = 0, press = 0;
+  touches.forEach(t => { if (!t.p) return; if (!t.q) { t.q = t.p.clone(); t.h = 0; t.vx = t.vy = t.vz = 0; }
+    t.h += dt; t.d += (DENT0 + DENT1 * (1 - Math.exp(-t.h * 2.2)) - t.d) * Math.min(1, dt * 15); press = Math.max(press, t.d);
+    // 무거운 젤이라 손끝을 살짝 늦게 따라와요
+    const k = Math.min(1, dt * 22), qx = t.q.x + (t.p.x - t.q.x) * k, qy = t.q.y + (t.p.y - t.q.y) * k, qz = t.q.z + (t.p.z - t.q.z) * k, l = Math.hypot(qx, qy, qz) || 1, nx = qx / l, ny = qy / l, nz = qz / l, m = Math.min(1, dt * 16);
+    t.vx += ((nx - t.q.x) / dt * RB - t.vx) * m; t.vy += ((ny - t.q.y) / dt * RB - t.vy) * m; t.vz += ((nz - t.q.z) / dt * RB - t.vz) * m; t.q.set(nx, ny, nz); tx += t.vx * .032; tz += t.vz * .032; });
+  const H = skH, Vv = skV, N = skNb;
+  for (let i = 0; i < SN; i++) { const a = i * 6, n0 = N[a], n1 = N[a + 1], n2 = N[a + 2], n3 = N[a + 3], n4 = N[a + 4], n5 = N[a + 5], h = H[i], v = Vv[i], lap = (H[n0] + H[n1] + H[n2] + H[n3] + H[n4] + H[n5]) / 6 - h, lav = (Vv[n0] + Vv[n1] + Vv[n2] + Vv[n3] + Vv[n4] + Vv[n5]) / 6 - v;
+    Vv[i] = v + (WAVE * lap - TONE * h + VISC * lav - SKDAMP * v) * dt; }
+  let sum = 0, sv = 0, busy = 0;
+  for (let i = 0; i < SN; i++) { let v = Vv[i]; if (v > 9) v = 9; else if (v < -9) v = -9; Vv[i] = v; let h = H[i] + v * dt; if (h > .55) h = .55; else if (h < -.8) h = -.8; H[i] = h; sum += h; sv += v; const av = v < 0 ? -v : v; if (av > busy) busy = av; }
+  // 손끝이 누른 자국: 넓고 둥글게 파여요(두꺼운 젤이라 뾰족하지 않아요)
+  touches.forEach(t => { if (!t.q) return; const qx = t.q.x, qy = t.q.y, qz = t.q.z, w = .5 / (DENT_W * DENT_W), d = t.d;
+    for (let i = 0; i < SN; i++) { const c = skDir[i * 3] * qx + skDir[i * 3 + 1] * qy + skDir[i * 3 + 2] * qz; if (c < .3) continue; const lim = -d * Math.exp(-2 * (1 - c) * w); if (H[i] > lim) { H[i] += (lim - H[i]) * .55; Vv[i] *= .55; } } });
+  const mh = sum / SN, mv = sv / SN; let big = 0; for (let i = 0; i < SN; i++) { H[i] -= mh; Vv[i] -= mv; const ah = H[i] < 0 ? -H[i] : H[i]; if (ah > big) big = ah; }
+  // 몸 전체: 옆으로 쏠렸다 돌아오는 출렁임과 눌렸다 펴지는 출렁임
+  if (tx > .12) tx = .12; else if (tx < -.12) tx = -.12; if (tz > .12) tz = .12; else if (tz < -.12) tz = -.12;
+  const dgx = tilt.dx * DRAG_G, dgz = tilt.dz * DRAG_G; tx += (tilt.gx + dgx) * .075; tz += (tilt.gz + dgz) * .075;
+  leanVX += (-(leanX - tx) * 150 - leanVX * 3.8 + tilt.jx * 3) * dt; leanVZ += (-(leanZ - tz) * 150 - leanVZ * 3.8 + tilt.jz * 3) * dt; leanX += leanVX * dt; leanZ += leanVZ * dt;
+  squashV += ((press * .11 - squash) * 170 - squashV * 6.5) * dt; squash += squashV * dt; if (squash > .12) { squash = .12; squashV = 0; } else if (squash < -.06) { squash = -.06; squashV = 0; }
+  skinBusy = touches.size > 0 || busy > .008 || big > .0015 || Math.abs(leanVX) + Math.abs(leanVZ) > .004 || Math.abs(squashV) > .004 || Math.abs(leanX - tx) + Math.abs(leanZ - tz) > .002;
+}
+
+// 알 한 걸음: 젤에 잠겨 있어 끈적하게 움직여요. 위치를 직접 밀어내는 방식이라 세게 눌러도 터지지 않아요
+const pairA = new Uint16Array(E * E), act = [];
+function stepEggs(dt) {
+  const damp = Math.exp(-dt * DRAG); act.length = 0;
+  touches.forEach(t => { if (!t.q) return; const c = RB - t.d - GEL + PUSH_R; act.push({ x: t.q.x * c, y: t.q.y * c, z: t.q.z * c, nx: t.q.x, ny: t.q.y, nz: t.q.z, vx: t.vx, vy: t.vy, vz: t.vz }); });
+  const gx = tilt.gx + tilt.dx * DRAG_G + tilt.jx, gy = tilt.jy, gz = tilt.gz + tilt.dz * DRAG_G + tilt.jz, sink = Math.min(1, dt * 12);
+  for (const e of eggs) { e.vx = (e.vx + ((e.hx - e.x) * e.k + gx) * dt) * damp; e.vy = (e.vy + ((e.hy - e.y) * e.k + gy) * dt) * damp; e.vz = (e.vz + ((e.hz - e.z) * e.k + gz) * dt) * damp;
+    // 손끝이 쓸고 가면 근처 젤이 알을 끌고 가요
+    for (const f of act) { const dx = e.x - f.nx * RB, dy = e.y - f.ny * RB, dz = e.z - f.nz * RB, w = Math.exp(-(dx * dx + dy * dy + dz * dz) / .55) * sink; e.vx += (f.vx - e.vx) * w; e.vy += (f.vy - e.vy) * w; e.vz += (f.vz - e.vz) * w; }
+    e.px = e.x; e.py = e.y; e.pz = e.z; e.x += e.vx * dt; e.y += e.vy * dt; e.z += e.vz * dt; e.cx = e.cy = e.cz = 0; }
+  // 닿을 만한 이웃만 골라 둬요. 가까운 두 알은 자리를 바꾸는 게 더 가까우면 '돌아갈 자리'를 맞바꿔요(서로 뚫고 지나가지 않고 비집고 돌아와요)
+  let pn = 0;
+  for (let i = 0; i < E; i++) { const a = eggs[i]; for (let j = 0; j < i; j++) { const b = eggs[j], dx = a.x - b.x; if (dx > .5 || dx < -.5) continue; const dy = a.y - b.y; if (dy > .5 || dy < -.5) continue; const dz = a.z - b.z, L = (a.r + b.r) * 1.3; if (dx * dx + dy * dy + dz * dz < L * L) { pairA[pn++] = i; pairA[pn++] = j;
+        const aa = (a.x - a.hx) ** 2 + (a.y - a.hy) ** 2 + (a.z - a.hz) ** 2 + (b.x - b.hx) ** 2 + (b.y - b.hy) ** 2 + (b.z - b.hz) ** 2, bb = (a.x - b.hx) ** 2 + (a.y - b.hy) ** 2 + (a.z - b.hz) ** 2 + (b.x - a.hx) ** 2 + (b.y - a.hy) ** 2 + (b.z - a.hz) ** 2;
+        if (bb < aa - 1e-4) { let s = a.hx; a.hx = b.hx; b.hx = s; s = a.hy; a.hy = b.hy; b.hy = s; s = a.hz; a.hz = b.hz; b.hz = s; } } } }
+  for (let it = 0; it < 3; it++) { const lastIt = it === 2;
+    for (let p = 0; p < pn; p += 2) { const a = eggs[pairA[p]], b = eggs[pairA[p + 1]], L = (a.r + b.r) * .97, dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z, d2 = dx * dx + dy * dy + dz * dz; if (d2 >= L * L) continue;
+      const d = Math.sqrt(d2) || 1e-4, c = (L - d) * .5, nx = dx / d, ny = dy / d, nz = dz / d; a.x += nx * c; a.y += ny * c; a.z += nz * c; b.x -= nx * c; b.y -= ny * c; b.z -= nz * c;
+      if (lastIt) { const w = c * 1.6, sa = Math.sign(nx * a.ax + ny * a.ay + nz * a.az) || 1, sb = Math.sign(nx * b.ax + ny * b.ay + nz * b.az) || 1; a.cx += nx * sa * w; a.cy += ny * sa * w; a.cz += nz * sa * w; b.cx += nx * sb * w; b.cy += ny * sb * w; b.cz += nz * sb * w; } }
+    // 손끝 아래 젤이 알을 밀어내요(겉면과 알 사이에 젤 층이 남아요)
+    for (const f of act) for (const e of eggs) { const dx = e.x - f.x, dy = e.y - f.y, dz = e.z - f.z, min = PUSH_R + e.r * .9, d2 = dx * dx + dy * dy + dz * dz; if (d2 >= min * min) continue; const d = Math.sqrt(d2) || 1e-4, c = min - d, nx = dx / d, ny = dy / d, nz = dz / d; e.x += nx * c; e.y += ny * c; e.z += nz * c;
+      if (!e.hit) { e.hit = 1; tokQ = Math.min(tokQ + 1, 5); } if (lastIt) { const s = Math.sign(nx * e.ax + ny * e.ay + nz * e.az) || 1, w = c * .8; e.cx += nx * s * w; e.cy += ny * s * w; e.cz += nz * s * w; } }
+    // 공 안에만 있어요: 절대 겉면을 뚫거나 바닥 아래로 사라지지 않아요
+    for (const e of eggs) { const l = Math.sqrt(e.x * e.x + e.y * e.y + e.z * e.z), lim = WALL - e.r; if (l > lim) { const k = lim / l; e.x *= k; e.y *= k; e.z *= k; } if (e.y < FY + e.r + .1) e.y = FY + e.r + .1; } }
+  const idt = 1 / dt; let busy = false;
+  for (let i = 0; i < E; i++) { const e = eggs[i], mx = e.x - e.px, my = e.y - e.py, mz = e.z - e.pz; let vx = mx * idt, vy = my * idt, vz = mz * idt; const sp2 = vx * vx + vy * vy + vz * vz; if (sp2 > 16) { const k = 4 / Math.sqrt(sp2); vx *= k; vy *= k; vz *= k; } e.vx = vx; e.vy = vy; e.vz = vz;
+    // 굴러간 길이만큼 돌아요(이웃에 비벼져 구르는 느낌)
+    const l = Math.sqrt(e.x * e.x + e.y * e.y + e.z * e.z) || 1, nx = e.x / l, ny = e.y / l, nz = e.z / l, mn = mx * nx + my * ny + mz * nz, tx = mx - nx * mn, ty = my - ny * mn, tz = mz - nz * mn, tl = Math.sqrt(tx * tx + ty * ty + tz * tz);
+    if (tl > 1e-4) { const th = Math.min(.4, tl / e.r), kx = (ny * tz - nz * ty) / tl, ky = (nz * tx - nx * tz) / tl, kz = (nx * ty - ny * tx) / tl; roll(e.oil, kx, ky, kz, th); roll(e.oil2, kx, ky, kz, th); }
+    // 납작해져도 살짝만: 빠르게 눌리고, 놓으면 탱글 하고 돌아와요. 모양은 언제나 알이에요
+    const cl = Math.sqrt(e.cx * e.cx + e.cy * e.cy + e.cz * e.cz), want = Math.min(.14, cl / e.r * 1.2);
+    if (cl > 1e-4) { const q = Math.min(1, .4 + cl * 3); e.ax += (e.cx / cl - e.ax) * q; e.ay += (e.cy / cl - e.ay) * q; e.az += (e.cz / cl - e.az) * q; const al = Math.sqrt(e.ax * e.ax + e.ay * e.ay + e.az * e.az) || 1; e.ax /= al; e.ay /= al; e.az /= al; }
+    e.sv += ((want - e.s) * 340 - e.sv * 24) * dt; e.s += e.sv * dt;
+    if (e.hit && cl < 1e-4) e.hit = 0;
+    if (Math.abs(vx) + Math.abs(vy) + Math.abs(vz) > .006 || Math.abs(e.s) > .002 || Math.abs(e.sv) > .01) busy = true; }
+  eggBusy = busy || act.length > 0;
+}
+// 고정 간격으로만 계산해요. 프레임이 느려도 한 프레임에 할 걸음 수를 묶어, 값이 튀지 않고 그냥 조금 느려져요
+function advance(dt) { tilt.dx = Math.max(-1.3, Math.min(1.3, tilt.dx)) * Math.exp(-dt * 1.1); tilt.dz = Math.max(-1.3, Math.min(1.3, tilt.dz)) * Math.exp(-dt * 1.1); if (Math.abs(tilt.dx) + Math.abs(tilt.dz) < .004) tilt.dx = tilt.dz = 0; acc += dt; let n = 0; while (acc >= SH && n < MAX_SUB) { stepSkin(SH); if (++ticks % 2 === 0) stepEggs(SH * 2); acc -= SH; n++; simT += SH; } if (acc > SH) acc = 0; return skinBusy || eggBusy || !!(tilt.dx || tilt.dz); }
+// 겉면 모양: 파동 높이 + 무게로 퍼진 아래쪽 + 눌린 납작함 + 옆 쏠림 + 바닥에 앉기
+function writeSkin() { const sq = squash, sxz = 1 + sq * .45, syy = 1 - sq, invH = 1 / (2 * RB * YS), W = .12;
+  for (let i = 0; i < SN; i++) { const a = i * 3, ux = skDir[a], uy = skDir[a + 1], uz = skDir[a + 2], r = RB + skH[i] + skLump[i], s = .5 - .5 * uy, w = (1 + SAG * s * s) * sxz; let y = (uy * r * YS - FY) * syy; const t = y * invH; y += FY; const fl = y - FY; if (fl < W) y = FY + W * Math.exp((fl - W) / W);
+    skPos[a] = ux * r * w + leanX * t; skPos[a + 1] = y; skPos[a + 2] = uz * r * w + leanZ * t; }
+  skNor.fill(0);
+  for (let f = 0; f < TN * 3; f += 3) { const a = skIdx[f] * 3, b = skIdx[f + 1] * 3, c = skIdx[f + 2] * 3, ax = skPos[a], ay = skPos[a + 1], az = skPos[a + 2], ux = skPos[b] - ax, uy = skPos[b + 1] - ay, uz = skPos[b + 2] - az, vx = skPos[c] - ax, vy = skPos[c + 1] - ay, vz = skPos[c + 2] - az, nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    skNor[a] += nx; skNor[a + 1] += ny; skNor[a + 2] += nz; skNor[b] += nx; skNor[b + 1] += ny; skNor[b + 2] += nz; skNor[c] += nx; skNor[c + 1] += ny; skNor[c + 2] += nz; }
+  for (let a = 0; a < SN * 3; a += 3) { const l = 1 / (Math.sqrt(skNor[a] * skNor[a] + skNor[a + 1] * skNor[a + 1] + skNor[a + 2] * skNor[a + 2]) || 1); skNor[a] *= l; skNor[a + 1] *= l; skNor[a + 2] *= l; }
+  skinGeo.attributes.position.needsUpdate = skinGeo.attributes.normal.needsUpdate = true;
+  skinU.uC.value.set(leanX * .5, 0, leanZ * .5); shadowU.uC2.value.set(leanX * .1, leanZ * .1); shadowU.uRc.value = .62 + sq * 1.1; }
+// 알은 비쳐 보이니 카메라에서 먼 알부터 그려요(순서가 거의 그대로라 금방 끝나요)
+const order = eggs.map((_, i) => i), keyZ = new Float32Array(E);
+function writeMatrices() { const sq = squash, sxz = 1 + sq * .45, syy = 1 - sq, invH = 1 / (2 * RB * YS), cx = camD.x, cy = camD.y, cz = camD.z;
+  for (let i = 0; i < E; i++) { const e = eggs[i]; keyZ[i] = e.x * cx + e.y * cy + e.z * cz; }
+  for (let i = 1; i < E; i++) { const o = order[i], k = keyZ[o]; let j = i - 1; while (j >= 0 && keyZ[order[j]] > k) { order[j + 1] = order[j]; j--; } order[j + 1] = o; }
+  for (let n = 0; n < E; n++) { const e = eggs[order[n]], s = Math.max(-.05, Math.min(.16, e.s)), wide = 1 + s * .55, y = (e.y - FY) * syy, t = y * invH; Pv.set(e.x * sxz + leanX * t, y + FY, e.z * sxz + leanZ * t); Av.set(e.ax, e.ay, e.az); Q.setFromUnitVectors(Zv, Av); Sv.set(e.r * wide, e.r * wide, e.r * (1 - s)); M.compose(Pv, Q, Sv); eggMesh.setMatrixAt(n, M); aTint[n] = e.tint; e.oil.toArray(oilD, n * 3); e.oil2.toArray(oil2D, n * 3); }
+  eggMesh.instanceMatrix.needsUpdate = tintA.needsUpdate = oilA.needsUpdate = oil2A.needsUpdate = true; }
+function syncShape() { writeSkin(); writeMatrices(); }
+function draw() { renderer.setRenderTarget(rtEgg); renderer.setClearColor(0, 0); renderer.render(eggScene, camera); renderer.setRenderTarget(null); renderer.setClearColor(0, 0); renderer.render(scene, camera); }
+function frame(now) {
+  // 겉면 출렁임이 잦아들고 알만 천천히 떠서 돌아올 땐 반만 계산하고 그려요(폰이 덜 뜨겁게)
+  if (!touches.size && !orbit.moving && !skinBusy && now - lastTouch > 1500 && (odd = !odd)) { rafId = requestAnimationFrame(frame); return; }
+  const raw = (now - last) / 1000, dt = Math.min(.05, Math.max(.001, raw)); last = now;
+  // 느린 폰이면 손 반응을 지키려고 해상도를 내려요(화면을 내렸다 온 큰 빈틈은 세지 않아요)
+  if (pixelR > 1.6 && touches.size) { if (raw > .024 && raw < .12) { if (++slowN > 45) { slowN = 0; pixelR = pixelR > 2 ? 2 : 1.6; resize(); } } else if (slowN) slowN--; }
+  const orbitMoved = orbit.update(dt); if (orbitMoved) { orbit.applyCamera(camera); VP.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); camD.copy(camera.position).normalize(); }
+  let moving = paused ? false : advance(dt);
+  if (touches.size || tiltMoved) stirAt = simT; tiltMoved = false;
+  if (!paused && simT - stirAt > IDLE_MAX) { skinBusy = eggBusy = moving = false; } // 혹시 잔떨림이 남아도 끝내 쉬어요(실제 시간이 아니라 계산한 시간으로 세서, 앱을 내렸다 와도 알이 중간에 멈추지 않아요)
+  if (moving || wasMoving) syncShape(); wasMoving = moving;
+  // 톡 소리는 알이 닿은 만큼, 시간은 어긋나게 하나씩
+  if (tokQ > 0 && now >= nextTok) { tokQ--; nextTok = now + 34 + Math.random() * 62; Hap.light(120); SoftSound.tok(.26 + Math.random() * .16); }
+  const busy = touches.size || orbit.moving || moving || tokQ;
+  draw();
+  rafId = busy ? requestAnimationFrame(frame) : 0; // 다 멈추면 아예 쉬어요(다음 터치에 깨어나요)
+}
+function wake() { if (!rafId) { last = performance.now(); rafId = requestAnimationFrame(frame); } }
+// ---- 폰 기울기: 알이 진짜 아래쪽으로 쏠리고, 공도 그쪽으로 살짝 기대요 ----
+let tiltSeen = false, pitchBase = null, tiltMoved = false; const GT = 1.9;
+function setTilt(gx, gz) { if (Math.abs(gx - tilt.gx) + Math.abs(gz - tilt.gz) > .012) { tilt.gx = gx; tilt.gz = gz; tiltMoved = true; wake(); } }
+function onOrient(e) { if (e.gamma == null || e.beta == null) return; tiltSeen = true; const b = e.beta * Math.PI / 180, g = e.gamma * Math.PI / 180, gx = Math.cos(b) * Math.sin(g), gy = -Math.sin(b), gz = -Math.cos(b) * Math.cos(g), roll_ = Math.atan2(gx, Math.hypot(gy, gz)), pitch = Math.atan2(-gz, -gy);
+  if (pitchBase === null) pitchBase = pitch; pitchBase += (pitch - pitchBase) * .004; // 앞뒤는 어떻게 들고 있든 그 자세를 기준으로
+  const dp = Math.max(-.7, Math.min(.7, pitch - pitchBase)), r = Math.max(-.85, Math.min(.85, roll_)); setTilt(Math.sin(r) * GT, -Math.sin(dp) * GT); }
+function onMotion(e) { const a = e.acceleration; if (!a || a.x == null) return; const m = Math.hypot(a.x, a.y, a.z); if (m < 1.4) { tilt.jx = tilt.jy = tilt.jz = 0; return; } const k = Math.min(1, (m - 1.4) / 6) * 5 / m; tilt.jx = -a.x * k; tilt.jy = -a.y * k; tilt.jz = a.z * k; tiltMoved = true; wake(); }
+// 앱 안 액자(iframe)에서도 받을 수 있게 부모 창에도 같이 걸어요
+const tiltWins = [window]; try { if (P0 && P0.addEventListener) tiltWins.push(P0); } catch (e) {} tiltWins.forEach(w => { w.addEventListener('deviceorientation', onOrient); w.addEventListener('devicemotion', onMotion); });
+let askedMotion = false; const askMotion = () => { if (askedMotion || tiltSeen) return; askedMotion = true; let denied = false; try { denied = localStorage.getItem('slime-motion') === 'denied'; } catch (e) {} const DO = window.DeviceOrientationEvent; if (denied || !DO || typeof DO.requestPermission !== 'function') return; DO.requestPermission().then(r => { if (r !== 'granted') { try { localStorage.setItem('slime-motion', 'denied'); } catch (e) {} } }).catch(() => { askedMotion = false; }); };
+document.addEventListener('touchend', askMotion, { capture: true, passive: true });
+syncShape();
+// GPU가 화면을 놓쳤다 돌아오면 다시 열어요. 3초 안에 안 돌아오면 빈 화면 대신 짧게 알리고 갤러리로(닫는 중에 일부러 놓는 건 빼요)
+let lostTimer = 0, gone = false; cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (gone) return; clearTimeout(lostTimer); lostTimer = setTimeout(() => { if (gone) return; gone = true; cancelAnimationFrame(rafId); toyFail('화면이 멈춰서 닫았어요'); }, 3000); });
+cv.addEventListener('webglcontextrestored', () => { clearTimeout(lostTimer); if (!gone) location.reload(); });
+addEventListener('resize', () => { resize(); wake(); }); wake();
+// ---- 시험용(폰 빠르기와 상관없이 정해진 시간만큼 돌려요) ----
+window.__toy = {
+  step(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) advance(dt); syncShape(); draw(); return this.info(); }, pause(v = true) { paused = v; return paused; },
+  press(cx, cy, id = 'test') { const p = hit({ clientX: cx, clientY: cy }); touches.set(id, makeTouch(p, cx, cy)); lastTouch = performance.now(); wake(); return !!p; }, move(cx, cy, id = 'test') { const t = touches.get(id), p = hit({ clientX: cx, clientY: cy }); if (t && p) t.p = p; }, release(id = 'test') { touches.delete(id); lastTouch = performance.now(); wake(); },
+  tilt(gx, gz) { setTilt(gx, gz); }, drag(dx, dz) { tilt.dx += dx; tilt.dz += dz; wake(); }, screen(x, y, z) { const v = new THREE.Vector3(x, y, z).project(camera), r = cv.getBoundingClientRect(); return { cx: (v.x + 1) / 2 * r.width + r.left, cy: (1 - v.y) / 2 * r.height + r.top }; },
+  eggs: () => eggs.map(e => [+e.x.toFixed(3), +e.y.toFixed(3), +e.z.toFixed(3)]),
+  info() { let off = 0, far = 0, overlap = 1e9, hMin = 0, hMax = 0, sMax = 0; for (const e of eggs) { off = Math.max(off, Math.hypot(e.x - e.hx, e.y - e.hy, e.z - e.hz)); far = Math.max(far, Math.hypot(e.x, e.y, e.z) + e.r); sMax = Math.max(sMax, e.s); } for (let i = 0; i < E; i++) for (let j = 0; j < i; j++) { const a = eggs[i], b = eggs[j]; overlap = Math.min(overlap, Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) / (a.r + b.r)); } for (let i = 0; i < SN; i++) { hMin = Math.min(hMin, skH[i]); hMax = Math.max(hMax, skH[i]); }
+    return { t: +simT.toFixed(3), eggs: E, off: +off.toFixed(4), far: +far.toFixed(3), overlap: +overlap.toFixed(3), sMax: +sMax.toFixed(3), hMin: +hMin.toFixed(3), hMax: +hMax.toFixed(3), lean: [+leanX.toFixed(3), +leanZ.toFixed(3)], squash: +squash.toFixed(3), skinBusy, eggBusy, sleeping: !rafId, pixelR, gl: renderer.getContext().getError() }; }
+};
+window.slimeDispose = () => { gone = true; clearTimeout(lostTimer); cancelAnimationFrame(rafId); orbit.dispose(); tiltWins.forEach(w => { try { w.removeEventListener('deviceorientation', onOrient); w.removeEventListener('devicemotion', onMotion); } catch (e) {} }); document.removeEventListener('touchend', askMotion, { capture: true }); try { SoftSound.close(); } catch (e) {} skinGeo.dispose(); eggGeo.dispose(); shadow.geometry.dispose(); skinMat.dispose(); eggMat.dispose(); shadowMat.dispose(); rtEgg.dispose(); renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) {} };
+</script>
+<script src="emoji-art.js"></script>
+</body>
+</html>

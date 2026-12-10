@@ -1,0 +1,13 @@
+/* 11/24 사용자: 방향키만 가운데에. 앉기 버튼·자리로 가기·안내 글은 없어도 돼요.
+   앉기는 그대로 '방향키 두 번'(controls.js 두 번 톡 → RoomRestInput.activate). 가구 옮기기 중 안내 글은 보여요. */
+#visits { justify-content: center; }
+#seat-action, #seat-shortcuts { display: none !important; }
+#map[data-ready="1"]:not([data-mode="edit"]) ~ #hint { display: none; }
+/* 방 그림을 못 불러왔을 때의 안내는 보여요(잠깐 불러오는 동안은 안 보이게 6초 뒤) */
+#map:not([data-ready="1"]) ~ #hint { visibility: hidden; animation: hint-late 0s 6s forwards; }
+@keyframes hint-late { to { visibility: visible; } }
+/* 11/24 사용자 화면: 방향키를 길게·여러 번 누르면 글자가 파랗게 선택되던 것 막기(입력 칸은 빼고) */
+html, body, body * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
+/* 11/24 눌린 하얀 키가 반토막 나던 것: 그림 높이 120인데 위 40+아래 85=125를 잘라 가운데가 사라졌어요 → 그림에 맞게 자르기 */
+body.sk-pink #visits .direction-keys button.on, body.sk-pink #visits .direction-keys button:active { border-image-slice: 40 60 50 60 fill; }

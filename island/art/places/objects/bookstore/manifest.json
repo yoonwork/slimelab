@@ -1,0 +1,512 @@
+{
+ "size": [
+  520,
+  498
+ ],
+ "place": "bookstore",
+ "notes": "bookstore: the 7 stage pictures are separately rendered images. Stage 0 (lot) and stage 1 (foundation pad) are different drawings; stages 2..6 share one frame with NO offset (the best integer shift is 0,0), but each stage was re-rendered/re-encoded, so parts that look unchanged (walls under the roof, the roof under the sign...) differ by small colour noise (mostly 1-6 levels per channel), and a few areas were really re-drawn. Real objects are cut from the stage where they first appear. To keep the rebuild exact there is one 'retouch-k' patch per job k>=2 (old null; new = the pixels of stage k+1 that still differ after the real objects of job k are placed; \"retouch\":true, clean:false): apply it SILENTLY together with job k, no ta-da effect. px = patch pixel count, maxDelta = biggest per-channel change it makes to an already visible pixel, pxOver24 = how many of its pixels change by more than 24 levels (the rest is invisible noise). The bigger changes are: retouch-3 = re-drawn trim around the shop window and door (side strips, panel under the ledge) and soft shadows round the shutters; retouch-4 = the awning's shadow on the shop front; retouch-5 = the left corner post, re-drawn narrower behind the vine, and wall bits beside the barrel and cart. EXTENSION 'untilTask' (needed here; plain alpha-over cannot do it): the anti-aliased fringe pixels of the outer silhouette (alpha 1..254) get new colour noise in every stage, and 43 pixels become transparent again in stage 6. A permanent sprite cannot be recoloured or removed by drawing over it, so these ~3000 pixels live in 'edge-m' patches (\"edge\":true, \"retouch\":true): edge-m holds them exactly as they look in stage m, appears when job `task` is done and must be HIDDEN again when job `untilTask` is done (visible only while task < jobsDone <= untilTask; edge-6 has no untilTask and stays). Real sprites never contain a pixel while it is in an edge patch, so nothing ever lies under a semi-transparent pixel. Rebuild rule that gives 0 difference for all 7 stages: draw base, then every object in list order: old if task >= jobsDone, else new - but skip new when untilTask < jobsDone. If a renderer ignores untilTask the fringe pixels just stack (a slightly harder 1-px outline); if it skips the edge-* objects the building only loses its soft 1-px fringe (and 'walls' shows a few 1-px nicks on its left edge). Apply edge patches silently as well. Only job 0 has 'old' sprites (the lot things vanish, the foundation appears): an old sprite is shown in every earlier stage, so the dark window/door openings are part of 'walls' and the windows/door are new-only sprites drawn over the openings. 'roof' has a notch where the chimney stands (same job, chimney is listed after it). 'shop-window' is a patch cut along its frame + ledge (clean:false); 'door' is the framed door, a clean rectangle. The rope fence has small bites where grass tufts / the wheelbarrow stood in front of it. base.webp is fully transparent: nothing of this place survives all stages. front is false everywhere: list order is the draw order and equals job order. CHECK 12/10: door-new is now cut along the arch (the wall corners above the arch and a 1-px side strip moved into retouch-3), so it pops alone cleanly. rope-fence is clean:false: its front rope has a gap (~x312-416,y431-439) and the right back post a bite (~x438-443,y270-290) where the wheelbarrow/grass stood in front - draw/remove the job-0 lot objects together. IMPORTANT FOR WIRING: the game MUST implement untilTask (hide an entry's new sprite once jobsDone > untilTask) - without it 43 px of the old left corner post (x37-39,y319-346) stay in stage 6 under replace drawing, and 826-2727 fringe px go wrong in stages 3-6 under canvas alpha-over. The retouch-k patches must also be drawn (silently, with job k): skipping them leaves ~13.7k px visibly off in stage 6 (missing awning shadow, wider corner post, light trim strips).",
+ "base": {
+  "src": "art/places/objects/bookstore/base.webp",
+  "x": 0,
+  "y": 0,
+  "w": 520,
+  "h": 498
+ },
+ "objects": [
+  {
+   "id": "foundation",
+   "task": 0,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/bookstore/foundation-new.webp",
+    "x": 40,
+    "y": 372,
+    "w": 344,
+    "h": 108
+   },
+   "ground": 480,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "rope-fence",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/bookstore/rope-fence-old.webp",
+    "x": 12,
+    "y": 159,
+    "w": 491,
+    "h": 332
+   },
+   "new": null,
+   "ground": 491,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "lumber",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/bookstore/lumber-old.webp",
+    "x": 61,
+    "y": 298,
+    "w": 160,
+    "h": 117
+   },
+   "new": null,
+   "ground": 415,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "bricks",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/bookstore/bricks-old.webp",
+    "x": 244,
+    "y": 276,
+    "w": 157,
+    "h": 98
+   },
+   "new": null,
+   "ground": 374,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "grass-1",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/bookstore/grass-1-old.webp",
+    "x": 81,
+    "y": 282,
+    "w": 39,
+    "h": 30
+   },
+   "new": null,
+   "ground": 312,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "grass-2",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/bookstore/grass-2-old.webp",
+    "x": 396,
+    "y": 250,
+    "w": 45,
+    "h": 43
+   },
+   "new": null,
+   "ground": 293,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "grass-3",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/bookstore/grass-3-old.webp",
+    "x": 219,
+    "y": 385,
+    "w": 44,
+    "h": 30
+   },
+   "new": null,
+   "ground": 415,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "grass-4",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/bookstore/grass-4-old.webp",
+    "x": 0,
+    "y": 451,
+    "w": 87,
+    "h": 45
+   },
+   "new": null,
+   "ground": 496,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "grass-5",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/bookstore/grass-5-old.webp",
+    "x": 424,
+    "y": 451,
+    "w": 92,
+    "h": 47
+   },
+   "new": null,
+   "ground": 498,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "wheelbarrow",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/bookstore/wheelbarrow-old.webp",
+    "x": 282,
+    "y": 345,
+    "w": 193,
+    "h": 143
+   },
+   "new": null,
+   "ground": 488,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "walls",
+   "task": 1,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/bookstore/walls-new.webp",
+    "x": 36,
+    "y": 103,
+    "w": 359,
+    "h": 390
+   },
+   "ground": 493,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "edge-2",
+   "task": 1,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/bookstore/edge-2-new.webp",
+    "x": 36,
+    "y": 158,
+    "w": 359,
+    "h": 336
+   },
+   "ground": 494,
+   "clean": false,
+   "front": false,
+   "retouch": true,
+   "edge": true,
+   "untilTask": 2
+  },
+  {
+   "id": "retouch-2",
+   "task": 2,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/bookstore/retouch-2-new.webp",
+    "x": 36,
+    "y": 110,
+    "w": 359,
+    "h": 383
+   },
+   "ground": 493,
+   "clean": false,
+   "front": false,
+   "retouch": true,
+   "px": 104552,
+   "maxDelta": 20,
+   "pxOver24": 0
+  },
+  {
+   "id": "roof",
+   "task": 2,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/bookstore/roof-new.webp",
+    "x": 13,
+    "y": 44,
+    "w": 404,
+    "h": 116
+   },
+   "ground": 160,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "chimney",
+   "task": 2,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/bookstore/chimney-new.webp",
+    "x": 156,
+    "y": 0,
+    "w": 62,
+    "h": 81
+   },
+   "ground": 81,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "edge-3",
+   "task": 2,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/bookstore/edge-3-new.webp",
+    "x": 12,
+    "y": 0,
+    "w": 406,
+    "h": 494
+   },
+   "ground": 494,
+   "clean": false,
+   "front": false,
+   "retouch": true,
+   "edge": true,
+   "untilTask": 3
+  },
+  {
+   "id": "retouch-3",
+   "task": 3,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/bookstore/retouch-3-new.webp",
+    "x": 13,
+    "y": 1,
+    "w": 404,
+    "h": 492
+   },
+   "ground": 493,
+   "clean": false,
+   "front": false,
+   "retouch": true,
+   "px": 86017,
+   "maxDelta": 203,
+   "pxOver24": 7105
+  },
+  {
+   "id": "window-up-left",
+   "task": 3,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/bookstore/window-up-left-new.webp",
+    "x": 82,
+    "y": 165,
+    "w": 98,
+    "h": 65
+   },
+   "ground": 230,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "window-up-right",
+   "task": 3,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/bookstore/window-up-right-new.webp",
+    "x": 220,
+    "y": 127,
+    "w": 134,
+    "h": 100
+   },
+   "ground": 227,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "shop-window",
+   "task": 3,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/bookstore/shop-window-new.webp",
+    "x": 61,
+    "y": 280,
+    "w": 220,
+    "h": 162
+   },
+   "ground": 442,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "door",
+   "task": 3,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/bookstore/door-new.webp",
+    "x": 281,
+    "y": 297,
+    "w": 76,
+    "h": 158
+   },
+   "ground": 455,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "edge-4",
+   "task": 3,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/bookstore/edge-4-new.webp",
+    "x": 12,
+    "y": 0,
+    "w": 406,
+    "h": 494
+   },
+   "ground": 494,
+   "clean": false,
+   "front": false,
+   "retouch": true,
+   "edge": true,
+   "untilTask": 4
+  },
+  {
+   "id": "retouch-4",
+   "task": 4,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/bookstore/retouch-4-new.webp",
+    "x": 13,
+    "y": 1,
+    "w": 403,
+    "h": 492
+   },
+   "ground": 493,
+   "clean": false,
+   "front": false,
+   "retouch": true,
+   "px": 113906,
+   "maxDelta": 225,
+   "pxOver24": 2512
+  },
+  {
+   "id": "awning",
+   "task": 4,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/bookstore/awning-new.webp",
+    "x": 57,
+    "y": 246,
+    "w": 325,
+    "h": 61
+   },
+   "ground": 307,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "sign",
+   "task": 4,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/bookstore/sign-new.webp",
+    "x": 390,
+    "y": 167,
+    "w": 130,
+    "h": 150
+   },
+   "ground": 317,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "edge-5",
+   "task": 4,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/bookstore/edge-5-new.webp",
+    "x": 12,
+    "y": 0,
+    "w": 508,
+    "h": 494
+   },
+   "ground": 494,
+   "clean": false,
+   "front": false,
+   "retouch": true,
+   "edge": true,
+   "untilTask": 5
+  },
+  {
+   "id": "retouch-5",
+   "task": 5,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/bookstore/retouch-5-new.webp",
+    "x": 13,
+    "y": 1,
+    "w": 506,
+    "h": 492
+   },
+   "ground": 493,
+   "clean": false,
+   "front": false,
+   "retouch": true,
+   "px": 147877,
+   "maxDelta": 212,
+   "pxOver24": 3244
+  },
+  {
+   "id": "vine",
+   "task": 5,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/bookstore/vine-new.webp",
+    "x": 0,
+    "y": 160,
+    "w": 56,
+    "h": 220
+   },
+   "ground": 380,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "flower-barrel",
+   "task": 5,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/bookstore/flower-barrel-new.webp",
+    "x": 0,
+    "y": 370,
+    "w": 95,
+    "h": 124
+   },
+   "ground": 494,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "cart",
+   "task": 5,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/bookstore/cart-new.webp",
+    "x": 360,
+    "y": 357,
+    "w": 112,
+    "h": 141
+   },
+   "ground": 498,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "edge-6",
+   "task": 5,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/bookstore/edge-6-new.webp",
+    "x": 12,
+    "y": 0,
+    "w": 508,
+    "h": 494
+   },
+   "ground": 494,
+   "clean": false,
+   "front": false,
+   "retouch": true,
+   "edge": true
+  }
+ ]
+}

@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>SLIME LAB</title>
+  <style>
+    *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+    html,body{margin:0;height:100%;overflow:hidden;background:#f4eeea;touch-action:none;font-family:ui-monospace,Consolas,"Noto Sans KR",monospace;color:#85255f}
+    canvas{display:block;width:100%;height:100%;touch-action:none}
+    .bar{position:fixed;left:0;right:0;top:max(14px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;padding:0 16px;pointer-events:none;z-index:5}
+    .bar>button{pointer-events:auto;font:inherit;font-weight:800;border:3px solid #ae387e;background:#ff9fd0;color:#fff;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 4px 0 #c795cb;border-radius:0;padding:8px 12px;min-width:46px;min-height:46px;display:grid;place-items:center}
+    .bar .pixel-icon{width:22px;height:22px}
+    .tabs{pointer-events:auto;display:flex;border:3px solid #ae387e;background:#fff;box-shadow:0 4px 0 #c795cb}
+    .tabs button{appearance:none;-webkit-appearance:none;font:700 13px/1 'Galmuri11',system-ui,sans-serif;border:0;background:#fff;color:#85255f;min-height:40px;padding:0 12px;border-radius:0}
+    .tabs button.on{background:#ff9fd0;color:#fff;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0}
+    .hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 58px);font:700 13px/1.2 'Galmuri11',system-ui,sans-serif;background:#fff;border:2px solid #ae387e;padding:6px 12px;white-space:nowrap;transition:opacity .5s;z-index:5;pointer-events:none}
+    .foot{position:fixed;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:10px;z-index:5;pointer-events:none}
+    .foot button{pointer-events:auto;appearance:none;-webkit-appearance:none;touch-action:manipulation;font:700 14px/1 'Galmuri11',system-ui,sans-serif;min-height:44px;box-sizing:border-box;padding:0 16px;display:grid;place-items:center;border:3px solid #ae387e;border-radius:0;background:#fff;color:#85255f;box-shadow:0 4px 0 #c795cb}
+    .foot button.pink{background:#ff9fd0;color:#fff;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 4px 0 #c795cb}
+    .foot button:active{transform:translateY(2px)}
+    body.thumb>*:not(canvas){display:none!important}
+    [hidden]{display:none!important}
+    @font-face{font-family:'Galmuri11';font-weight:700;src:url('fonts/Galmuri11-Bold.woff2') format('woff2')}
+  
+/* 12/09 마감 점검: 갤럭시 좁은 폭 */
+@media (max-width:340px){.bar .tabs button{padding:0 7px!important;font-size:12px;white-space:nowrap}}
+</style>
+  <script src="i18n-strings.js"></script><script src="i18n.js"></script><script src="sound-setting.js"></script><script src="audio-unmute.js"></script>
+  <link rel="stylesheet" href="keycap-btn.css">
+  <style>/* 위 ⌂♫만 키캡, 가운데 팔레트 탭은 원래 모양 그대로 */.bar .tabs button{border:0!important;border-image:none!important;padding:0 12px!important;background:#fff!important;color:#85255f!important;min-height:40px}.bar .tabs button.on{background:#ff9fd0!important;color:#fff!important;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0!important}.bar .tabs button:active{transform:none!important;border-width:0!important}</style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="bar"><button id="back" aria-label="홈으로">⌂</button><div class="tabs"><button id="tabHeart" class="on" type="button">하트 팔레트</button><button id="tabRose" type="button">로즈 팔레트</button></div><button id="snd" aria-label="소리">♫</button></div>
+  <div class="hint" id="hint">손가락으로 꾹꾹 눌러 깨 보세요</div>
+  <div class="foot" id="foot"><button id="repress" type="button" class="pink">꾹 눌러 담기</button><button id="refill" type="button">새로 채우기</button></div>
+<script src="pixel-icons.js"></script>
+<script>
+{ const I = window.PixelIcons; if (I) I.apply(document.getElementById('back'), 'home'); SlimeSound.button(document.getElementById('snd'));
+  const tr = (id, s) => { const e = document.getElementById(id); if (window.I18N && I18N.lang !== 'ko' && I18N.t) e.textContent = I18N.t(s); };
+  tr('hint', '손가락으로 꾹꾹 눌러 깨 보세요'); tr('repress', '꾹 눌러 담기'); tr('refill', '새로 채우기'); tr('tabHeart', '하트 팔레트'); tr('tabRose', '로즈 팔레트');
+  document.getElementById('back').onclick = () => { try { if (parent !== window && parent.closeBall) return parent.closeBall('home'); } catch (e) {} history.back(); }; }
+</script>
+<script type="module">
+// 섀도우 팔레트: 진짜 압축 섀도우처럼 손가락으로 누르면 움푹 파이고, 자꾸 누르면 금이 가고 덩어리가 기울어 내려앉고,
+// 결국 부스러져 은색 틴 바닥이 보여요. 가루는 뿌옇게 날려 케이스에 내려앉고, 글리터는 반짝이 조각이 튀어요.
+// 칸마다 128x128 높이 지도(아틀라스 하나)를 CPU에서 고치고, 셰이더 하나가 케이스·틴·가루를 한 번에 그려요.
+import * as THREE from './three.module.min.js';
+const THUMB = new URLSearchParams(location.search).has('thumb'); if (THUMB) document.body.classList.add('thumb');
+const P0 = window.parent !== window ? window.parent : null;
+const cv = document.getElementById('c');
+let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: THUMB }); } catch (e) { failGL(); throw e; }
+renderer.setClearColor(0xf4eeea, 1);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(26, 1, .5, 200);
+const TILT = 17 * Math.PI / 180, DEPTH = .055, TH = .13, NT = 128, NN = NT * NT;
+const LIDA = 24 * Math.PI / 180;
+const LBASE = new THREE.Vector3(-.42, .84, -.36).normalize();
+
+// ---- 작은 난수·노이즈 ----
+const mul = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+let rnd = mul(20261115);
+function hash2(x, y, s) { let h = (x * 374761393 + y * 668265263 + s * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+function vnoise(x, y, s) { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy); const a = hash2(xi, yi, s), b = hash2(xi + 1, yi, s), c = hash2(xi, yi + 1, s), d = hash2(xi + 1, yi + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }
+function fbm(x, y, s, o = 4) { let t = 0, a = .5, f = 1, n = 0; for (let i = 0; i < o; i++) { t += a * vnoise(x * f, y * f, s + i * 17); n += a; a *= .5; f *= 2.03; } return t / n; }
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x, sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+// ---- 칸 모양(하트·둥근 네모) ----
+function sdHeart(u, v) { const x = Math.abs((u - .5) * 1.25), y = (.5 - v) * 1.25 + .552; let d;
+  if (y + x > 1) d = Math.hypot(x - .25, y - .75) - Math.SQRT2 / 4; else { const t = .5 * Math.max(x + y, 0); d = Math.sqrt(Math.min(x * x + (y - 1) ** 2, (x - t) ** 2 + (y - t) ** 2)) * Math.sign(x - y); } return d / 1.25; }
+function sdRB(u, v) { const r = .14, b = .5 - .035 - r, qx = Math.abs(u - .5) - b, qy = Math.abs(v - .5) - b; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r; }
+
+// ---- 팔레트 두 개 ----
+// f: 0 매트, 1 쉬머(펄), 2 청키 글리터 / e: 장미 엠보 / g: 글리터 조각 색
+const PALS = {
+  heart: { shape: 0, P: 1, S: .93, M: .34, rimW: .034, round: .34, caseCol: '#f7b4c8', lidFrame: '#f7b4c8', mirror: 0, shades: [
+    { c: '#f8dcd6', f: 0 }, { c: '#f5c3c4', f: 1 }, { c: '#f4c2cb', f: 2, g: '#ffffff' }, { c: '#f1b0b6', f: 0 }, { c: '#efb7c2', f: 1 },
+    { c: '#ec98a4', f: 0 }, { c: '#e07f8b', f: 1 }, { c: '#f2a7b0', f: 2, g: '#ffd98a' }, { c: '#d98794', f: 0 }, { c: '#cc7282', f: 1 },
+    { c: '#bd7783', f: 0 }, { c: '#ab6474', f: 1 }, { c: '#c99099', f: 2, g: '#ffc4dc' }, { c: '#9e626e', f: 0 }, { c: '#8f5864', f: 1 },
+    { c: '#a8705f', f: 0 }, { c: '#90594a', f: 1 }, { c: '#b37d6b', f: 2, g: '#ffe0a8' }, { c: '#704539', f: 0 }, { c: '#5c3630', f: 1 } ] },
+  rose: { shape: 1, P: 1.22, S: 1.13, M: .36, rimW: .026, round: .3, caseCol: '#f1e4dc', lidFrame: '#f1e4dc', mirror: 1, shades: [
+    { c: '#ecc9b9', f: 0, e: 1 }, { c: '#dca693', f: 1 }, { c: '#c98a78', f: 0, e: 1 },
+    { c: '#e7b6aa', f: 1 }, { c: '#bb796c', f: 0, e: 1 }, { c: '#aa695d', f: 2, g: '#ffd7a0' },
+    { c: '#d8ae9f', f: 0 }, { c: '#9c5d51', f: 1, e: 1 }, { c: '#7d4b41', f: 0 } ] },
+};
+const lin = h => new THREE.Color(h); // 선형 색으로 바꿔 셰이더에 넘겨요
+
+// ---- 칸 하나의 상태 ----
+function roseEmboss(u, v) { // 겹겹이 포개진 꽃잎 장미 한 송이 + 잎 두 장(도톰하게 도드라져요)
+  const x = (u - .5) / .3, y = (v - .46) / .3, r = Math.hypot(x, y), a = Math.atan2(y, x);
+  const rings = [[1, 5, .3, .25], [.75, 5, 1.1, .4], [.52, 4, .2, .55], [.32, 3, 1.5, .7], [.15, 2, .5, .85]];
+  const bs = rings.map(([R0, n, off]) => R0 * (1 + .15 * Math.cos(n * a + off) + .05 * Math.cos(2 * n * a + off * 3)));
+  if (r < bs[0]) { for (let j = 0; j < rings.length; j++) { const bin = j + 1 < rings.length ? bs[j + 1] : 0; if (r >= bin || j === rings.length - 1) { const t = clamp((r - bin) / Math.max(.02, bs[j] - bin), 0, 1);
+        return rings[j][3] * .6 + .55 * Math.sin(Math.PI * Math.pow(t, .8)) * (1 - .25 * j / rings.length) - .25 * sstep(.85, 1, t) - (j === 0 ? .2 * sstep(.9, 1, r / bs[0]) : 0); } } }
+  let e = 0; for (const sx of [-1, 1]) { const lx = x - sx * .95, ly = y - 1.0, ca = Math.cos(sx * .75), sa = Math.sin(sx * .75), rx = lx * ca + ly * sa, ry = -lx * sa + ly * ca;
+    const q = (rx * rx) / .26 + (ry * ry) / .05; if (q < 1) e = Math.max(e, Math.sqrt(1 - q) * .5 * (1 - Math.exp(-(ry * ry) / .0006) * .6)); }
+  return e; }
+function makePan(pal, i, seed) {
+  const sd = pal.shape ? sdRB : sdHeart, sh = pal.shades[i];
+  const p = { i, sh, base: new Float32Array(NN), dent: new Float32Array(NN), comp: new Float32Array(NN), cid: new Uint8Array(NN), nb: new Uint8Array(NN), edge: new Float32Array(NN), thr: new Float32Array(NN), lump: new Float32Array(NN), ins: new Uint8Array(NN), hc: new Float32Array(NN), cells: [], dirty: true, lost: 0, seed };
+  const R = mul(seed); const seeds = [], want = pal.shape ? 13 : 10;
+  for (let t = 0; t < 4000 && seeds.length < want; t++) { const u = .08 + R() * .84, v = .08 + R() * .84; if (sd(u, v) > -pal.rimW - .03) continue; if (seeds.some(s => Math.hypot(s[0] - u, s[1] - v) < .17)) continue; seeds.push([u, v]); }
+  const cells = seeds.map(([u, v]) => ({ su: u, sv: v, cx: 0, cy: 0, n: 0, st: 0, crack: 0, loose: 0, dr: 0, drT: 0, vd: 0, tx: 0, tz: 0, txT: 0, tzT: 0, rub: 0, adj: new Set(), edgePx: [] }));
+  for (let y = 0; y < NT; y++) for (let x = 0; x < NT; x++) { const k = y * NT + x, u = (x + .5) / NT, v = (y + .5) / NT, d = sd(u, v);
+    p.base[k] = 1; if (d >= -pal.rimW) continue; p.ins[k] = 1;
+    const wu = u + .05 * (fbm(u * 6, v * 6, seed + 1, 3) - .5), wv = v + .05 * (fbm(u * 6 + 5, v * 6, seed + 2, 3) - .5);
+    let a = 0, b = 0, da = 1e9, db = 1e9; for (let c = 0; c < seeds.length; c++) { const q = (seeds[c][0] - wu) ** 2 + (seeds[c][1] - wv) ** 2; if (q < da) { db = da; b = a; da = q; a = c; } else if (q < db) { db = q; b = c; } }
+    const sep = Math.hypot(seeds[a][0] - seeds[b][0], seeds[a][1] - seeds[b][1]) || 1; let e = Math.max(0, (db - da) / (2 * sep) * NT + (vnoise(x * .3, y * .3, seed + 8) - .5) * .5);
+    const rd = (-d - pal.rimW) * NT; p.cid[k] = a; p.nb[k] = b; p.edge[k] = Math.min(e, rd * 1.15 + .3); if (rd * 1.15 + .3 < e) p.nb[k] = 255;
+    p.thr[k] = clamp((fbm(u * 5, v * 5, seed + 3, 3) - .3) / .42, 0, 1) * .8 + .16;
+    p.lump[k] = fbm(u * 20, v * 20, seed + 4, 3) * .75 + vnoise(u * 52, v * 52, seed + 5) * .25;
+    const r2 = (u - .5) ** 2 + (v - .5) ** 2;
+    p.base[k] = .978 + .014 * Math.max(0, 1 - r2 * 4.2) + .007 * (fbm(u * 26, v * 26, seed + 6, 2) - .5) + (sh.e ? .085 * roseEmboss(u, v) : 0);
+    const c = cells[a]; c.cx += u; c.cy += v; c.n++; if (e < 1.2 && b !== a) { c.adj.add(b); cells[b].adj.add(a); } if (e < 2.6 && (k * 7 + y) % 3 === 0) c.edgePx.push(k); }
+  for (const c of cells) { if (c.n) { c.cx /= c.n; c.cy /= c.n; } else { c.cx = c.su; c.cy = c.sv; } }
+  p.cells = cells; return p;
+}
+function resetPan(p) { p.dent.fill(0); p.comp.fill(0); p.lost = 0; for (const c of p.cells) Object.assign(c, { st: 0, crack: 0, loose: 0, dr: 0, drT: 0, vd: 0, tx: 0, tz: 0, txT: 0, tzT: 0, rub: 0 }); p.dirty = true; }
+
+// ---- 칸 상태 → 아틀라스(R 높이, G 눌린 정도, B 금, A 부스러기) ----
+function composite(p, atlas, tile, tilesX) {
+  const W = tilesX * NT, ox = (tile % tilesX) * NT, oy = Math.floor(tile / tilesX) * NT, out = atlas, cs = p.cells, lost = p.lost;
+  for (let y = 0; y < NT; y++) { let o = ((oy + y) * W + ox) * 4; const v = (y + .5) / NT;
+    for (let x = 0; x < NT; x++, o += 4) { const k = y * NT + x;
+      if (!p.ins[k]) { out[o] = 213; out[o + 1] = 0; out[o + 2] = 0; out[o + 3] = 0; p.hc[k] = 1; continue; }
+      const u = (x + .5) / NT, c = cs[p.cid[k]], nbi = p.nb[k], n = nbi === 255 ? null : cs[nbi];
+      let h = p.base[k] - lost - p.dent[k];
+      if (c.loose) h += -c.dr + c.tx * (u - c.cx) + c.tz * (v - c.cy);
+      if (c.rub > 0) { const m = Math.min(1, c.rub * 1.5), t = (.62 - .5 * Math.min(1, c.rub)) + (p.lump[k] - .5) * 1.05 - lost * .5; h = h * (1 - m) + Math.min(h, t) * m; }
+      let crk = 0; const ls0 = Math.max(c.loose, n ? n.loose : c.loose); const lv = ls0 ? 1 : Math.max(c.crack, n ? n.crack : c.crack * .8) * .78;
+      if (lv * 1.04 > p.thr[k]) { const ls = Math.max(c.loose, n ? n.loose : c.loose) , rb = Math.max(c.rub, n ? n.rub : 0), w = .62 + .85 * ls + 1.5 * Math.min(1, rb);
+        crk = (1 - sstep(w * .45, w, p.edge[k])) * Math.min(1, (lv * 1.04 - p.thr[k]) * 5); h -= crk * (.06 + .3 * ls); }
+      h = clamp(h, 0, 1.18); p.hc[k] = h;
+      out[o] = h / 1.2 * 255 + .5; out[o + 1] = Math.min(255, p.comp[k] * 255); out[o + 2] = crk * (.5 + .5 * Math.min(1, ls0 + Math.max(c.rub, n ? n.rub : 0))) * 255; out[o + 3] = Math.min(1, Math.max(c.rub * 1.3, c.loose * .3)) * 255; } }
+}
+
+// ---- 공용 GLSL ----
+const COMMON = /* glsl */`
+uniform vec3 uL; uniform vec3 uLs;
+float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx)*.1031); p3 += dot(p3, p3.yzx+33.33); return fract((p3.x+p3.y)*p3.z); }
+vec2 hash22(vec2 p){ vec3 p3 = fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); p3 += dot(p3,p3.yzx+33.33); return fract((p3.xx+p3.yz)*p3.zy); }
+float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash12(i),hash12(i+vec2(1,0)),f.x), mix(hash12(i+vec2(0,1)),hash12(i+1.),f.x), f.y); }
+vec3 envC(vec3 r){
+  vec3 c = mix(vec3(.34,.31,.32), vec3(.93,.92,.93), smoothstep(-.35,.95,r.y));
+  vec3 a = normalize(vec3(-.42,.84,-.36)); float k = dot(r,a);
+  c += vec3(2.4,2.35,2.3)*smoothstep(.915,.965,k);
+  vec3 b = normalize(vec3(.62,.62,-.48)); c += vec3(.75)*smoothstep(.955,.985,dot(r,b));
+  return c; }
+vec3 toS(vec3 c){ return pow(max(c,0.), vec3(1./2.2)); }
+vec3 plastic(vec3 base, vec3 n, vec3 V, float gloss){
+  vec3 L = normalize(uL); vec3 H = normalize(L+V); float nl = max(dot(n,L),0.);
+  float fr = .04 + .96*pow(1.-max(dot(n,V),0.),5.);
+  vec3 R = reflect(-V,n); vec3 e = envC(R);
+  return base*(.46 + .62*nl) + e*(.035 + fr*.35)*gloss + vec3(1.)*pow(max(dot(n,H),0.),90.)*.25*gloss; }
+`;
+
+// ---- 케이스 윗면 + 칸 셰이더 ----
+const trayMat = new THREE.ShaderMaterial({
+  uniforms: { uAtlas: { value: null }, uDust: { value: null }, uTiles: { value: new THREE.Vector2(5, 4) }, uN: { value: NT },
+    uCols: { value: 4 }, uRows: { value: 5 }, uP: { value: 1 }, uS: { value: .93 }, uShape: { value: 0 }, uRimW: { value: .034 }, uDepth: { value: DEPTH },
+    uCol: { value: Array.from({ length: 20 }, () => new THREE.Color()) }, uFin: { value: Array.from({ length: 20 }, () => new THREE.Vector4()) }, uGlt: { value: Array.from({ length: 20 }, () => new THREE.Color()) },
+    uCase: { value: new THREE.Color() }, uTray: { value: new THREE.Vector4(3, 3, .34, 0) }, uL: { value: LBASE.clone() }, uLs: { value: LBASE.clone() } },
+  vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: COMMON + /* glsl */`
+varying vec3 vW;
+uniform sampler2D uAtlas, uDust; uniform vec2 uTiles; uniform float uN, uCols, uRows, uP, uS, uShape, uRimW, uDepth;
+uniform vec3 uCol[20]; uniform vec4 uFin[20]; uniform vec3 uGlt[20]; uniform vec3 uCase; uniform vec4 uTray;
+float sdHeart(vec2 uv){ vec2 p = vec2(abs((uv.x-.5)*1.25), (.5-uv.y)*1.25+.552); float d;
+  if (p.y+p.x>1.) d = length(p-vec2(.25,.75)) - .353553; else { float t=.5*max(p.x+p.y,0.); d = sqrt(min(dot(p-vec2(0,1),p-vec2(0,1)), dot(p-vec2(t),p-vec2(t)))) * sign(p.x-p.y);} return d/1.25; }
+float sdRB(vec2 uv){ float r=.14, b=.5-.035-r; vec2 q=abs(uv-.5)-b; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }
+float sdPan(vec2 uv){ return uShape<.5 ? sdHeart(uv) : sdRB(uv); }
+vec2 gTile;
+vec4 TX(vec2 uv){ return texture2D(uAtlas, (gTile + clamp(uv, vec2(.5/uN), vec2(1.-.5/uN)))/uTiles); }
+void main(){
+  vec2 p = vW.xz;
+  vec2 q0 = abs(p) - (uTray.xy - uTray.z); if (length(max(q0,0.)) + min(max(q0.x,q0.y),0.) - uTray.z > 0.) discard;
+  vec3 V = normalize(cameraPosition - vW); vec3 L = normalize(uL);
+  vec4 dust = texture2D(uDust, (p + uTray.xy)/(2.*uTray.xy));
+  vec2 cell = floor(vec2((p.x + uCols*uP*.5)/uP, (p.y + uRows*uP*.5)/uP));
+  float d = 1.; vec2 luv = vec2(0.);
+  if (cell.x>=0. && cell.y>=0. && cell.x<uCols && cell.y<uRows) { vec2 c = (cell+.5)*uP - vec2(uCols,uRows)*uP*.5; luv = (p-c)/uS + .5; d = sdPan(luv); }
+  float e = .004; vec2 gd = vec2(sdPan(luv+vec2(e,0.)) - sdPan(luv-vec2(e,0.)), sdPan(luv+vec2(0.,e)) - sdPan(luv-vec2(0.,e)))/(2.*e); gd /= max(length(gd),1e-4);
+  vec3 col;
+  if (d > 0.) {
+    // 케이스: 매끈한 플라스틱, 칸 둘레는 살짝 경사(움푹한 자리), 가루 먼지가 내려앉아요
+    float lip = smoothstep(.03, 0., d);
+    vec3 n = normalize(vec3(-gd.x*lip*.35, 1., -gd.y*lip*.35));
+    float gl = 1. - dust.a*.9;
+    col = plastic(uCase*(1. - .025*vn(p*40.)), n, V, gl);
+    col *= 1. - .45*smoothstep(.007, 0., d) - .12*smoothstep(.03,0.,d);
+    vec3 dl = pow(dust.rgb, vec3(2.2)); col = mix(col, dl*(.4+.62*max(dot(n,L),0.))*(.9+.2*vn(p*300.)), clamp(dust.a,0.,.85));
+  } else if (d > -uRimW) {
+    // 은색 틴 테두리: 둥글게 말린 가장자리
+    float t = (d + uRimW)/uRimW; vec3 n = normalize(vec3(gd.x*(t*2.-1.)*1.3, 1., gd.y*(t*2.-1.)*1.3));
+    vec3 R = reflect(-V,n); vec3 en = envC(R);
+    col = vec3(.5,.5,.53)*(.18+.42*max(dot(n,L),0.)) + en*vec3(.62,.62,.66)*(.55+.45*smoothstep(.3,.7,t));
+    col *= 1. - .45*smoothstep(.3,0.,t);
+    col = mix(col, pow(dust.rgb, vec3(2.2))*.85, clamp(dust.a*.7,0.,.6));
+  } else {
+    int idx = int(cell.y*uCols + cell.x); float fi = float(idx);
+    gTile = vec2(mod(fi,uTiles.x), floor(fi/uTiles.x));
+    vec3 base = uCol[idx]; vec4 fin = uFin[idx];
+    float tx = 1./uN, hS = 1.2*uDepth, dw = 2.*tx*uS;
+    vec4 s0 = TX(luv);
+    float hl = TX(luv-vec2(tx,0.)).r, hr = TX(luv+vec2(tx,0.)).r, hu = TX(luv-vec2(0.,tx)).r, hd = TX(luv+vec2(0.,tx)).r;
+    float comp = s0.g, crk = s0.b, loose = s0.a, hh = s0.r*1.2;
+    vec3 n = normalize(vec3(-(hr-hl)*hS/dw*2.4, 1., -(hd-hu)*hS/dw*2.4));
+    // 고운 가루 결(누른 곳은 매끈해요)
+    float gr = vn(luv*uN*2.2) - .5, gr2 = vn(luv*uN*.55 + 9.) - .5;
+    n = normalize(n + vec3(gr, 0., vn(luv*uN*2.2+3.)-.5)*(.16*(1.-comp*.8) + .25*loose));
+    // 그림자: 빛 쪽으로 몇 칸 걸어가며 높은 곳이 가리는지 봐요
+    vec2 ld = normalize(L.xz); float tanE = L.y/length(L.xz); float h0 = s0.r*hS, occ = 0.;
+    for (int k=1;k<=5;k++){ float dd = float(k*k)*.8*tx; float hs = TX(luv + ld*dd).r*hS; occ = max(occ, smoothstep(0., .0045, hs - h0 - dd*uS*tanE)); }
+    float avg = (TX(luv+vec2(5.*tx,0.)).r + TX(luv-vec2(5.*tx,0.)).r + TX(luv+vec2(0.,5.*tx)).r + TX(luv-vec2(0.,5.*tx)).r)*.25;
+    float ao = clamp(1. - max(avg - s0.r, 0.)*9., .45, 1.);
+    // 가루 색
+    vec3 alb = base*(.95 + .09*gr + .07*gr2);
+    alb = mix(alb, pow(base, vec3(1.3))*.76, comp*.85);
+    alb = mix(alb, base*(1.06 + .22*gr), loose*.55);
+    float nl = dot(n,L), wrap = max((nl+.3)/1.3, 0.);
+    vec3 lit = alb*(.36*ao + .7*wrap*(1.-.7*occ));
+    vec3 H = normalize(normalize(uLs)+V);
+    lit += base*pow(max(dot(n,normalize(L+V)),0.), 18.)*comp*.12*(1.-occ);
+    // 쉬머: 비단 같은 넓은 광택 + 촘촘한 펄 / 누르면 더 반들반들
+    if (fin.x > .5) {
+      float sh = pow(max(dot(n,H),0.), mix(12., 26., comp)) * fin.y * (.55 + .5*comp) * (1.-occ*.7);
+      vec3 tint = mix(vec3(1.), base*1.7+.15, .55);
+      lit += tint*sh*.42 + min(envC(reflect(-V,n)), vec3(1.1))*tint*fin.y*(.025 + .04*comp);
+      float gs = fin.x > 1.5 ? 64. : 230.; vec2 g = luv*gs, id = floor(g); vec2 r = hash22(id + fi*17.3), f = fract(g) - .5 - (hash22(id*3.1+fi) - .5)*.7;
+      float on = fin.x > 1.5 ? step(.62, hash12(id*1.7+fi)) : step(.35, r.x);
+      vec3 sn = normalize(vec3((r.x-.5)*mix(1.5,.45,comp), 1., (r.y-.5)*mix(1.5,.45,comp)));
+      float rad = fin.x > 1.5 ? .2 + .22*r.y : .32;
+      float sp = pow(max(dot(sn,H),0.), fin.x > 1.5 ? 420. : 260.) * smoothstep(rad, rad*.35, length(f)) * on * (1.-occ) * (1.-crk);
+      vec3 gc = fin.x > 1.5 ? mix(uGlt[idx], vec3(1.,.85,.95), step(.7, r.y)*.6) : vec3(1.,.97,.95);
+      lit += gc*sp*(fin.x > 1.5 ? 5. : 2.2);
+      if (fin.x > 1.5) lit = mix(lit, uGlt[idx]*(.35+.6*max(nl,0.)), on*smoothstep(rad, rad*.5, length(f))*.35);
+    }
+    // 틴 바닥이 드러난 곳
+    float tin = smoothstep(.085, .02, hh);
+    float rr = length(luv-.5); vec2 rd = (luv-.5)/max(rr,1e-3); float bn = vn(vec2(rr*700., 1.)) - .5; vec3 tn = normalize(vec3(rd.x*bn*.5, 1., rd.y*bn*.5));
+    float br = vn(vec2(rr*1100., atan(luv.y-.5, luv.x-.5)*2.));
+    float an = pow(max(dot(normalize(vec3(rd.y,0.,-rd.x)), normalize(normalize(uLs)+V)),0.), 2.)*.0 + abs(dot(vec2(rd.y,-rd.x), normalize(uLs.xz)));
+    vec3 met = vec3(.2,.2,.22)*(.4 + .5*max(dot(tn,L),0.)) + vec3(.26,.26,.29)*(.55+.7*br)*(.6 + .8*an*an) + vec3(.35)*smoothstep(.1,.0,abs(an-.98))*br;
+    met = mix(met, lit*(.85+.3*vn(luv*240.)), .1 + .45*smoothstep(.5,.95,vn(luv*38.)+.25*vn(luv*150.)));
+    lit = mix(lit, met*(1.-.55*occ)*ao, tin);
+    // 금: 갈라진 틈은 어두워요
+    lit = mix(lit, lit*.28, crk*crk*.8);
+    lit = mix(lit, pow(dust.rgb, vec3(2.2))*(.4+.62*wrap), clamp(dust.a*.5,0.,.45));
+    col = lit;
+  }
+  gl_FragColor = vec4(toS(col), 1.);
+}` });
+
+// ---- 케이스 옆면·뚜껑·테이블·부스러기 ----
+const plasticMat = new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Color() }, uL: trayMat.uniforms.uL, uLs: trayMat.uniforms.uLs },
+  vertexShader: `varying vec3 vW, vN; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW=w.xyz; vN = normalize(mat3(modelMatrix)*normal); gl_Position = projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: COMMON + `varying vec3 vW, vN; uniform vec3 uC; void main(){ vec3 V = normalize(cameraPosition-vW); vec3 n = normalize(vN); vec3 c = plastic(uC, n, V, 1.); c *= mix(.78, 1., smoothstep(-.13, 0., vW.y)); gl_FragColor = vec4(toS(c),1.); }` });
+const tableMat = new THREE.ShaderMaterial({ uniforms: { uL: trayMat.uniforms.uL, uLs: trayMat.uniforms.uLs, uTray: trayMat.uniforms.uTray, uLid: { value: new THREE.Vector4(0, 0, 0, 0) } },
+  vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: COMMON + `varying vec3 vW; uniform vec4 uTray, uLid;
+    float sdR(vec2 p, vec2 b, float r){ vec2 q = abs(p)-b+r; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }
+    void main(){ vec2 p = vW.xz; vec3 c = vec3(.905,.87,.85);
+      float lin = vn(vec2(p.x*90., p.y*6.))*.5 + vn(vec2(p.x*6., p.y*90.))*.5; c *= .965 + .05*lin + .02*vn(p*700.);
+      float d = sdR(p - vec2(.1,.16), uTray.xy, uTray.z); c *= 1. - .34*smoothstep(.55, -.2, d) - .22*smoothstep(.12,-.05,d);
+      if (uLid.w > 0.) { float dl = sdR(p - vec2(.06, uLid.y), vec2(uTray.x, uLid.z), uTray.z); c *= 1. - .1*smoothstep(.4, -.1, dl); }
+      c *= 1. - .18*smoothstep(4., 11., length(p));
+      gl_FragColor = vec4(toS(c),1.); }` });
+const lidMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  uniforms: { uC: { value: new THREE.Color() }, uSize: { value: new THREE.Vector2(3, 3) }, uR: { value: .34 }, uMirror: { value: 0 }, uL: trayMat.uniforms.uL, uLs: trayMat.uniforms.uLs },
+  vertexShader: `varying vec3 vW, vN; varying vec2 vP; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW=w.xyz; vN = normalize(mat3(modelMatrix)*vec3(0.,0.,1.)); vP = position.xy; gl_Position = projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: COMMON + `varying vec3 vW, vN; varying vec2 vP; uniform vec3 uC; uniform vec2 uSize; uniform float uR, uMirror;
+    float sdR(vec2 p, vec2 b, float r){ vec2 q = abs(p)-b+r; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }
+    void main(){ float od = sdR(vP, uSize, uR); if (od > 0.) discard;
+      vec3 V = normalize(cameraPosition-vW); vec3 n = normalize(vN); if (dot(n,V) < 0.) n = -n;
+      float fw = uMirror > .5 ? .2 : .24; float id = sdR(vP, uSize - fw, max(uR - fw, .08));
+      vec3 R = reflect(-V,n); vec3 e = envC(R); float fr = .04 + .96*pow(1.-max(dot(n,V),0.),5.);
+      vec3 c; float a = 1.;
+      float gl = dot(vP, normalize(vec2(1.,.8))); float glare = smoothstep(.5,0.,abs(gl - .4))*.5 + smoothstep(.12,0.,abs(gl + .55))*.35 + smoothstep(.06,0.,abs(gl + .8))*.3;
+      if (id > 0.) { float t = smoothstep(-.06, 0., od) + smoothstep(.05, 0., id); vec3 nn = normalize(n + vec3(0.,0.,0.)); c = plastic(uC, nn, V, 1.)*(1. - .18*t) + vec3(.25)*smoothstep(.02,0.,abs(id-.012)); }
+      else if (uMirror > .5) { c = mix(vec3(.55,.52,.53), vec3(.9,.87,.88), smoothstep(-uSize.y, uSize.y, vP.y)) * (.9 + .1*e.g) + glare*.35; c += vec3(.5)*smoothstep(.015,0.,abs(id+.008)); }
+      else { c = e*1.05 + glare*.6; a = 0.;  a = clamp(.06 + fr*.6 + max(e.g-1.,0.)*.3 + glare*.28, 0., .85); float edge = smoothstep(.05, 0., -id); c = mix(c, vec3(1.), edge*.6); a = max(a, edge*.45); }
+      gl_FragColor = vec4(toS(c), a); }` });
+const crumbMat = new THREE.ShaderMaterial({ uniforms: { uL: trayMat.uniforms.uL, uLs: trayMat.uniforms.uLs },
+  vertexShader: `varying vec3 vN, vC, vW, vP; void main(){ mat4 m = modelMatrix*instanceMatrix; vec4 w = m*vec4(position,1.); vW=w.xyz; vN = normalize(mat3(m)*normal); vC = instanceColor; vP = position*9. + vec3(instanceMatrix[3].xz*37., 0.); gl_Position = projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: COMMON + `varying vec3 vN, vC, vW, vP; void main(){ vec3 L = normalize(uL); vec3 n = normalize(vN); float g = vn(vP.xy*3.+vP.z)*.5+vn(vP.yz*7.)*.5;
+    vec3 c = vC*(.92+.16*g); float nl = dot(n,L); c = c*(.4 + .8*max((nl+.25)/1.25,0.)); gl_FragColor = vec4(toS(c),1.); }` });
+const dustMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uScale: { value: 400 }, uL: trayMat.uniforms.uL, uLs: trayMat.uniforms.uLs },
+  vertexShader: `attribute vec4 aC; attribute float aSize; varying vec4 vC; uniform float uScale; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*mv; gl_PointSize = aSize*uScale/-mv.z; vC = aC; }`,
+  fragmentShader: COMMON + `varying vec4 vC; void main(){ vec2 q = gl_PointCoord-.5; float r = length(q)*2.; if (r>1.) discard; float n = vn(gl_PointCoord*5. + vC.a*40.);
+    float a = exp(-r*r*2.6)*(1.-smoothstep(.75,1.,r))*vC.a*(.6+.6*n); gl_FragColor = vec4(toS(vC.rgb*(.95+.1*n)), a); }` });
+const shadowMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uScale: dustMat.uniforms.uScale },
+  vertexShader: `attribute float aSize; attribute float aA; varying float vA; uniform float uScale; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*mv; gl_PointSize = aSize*uScale/-mv.z; vA = aA; }`,
+  fragmentShader: `varying float vA; void main(){ float r = length(gl_PointCoord-.5)*2.; if (r>1.) discard; gl_FragColor = vec4(0.18,0.1,0.1, (1.-smoothstep(.2,1.,r))*vA); }` });
+const flakeMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uScale: dustMat.uniforms.uScale, uL: trayMat.uniforms.uL, uLs: trayMat.uniforms.uLs },
+  vertexShader: `attribute vec3 aN; attribute vec3 aC; attribute float aSize; varying vec3 vC; varying float vB; uniform float uScale; uniform vec3 uLs;
+    void main(){ vec4 w = modelMatrix*vec4(position,1.); vec4 mv = viewMatrix*w; gl_Position = projectionMatrix*mv; vec3 V = normalize(cameraPosition - w.xyz); vec3 H = normalize(normalize(uLs)+V);
+      vB = .35 + 4.*pow(max(dot(normalize(aN),H),0.), 70.); gl_PointSize = aSize*uScale/-mv.z*(1.+.6*min(vB-.35,1.)); vC = aC; }`,
+  fragmentShader: COMMON + `varying vec3 vC; varying float vB; void main(){ vec2 q = abs(gl_PointCoord-.5)*2.; float s = q.x+q.y; if (s>1.) discard; float star = max(1.-q.x*6.,0.)*max(1.-q.y,0.) + max(1.-q.y*6.,0.)*max(1.-q.x,0.);
+    vec3 c = vC*(.75 + .35*(1.-s)) + vec3(1.)*star*max(vB-.6,0.); gl_FragColor = vec4(toS(c*clamp(vB+.35,.8,2.6)), smoothstep(1.,.7,s)*.9 + star*.2); }` });
+
+// ---- 장면 물체 ----
+const trayGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+const tray = new THREE.Mesh(trayGeo, trayMat); tray.renderOrder = 1; scene.add(tray);
+let body = new THREE.Mesh(new THREE.BufferGeometry(), plasticMat); scene.add(body);
+const table = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), tableMat); table.position.y = -TH - .002; scene.add(table);
+const lidGroup = new THREE.Group(); const lid = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), lidMat); lid.renderOrder = 5; lidGroup.add(lid); scene.add(lidGroup);
+
+// 부스러기(진짜 입체 조각): 각진 조약돌 모양
+const crumbGeo = (() => { const g = new THREE.IcosahedronGeometry(1, 0), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i), h = hash2(Math.round(x * 100), Math.round(y * 100), Math.round(z * 100)); const s = .72 + .5 * h; a.setXYZ(i, x * s, y * s * .62, z * s); } g.computeVertexNormals(); return g; })();
+const MAXC = 460, MAXD = 240, MAXF = 260;
+const crumbMesh = new THREE.InstancedMesh(crumbGeo, crumbMat, MAXC); crumbMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAXC * 3), 3); crumbMesh.count = 0; crumbMesh.frustumCulled = false; crumbMesh.renderOrder = 2; scene.add(crumbMesh);
+function pointsGeo(n, attrs) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); for (const [k, s] of attrs) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * s), s)); g.setDrawRange(0, 0); return g; }
+const shGeo = pointsGeo(MAXC, [['aSize', 1], ['aA', 1]]), shPts = new THREE.Points(shGeo, shadowMat); shPts.frustumCulled = false; shPts.renderOrder = 1.5; scene.add(shPts);
+const dGeo = pointsGeo(MAXD, [['aC', 4], ['aSize', 1]]), dPts = new THREE.Points(dGeo, dustMat); dPts.frustumCulled = false; dPts.renderOrder = 4; scene.add(dPts);
+const fGeo = pointsGeo(MAXF, [['aN', 3], ['aC', 3], ['aSize', 1]]), fPts = new THREE.Points(fGeo, flakeMat); fPts.frustumCulled = false; fPts.renderOrder = 3; scene.add(fPts);
+
+// 가루 먼지가 내려앉는 자국(케이스 전체를 덮는 작은 캔버스)
+const dustCv = document.createElement('canvas'), dctx = dustCv.getContext('2d'); const dustTex = new THREE.CanvasTexture(dustCv); dustTex.flipY = false; dustTex.colorSpace = THREE.NoColorSpace;
+trayMat.uniforms.uDust.value = dustTex;
+
+// ---- 팔레트 만들기 ----
+const STATE = {}; let cur = null, lay = null, palKey = 'heart';
+function buildPal(key) { const pal = PALS[key]; const n = pal.shades.length, tilesX = key === 'heart' ? 5 : 3, tilesY = Math.ceil(n / tilesX);
+  const atlasData = new Uint8Array(tilesX * NT * tilesY * NT * 4); const atlas = new THREE.DataTexture(atlasData, tilesX * NT, tilesY * NT, THREE.RGBAFormat, THREE.UnsignedByteType);
+  atlas.minFilter = atlas.magFilter = THREE.LinearFilter; atlas.generateMipmaps = false; atlas.colorSpace = THREE.NoColorSpace; atlas.needsUpdate = true;
+  const pans = pal.shades.map((s, i) => makePan(pal, i, (key === 'heart' ? 1000 : 5000) + i * 97));
+  return { key, pal, pans, atlas, atlasData, tilesX, tilesY }; }
+function layout() { const pal = cur.pal, land = innerWidth > innerHeight * 1.05; let cols, rows; if (cur.key === 'heart') { cols = land ? 5 : 4; rows = land ? 4 : 5; } else { cols = rows = 3; }
+  const hw = cols * pal.P / 2 + pal.M, hd = rows * pal.P / 2 + pal.M + (cur.key === 'rose' ? .05 : 0);
+  lay = { cols, rows, P: pal.P, S: pal.S, hw, hd, land };
+  const u = trayMat.uniforms; u.uCols.value = cols; u.uRows.value = rows; u.uP.value = pal.P; u.uS.value = pal.S; u.uShape.value = pal.shape; u.uRimW.value = pal.rimW; u.uTray.value.set(hw, hd, pal.round, 0);
+  u.uTiles.value.set(cur.tilesX, cur.tilesY); u.uAtlas.value = cur.atlas; u.uCase.value.copy(lin(pal.caseCol)); plasticMat.uniforms.uC.value.copy(lin(pal.caseCol));
+  pal.shades.forEach((s, i) => { u.uCol.value[i].copy(lin(s.c)); u.uFin.value[i].set(s.f, s.f === 1 ? .9 : s.f === 2 ? .55 : .12, 0, 0); u.uGlt.value[i].copy(lin(s.g || '#ffffff')); });
+  tray.scale.set(2 * hw, 1, 2 * hd);
+  const bs = .045, shape = new THREE.Shape(), r = pal.round, w = hw - bs, h = hd - bs, rr = Math.max(.05, r - bs);
+  shape.moveTo(-w + rr, -h); shape.lineTo(w - rr, -h); shape.quadraticCurveTo(w, -h, w, -h + rr); shape.lineTo(w, h - rr); shape.quadraticCurveTo(w, h, w - rr, h); shape.lineTo(-w + rr, h); shape.quadraticCurveTo(-w, h, -w, h - rr); shape.lineTo(-w, -h + rr); shape.quadraticCurveTo(-w, -h, -w + rr, -h);
+  const g = new THREE.ExtrudeGeometry(shape, { depth: TH - 2 * bs, bevelEnabled: true, bevelThickness: bs, bevelSize: bs, bevelSegments: 4, curveSegments: 10 }); g.rotateX(-Math.PI / 2); g.translate(0, -TH + bs - .002, 0);
+  body.geometry.dispose(); body.geometry = g;
+  // 뚜껑: 경첩에서 뒤로 활짝 젖혀져 있어요(하트는 투명 창, 로즈는 거울)
+  // 뚜껑: 경첩에서 뒤로 활짝 젖혀져 있어요(하트는 투명 창, 로즈는 거울). 평면 좌표(xy)를 셰이더에서 그대로 써요
+  lid.geometry.dispose(); lid.geometry = new THREE.PlaneGeometry(2 * hw, 2 * hd); lid.rotation.set(-Math.PI / 2, 0, 0); lid.position.set(0, 0, -hd);
+  lidMat.uniforms.uC.value.copy(lin(pal.lidFrame)); lidMat.uniforms.uSize.value.set(hw, hd); lidMat.uniforms.uR.value = pal.round; lidMat.uniforms.uMirror.value = pal.mirror;
+  lidGroup.position.set(0, .01, -hd); lidGroup.rotation.x = LIDA;
+  tableMat.uniforms.uLid.value.set(0, -hd - hd * Math.cos(LIDA), hd * Math.cos(LIDA), 1);
+  // 먼지 캔버스
+  dustCv.width = 512; dustCv.height = Math.round(512 * hd / hw); dctx.clearRect(0, 0, dustCv.width, dustCv.height); dustTex.dispose(); dustTex.needsUpdate = true;
+  clearParticles(); cur.pans.forEach(p => p.dirty = true); repack();
+}
+function repack(force) { let any = false; cur.pans.forEach((p, i) => { if (p.dirty || force) { composite(p, cur.atlasData, i, cur.tilesX); p.dirty = false; any = true; wakeCrumbsOn(i); } }); if (any) { cur.atlas.needsUpdate = true; dirty = true; } }
+
+// ---- 카메라 맞추기 ----
+const elBar = document.querySelector('.bar'), elHint = document.getElementById('hint'), elFoot = document.getElementById('foot');
+function place(d) { camera.position.set(0, Math.cos(TILT) * d, Math.sin(TILT) * d); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(true); }
+function bbox(w, h, pts) { let a = 1e9, b = -1e9, c = 1e9, e = -1e9; const v = new THREE.Vector3(); for (const p of pts) { v.copy(p).project(camera); const x = (v.x + 1) / 2 * w, y = (1 - v.y) / 2 * h; a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); e = Math.max(e, y); } return { w: b - a, h: e - c, cx: (a + b) / 2, cy: (c + e) / 2 }; }
+const prTop = () => Math.min(devicePixelRatio || 1, THUMB ? 3 : 2.6, Math.sqrt((THUMB ? 1.2e6 : 2.3e6) / (innerWidth * innerHeight)));
+let prCap = 3, dirty = true;
+function resize() { const w = innerWidth, h = innerHeight; const was = lay && lay.land;
+  if (cur && (!lay || (innerWidth > innerHeight * 1.05) !== was)) layout();
+  renderer.setPixelRatio(Math.min(prTop(), prCap)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.clearViewOffset(); camera.updateProjectionMatrix();
+  const top = THUMB ? 8 : elBar.getBoundingClientRect().bottom + 12, bot = THUMB ? h - 8 : (w > h ? elFoot.getBoundingClientRect().top : Math.min(elHint.getBoundingClientRect().top, elFoot.getBoundingClientRect().top)) - 10;
+  const tablet = Math.min(w, h) >= 600, maxW = tablet ? Math.min(w * .7, 640) : w - 2 * Math.max(12, w * .03), maxH = Math.max(120, bot - top) * (tablet ? .9 : 1);
+  const pts = []; for (const x of [-lay.hw, lay.hw]) for (const z of [-lay.hd, lay.hd]) for (const y of [0, -TH]) pts.push(new THREE.Vector3(x, y, z));
+  const showLid = !lay.land && !THUMB && h / w > 1.45; lidGroup.visible = !THUMB && !lay.land || showLid; if (showLid) { lidGroup.updateMatrixWorld(true); const c = Math.cos(LIDA), s = Math.sin(LIDA), L2 = lay.hd * 2; for (const x of [-lay.hw, lay.hw]) pts.push(new THREE.Vector3(x, .01 + s * L2 * .3, -lay.hd - c * L2 * .3)); }
+  let lo = 4, hi = 200; for (let i = 0; i < 26; i++) { const d = (lo + hi) / 2; place(d); const b = bbox(w, h, pts); if (b.w > maxW || b.h > maxH) lo = d; else hi = d; }
+  place(hi); const b = bbox(w, h, pts); camera.setViewOffset(w, h, b.cx - w / 2, b.cy - (top + bot) / 2, w, h); camera.updateProjectionMatrix();
+  dustMat.uniforms.uScale.value = renderer.domElement.height * camera.projectionMatrix.elements[5] / 2; dirty = true; }
+
+// ---- 소리(진짜 녹음만: 모래 누르기·설탕 알갱이·그레이엄 크래커·크래커 빵 부수기) ----
+let soundOn = SlimeSound.on();
+let ac = null, master = null; const B = { press: [], grain: [], crack: [], crunch: [], land: [], bed: [], bedSand: [] };
+try { ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); master = ac.createGain(); master.gain.value = .95; master.connect(ac.destination); } catch (e) { ac = null; }
+const loadOne = async (url, into, tries = 2) => { for (let n = 0; n < tries; n++) { try { const r = await fetch(url); if (!(r.ok || r.status === 0)) throw 0; const b = await r.arrayBuffer(); into.push(await new Promise((ok, no) => ac.decodeAudioData(b, ok, no))); return; } catch (e) {} } };
+const two = n => String(n).padStart(2, '0');
+if (ac && !THUMB) (async () => { const q = [];
+  for (let i = 1; i <= 6; i++) q.push([`sfx/real/sand_press_${two(i)}.m4a`, B.press]); for (let i = 1; i <= 6; i++) q.push([`sfx/real/sugar_${two(i)}.m4a`, B.grain]);
+  for (let i = 1; i <= 6; i++) q.push([`sfx/real/cookie_${two(i)}.m4a`, B.crack]); for (let i = 1; i <= 9; i++) q.push([`sfx/real/crunch_cookie_${two(i)}.m4a`, B.crunch]);
+  q.push(['sfx/real/land_soft_01.m4a', B.land], ['sfx/real/land_soft_02.m4a', B.land], ['sfx/real/bed_sugar.m4a', B.bed], ['sfx/real/bed_sand.m4a', B.bedSand]);
+  const worker = async () => { while (q.length) { const [u, into] = q.shift(); await loadOne(u, into); } }; await Promise.all([worker(), worker(), worker()]); })();
+const wakeAudio = () => { if (ac && ac.state !== 'running') { try { ac.resume().catch(() => {}); } catch (e) {} } };
+['pointerdown', 'touchstart', 'touchend', 'click'].forEach(t => document.addEventListener(t, wakeAudio, { capture: true, passive: true }));
+const soundLog = [], voices = [], lastPick = new Map();
+function pick(bank) { const a = B[bank]; if (!a || !a.length) return null; let b = a[Math.random() * a.length | 0]; if (b === lastPick.get(bank) && a.length > 1) b = a[(a.indexOf(b) + 1) % a.length]; lastPick.set(bank, b); return b; }
+function play(bank, gain, rate, pan = 0, lp = 9000, delay = 0) { soundLog.push({ bank, gain: +gain.toFixed(2), rate: +rate.toFixed(2) }); if (soundLog.length > 120) soundLog.shift();
+  if (!soundOn || !ac) return; const buf = pick(bank); if (!buf) return;
+  const now = performance.now(); while (voices.length && now - voices[0] > 110) voices.shift(); const crowd = voices.length; if (crowd > 6) return; voices.push(now);
+  const go = () => { const s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; s.buffer = buf; s.playbackRate.value = rate; g.gain.value = gain / (1 + .25 * crowd); s.connect(f).connect(g);
+    if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); g.connect(p).connect(master); } else g.connect(master); s.start(ac.currentTime + delay); };
+  if (ac.state === 'running') go(); else { wakeAudio(); const t0 = performance.now(); ac.resume().then(() => { if (performance.now() - t0 < 450) go(); }).catch(() => {}); } }
+// 문지를 때 깔리는 사각사각 소리(설탕 알갱이 녹음 반복)
+const beds = {}; function bed(name, target, rate = 1) { if (!ac || !soundOn) target = 0; let b = beds[name]; const buf = (name === 'bed' ? B.bed : B.bedSand)[0];
+  if (!b) { if (!buf || !target || ac.state !== 'running') return; const s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 6500; s.buffer = buf; s.loop = true; s.loopStart = .3; s.loopEnd = buf.duration - .3; g.gain.value = 0; s.connect(f).connect(g).connect(master); s.start(0, Math.random() * (buf.duration - 1)); b = beds[name] = { s, g, last: 0 }; }
+  b.s.playbackRate.setTargetAtTime(rate, ac.currentTime, .05); b.g.gain.setTargetAtTime(target, ac.currentTime, target > b.last ? .03 : .12); b.last = target;
+  if (!target) { clearTimeout(b.stop); b.stop = setTimeout(() => { if (beds[name] === b && !b.last) { try { b.s.stop(); } catch (e) {} delete beds[name]; } }, 900); } else clearTimeout(b.stop); }
+const Hap = (() => { let H0 = null; try { H0 = parent.Capacitor?.isNativePlatform?.() ? parent.Capacitor.Plugins?.Haptics : null; } catch (e) {} let lt = -1e9;
+  return { tap(style = 'LIGHT') { const n = performance.now(); if (!H0 || n - lt < 40) return; lt = n; try { H0.impact({ style }).catch(() => {}); } catch (e) {} } }; })();
+SlimeSound.onChange(v => { soundOn = v; wakeAudio(); if (!v) { bed('bed', 0); bed('sand', 0); } });
+
+// ---- 누르기·금·깨짐 ----
+const panWorld = i => { const c = i % lay.cols, r = Math.floor(i / lay.cols); return { x: (c + .5) * lay.P - lay.cols * lay.P / 2, z: (r + .5) * lay.P - lay.rows * lay.P / 2 }; };
+function panAt(x, z) { const col = Math.floor((x + lay.cols * lay.P / 2) / lay.P), row = Math.floor((z + lay.rows * lay.P / 2) / lay.P); if (col < 0 || row < 0 || col >= lay.cols || row >= lay.rows) return null;
+  const i = row * lay.cols + col, c = panWorld(i); if (i >= cur.pans.length) return null; return { i, pan: cur.pans[i], u: (x - c.x) / lay.S + .5, v: (z - c.z) / lay.S + .5 }; }
+const sdPan = (u, v) => cur.pal.shape ? sdRB(u, v) : sdHeart(u, v);
+function applyDent(p, pu, pv, rf, depth, fpAmt, rot, lipK = 1) {
+  const x0 = Math.max(0, Math.floor((pu - rf * 1.5) * NT)), x1 = Math.min(NT - 1, Math.ceil((pu + rf * 1.5) * NT)), y0 = Math.max(0, Math.floor((pv - rf * 1.5) * NT)), y1 = Math.min(NT - 1, Math.ceil((pv + rf * 1.5) * NT));
+  const cr = Math.cos(rot), sr = Math.sin(rot);
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const k = y * NT + x; if (!p.ins[k]) continue; const du = (x + .5) / NT - pu, dv = (y + .5) / NT - pv, r = Math.hypot(du, dv) / rf; if (r > 1.5) continue;
+    if (r < 1) { const f = (1 - r * r) ** 2; const a = (du * cr + dv * sr) / rf, b = (-du * sr + dv * cr) / rf * 1.22, er = Math.hypot(a, b), ang = Math.atan2(b, a);
+      const ridge = (.5 + .5 * Math.sin(er * 2 * Math.PI * 11 + 1.6 * Math.sin(ang * 2 + er * 3) + 3 * vnoise(x * .35, y * .35, 77))) * sstep(.25, .75, vnoise(x * .22, y * .22, 91)); // 지문 소용돌이 결(군데군데 끊겨요)
+      p.dent[k] += depth * f * Math.max(0, 1 - p.dent[k] / .6) + depth * .022 * f * ridge; p.comp[k] = Math.min(1, p.comp[k] + fpAmt * f * (.55 + .45 * ridge)); }
+    const g = Math.exp(-(((r - 1.1) / .17) ** 2)); if (g > .02) { const lj = p.lump[k]; p.dent[k] -= depth * .34 * lipK * g * (.2 + 1.6 * lj * lj); } }
+  p.dirty = true; }
+const ev = { crack: 0, brk: 0, crumb: 0, brkPans: [] };
+function stress(p, pu, pv, amt, rf) {
+  const k = Math.min(NT * NT - 1, Math.floor(clamp(pv, 0, .999) * NT) * NT + Math.floor(clamp(pu, 0, .999) * NT)); const dd = p.dent[k];
+  for (const [ci, c] of p.cells.entries()) { const d2 = (c.cx - pu) ** 2 + (c.cy - pv) ** 2, w = Math.exp(-d2 / (rf * rf * .85)); if (w < .02) continue;
+    const prev = c.crack; c.st += amt * w * (.55 + 1.7 * dd); c.crack = clamp((c.st - .55) / 1.5, 0, 1); if (c.crack - prev > .1 || (prev === 0 && c.crack > 0)) ev.crack++;
+    if (!c.loose && c.st > 2.55) breakCell(p, c, pu, pv);
+    else if (c.loose) { const dd2 = Math.sqrt(d2) || .001; c.drT = Math.min(.55, c.drT + amt * w * .045); c.txT += -(pu - c.cx) / dd2 * amt * w * .12; c.tzT += -(pv - c.cy) / dd2 * amt * w * .12; limTilt(c);
+      const pr = c.rub; c.rub = Math.min(1.25, c.rub + amt * w * .24); if (c.rub - pr > .04) { ev.crumb++; crumbsFrom(p, c, Math.round(1 + w * 3 * amt), .6); } } }
+  p.dirty = true; }
+function limTilt(c) { const m = Math.hypot(c.txT, c.tzT), lim = .9; if (m > lim) { c.txT *= lim / m; c.tzT *= lim / m; } }
+function breakCell(p, c, pu, pv) { c.loose = 1; const d = Math.hypot(pu - c.cx, pv - c.cy) || .001; c.drT = .05 + rnd() * .07; c.txT = -(pu - c.cx) / d * (.35 + rnd() * .3); c.tzT = -(pv - c.cy) / d * (.35 + rnd() * .3); c.vd = -.4; limTilt(c);
+  for (const a of c.adj) { const n = p.cells[a]; if (n && !n.loose) { n.st += .45; n.crack = clamp((n.st - .55) / 1.5, 0, 1); } }
+  ev.brk++; ev.brkPans.push(p.i); crumbsFrom(p, c, 5 + (rnd() * 5 | 0), 1, true); puff(p, c.cx, c.cy, 9); if (p.sh.f === 2) flakesFrom(p, c, 14); }
+
+// ---- 입자: 부스러기·먼지·반짝이 ----
+const crumbs = [], dusts = [], flakes = [], tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler(), tmpS = new THREE.Vector3(), tmpP = new THREE.Vector3(), tmpC = new THREE.Color();
+function surfaceY(x, z) { if (Math.abs(x) > lay.hw - .02 || Math.abs(z) > lay.hd - .02) return -TH; const r = panAt(x, z); if (r && r.u > 0 && r.v > 0 && r.u < 1 && r.v < 1) { const k = Math.floor(r.v * NT) * NT + Math.floor(r.u * NT); if (r.pan.ins[k]) return r.pan.hc[k] * DEPTH; } return DEPTH; }
+function shadeCol(p, j = .12) { tmpC.set(p.sh.c); const hsl = {}; tmpC.getHSL(hsl); tmpC.setHSL(hsl.h, hsl.s * (.9 + rnd() * .2), clamp(hsl.l * (1 - j + rnd() * j * 2), 0, 1)); return tmpC.clone(); }
+function crumbsFrom(p, c, n, pow, big) { const w = panWorld(p.i);
+  for (let t = 0; t < n; t++) { const k = c.edgePx.length ? c.edgePx[rnd() * c.edgePx.length | 0] : 0, u = (k % NT + .5) / NT, v = (Math.floor(k / NT) + .5) / NT;
+    const x = w.x + (u - .5) * lay.S, z = w.z + (v - .5) * lay.S, ang = rnd() * Math.PI * 2, sp = (.15 + rnd() * .55) * pow, isBig = big && t === 0 && rnd() < .55;
+    addCrumb({ x, y: p.hc[k] * DEPTH + .01, z, vx: Math.cos(ang) * sp, vy: (.5 + rnd() * .9) * pow, vz: Math.sin(ang) * sp, r: isBig ? .04 + rnd() * .03 : .008 + rnd() * rnd() * .03, col: shadeCol(p), pan: p.i }); } }
+function addCrumb(c) { c.rx = rnd() * 6; c.ry = rnd() * 6; c.rz = rnd() * 6; c.wx = (rnd() - .5) * 18; c.wz = (rnd() - .5) * 18; c.sleep = false; c.sx = .8 + rnd() * .5; c.sz = .8 + rnd() * .5;
+  if (crumbs.length >= MAXC) { const i = crumbs.findIndex(q => q.sleep); crumbs.splice(i >= 0 ? i : 0, 1); } crumbs.push(c); }
+function puff(p, u, v, n) { const w = panWorld(p.i), col = lin(p.sh.c).lerp(new THREE.Color(1, 1, 1), .12);
+  for (let t = 0; t < n; t++) { if (dusts.length >= MAXD) dusts.shift(); const ang = rnd() * Math.PI * 2, sp = .12 + rnd() * .4;
+    dusts.push({ x: w.x + (u - .5) * lay.S + (rnd() - .5) * .1, y: .03 + rnd() * .03, z: w.z + (v - .5) * lay.S + (rnd() - .5) * .1, vx: Math.cos(ang) * sp, vy: .15 + rnd() * .35, vz: Math.sin(ang) * sp, life: 0, dur: 1.2 + rnd() * 1.1, s0: .06 + rnd() * .08, col, a: .22 + rnd() * .18, seed: rnd() }); } }
+function flakesFrom(p, c, n) { const w = panWorld(p.i), g = lin(p.sh.g || '#ffffff');
+  for (let t = 0; t < n; t++) { if (flakes.length >= MAXF) flakes.shift(); const ang = rnd() * Math.PI * 2, sp = .2 + rnd() * .8;
+    flakes.push({ x: w.x + (c.cx - .5) * lay.S, y: .04, z: w.z + (c.cy - .5) * lay.S, vx: Math.cos(ang) * sp, vy: .6 + rnd() * 1.1, vz: Math.sin(ang) * sp, n: [rnd() - .5, .9, rnd() - .5], col: rnd() < .3 ? new THREE.Color(1, .96, .98) : g.clone(), s: .012 + rnd() * .012, sleep: false }); } }
+function clearParticles() { crumbs.length = 0; dusts.length = 0; flakes.length = 0; }
+function wakeCrumbsOn(i) { for (const c of crumbs) if (c.sleep && c.pan === i && c.onPan) c.sleep = false; }
+function depositDust(x, z, r, col, a) { const W = dustCv.width, H = dustCv.height, px = (x + lay.hw) / (2 * lay.hw) * W, pz = (z + lay.hd) / (2 * lay.hd) * H, pr = r / (2 * lay.hw) * W;
+  const c = col.clone().convertLinearToSRGB(); const s = `${c.r * 255 | 0},${c.g * 255 | 0},${c.b * 255 | 0}`; const g = dctx.createRadialGradient(px, pz, 0, px, pz, pr);
+  g.addColorStop(0, `rgba(${s},${a})`); g.addColorStop(.6, `rgba(${s},${a * .45})`); g.addColorStop(1, `rgba(${s},0)`); dctx.fillStyle = g; dctx.beginPath(); dctx.arc(px, pz, pr, 0, Math.PI * 2); dctx.fill();
+  for (let i = 0; i < 6; i++) { const q = rnd() * pr * 1.1, t = rnd() * 6.3; dctx.fillStyle = `rgba(${s},${a * 1.4})`; dctx.fillRect(px + Math.cos(t) * q, pz + Math.sin(t) * q, 1.2, 1.2); } dustDirty = true; }
+let dustDirty = false;
+function stepParticles(dt) { let moving = false;
+  for (const c of crumbs) { if (c.sleep) continue; moving = true; c.vy -= 7.5 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; c.rx += c.wx * dt; c.rz += c.wz * dt;
+    const g = surfaceY(c.x, c.z) + c.r * .45; c.onPan = g < DEPTH * .99 && g > -TH * .5;
+    if (c.y < g) { c.y = g; if (c.vy < -.45) { c.vy *= -.25; c.vx *= .5; c.vz *= .5; c.wx *= .5; c.wz *= .5; play('grain', .05 + c.r * 3, 1.5 + rnd() * .4, c.x / lay.hw * .3, 7000); } else { c.vy = 0; const f = Math.exp(-dt * 9); c.vx *= f; c.vz *= f; c.wx *= f; c.wz *= f; if (Math.hypot(c.vx, c.vz) < .02) { c.sleep = true; if (!c.onPan && c.r < .02 && rnd() < .3) depositDust(c.x, c.z, c.r * 2, c.col, .12); } } } }
+  for (let i = dusts.length - 1; i >= 0; i--) { const d = dusts[i]; moving = true; d.life += dt; const f = Math.exp(-dt * 2.2); d.vx *= f; d.vz *= f; d.vy = d.vy * f - .05 * dt; d.x += d.vx * dt; d.y = Math.max(.01, d.y + d.vy * dt); d.z += d.vz * dt;
+    if (d.life >= d.dur) { depositDust(d.x, d.z, d.s0 * 2.2, d.col, .035 + d.a * .12); dusts.splice(i, 1); } }
+  for (const c of flakes) { if (c.sleep) continue; moving = true; c.vy -= 6 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; c.n[0] += (rnd() - .5) * dt * 8; c.n[2] += (rnd() - .5) * dt * 8;
+    const g = surfaceY(c.x, c.z) + .003; if (c.y < g) { c.y = g; if (c.vy < -.4) { c.vy *= -.3; c.vx *= .5; c.vz *= .5; } else { c.vy = 0; c.vx *= .8; c.vz *= .8; if (Math.hypot(c.vx, c.vz) < .02) c.sleep = true; } } }
+  return moving; }
+function syncParticles() {
+  crumbMesh.count = crumbs.length; const sp = shGeo.attributes.position.array, ss = shGeo.attributes.aSize.array, sa = shGeo.attributes.aA.array;
+  crumbs.forEach((c, i) => { tmpE.set(c.rx, c.ry, c.rz); tmpQ.setFromEuler(tmpE); tmpS.set(c.r * c.sx, c.r, c.r * c.sz); tmpP.set(c.x, c.y, c.z); tmpM.compose(tmpP, tmpQ, tmpS); crumbMesh.setMatrixAt(i, tmpM); crumbMesh.setColorAt(i, c.col);
+    const g = surfaceY(c.x, c.z); sp[i * 3] = c.x + .45 * c.r; sp[i * 3 + 1] = g + .001; sp[i * 3 + 2] = c.z + .55 * c.r; ss[i] = c.r * 3.4; sa[i] = .4 * clamp(1 - (c.y - g) * 6, 0, 1); });
+  crumbMesh.instanceMatrix.needsUpdate = true; if (crumbMesh.instanceColor) crumbMesh.instanceColor.needsUpdate = true;
+  shGeo.setDrawRange(0, crumbs.length); shGeo.attributes.position.needsUpdate = shGeo.attributes.aSize.needsUpdate = shGeo.attributes.aA.needsUpdate = true;
+  const dp = dGeo.attributes.position.array, dc = dGeo.attributes.aC.array, ds = dGeo.attributes.aSize.array;
+  dusts.forEach((d, i) => { const t = d.life / d.dur; dp[i * 3] = d.x; dp[i * 3 + 1] = d.y; dp[i * 3 + 2] = d.z; dc[i * 4] = d.col.r; dc[i * 4 + 1] = d.col.g; dc[i * 4 + 2] = d.col.b; dc[i * 4 + 3] = d.a * Math.min(1, t * 8) * (1 - t) ** 1.4; ds[i] = d.s0 * (1 + 2.4 * Math.sqrt(t)); });
+  dGeo.setDrawRange(0, dusts.length); dGeo.attributes.position.needsUpdate = dGeo.attributes.aC.needsUpdate = dGeo.attributes.aSize.needsUpdate = true;
+  const fp = fGeo.attributes.position.array, fn = fGeo.attributes.aN.array, fc = fGeo.attributes.aC.array, fs = fGeo.attributes.aSize.array;
+  flakes.forEach((f, i) => { fp[i * 3] = f.x; fp[i * 3 + 1] = f.y; fp[i * 3 + 2] = f.z; fn[i * 3] = f.n[0]; fn[i * 3 + 1] = f.n[1]; fn[i * 3 + 2] = f.n[2]; fc[i * 3] = f.col.r; fc[i * 3 + 1] = f.col.g; fc[i * 3 + 2] = f.col.b; fs[i] = f.s; });
+  fGeo.setDrawRange(0, flakes.length); fGeo.attributes.position.needsUpdate = fGeo.attributes.aN.needsUpdate = fGeo.attributes.aC.needsUpdate = fGeo.attributes.aSize.needsUpdate = true;
+  if (dustDirty) { dustTex.needsUpdate = true; dustDirty = false; } }
+
+// ---- 한 번 콕 누르기(손가락이 닿는 순간) ----
+const FR = .2; // 손가락 반지름(월드)
+function press(i, u, v, s = .75, quiet = false) { const p = cur.pans[i]; if (!p) return; const rf = FR / lay.S, rot = rnd() * Math.PI;
+  const k = Math.floor(clamp(v, 0, .999) * NT) * NT + Math.floor(clamp(u, 0, .999) * NT), c = p.cells[p.cid[k]], wasLoose = c && c.loose;
+  ev.crack = ev.brk = ev.crumb = 0; ev.brkPans.length = 0;
+  applyDent(p, u, v, rf, .11 * s, .55 * s, rot); stress(p, u, v, s, rf * 1.15);
+  if (quiet) return ev; const pan = (panWorld(i).x / lay.hw) * .35;
+  if (ev.brk) { play('crunch', .72 + .2 * s, .95 + rnd() * .25, pan, 7500); play('grain', .45, 1 + rnd() * .3, pan, 8000, .05); Hap.tap('MEDIUM'); }
+  else if (ev.crumb || wasLoose) { play('crunch', .38 + .2 * s, 1.2 + rnd() * .3, pan, 6500); play('grain', .4, 1.1 + rnd() * .3, pan, 7000, .02); puff(p, u, v, 3); Hap.tap(); }
+  else if (ev.crack) { play('crack', .55 + .2 * s, 1.05 + rnd() * .25, pan, 7000); play('press', .3, 1.25 + rnd() * .2, pan, 5000); Hap.tap(); }
+  else { play('press', .38 + .25 * s, 1.18 + rnd() * .22, pan, 4800); play('grain', .14, 1.35 + rnd() * .2, pan, 6000); Hap.tap(); }
+  return ev; }
+
+// ---- 손가락 ----
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hitV = new THREE.Vector3(), hitPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), touches = new Map();
+function toWorld(e) { const r = cv.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); return ray.ray.intersectPlane(hitPlane, hitV) ? { x: hitV.x, z: hitV.z } : null; }
+const strengthOf = e => { const pr = e.pressure; return (e.pointerType === 'touch' || e.pointerType === 'pen') && pr > 0 && pr !== .5 ? clamp(.45 + pr * .8, .45, 1.2) : .78; };
+function onPowder(r) { return r && sdPan(r.u, r.v) < -cur.pal.rimW * .4; }
+let lift = { x: 0, y: 0 };
+function setLift(e) { lift.x = (e.clientX / innerWidth - .5); lift.y = (e.clientY / innerHeight - .5); const L = trayMat.uniforms.uLs.value; L.set(LBASE.x + lift.x * .5, LBASE.y, LBASE.z + lift.y * .4).normalize(); }
+cv.addEventListener('pointerdown', e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (er) {} wakeAudio(); if (anim) return; const w = toWorld(e); if (!w) return; elHint.style.opacity = 0; setLift(e);
+  const r = panAt(w.x, w.z), s = strengthOf(e); const t = { id: e.pointerId, x: w.x, z: w.z, hold: 0, s, pan: onPowder(r) ? r.i : -1, u: r ? r.u : 0, v: r ? r.v : 0, sp: 0, acc: 0, tick: 0 }; touches.set(e.pointerId, t);
+  if (t.pan >= 0) press(t.pan, r.u, r.v, s); wake(); });
+function moveTouch(t, e) { const w = toWorld(e); if (!w) return; const dx = w.x - t.x, dz = w.z - t.z, L = Math.hypot(dx, dz); if (L < 1e-4) return; const dt = Math.max(.008, ((e.timeStamp || performance.now()) - (t.lt || 0)) / 1000); t.lt = e.timeStamp || performance.now();
+  t.sp = t.sp * .6 + Math.min(6, L / Math.min(dt, .1)) * .4; const steps = Math.ceil(L / .035);
+  for (let s = 1; s <= steps; s++) { const x = t.x + dx * s / steps, z = t.z + dz * s / steps, r = panAt(x, z);
+    if (onPowder(r)) { const p = r.pan, rf = FR / lay.S * .9; if (t.pan !== r.i) { t.pan = r.i; t.hold = 0; } applyDent(p, r.u, r.v, rf, .03 * t.s, .22 * t.s, Math.atan2(dz, dx), 1.4); ev.crack = ev.brk = ev.crumb = 0; stress(p, r.u, r.v, .12 * t.s, rf);
+      if (ev.brk) { play('crunch', .55, 1 + rnd() * .2, 0, 7000); Hap.tap('MEDIUM'); } else if (ev.crumb) { play('crunch', .22, 1.3 + rnd() * .3, 0, 6000); } else if (ev.crack) play('crack', .32, 1.2 + rnd() * .2, 0, 6500);
+      const k = Math.floor(clamp(r.v, 0, .999) * NT) * NT + Math.floor(clamp(r.u, 0, .999) * NT), c = p.cells[p.cid[k]];
+      if (c && c.rub > .2 && rnd() < .25) { const wp = panWorld(r.i); addCrumb({ x, y: p.hc[k] * DEPTH + .01, z, vx: dx / L * (.3 + rnd() * .4) + (rnd() - .5) * .2, vy: .1 + rnd() * .2, vz: dz / L * (.3 + rnd() * .4) + (rnd() - .5) * .2, r: .006 + rnd() * .012, col: shadeCol(p), pan: r.i }); }
+      t.u = r.u; t.v = r.v; t.onPowder = true; } else t.onPowder = false; }
+  t.x = w.x; t.z = w.z; }
+cv.addEventListener('pointermove', e => { const t = touches.get(e.pointerId); if (!t) return; e.preventDefault(); setLift(e); const list = e.getCoalescedEvents ? e.getCoalescedEvents() : null; if (list && list.length) for (const q of list) moveTouch(t, q); else moveTouch(t, e); wake(); });
+const up = e => { if (!touches.has(e.pointerId)) return; touches.delete(e.pointerId); if (!touches.size) bed('bed', 0); wake(); };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
+const letGo = () => { touches.clear(); bed('bed', 0); bed('sand', 0); wake(); };
+addEventListener('blur', letGo); document.addEventListener('visibilitychange', () => { letGo(); if (!document.hidden) { dirty = true; wake(); } if (!ac) return; if (document.hidden) { try { ac.suspend(); } catch (e) {} } else wakeAudio(); });
+cv.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); cv.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+document.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('selectstart', e => e.preventDefault());
+
+// ---- 꾹 눌러 담기(부스러기를 다시 판판하게) · 새로 채우기 ----
+let anim = null;
+function startRepress() { if (anim) return; letGo(); const items = cur.pans.map(p => { const rubAvg = p.cells.reduce((a, c) => a + Math.min(1, c.rub), 0) / p.cells.length; return { p, lost0: p.lost, lostT: Math.min(.32, p.lost + rubAvg * .2), cells: p.cells.map(c => ({ dr: c.dr, tx: c.tx, tz: c.tz, rub: c.rub, crack: c.crack })), dent: p.dent.slice(), comp: p.comp.slice() }; });
+  const crumb0 = crumbs.map(c => ({ c, x: c.x, y: c.y, z: c.z, to: panWorld(c.pan ?? 0) }));
+  anim = { kind: 'repress', t: 0, dur: 1.5, items, crumb0, rowHit: new Set() }; elHint.style.opacity = 0; wake(); }
+function stepRepress(a, dt) { a.t += dt; const rows = lay.rows;
+  for (const it of a.items) { const row = Math.floor(it.p.i / lay.cols), t0 = row / rows * .55, k = sstep(t0, t0 + .55, a.t / a.dur * 1.0 + 0); if (k <= 0) continue;
+    if (!a.rowHit.has(row) && k > .05) { a.rowHit.add(row); play('press', .45, 1.05 + rnd() * .15, 0, 4500); play('grain', .3, 1 + rnd() * .2, 0, 6000, .04); Hap.tap(); }
+    const p = it.p; p.lost = it.lost0 + (it.lostT - it.lost0) * k;
+    p.cells.forEach((c, j) => { const o = it.cells[j]; c.dr = o.dr * (1 - k); c.drT = c.dr; c.tx = o.tx * (1 - k); c.txT = c.tx; c.tz = o.tz * (1 - k); c.tzT = c.tz; c.rub = o.rub * (1 - k); c.crack = o.crack * (1 - k * .82); c.st = Math.min(c.st, .55 + c.crack * 1.5); c.loose = k > .98 ? 0 : c.loose; });
+    for (let i = 0; i < NN; i++) { if (!p.ins[i]) continue; p.dent[i] = it.dent[i] * (1 - k * .92); p.comp[i] = it.comp[i] * (1 - k) + (.32 + .3 * p.lump[i]) * k; }
+    p.dirty = true; }
+  const kc = sstep(0, .7, a.t / a.dur); for (const q of a.crumb0) { q.c.x = q.x + (q.to.x - q.x) * kc; q.c.z = q.z + (q.to.z - q.z) * kc; q.c.y = q.y + Math.sin(kc * Math.PI) * .08; q.c.sleep = true; q.c.r *= (1 - kc * .08); }
+  if (a.t > .2 && a.t < a.dur * .9) bed('sand', .35, 1.1); else bed('sand', 0);
+  dctx.save(); dctx.globalCompositeOperation = 'destination-out'; dctx.fillStyle = `rgba(0,0,0,${Math.min(1, dt * 3)})`; dctx.fillRect(0, 0, dustCv.width, dustCv.height); dctx.restore(); dustDirty = true;
+  if (a.t >= a.dur) { crumbs.length = 0; flakes.length = 0; dctx.clearRect(0, 0, dustCv.width, dustCv.height); bed('sand', 0); anim = null; for (const p of cur.pans) for (const c of p.cells) { c.loose = 0; c.st = Math.min(c.st, .6); } } }
+function refill() { if (anim) return; letGo(); clearParticles(); dctx.clearRect(0, 0, dustCv.width, dustCv.height); dustDirty = true; cur.pans.forEach(resetPan); anim = { kind: 'refill', t: 0, dur: .45 }; play('land', .55, 1.1, 0, 6000); play('grain', .25, 1.2, 0, 6000, .06); Hap.tap('MEDIUM'); wake(); }
+document.getElementById('repress').addEventListener('click', startRepress);
+document.getElementById('refill').addEventListener('click', refill);
+function setPal(key) { if (anim || key === palKey && cur) return; palKey = key; letGo(); STATE[key] = STATE[key] || buildPal(key); cur = STATE[key]; lay = null; resize(); repack(true);
+  document.getElementById('tabHeart').classList.toggle('on', key === 'heart'); document.getElementById('tabRose').classList.toggle('on', key === 'rose'); wake(); }
+document.getElementById('tabHeart').addEventListener('click', () => setPal('heart'));
+document.getElementById('tabRose').addEventListener('click', () => setPal('rose'));
+
+// ---- 움직임 ----
+function advance(dt) { let m = false;
+  for (const t of touches.values()) { if (t.pan < 0 || t.onPowder === false) continue; t.hold += dt; const p = cur.pans[t.pan]; if (!p) continue;
+    const f = Math.exp(-t.hold * 1.1); if (t.hold > .08 && f > .03) { applyDent(p, t.u, t.v, FR / lay.S, .3 * t.s * dt * f, .9 * t.s * dt * f, 0, .5); ev.crack = ev.brk = ev.crumb = 0; stress(p, t.u, t.v, 2.2 * t.s * dt * f, FR / lay.S * 1.1);
+      if (ev.brk) { play('crunch', .6, 1 + rnd() * .2, 0, 7000); Hap.tap('MEDIUM'); } else if (ev.crack) play('crack', .3, 1.2, 0, 6500); }
+    m = true; }
+  // 문지르는 소리
+  let sp = 0; for (const t of touches.values()) if (t.onPowder) sp = Math.max(sp, t.sp); for (const t of touches.values()) t.sp *= Math.exp(-dt * 6); bed('bed', clamp(sp / 3, 0, 1) * .4, .95 + clamp(sp / 4, 0, .3));
+  // 덩어리가 기울며 내려앉는 스프링(살짝 출렁)
+  for (const p of cur.pans) { let mv = false; for (const c of p.cells) { if (!c.loose) continue; const k = 260, d = 22;
+      const a = (c.drT - c.dr) * k - c.vd * d; c.vd += a * dt; c.dr += c.vd * dt; const tx = (c.txT - c.tx) * Math.min(1, dt * 16), tz = (c.tzT - c.tz) * Math.min(1, dt * 16); c.tx += tx; c.tz += tz;
+      if (Math.abs(c.drT - c.dr) > 1e-4 || Math.abs(c.vd) > 1e-3 || Math.abs(tx) + Math.abs(tz) > 1e-4) mv = true; } if (mv) { p.dirty = true; m = true; } }
+  if (anim) { m = true; if (anim.kind === 'repress') stepRepress(anim, dt); else { anim.t += dt; if (anim.t >= anim.dur) anim = null; } }
+  if (stepParticles(dt)) m = true;
+  repack(); if (m || dustDirty) dirty = true; return m; }
+let drawn = 0;
+function draw() { syncParticles(); const fl = anim && anim.kind === 'refill' ? 1 - anim.t / anim.dur : 0; renderer.toneMappingExposure = 1; trayMat.uniforms.uDepth.value = DEPTH * (1 - fl * .0); renderer.render(scene, camera); drawn++; dirty = false; }
+let rafId = 0, last = 0, running = true, awake = false; const gaps = [];
+function frame(now) { rafId = 0; if (!running) return; const dt = Math.min(.05, Math.max(.001, (now - last) / 1000)); const gap = now - last; last = now; const m = advance(dt);
+  if (dirty) { draw(); pace(gap); } if (m || touches.size || anim) rafId = requestAnimationFrame(frame); else awake = false; }
+function pace(gap) { if (!gap || gap > 200) return; gaps.push(gap); if (gaps.length < 30) return; const med = gaps.sort((a, b) => a - b)[15]; gaps.length = 0; const cur0 = renderer.getPixelRatio();
+  if (med > 36 && cur0 > 1.3) { prCap = Math.max(1.3, cur0 * .8); resize(); } }
+function wake() { if (!running) return; if (awake && rafId) return; awake = true; last = performance.now(); if (!rafId) rafId = requestAnimationFrame(frame); }
+addEventListener('resize', () => { resize(); repack(true); wake(); });
+
+// ---- 닫기·GPU 끊김 ----
+window.slimeDispose = () => { running = false; cancelAnimationFrame(rafId); try { for (const k in beds) beds[k].s.stop(); master && master.disconnect(); ac && ac.close(); } catch (e) {}
+  [trayGeo, body.geometry, table.geometry, lid.geometry, crumbGeo, shGeo, dGeo, fGeo].forEach(g => g.dispose()); [trayMat, plasticMat, tableMat, lidMat, crumbMat, dustMat, shadowMat, flakeMat].forEach(m => m.dispose());
+  for (const k in STATE) STATE[k].atlas.dispose(); dustTex.dispose(); crumbMesh.dispose(); renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) {} };
+let lostTimer = 0;
+cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!running) return; clearTimeout(lostTimer); lostTimer = setTimeout(() => { if (running) exitAfterContextLoss(); }, 1500); });
+cv.addEventListener('webglcontextrestored', () => { clearTimeout(lostTimer); for (const k in STATE) STATE[k].atlas.needsUpdate = true; dustTex.needsUpdate = true; dirty = true; wake(); });
+function exitAfterContextLoss() { try { if (P0 && typeof P0.closeBall === 'function') { P0.closeBall('home'); return; } } catch (e) {} try { (P0 || window).location.replace('index.html'); } catch (e) { try { location.replace('index.html'); } catch (e2) {} } }
+function failGL() { const m = document.createElement('div'); m.textContent = (window.I18N && I18N.lang !== 'ko' && I18N.t) ? I18N.t('이 기기에서는 그래픽을 열 수 없어요') : '이 기기에서는 그래픽을 열 수 없어요';
+  m.style.cssText = "position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);max-width:80vw;text-align:center;font:700 14px/1.5 'Galmuri11',system-ui,sans-serif;background:#fff;border:2px solid #ae387e;padding:12px 16px;z-index:9"; document.body.append(m); setTimeout(exitAfterContextLoss, 1600); }
+
+// ---- 시작 ----
+STATE.heart = buildPal('heart'); cur = STATE.heart; resize(); repack(true);
+function settle(n = 240) { for (let i = 0; i < n; i++) advance(1 / 60); }
+if (THUMB) { // 사진용: 몇 칸은 콕 눌리고, 금 가고, 부서져 틴이 보여요
+  const R5 = n => Array.from({ length: n }, (_, k) => [.5 + .07 * Math.cos(k * 2.4), .5 + .07 * Math.sin(k * 2.4), 1]);
+  const hits = [[1, [[.5, .52, .85]]], [2, R5(4)], [5, [[.48, .5, .9], [.5, .52, .9]]], [6, R5(7)], [7, R5(13)], [10, R5(18)], [11, [[.5, .5, .8], [.52, .48, .8], [.5, .5, .8]]], [3, R5(3)], [9, R5(6)]];
+  for (const [i, ps] of hits) for (const [u, v, s] of ps) { press(i, u, v, s, true); settle(8); }
+  settle(300); repack(); trayMat.uniforms.uLs.value.set(LBASE.x + .12, LBASE.y, LBASE.z + .1).normalize();
+  { const a = panWorld(6), cx = a.x - .12, cz = a.z + .05; camera.clearViewOffset(); camera.position.set(cx, Math.cos(TILT) * 7.4, cz + Math.sin(TILT) * 7.4); camera.lookAt(cx, 0, cz); camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); }
+  draw(); window.__thumbReady = true;
+} else { renderer.compileAsync(scene, camera).catch(() => {}).then(() => { if (!running) return; dirty = true; draw(); wake(); }); }
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!THUMB) { resize(); wake(); } });
+
+// ---- 시험용 ----
+window.__shadow = {
+  press(i, u = .5, v = .5, s = .8) { const r = press(i, u, v, s); wake(); return { ...r, brkPans: [...r.brkPans] }; },
+  hold(i, u, v, s = .8, sec = .6) { const t = { id: 'test', x: 0, z: 0, hold: 0, s, pan: i, u, v, sp: 0, onPowder: true }; touches.set('test', t); press(i, u, v, s); for (let n = 0; n < sec * 60; n++) advance(1 / 60); touches.delete('test'); draw(); return this.state(); },
+  step(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) advance(dt); draw(); return this.state(); },
+  state() { return { pal: palKey, cols: lay.cols, rows: lay.rows, pans: cur.pans.map(p => ({ loose: p.cells.filter(c => c.loose).length, cracked: p.cells.filter(c => c.crack > .3).length, rub: +(p.cells.reduce((a, c) => a + Math.min(1, c.rub), 0) / p.cells.length).toFixed(2), maxDent: +Math.max(...p.dent).toFixed(3), tin: p.hc.reduce((a, h, k) => a + (p.ins[k] && h < .06 ? 1 : 0), 0) })),
+    crumbs: crumbs.length, awakeCrumbs: crumbs.filter(c => !c.sleep).length, dust: dusts.length, flakes: flakes.length, anim: anim && anim.kind, draws: drawn, awake, rafId: !!rafId, touches: touches.size, sounds: soundLog.length, buffers: Object.fromEntries(Object.entries(B).map(([k, v]) => [k, v.length])), audio: ac && ac.state, pr: renderer.getPixelRatio() }; },
+  screen(i, u = .5, v = .5) { const w = panWorld(i), p = new THREE.Vector3(w.x + (u - .5) * lay.S, 0, w.z + (v - .5) * lay.S).project(camera), r = cv.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; },
+  setPalette: k => setPal(k), refill, repress: startRepress, sounds: soundLog, renderer, camera,
+};
+</script>
+<script src="emoji-art.js"></script>
+</body>
+</html>

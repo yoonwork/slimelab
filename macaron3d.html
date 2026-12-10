@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>SLIME LAB</title>
+  <style>
+    *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+    html,body{margin:0;height:100%;overflow:hidden;touch-action:none;background:#fff1f7;font-family:ui-monospace,Consolas,"Noto Sans KR",monospace;color:#85255f}
+    body{background:radial-gradient(120% 80% at 50% 38%,#fffafd 0%,#fff0f7 55%,#fde0ee 100%)}
+    canvas{display:block;width:100%;height:100%;touch-action:none}
+    .bar{position:fixed;left:0;right:0;top:max(14px,env(safe-area-inset-top));display:flex;justify-content:space-between;padding:0 16px;pointer-events:none;z-index:5}
+    .bar button{pointer-events:auto;touch-action:manipulation;font:inherit;font-weight:800;border:3px solid #ae387e;background:#ff9fd0;color:#fff;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 4px 0 #c795cb;border-radius:0;padding:8px 12px;min-width:46px;min-height:46px;display:grid;place-items:center}
+    .bar .pixel-icon{width:22px;height:22px}
+    .hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 24px);font:700 13px/1.2 'Galmuri11',system-ui,sans-serif;background:#fff;border:2px solid #ae387e;padding:6px 12px;white-space:nowrap;transition:opacity .5s;z-index:5;pointer-events:none;max-width:calc(100vw - 132px);white-space:normal;text-align:center;line-height:1.35}
+    .flav{position:fixed;left:50%;transform:translateX(-50%);top:calc(max(14px,env(safe-area-inset-top)) + 64px);display:flex;gap:7px;z-index:5;padding:6px 8px;background:rgba(255,255,255,.82);border:2px solid #ae387e;box-shadow:0 3px 0 #e7b6d3}
+    .flav button{width:32px;height:32px;padding:0;border:3px solid #ae387e;border-radius:0;background:var(--c);box-shadow:inset 3px 3px rgba(255,255,255,.65),inset -3px -3px rgba(0,0,0,.12);touch-action:manipulation;position:relative;transition:transform .12s}
+    .flav button::after{content:'';position:absolute;left:5px;right:5px;top:11px;height:5px;background:var(--f);border-top:1px solid rgba(174,56,126,.35);border-bottom:1px solid rgba(174,56,126,.35)}
+    .flav button[aria-pressed="true"]{transform:translateY(-3px);outline:3px solid #fff;box-shadow:inset 3px 3px rgba(255,255,255,.65),inset -3px -3px rgba(0,0,0,.12),0 0 0 6px #ff9fd0}
+    .fname{position:fixed;left:50%;transform:translateX(-50%);top:calc(max(14px,env(safe-area-inset-top)) + 116px);font:700 12px/1 'Galmuri11',system-ui,sans-serif;color:#ae387e;background:#fff;border:2px solid #ae387e;padding:4px 9px;z-index:5;pointer-events:none;transition:opacity .4s}
+    @font-face{font-family:'Galmuri11';font-weight:700;src:url('fonts/Galmuri11-Bold.woff2') format('woff2')}
+  </style>
+  <script src="i18n-strings.js"></script><script src="i18n.js"></script><script src="sound-setting.js"></script><script src="audio-unmute.js"></script><script src="feel-audio.js"></script><script src="orbit-zoom.js"></script>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="bar"><button id="back" aria-label="홈으로">⌂</button><button id="snd" aria-label="소리">♫</button></div>
+  <div class="flav" id="flav"></div>
+  <div class="fname" id="fname"></div>
+  <div class="hint" id="hint">꾹 누르면 말랑하게 눌렸다가 천천히 올라와요</div>
+<script src="pixel-icons.js"></script>
+<script>
+{ const I = window.PixelIcons; if (I) I.apply(document.getElementById('back'), 'home'); SlimeSound.button(document.getElementById('snd'));
+  const h = document.getElementById('hint'); if (window.I18N && I18N.lang !== 'ko' && I18N.t) h.textContent = I18N.t('꾹 누르면 말랑하게 눌렸다가 천천히 올라와요');
+  document.getElementById('back').onclick = () => { try { if (parent !== window && parent.closeBall) return parent.closeBall('home'); } catch (e) {} history.back(); }; }
+</script>
+<script type="module">
+// 마카롱 누르기(3D): 파스텔 꼬끄 두 장(살짝 윤기 + 고운 설탕 결) + 꼬끄마다 오돌토돌한 피에(발) + 가운데 크림.
+// 누르면 슬로우 라이징 스퀴시처럼 푹 눌렸다가, 놓으면 아주 천천히 차올라요. 누른 채 끌면 손가락 쪽으로 말랑하게 쏠려요.
+import * as THREE from './three.module.min.js';
+const T0 = performance.now(), cv = document.getElementById('c');
+const TR = s => (window.I18N && I18N.t ? I18N.t(s) : s);
+const leave = () => { try { if (parent !== window && parent.closeBall) return parent.closeBall(); } catch (e) {} try { history.back(); } catch (e) {} };
+let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' }); } catch (e) { leave(); throw e; }
+let closing = false; cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!closing) setTimeout(leave, 0); });
+renderer.setClearColor(0x000000, 0); renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.02; renderer.outputColorSpace = THREE.SRGBColorSpace;
+for (const t of ['contextmenu', 'selectstart', 'dragstart', 'gesturestart']) document.addEventListener(t, e => e.preventDefault());
+for (const t of ['touchstart', 'touchmove', 'touchend']) cv.addEventListener(t, e => e.preventDefault(), { passive: false });
+
+// ---- 맛 ----
+const FLAVORS = [
+  { id: 'strawberry', name: '딸기', shell: '#f58db2', foot: '#fac3d5', fill: '#ffd2e1', fill2: '#e8577f', speck: 0, gloss: .42, jam: 1 },
+  { id: 'vanilla', name: '바닐라', shell: '#f1dcb0', foot: '#f9eed6', fill: '#fff8ea', fill2: '#f6e6c4', speck: 1, gloss: .4, jam: 0 },
+  { id: 'mint', name: '민트', shell: '#8fdcc0', foot: '#c8efe0', fill: '#eafaf2', fill2: '#bfeedb', speck: 0, gloss: .4, jam: 0 },
+  { id: 'lavender', name: '라벤더', shell: '#b9a0e8', foot: '#ddd0f6', fill: '#f4ecff', fill2: '#d7c6f6', speck: 0, gloss: .4, jam: 0 },
+  { id: 'choco', name: '초코', shell: '#7a4a3a', foot: '#a87a66', fill: '#4a2a1c', fill2: '#3a2016', speck: 0, gloss: .22, jam: 0 },
+  { id: 'lemon', name: '레몬', shell: '#f6d86c', foot: '#fbecb4', fill: '#fff4c6', fill2: '#f6d24e', speck: 0, gloss: .4, jam: .6 },
+];
+let flavorIdx = 0; try { const s = localStorage.getItem('macaron-flavor'); const i = FLAVORS.findIndex(f => f.id === s); if (i >= 0) flavorIdx = i; } catch (e) {}
+
+// ---- 작은 3D 노이즈(모양 만들 때만) ----
+const nz = (() => { const P = new Uint8Array(512); let sd = 7331; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; const p = [...Array(256).keys()]; for (let i = 255; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; } for (let i = 0; i < 512; i++) P[i] = p[i & 255];
+  const V = new Float32Array(256); for (let i = 0; i < 256; i++) V[i] = r(); const f = t => t * t * (3 - 2 * t), L = (a, b, t) => a + (b - a) * t;
+  return (x, y, z) => { const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), u = f(x - X), v = f(y - Y), w = f(z - Z), xi = X & 255, yi = Y & 255, zi = Z & 255, h = (a, b, c) => V[P[P[P[a] + b] + c & 511] & 255];
+    return L(L(L(h(xi, yi, zi), h(xi + 1, yi, zi), u), L(h(xi, yi + 1, zi), h(xi + 1, yi + 1, zi), u), v), L(L(h(xi, yi, zi + 1), h(xi + 1, yi, zi + 1), u), L(h(xi, yi + 1, zi + 1), h(xi + 1, yi + 1, zi + 1), u), v), w); }; })();
+
+// ---- 모양: 단면(r, y)을 한 바퀴 돌려 만들어요 ----
+const COLS = 168;
+// rows: [{ r, y, foot }], disp(θ, row, x, y, z) → [dr, dy, shade]
+function lathe(rows, disp, flip) { const NR = rows.length, n = NR * COLS, pos = new Float32Array(n * 3), foot = new Float32Array(n), shade = new Float32Array(n), idx = [];
+  for (let i = 0, o = 0; i < NR; i++) { const rw = rows[i]; for (let j = 0; j < COLS; j++, o++) { const th = j / COLS * Math.PI * 2, c = Math.cos(th), s = Math.sin(th); const d = disp ? disp(th, rw, c, s) : null; const r = Math.max(0, rw.r + (d ? d[0] : 0)), y = rw.y + (d ? d[1] : 0);
+      pos[o * 3] = r * c; pos[o * 3 + 1] = y; pos[o * 3 + 2] = r * s; foot[o] = rw.foot; shade[o] = d ? d[2] : 1; } }
+  for (let i = 0; i < NR - 1; i++) for (let j = 0; j < COLS; j++) { const a = i * COLS + j, b = i * COLS + (j + 1) % COLS, c = a + COLS, d = b + COLS; if (flip) idx.push(a, b, c, b, d, c); else idx.push(a, c, b, b, c, d); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aFoot', new THREE.BufferAttribute(foot, 1)); g.setAttribute('aShade', new THREE.BufferAttribute(shade, 1)); g.setIndex(idx); g.computeVertexNormals();
+  return g; }
+// 꼬끄 한 장의 단면(맞닿는 면 y=0에서 돔 꼭대기까지)
+const FOOT = .15, LIPC = .2;
+function shellRows(DH) { const R = []; const push = (r, y, foot) => R.push({ r, y, foot });
+  for (let i = 0; i <= 8; i++) push(.93 * i / 8, 0, 0);                                     // 맞닿는 면
+  for (let i = 1; i <= 20; i++) { const t = i / 20; push(.93 + .055 * Math.pow(t, .7), FOOT * t, 1); } // 피에(발): 위로 갈수록 살짝 퍼져요
+  for (let i = 1; i <= 8; i++) { const a = -Math.PI / 2 + i / 8 * Math.PI / 2; push(.985 + .015 * Math.cos(a), LIPC + .05 * Math.sin(a), Math.max(0, 1 - i / 3)); } // 매끈한 테두리(피에 바로 위)
+  const N = 2.15; for (let i = 1; i <= 42; i++) { const a = i / 42 * Math.PI / 2, c = Math.cos(a), s = Math.sin(a); push(Math.pow(c, 2 / N), LIPC + DH * Math.pow(s, 2 / N), 0); } // 납작한 돔
+  return R; }
+function shellDisp(seed) { return (th, rw, c, s) => { const x = c * 3, z = s * 3;
+  if (rw.foot > 0 && rw.y < FOOT + .02) { const t = rw.y / FOOT, f = nz(c * 9 + seed, s * 9, t * 2.2) * .5 + nz(c * 22, s * 22 + seed, t * 5) * .32 + nz(c * 48 + seed, s * 48, t * 9) * .18, env = Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.05)), .5);
+    return [.06 * (f - .4) * env * rw.foot, (nz(c * 30, s * 30, seed) - .5) * .012 * env, .62 + .42 * f]; } // 오돌토돌한 거품 결 + 안쪽 그늘
+  const w = (nz(x + seed, z, rw.y * 3) - .5); return [w * .006 * (rw.y > 0 ? 1 : 0) * Math.min(1, rw.r * 3), w * .004 * Math.min(1, rw.r * 3), 1]; }; }
+// 크림: 옆면이 살짝 볼록 + 짤주머니 결
+const FR = .86, FH = .25;
+function fillRows() { const R = []; for (let i = 0; i <= 8; i++) R.push({ r: FR * i / 8 * .98, y: 0, foot: 0 }); for (let i = 1; i <= 24; i++) { const t = i / 24; R.push({ r: FR * (1 + .07 * Math.pow(Math.sin(Math.PI * t), .8)), y: FH * t, foot: t }); } for (let i = 7; i >= 0; i--) R.push({ r: FR * i / 8 * .98, y: FH, foot: 1 }); return R; }
+const fillDisp = (th, rw, c, s) => { if (rw.y <= 0 || rw.y >= FH) return [0, 0, 1]; const t = rw.y / FH, rid = Math.sin(th * 26 + Math.sin(th * 3) * 2 + t * 2.4), env = Math.sin(Math.PI * t), n = nz(c * 6, s * 6, t * 3); return [(.009 * rid + .02 * (n - .5)) * env, 0, (.86 + .14 * (rid * .5 + .5)) * (.72 + .28 * Math.pow(env, .6))]; }; // 꼬끄와 맞닿는 곳은 그늘져요
+
+// 쌓기: 아래 꼬끄(돔이 바닥) → 크림 → 위 꼬끄
+const DH_TOP = .33, DH_BOT = .2, SINK = .03;
+const BOT_TOP = LIPC + DH_BOT - SINK; // 아래 꼬끄의 맞닿는 면 높이
+function placeShell(g, top, base) { const p = g.attributes.position.array; for (let i = 0; i < p.length; i += 3) { if (top) p[i + 1] = base + p[i + 1]; else { p[i + 1] = base - p[i + 1]; if (p[i + 1] < 0) p[i + 1] = 0; } } g.attributes.position.needsUpdate = true; g.computeVertexNormals(); const nr = g.attributes.normal.array; for (let i = 0; i < p.length; i += 3) if (Math.hypot(p[i], p[i + 2]) < .02) { nr[i] = 0; nr[i + 1] = top ? 1 : -1; nr[i + 2] = 0; } return g; } // 꼭대기 한 점은 곧장 위를 보게(별 모양 자국 없이)
+const gBot = placeShell(lathe(shellRows(DH_BOT), shellDisp(11.3), true), false, BOT_TOP);
+const FY0 = BOT_TOP - .015, gFill = (() => { const g = lathe(fillRows(), fillDisp, false), p = g.attributes.position.array; for (let i = 1; i < p.length; i += 3) p[i] += FY0; g.computeVertexNormals(); return g; })();
+const TOP_BASE = FY0 + FH - .015, gTop = placeShell(lathe(shellRows(DH_TOP), shellDisp(4.7), false), true, TOP_BASE);
+const TOPY = TOP_BASE + LIPC + DH_TOP, MIDY = FY0 + FH / 2;
+for (const g of [gBot, gFill, gTop]) g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .55, 0), 2.2);
+
+// ---- 재질: 모든 조각이 같은 '눌림'을 따라 움직여요(셰이더 안에서 모양을 바꾸고 법선도 다시 구해요) ----
+const D = { uDentP: { value: new THREE.Vector3(0, TOPY, 0) }, uDentA: { value: new THREE.Vector3(0, -1, 0) }, uDent: { value: 0 }, uSpan: { value: TOPY }, uSq: { value: 0 }, uShear: { value: new THREE.Vector2() }, uTopY: { value: TOPY }, uMidY: { value: MIDY } };
+const VS_DEF = `uniform vec3 uDentP, uDentA; uniform float uDent, uSpan, uSq, uTopY, uMidY, uBulge; uniform vec2 uShear; attribute float aFoot, aShade; varying float vFoot, vShade; varying vec3 vMcP;
+  vec3 mcDeform(vec3 p){
+    vec3 d = p - uDentP; float s = dot(d, -uDentA); vec3 pr = d + uDentA * s; float rho2 = dot(pr, pr), rho = sqrt(rho2);
+    float along = 1. - smoothstep(-.05, uSpan, s);                        // 누른 쪽은 깊게, 반대쪽은 거의 그대로
+    float w = exp(-rho2 / .26);
+    p += uDentA * uDent * w * along;                                       // 손가락 자리가 푹
+    p += (rho > 1e-4 ? pr / rho : vec3(0.)) * uDent * .32 * rho * exp(-rho2 / .5) * along; // 밀린 만큼 옆으로 볼록
+    float hN = clamp(p.y / uTopY, 0., 1.);
+    p.xz += uShear * pow(hN, 1.25) * (1. + .35 * exp(-dot(p.xz - uDentP.xz, p.xz - uDentP.xz) / .5)); // 끌면 손가락 쪽으로 쏠려요
+    float bul = .38 + uBulge * exp(-pow((p.y - uMidY) / .2, 2.));
+    p.y *= 1. - uSq; p.xz *= 1. + uSq * bul;                              // 눌린 만큼 납작해지고 옆으로 퍼져요(크림이 더 삐져나와요)
+    return p; }`;
+function makeMat(kind) { const fill = kind === 'fill';
+  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: fill ? .42 : .48, metalness: 0, clearcoat: fill ? .12 : .32, clearcoatRoughness: fill ? .4 : .32, sheen: fill ? 0 : .25, sheenRoughness: .6, sheenColor: new THREE.Color(0xffffff), envMapIntensity: .35 });
+  const own = { uBulge: { value: fill ? 1.05 : .32 }, uCol: { value: new THREE.Color() }, uCol2: { value: new THREE.Color() }, uSpeck: { value: 0 }, uJam: { value: 0 }, uFillMode: { value: fill ? 1 : 0 } };
+  m.userData.own = own;
+  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, D, own);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VS_DEF)
+      .replace('#include <beginnormal_vertex>', `vec3 mcP0 = mcDeform(position); vec3 mcN = normalize(normal), mcUp = abs(mcN.y) < .9 ? vec3(0., 1., 0.) : vec3(1., 0., 0.), mcT1 = normalize(cross(mcUp, mcN)), mcT2 = cross(mcN, mcT1);
+        vec3 objectNormal = normalize(cross(mcDeform(position + mcT1 * .02) - mcP0, mcDeform(position + mcT2 * .02) - mcP0)); vFoot = aFoot; vShade = aShade; vMcP = position;`)
+      .replace('#include <begin_vertex>', 'vec3 transformed = mcP0;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      uniform vec3 uCol, uCol2; uniform float uSpeck, uJam, uFillMode; varying float vFoot, vShade; varying vec3 vMcP;
+      float mcH(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+      float mcN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(mcH(i), mcH(i + vec3(1,0,0)), f.x), mix(mcH(i + vec3(0,1,0)), mcH(i + vec3(1,1,0)), f.x), f.y), mix(mix(mcH(i + vec3(0,0,1)), mcH(i + vec3(1,0,1)), f.x), mix(mcH(i + vec3(0,1,1)), mcH(i + vec3(1,1,1)), f.x), f.y), f.z); }
+      vec3 mcBump(vec3 N, vec3 Pv, float h){ vec3 dx = dFdx(Pv), dy = dFdy(Pv), r1 = cross(dy, N), r2 = cross(N, dx); float det = dot(dx, r1); vec3 g = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2); return normalize(abs(det) * N - g); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      float mcG = mcN(vMcP * 95.) * .6 + mcN(vMcP * 41. + 3.) * .4; vec3 mcAlb;
+      if (uFillMode > .5) { float sw = mcN(vec3(atan(vMcP.z, vMcP.x) * 3., vMcP.y * 9., 0.)); mcAlb = mix(uCol, uCol2, smoothstep(.45, .8, sw) * .5 * (1. - uJam));
+        float jam = uJam * smoothstep(.25, .0, length(vMcP.xz)) ; mcAlb = mix(mcAlb, uCol2, jam);                 // 딸기·레몬은 가운데 잼
+        mcAlb *= 1. - uSpeck * step(.86, mcN(vMcP * 70.)) * .55; }                                            // 바닐라 씨 점
+      else { mcAlb = mix(uCol, uCol2, vFoot) * mix(.97, 1.03, mcG); }
+      diffuseColor.rgb = mcAlb * vShade;`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, .95, vFoot * (1. - uFillMode));')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      { float amp = uFillMode > .5 ? .0004 : mix(.0011, .0032, vFoot); normal = mcBump(normal, -vViewPosition, mcG * amp); }`); // 꼬끄는 고운 설탕 결, 피에는 더 거칠게
+  };
+  m.customProgramCacheKey = () => 'macaron-' + kind; return m; }
+const matBot = makeMat('shell'), matTop = makeMat('shell2'), matFill = makeMat('fill');
+const scene = new THREE.Scene();
+const body = new THREE.Group(); scene.add(body);
+const meshes = [new THREE.Mesh(gBot, matBot), new THREE.Mesh(gFill, matFill), new THREE.Mesh(gTop, matTop)]; meshes.forEach(m => { m.frustumCulled = false; body.add(m); });
+
+// 반사용 부드러운 스튜디오(작은 장면을 한 번 구워요)
+{ const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene();
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec3 vP; void main(){ float h = normalize(vP).y; gl_FragColor = vec4(mix(vec3(1., .86, .92), vec3(1., .98, .99), smoothstep(-.3, .6, h)), 1.); }' })); es.add(sky);
+  const box = (x, y, z, w, h, c) => { const b = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c })); b.position.set(x, y, z); b.lookAt(0, 0, 0); es.add(b); };
+  box(-4, 6, 3, 5, 3, new THREE.Color(3.2, 3.1, 3)); box(6, 2, 2, 2, 4, new THREE.Color(1.4, 1.3, 1.4)); box(0, 3, -7, 6, 2, new THREE.Color(1.2, 1.1, 1.2));
+  scene.environment = pm.fromScene(es, .02).texture; pm.dispose(); es.traverse(o => { o.geometry && o.geometry.dispose(); o.material && o.material.dispose(); }); }
+const hemi = new THREE.HemisphereLight(0xfff7fb, 0xd99ab6, .55), key = new THREE.DirectionalLight(0xfffaf4, 2.6), fillL = new THREE.DirectionalLight(0xffe8f2, .4), rim = new THREE.DirectionalLight(0xffffff, 1.1);
+key.position.set(-2.2, 4, 2.6); fillL.position.set(3, 1.2, 2); rim.position.set(.5, 2.2, -3.5); scene.add(hemi, key, fillL, rim);
+
+// 바닥 그늘(구운 그림): 눌리면 넓게 번지고 끌면 따라가요
+const shadowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(150,60,105,.55)'); g.addColorStop(.62, 'rgba(160,70,115,.32)'); g.addColorStop(.8, 'rgba(170,80,125,.1)'); g.addColorStop(1, 'rgba(170,80,125,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.55, 2.55).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, toneMapped: false })); shadow.position.y = .001; shadow.renderOrder = -1; scene.add(shadow);
+
+// ---- 카메라 ----
+const camera = new THREE.PerspectiveCamera(28, 1, .1, 60); let orbit = null, dirty = true;
+const PX_MAX = 2.6e6; let pxCap = 3; const TGT = { x: 0, y: .5, z: 0 };
+function resize() { const w = innerWidth, h = innerHeight; let d = Math.min(devicePixelRatio || 1, pxCap); if (w * h * d * d > PX_MAX) d = Math.sqrt(PX_MAX / (w * h));
+  renderer.setPixelRatio(d); renderer.setSize(w, h, false); camera.aspect = w / h;
+  const t = Math.tan(camera.fov * Math.PI / 360), Dd = Math.max(2.7 / (2 * t * camera.aspect), 2.5 / (2 * t)), EL = .5;
+  camera.position.set(0, TGT.y + Dd * Math.sin(EL), Dd * Math.cos(EL)); camera.lookAt(TGT.x, TGT.y, TGT.z); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  if (orbit) { orbit.captureCamera(camera, TGT); orbit.applyCamera(camera); } dirty = true; }
+
+// ---- 맛 고르기 ----
+const cur = { shell: new THREE.Color(), foot: new THREE.Color(), fill: new THREE.Color(), fill2: new THREE.Color(), speck: 0, jam: 0, gloss: .4 }, want = { shell: new THREE.Color(), foot: new THREE.Color(), fill: new THREE.Color(), fill2: new THREE.Color(), speck: 0, jam: 0, gloss: .4 };
+function setWant(f, snap) { want.shell.set(f.shell); want.foot.set(f.foot); want.fill.set(f.fill); want.fill2.set(f.fill2); want.speck = f.speck; want.jam = f.jam; want.gloss = f.gloss;
+  if (snap) { cur.shell.copy(want.shell); cur.foot.copy(want.foot); cur.fill.copy(want.fill); cur.fill2.copy(want.fill2); cur.speck = want.speck; cur.jam = want.jam; cur.gloss = want.gloss; } applyCol(); }
+function applyCol() { for (const m of [matBot, matTop]) { m.userData.own.uCol.value.copy(cur.shell); m.userData.own.uCol2.value.copy(cur.foot); m.sheenColor.copy(cur.foot).lerp(new THREE.Color(1, 1, 1), .3); }
+  const o = matFill.userData.own; o.uCol.value.copy(cur.fill); o.uCol2.value.copy(cur.fill2); o.uSpeck.value = cur.speck; o.uJam.value = cur.jam; matFill.roughness = cur.gloss; dirty = true; }
+let colT = 1;
+function stepCol(dt) { if (colT >= 1) return false; colT = Math.min(1, colT + dt / .35); const k = 1 - Math.exp(-dt / .07); for (const n of ['shell', 'foot', 'fill', 'fill2']) cur[n].lerp(want[n], colT >= 1 ? 1 : k); for (const n of ['speck', 'jam', 'gloss']) cur[n] += (want[n] - cur[n]) * (colT >= 1 ? 1 : k); applyCol(); return true; }
+const flavBox = document.getElementById('flav'), fname = document.getElementById('fname'); let fnameTimer = 0;
+function showName() { fname.textContent = TR(FLAVORS[flavorIdx].name); fname.style.opacity = 1; clearTimeout(fnameTimer); fnameTimer = setTimeout(() => { fname.style.opacity = 0; }, 1600); }
+FLAVORS.forEach((f, i) => { const b = document.createElement('button'); b.type = 'button'; b.style.setProperty('--c', f.shell); b.style.setProperty('--f', f.id === 'choco' ? f.fill : f.fill2); b.setAttribute('aria-label', TR(f.name)); b.setAttribute('aria-pressed', String(i === flavorIdx));
+  b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); setFlavor(i); }); flavBox.appendChild(b); });
+function setFlavor(i, quiet) { flavorIdx = i; [...flavBox.children].forEach((b, k) => b.setAttribute('aria-pressed', String(k === i))); setWant(FLAVORS[i], false); colT = 0; try { localStorage.setItem('macaron-flavor', FLAVORS[i].id); } catch (e) {} showName();
+  if (!quiet) { bounce.v -= .9; Hap.touch(); try { FeelAudio.play('plop', { strength: .45, db: -30, rate: 1.05 + Math.random() * .1, gap: 120 }); } catch (e) {} } dirty = true; }
+setWant(FLAVORS[flavorIdx], true); showName();
+
+// ---- 진동 ----
+const Hap = (() => { let H = null; try { H = parent.Capacitor?.isNativePlatform?.() ? parent.Capacitor.Plugins?.Haptics : null; } catch (e) {} let lt = -1e9, lk = -1e9, sel = false; const q = p => { try { p && p.catch && p.catch(() => {}); } catch (e) {} };
+  return { touch() { const n = performance.now(); if (!H || n - lt < 90) return; lt = n; try { q(H.impact({ style: 'LIGHT' })); if (!sel && H.selectionStart) { q(H.selectionStart()); sel = true; } } catch (e) {} },
+    pop() { if (!H) return; try { q(H.impact({ style: 'MEDIUM' })); } catch (e) {} }, tick(gap = 150) { const n = performance.now(); if (!H || !sel || n - lk < gap) return; lk = n; try { q(H.selectionChanged()); } catch (e) {} },
+    end() { if (!H || !sel) return; sel = false; try { H.selectionEnd && q(H.selectionEnd()); } catch (e) {} } }; })();
+
+// ---- 만지기 ----
+const touches = new Map(), ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(), tmpV = new THREE.Vector3(), tmpN = new THREE.Vector3();
+function pick(e) { const r = cv.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); body.updateMatrixWorld();
+  const hit = ray.intersectObjects(meshes, false)[0]; if (!hit) return null; const p = body.worldToLocal(hit.point.clone()); tmpN.copy(hit.face.normal).transformDirection(hit.object.matrixWorld);
+  // 위에서 누르면 곧장 아래로, 옆에서 누르면 손가락 방향과 면 방향을 섞어 안쪽으로
+  const a = ray.ray.direction.clone().multiplyScalar(.55).addScaledVector(tmpN, -.45).normalize(); return { p, a }; }
+function fingerOnPlane(t) { const r = cv.getBoundingClientRect(); ndc.set((t.px - r.left) / r.width * 2 - 1, -((t.py - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); plane.set(new THREE.Vector3(0, 1, 0), -t.h.p.y); return ray.ray.intersectPlane(plane, new THREE.Vector3()); }
+orbit = SlimeOrbitZoom.create({ element: cv, hitTest: e => !!pick(e), onChange: () => { orbit.applyCamera(camera); dirty = true; } });
+addEventListener('resize', () => { touches.clear(); resize(); }); resize();
+FeelAudio.attach(cv, 'cloud', { hit: e => !!pick(e), pressure: () => Math.min(1, st.dent / DMAX) });
+try { FeelAudio.load('squish'); } catch (e) {}
+cv.addEventListener('pointerdown', e => { const h = pick(e); if (!h) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (er) {} touches.set(e.pointerId, { h, t0: T, sx: e.clientX, sy: e.clientY, px: e.clientX, py: e.clientY, tk: 0, start: null, mv: false });
+  if (touches.size === 1) { st.p.copy(h.p); st.a.copy(h.a); } document.getElementById('hint').style.opacity = 0; Hap.touch(); dirty = true; });
+cv.addEventListener('pointermove', e => { const t = touches.get(e.pointerId); if (!t) return; e.preventDefault(); t.px = e.clientX; t.py = e.clientY; if (!t.mv && Math.hypot(t.px - t.sx, t.py - t.sy) >= 6) { t.mv = true; t.start = fingerOnPlane({ px: t.sx, py: t.sy, h: t.h }); } });
+const up = e => { const t = touches.get(e.pointerId); if (!t) return; touches.delete(e.pointerId); if (!touches.size) { Hap.end(); if (st.dent > .18) Hap.pop(); } dirty = true; };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
+const letGo = () => { touches.clear(); Hap.end(); }; addEventListener('blur', letGo); document.addEventListener('visibilitychange', letGo);
+
+// ---- 슬로우 라이징: 누르면 금방 푹, 놓으면 아주 천천히 차올라요 ----
+const DMAX = .36, st = { p: new THREE.Vector3(0, TOPY, 0), a: new THREE.Vector3(0, -1, 0), dent: 0, sq: 0, shx: 0, shz: 0, vx: 0, vz: 0 }, bounce = { y: 0, v: 0 };
+let T = 0;
+function tick(dt) { T += dt; let moved = stepCol(dt); const hs = [...touches.values()];
+  let tgD = 0, tgS = 0, tsx = 0, tsz = 0;
+  hs.forEach((t, i) => { const held = T - t.t0, prog = 1 - Math.exp(-held / .42);
+    if (i === 0) { tgD = DMAX * prog * (t.mv ? .8 : 1); st.a.lerp(t.h.a, .2).normalize();
+      if (t.mv && t.start) { const f = fingerOnPlane(t); if (f) { tsx = (f.x - t.start.x) * .42; tsz = (f.z - t.start.z) * .42; const L = Math.hypot(tsx, tsz); if (L > .42) { tsx *= .42 / L; tsz *= .42 / L; } }
+        const h = pick({ clientX: t.px, clientY: t.py }); if (h) st.p.lerp(h.p, .25); } } // 끌면 눌린 자리도 손가락을 따라가요
+    tgS += .15 * prog * (i === 0 ? 1 : .6);
+    if (t.tk < 3 && prog > [.3, .6, .86][t.tk]) { t.tk++; Hap.tick(); if (t.tk === 2) try { FeelAudio.play('squish', { strength: .35, db: -34, rate: .9 + Math.random() * .08, gap: 300 }); } catch (e) {} } });
+  tgS = Math.min(.24, tgS);
+  // 들어갈 땐 빠르게(0.1초), 올라올 땐 아주 천천히(1.6초 + 끝이 더 느리게)
+  const kIn = 1 - Math.exp(-dt / .1), kOut = 1 - Math.exp(-dt / 1.6), d0 = st.dent, s0 = st.sq;
+  st.dent += (tgD - st.dent) * (tgD > st.dent ? kIn : kOut * (.55 + .45 * Math.min(1, st.dent / DMAX * 2)));
+  st.sq += (tgS - st.sq) * (tgS > st.sq ? 1 - Math.exp(-dt / .18) : 1 - Math.exp(-dt / 1.9));
+  if (!hs.length && st.dent < 6e-4) st.dent = 0; if (!hs.length && st.sq < 4e-4) st.sq = 0;
+  // 쏠림: 잡고 있으면 손가락을 따라, 놓으면 말랑하게 출렁이며 제자리로
+  const n = Math.min(8, Math.ceil(dt * 240)), kS = hs.length && hs[0].mv ? 90 : 55, dS = hs.length && hs[0].mv ? 14 : 6.5;
+  for (let i = 0; i < n; i++) { const q = dt / n; st.vx += ((tsx - st.shx) * kS - st.vx * dS) * q; st.vz += ((tsz - st.shz) * kS - st.vz * dS) * q; st.shx += st.vx * q; st.shz += st.vz * q;
+    bounce.v += (-bounce.y * 120 - bounce.v * 9) * q; bounce.y += bounce.v * q; }
+  if (Math.hypot(st.shx, st.shz, st.vx, st.vz) < 3e-4 && !tsx && !tsz) { st.shx = st.shz = st.vx = st.vz = 0; }
+  if (Math.abs(bounce.y) < 2e-4 && Math.abs(bounce.v) < 2e-3) { bounce.y = 0; bounce.v = 0; }
+  if (st.dent !== d0 || st.sq !== s0 || st.shx || st.shz || bounce.y) moved = true;
+  if (moved || hs.length) { D.uDent.value = st.dent; D.uDentP.value.copy(st.p); D.uDentA.value.copy(st.a); D.uSpan.value = THREE.MathUtils.lerp(2.0, TOPY, Math.abs(st.a.y));
+    D.uSq.value = Math.max(-.08, st.sq + bounce.y * .5); D.uShear.value.set(st.shx, st.shz);
+    const sp = 1 + st.sq * .7; shadow.scale.set(sp, 1, sp); shadow.position.x = st.shx * .25; shadow.position.z = st.shz * .25; dirty = true; }
+  if (hs.length) { const sp = hs.length && hs[0].mv ? Math.hypot(st.vx, st.vz) : 0; if (sp > .4) Hap.tick(110); }
+  return moved; }
+
+// ---- 그리기: 움직일 때만. 폰이 버거우면 화질을 조금 낮춰요 ----
+let last = performance.now(), rafId = 0, slow = 0, cnt = 0, wasDrawn = false; const SLOW_DT = 1 / 24;
+function draw() { renderer.render(scene, camera); dirty = false; }
+function frame(now) { const raw = Math.max(0, (now - last) / 1000), dt = Math.min(.05, raw); last = now; if (orbit.update(dt)) { orbit.applyCamera(camera); dirty = true; } tick(dt); const drawn = dirty; if (drawn) { draw(); if (wasDrawn && raw < .2) { slow += raw; if (++cnt >= 45) { if (slow / cnt > SLOW_DT && pxCap > 1.5) { pxCap = Math.max(1.5, renderer.getPixelRatio() * .85); resize(); } slow = 0; cnt = 0; } } } else { slow = 0; cnt = 0; } wasDrawn = drawn; rafId = requestAnimationFrame(frame); }
+draw(); rafId = requestAnimationFrame(frame);
+const loadMs = performance.now() - T0;
+// 검사용
+window.__toy = { step(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) tick(dt); draw(); return this.state(); }, state: () => ({ T, flavor: FLAVORS[flavorIdx].id, dent: st.dent, sq: st.sq, shear: [st.shx, st.shz], touches: touches.size, sound: SlimeSound.on(), feel: FeelAudio.info(), frames: renderer.info.render.frame, tris: renderer.info.render.triangles, pr: renderer.getPixelRatio(), loadMs }),
+  flavor(i) { setFlavor(i); }, flavors: FLAVORS.map(f => f.id), pick: (x, y) => { const h = pick({ clientX: x, clientY: y }); return h && { p: h.p.toArray(), a: h.a.toArray() }; },
+  snap() { draw(); return cv.toDataURL('image/png'); } };
+window.slimeDispose = () => { closing = true; cancelAnimationFrame(rafId); orbit.dispose(); FeelAudio.stop(); [gBot, gFill, gTop, shadow.geometry].forEach(g => g.dispose()); [matBot, matTop, matFill, shadow.material].forEach(m => m.dispose()); shadowTex.dispose(); if (scene.environment) scene.environment.dispose(); renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) {} };
+</script>
+<script src="emoji-art.js"></script>
+</body>
+</html>

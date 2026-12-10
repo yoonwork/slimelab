@@ -1,0 +1,682 @@
+{
+ "size": [
+  620,
+  401
+ ],
+ "base": {
+  "src": "art/places/objects/fountain/base.webp",
+  "x": 0,
+  "y": 0,
+  "w": 620,
+  "h": 401
+ },
+ "objects": [
+  {
+   "id": "floor-rim",
+   "task": 0,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/fountain/floor-rim-new.webp",
+    "x": 32,
+    "y": 91,
+    "w": 557,
+    "h": 101
+   },
+   "ground": 91,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "floor",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/fountain/floor-old.webp",
+    "x": 0,
+    "y": 91,
+    "w": 620,
+    "h": 310
+   },
+   "new": {
+    "src": "art/places/objects/fountain/floor-new.webp",
+    "x": 0,
+    "y": 91,
+    "w": 620,
+    "h": 310
+   },
+   "ground": 91,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "fountain-ground",
+   "task": 2,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/fountain/fountain-ground-new.webp",
+    "x": 213,
+    "y": 110,
+    "w": 194,
+    "h": 144
+   },
+   "ground": 110,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "bench-left-ground",
+   "task": 3,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/fountain/bench-left-ground-new.webp",
+    "x": 69,
+    "y": 240,
+    "w": 152,
+    "h": 120
+   },
+   "ground": 240,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "bench-right-ground",
+   "task": 3,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/fountain/bench-right-ground-new.webp",
+    "x": 384,
+    "y": 240,
+    "w": 166,
+    "h": 121
+   },
+   "ground": 240,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "lamp-left-ground",
+   "task": 4,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/fountain/lamp-left-ground-new.webp",
+    "x": 68,
+    "y": 19,
+    "w": 67,
+    "h": 177
+   },
+   "ground": 19,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "lamp-right-ground",
+   "task": 4,
+   "old": {
+    "src": "art/places/objects/fountain/lamp-right-ground-old.webp",
+    "x": 534,
+    "y": 139,
+    "w": 1,
+    "h": 1
+   },
+   "new": {
+    "src": "art/places/objects/fountain/lamp-right-ground-new.webp",
+    "x": 481,
+    "y": 18,
+    "w": 68,
+    "h": 178
+   },
+   "ground": 18,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "bed-left-ground",
+   "task": 5,
+   "old": {
+    "src": "art/places/objects/fountain/bed-left-ground-old.webp",
+    "x": 117,
+    "y": 84,
+    "w": 157,
+    "h": 36
+   },
+   "new": {
+    "src": "art/places/objects/fountain/bed-left-ground-new.webp",
+    "x": 132,
+    "y": 81,
+    "w": 148,
+    "h": 98
+   },
+   "ground": 81,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "bed-right-ground",
+   "task": 5,
+   "old": {
+    "src": "art/places/objects/fountain/bed-right-ground-old.webp",
+    "x": 496,
+    "y": 115,
+    "w": 10,
+    "h": 9
+   },
+   "new": {
+    "src": "art/places/objects/fountain/bed-right-ground-new.webp",
+    "x": 343,
+    "y": 87,
+    "w": 142,
+    "h": 93
+   },
+   "ground": 87,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "fountain",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/fountain/fountain-old.webp",
+    "x": 276,
+    "y": 136,
+    "w": 75,
+    "h": 101
+   },
+   "new": {
+    "src": "art/places/objects/fountain/fountain-new.webp",
+    "x": 213,
+    "y": 117,
+    "w": 193,
+    "h": 136
+   },
+   "ground": 253,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "bed-left",
+   "task": 5,
+   "old": {
+    "src": "art/places/objects/fountain/bed-left-old.webp",
+    "x": 121,
+    "y": 61,
+    "w": 144,
+    "h": 116
+   },
+   "new": {
+    "src": "art/places/objects/fountain/bed-left-new.webp",
+    "x": 113,
+    "y": 53,
+    "w": 155,
+    "h": 116
+   },
+   "ground": 169,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "bed-right",
+   "task": 5,
+   "old": {
+    "src": "art/places/objects/fountain/bed-right-old.webp",
+    "x": 355,
+    "y": 61,
+    "w": 145,
+    "h": 115
+   },
+   "new": {
+    "src": "art/places/objects/fountain/bed-right-new.webp",
+    "x": 352,
+    "y": 55,
+    "w": 154,
+    "h": 115
+   },
+   "ground": 170,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "lamp-left",
+   "task": 4,
+   "old": {
+    "src": "art/places/objects/fountain/lamp-left-old.webp",
+    "x": 65,
+    "y": 2,
+    "w": 73,
+    "h": 191
+   },
+   "new": {
+    "src": "art/places/objects/fountain/lamp-left-new.webp",
+    "x": 65,
+    "y": 1,
+    "w": 62,
+    "h": 188
+   },
+   "ground": 189,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "lamp-right",
+   "task": 4,
+   "old": {
+    "src": "art/places/objects/fountain/lamp-right-old.webp",
+    "x": 482,
+    "y": 2,
+    "w": 82,
+    "h": 191
+   },
+   "new": {
+    "src": "art/places/objects/fountain/lamp-right-new.webp",
+    "x": 490,
+    "y": 0,
+    "w": 63,
+    "h": 189
+   },
+   "ground": 189,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "bench-left",
+   "task": 3,
+   "old": {
+    "src": "art/places/objects/fountain/bench-left-old.webp",
+    "x": 71,
+    "y": 246,
+    "w": 150,
+    "h": 113
+   },
+   "new": {
+    "src": "art/places/objects/fountain/bench-left-new.webp",
+    "x": 74,
+    "y": 244,
+    "w": 145,
+    "h": 102
+   },
+   "ground": 346,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "bench-right",
+   "task": 3,
+   "old": {
+    "src": "art/places/objects/fountain/bench-right-old.webp",
+    "x": 385,
+    "y": 254,
+    "w": 164,
+    "h": 107
+   },
+   "new": {
+    "src": "art/places/objects/fountain/bench-right-new.webp",
+    "x": 396,
+    "y": 244,
+    "w": 146,
+    "h": 104
+   },
+   "ground": 348,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "moss-bits",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/fountain/moss-bits-old.webp",
+    "x": 78,
+    "y": 85,
+    "w": 339,
+    "h": 254
+   },
+   "new": null,
+   "ground": 85,
+   "clean": false,
+   "front": true
+  },
+  {
+   "id": "weeds-floor-bits",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/fountain/weeds-floor-bits-old.webp",
+    "x": 35,
+    "y": 93,
+    "w": 559,
+    "h": 285
+   },
+   "new": null,
+   "ground": 93,
+   "clean": false,
+   "front": true
+  },
+  {
+   "id": "weed-01",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/fountain/weed-01-old.webp",
+    "x": 325,
+    "y": 92,
+    "w": 23,
+    "h": 22
+   },
+   "new": null,
+   "ground": 114,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "weed-02",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/fountain/weed-02-old.webp",
+    "x": 272,
+    "y": 87,
+    "w": 33,
+    "h": 28
+   },
+   "new": null,
+   "ground": 115,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "weed-03",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/fountain/weed-03-old.webp",
+    "x": 180,
+    "y": 157,
+    "w": 32,
+    "h": 23
+   },
+   "new": null,
+   "ground": 180,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "weed-04",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/fountain/weed-04-old.webp",
+    "x": 409,
+    "y": 162,
+    "w": 33,
+    "h": 21
+   },
+   "new": null,
+   "ground": 183,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "weed-05",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/fountain/weed-05-old.webp",
+    "x": 31,
+    "y": 135,
+    "w": 55,
+    "h": 57
+   },
+   "new": null,
+   "ground": 192,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "weed-06",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/fountain/weed-06-old.webp",
+    "x": 122,
+    "y": 177,
+    "w": 25,
+    "h": 24
+   },
+   "new": null,
+   "ground": 201,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "weed-07",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/fountain/weed-07-old.webp",
+    "x": 538,
+    "y": 156,
+    "w": 49,
+    "h": 70
+   },
+   "new": null,
+   "ground": 226,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "weed-08",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/fountain/weed-08-old.webp",
+    "x": 137,
+    "y": 205,
+    "w": 43,
+    "h": 33
+   },
+   "new": null,
+   "ground": 238,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "weed-09",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/fountain/weed-09-old.webp",
+    "x": 436,
+    "y": 208,
+    "w": 40,
+    "h": 37
+   },
+   "new": null,
+   "ground": 245,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "weed-10",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/fountain/weed-10-old.webp",
+    "x": 38,
+    "y": 208,
+    "w": 34,
+    "h": 43
+   },
+   "new": null,
+   "ground": 251,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "weed-11",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/fountain/weed-11-old.webp",
+    "x": 344,
+    "y": 230,
+    "w": 30,
+    "h": 30
+   },
+   "new": null,
+   "ground": 260,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "weed-12",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/fountain/weed-12-old.webp",
+    "x": 165,
+    "y": 239,
+    "w": 30,
+    "h": 27
+   },
+   "new": null,
+   "ground": 266,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "weed-13",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/fountain/weed-13-old.webp",
+    "x": 558,
+    "y": 239,
+    "w": 36,
+    "h": 31
+   },
+   "new": null,
+   "ground": 270,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "weed-14",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/fountain/weed-14-old.webp",
+    "x": 215,
+    "y": 274,
+    "w": 23,
+    "h": 20
+   },
+   "new": null,
+   "ground": 294,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "weed-15",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/fountain/weed-15-old.webp",
+    "x": 266,
+    "y": 285,
+    "w": 26,
+    "h": 18
+   },
+   "new": null,
+   "ground": 303,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "weed-16",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/fountain/weed-16-old.webp",
+    "x": 335,
+    "y": 283,
+    "w": 33,
+    "h": 27
+   },
+   "new": null,
+   "ground": 310,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "weed-17",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/fountain/weed-17-old.webp",
+    "x": 44,
+    "y": 291,
+    "w": 36,
+    "h": 32
+   },
+   "new": null,
+   "ground": 323,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "weed-18",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/fountain/weed-18-old.webp",
+    "x": 543,
+    "y": 286,
+    "w": 35,
+    "h": 39
+   },
+   "new": null,
+   "ground": 325,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "weed-19",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/fountain/weed-19-old.webp",
+    "x": 220,
+    "y": 300,
+    "w": 44,
+    "h": 40
+   },
+   "new": null,
+   "ground": 340,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "weed-20",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/fountain/weed-20-old.webp",
+    "x": 85,
+    "y": 319,
+    "w": 35,
+    "h": 25
+   },
+   "new": null,
+   "ground": 344,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "weed-21",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/fountain/weed-21-old.webp",
+    "x": 474,
+    "y": 328,
+    "w": 38,
+    "h": 26
+   },
+   "new": null,
+   "ground": 354,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "weed-22",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/fountain/weed-22-old.webp",
+    "x": 335,
+    "y": 347,
+    "w": 34,
+    "h": 29
+   },
+   "new": null,
+   "ground": 376,
+   "clean": true,
+   "front": true
+  }
+ ],
+ "notes": "fountain (꽃밭 분수 광장), cut 2026-12-10 from map/fountain-0..6.webp only (no resampling, no drawn pixels). RE-RENDER: every stage is a slightly re-rendered copy (45-63 % of pixels differ a little between consecutive stages), so the rebuild is within a tolerance, not 0. Masks for real changes use premultiplied difference > 30 (closing 3x3, components < 6 px dropped unless a pixel differs > 40, 1 px dilation for ground patches). REBUILD (base, then objects in list order, new if task < stage else old, PIL alpha_composite, premultiplied max over 4 channels) from the saved files: stage 0: max 237, mean 2.196, >16 353, >32 46, >64 35; stage 1: max 96, mean 0.578, >16 32, >32 3, >64 1; stage 2: max 43, mean 0.682, >16 22, >32 2, >64 0; stage 3: max 45, mean 1.310, >16 73, >32 4, >64 0; stage 4: max 45, mean 1.284, >16 255, >32 10, >64 0; stage 5: max 237, mean 1.327, >16 294, >32 23, >64 17; stage 6: max 36, mean 1.374, >16 277, >32 4, >64 0. No sprite pixel with soft alpha is ever drawn over other content (checked per stage: 0). BASE is fully transparent on purpose: job 1 re-draws the whole plaza floor (and its outer rim), so no ground pixel is unchanged through all jobs; the ground lives in the object 'floor'. FLOOR (task 1) = whole plaza ground including the fountain's stone ring and dry basin, old = stage 1, new = stage 2. floor-new under an old object's footprint is taken from the first stage where that spot is bare (never visible before that object's job). HOLE FILL (2nd pass, 12/10): every pixel inside the plaza outline (convex hull of the plaza body, 1 px in) that a single sprite covers fully opaque in every stage of that floor's state now has floor pixels, so nothing shows through when an object pops or bounces; filled pixels are exact copies of existing floor pixels (no blur, no new colours) and sit only under opaque sprites, so the rebuild numbers did not change. floor-new: 32400 px, none bare in any of stages 2-6, so all clone-stamped from bare floor-new of the same sprite with one whole-pixel offset per hole: bench-left 6488 px (dx +150, dy +34), bench-right 5313 (dx +45, dy -68), bed-left 6532 (dx +117, dy +184), bed-right 6142 (dx +81, dy +80), lamp-left 1758 (dx +41, dy +37), lamp-right 1496 (dx +28, dy +49); under the old pillar / new fountain 4670 px of back ring wall + dry basin floor by a graph-cut seam over 6 offsets taken only from inside the ring (so the basin gets basin floor and the wall continues), +1 px beside the right lamp. floor-old: 40178 px = 2 from a bare stage (0/1) + 40176 from the same pixel of the filled floor-new + 0 clone-stamped. Left transparent on purpose: pixels of the outline that are transparent in some stage of that state (outside the plaza then), e.g. thin slivers on the back rim that only the NEW bed/lamp covers (bed-left 133, bed-right 109, lamp-left 108, lamp-right 7 px before the 2nd fix; seen only if the new object is hidden). Known look limits: under the beds the floor ends at the straight hull line. clean:false. '<obj>-ground' objects (same task as <obj>, clean:false) are patches of ground that the job itself re-drew around/under the object (new), plus a few rim pixels that must disappear at that job (old); they are drawn right above 'floor' and below all standing objects. fountain (task 2): old = the cracked pillar only (the dry basin is part of 'floor'), new = water + new pillar + jets with the see-through gaps cut out. floor-rim (task 0, new only, listed BEFORE floor): 276 outer-rim pixels that are transparent at stage 0 and floor at stage 1; from job 1 on the opaque floor-new covers them. Job 0: weed-01..22 are the weed tufts (old only); 'weeds-floor-bits' holds the small floor pixels that job 0 also changed around the weeds (old only, clean:false). 'moss-bits' (task 1, old only) = a few pixels on old objects that job 1 changed. These old-only overlays are listed last (front:true) because the weeds stand in front of benches/ring/lamps. front:true = the object overlaps an earlier-listed object of a later job and must stay above it (lamps over beds, fountain over later ground patches, overlays). ground: standing objects (fountain, beds, lamps, benches, weeds) = bottom y of the sprite's footprint; flat ground pieces (floor, floor-rim, *-ground, moss-bits, weeds-floor-bits) = top y of the piece, so anything standing on the plaza sorts in front of them. DEVIATIONS (cannot be expressed with one old/new pair per pixel): (1) stage 0 only: outer-rim pixels where stage 0 is transparent or soft, stage 1 is floor and stage 2+ is soft or empty again (three different states), or where a soft weed tip lies over such a pixel; there the stage-1 floor pixel also shows at stage 0. These are all the >64 pixels of stage 0 (clusters at x 279-339 y 91-99, x 29-70 y 145-187, x 560-584 y 157-178). (2) stage 0-1: 1 soft rim pixel beside the right lamp (x 532-537, y 137-142, difference 96). (3) stage 5 only: 17 pixels of odd floor slivers beside the new lamp posts (16 beside the left post at x 111-123 y 87-127, 1 beside the right) appear at job 4 and vanish again at job 5 (the bush's soft edge takes their place); they are left out so that stage 6 is right. These are all the >64 pixels of stage 5. Everything else left in the heat maps is re-render speckle (max 36-45 at stages 2,3,4,6). Build log: 15 px that show from job 4 to job 5 only are kept in the job-5 ground-old sprite (hidden under the old task-4 object before that) - exact | stage 5..5: 17 px that appear at job 4 and vanish at job 5 are left out (cannot be expressed). Sprites are lossless RGBA webp cropped to bbox; x,y,w,h in the 620x401 stage frame. FIX PASS (12/10, after the independent check; every pixel move verified per pixel against all 7 stages, any pixel that got worse in some stage was reverted, so no stage count went up): (1) old-bed pieces left in the floor: 94 px drooping white petal (x251-259 y74-92) + 4 px stem tip (213-216,73) moved into bed-left-old, 3 px (412-414,88) into bed-right-old, (117,120) into lamp-left-old, (114,20) into lamp-left-new; removed from floor-old and floor-new, so floor-new now starts at y 91. (2) the 1-2 px outer edge of the water ellipse and of the jet arcs that sat in fountain-ground-new (1053 px; 17 px stay because the job-5 bed grounds cover them at stage 6) moved into fountain-new, plus 27 px of jet-edge tint that showed through the jet gaps from floor-new; removing the fountain no longer leaves a blue ring. (3) weeds-floor-bits: 2363 px moved into the nearest weed-NN-old (weed-coloured or darker-than-floor pixels within 1-2 px of a tuft, the blade-edge fringes and floating tips above the rim), 285 hidden/near-identical px dropped; weeds-floor-bits keeps only the lighter stage-0 floor around the tufts. (4) old lamps: vine tendrils and the old lamp's fringe that floor-new / lamp-left-ground-old supplied (left 716 px, right 686 px) moved into lamp-*-old; lamp-left-ground-old became empty and is now null; under them floor-new takes the stage-5 ground (lamp-*-ground-new) where that covers it, otherwise exact clone copies; the stage-5-only slivers beside the new posts (right 307 px, left 109 px) moved from floor-new into lamp-*-ground-new (drawn only from job 4 on, covered by the new beds at stage 6). The dark stick at x110-118 y115-148 (known deviation) is left as it was. (5) benches: old-bench outline fringe, its shadow and the grass sprigs at its feet that floor-new showed in stages 2-3 only (left 1207 px, right 1370 px) moved into bench-*-old; the floor seen between the new bench parts in stages 4-6 only (left 2281, right 1821 px) moved into bench-*-ground-new; the floor-new pixels under the benches that are now never visible (left 9975, right 8504 px) re-stamped by a graph-cut shift map (exact copies of visible floor-new, outside the fountain ring). (6) under the old pillar: the 4753 never-visible floor-new px re-stamped by a graph-cut shift map with sources only from the same zone (inside / outside the ring), only from pixels that equal stage 2 (no jet-arc tint), extra horizontal offsets so the back ring wall continues; the vertical seam at x~327 is gone. The faint arc line at y~140 above the ring is in stage 1-2 themselves and stays. (7) floor-old pixels hidden under old objects follow the filled floor-new (exact copies); as before, a few thousand fill pixels of floor-old have colours that only exist in floor-new (exact copies of existing art). Hidden floor pixels outside the plaza hull were made transparent (49 floor-new, 9 floor-old). Draw objects in manifest order; do not sort by ground."
+}

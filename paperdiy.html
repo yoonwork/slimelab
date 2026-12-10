@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>SLIME LAB</title>
+<link rel="stylesheet" href="img/paperdiy/style.css">
+<script src="sound-setting.js"></script><script src="audio-unmute.js"></script>
+<script src="compat.js"></script><script src="img/paperdiy/core.js"></script><script src="img/paperdiy/sound.js"></script><script src="img/paperdiy/squish.js"></script><script src="img/paperdiy/boxsquish.js"></script>
+</head>
+<body>
+<header class="top">
+  <button id="home" class="pixel" aria-label="홈으로">⌂</button>
+  <div class="brand"><span class="ribbon">✂</span> 종이 스퀴시 공방</div>
+  <button id="snd" class="pixel" aria-label="소리">♫</button>
+</header>
+
+<section id="pick" class="screen">
+  <div class="shelf">
+    <button data-pt="pat" class="on">🎨 도안</button>
+    <button data-pt="box">🧺 보관함 <b id="boxN"></b></button>
+  </div>
+  <div id="patGrid" class="grid"></div>
+  <div id="boxGrid" class="grid box" hidden></div>
+</section>
+
+<section id="studio" class="screen" hidden>
+  <nav id="steps" aria-label="만드는 순서"></nav>
+  <div id="stageWrap"><canvas id="stage"></canvas><div id="toast" hidden></div></div>
+  <div id="panel"></div>
+  <div class="navrow"><button id="prev" class="round" aria-label="이전">◀</button><button id="next" class="go">다음 ▶</button></div>
+</section>
+
+<section id="play" class="screen" hidden>
+  <div id="playWrap"><canvas id="shadow"></canvas><canvas id="gl"></canvas><div id="feelTag"></div></div>
+  <div class="rotbar"><span>↻</span><input type="range" id="rot" min="-180" max="180" step="1" value="0" aria-label="돌려보기"><span>옆·뒤</span></div>
+  <div class="playbar">
+    <button id="flipBtn">🔄 뒤집기</button>
+    <button id="toBox">🧺 보관함</button>
+    <button id="again">🎨 새로 만들기</button>
+  </div>
+</section>
+
+<div id="dlg" hidden><div class="card"><p id="dlgMsg"></p><div class="row"><button id="dlgNo">아니</button><button id="dlgYes" class="go">응</button></div></div></div>
+<script src="img/paperdiy/app.js"></script>
+</body>
+</html>

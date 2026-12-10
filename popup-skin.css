@@ -1,0 +1,102 @@
+/* 11/15 사용자 '팝업도': 젤리·프리미엄·광고 열기·확인창·개인정보 창이 고른 스킨(클래식·아쿠아)을 따라가요. 출석 체크는 checkin.js에 따로 */
+html.skin98 .premium-sheet:not(.checkin-sheet) .premium-card,html.skin98 .ko-confirm>div,html.skin98 .privacy-sheet>div{
+ background:#c0c0c0!important;border:0!important;border-radius:0!important;color:#000!important;
+ box-shadow:inset -2px -2px #000,inset 2px 2px #fff,inset -4px -4px #808080,inset 4px 4px #dfdfdf,4px 4px 0 rgba(0,0,0,.35)!important}
+html.skin98 .premium-sheet:not(.checkin-sheet) .premium-card *:not(img):not(svg):not(button),html.skin98 .ko-confirm>div *:not(button),html.skin98 .privacy-sheet>div *:not(button):not(img){color:#000!important;border-color:#808080!important;text-shadow:none!important}
+html.skin98 .premium-sheet:not(.checkin-sheet) .premium-title{color:#000080!important}
+html.skin98 .premium-sheet:not(.checkin-sheet) .premium-card :is(div,section,label,li):not(.premium-card){background-color:transparent}
+html.skin98 .premium-sheet:not(.checkin-sheet) .premium-card input,html.skin98 .ko-confirm input{background:#fff!important;border:0!important;border-radius:0!important;box-shadow:inset 1px 1px #808080,inset 2px 2px #000,inset -1px -1px #fff!important;color:#000!important}
+html.skin98 .premium-sheet:not(.checkin-sheet) .premium-card button,html.skin98 .ko-confirm button,html.skin98 .privacy-sheet button{
+ background:#c0c0c0!important;color:#000!important;border:0!important;border-image:none!important;border-radius:0!important;text-shadow:none!important;
+ box-shadow:inset -2px -2px #000,inset 2px 2px #fff,inset -4px -4px #808080,inset 4px 4px #dfdfdf!important}
+html.skin98 .premium-sheet:not(.checkin-sheet) .premium-card button:active,html.skin98 .ko-confirm button:active{box-shadow:inset 2px 2px #000,inset -2px -2px #fff,inset 4px 4px #808080!important}
+html.skin98 .ko-confirm{background:rgba(0,0,64,.35)!important}
+
+html.skinaqua .premium-sheet:not(.checkin-sheet) .premium-card,html.skinaqua .ko-confirm>div,html.skinaqua .privacy-sheet>div{
+ background:linear-gradient(180deg,rgba(255,255,255,.97),rgba(226,244,255,.95))!important;border:1px solid rgba(40,120,190,.55)!important;border-radius:18px!important;color:#0b4f86!important;
+ box-shadow:0 10px 30px rgba(0,60,120,.3),inset 0 1px 0 #fff!important}
+html.skinaqua .premium-sheet:not(.checkin-sheet) .premium-card *:not(img):not(svg):not(button),html.skinaqua .ko-confirm>div *:not(button),html.skinaqua .privacy-sheet>div *:not(button):not(img){color:#0b4f86!important;border-color:rgba(60,150,220,.45)!important;text-shadow:none!important}
+html.skinaqua .premium-sheet:not(.checkin-sheet) .premium-title{color:#1f8fdc!important}
+html.skinaqua .premium-sheet:not(.checkin-sheet) .premium-card :is(div,section,label,li):not(.premium-card){border-radius:12px}
+html.skinaqua .premium-sheet:not(.checkin-sheet) .premium-card input,html.skinaqua .ko-confirm input{background:#fff!important;border:1px solid rgba(60,150,220,.5)!important;border-radius:10px!important;color:#0b4f86!important}
+html.skinaqua .premium-sheet:not(.checkin-sheet) .premium-card button,html.skinaqua .ko-confirm button,html.skinaqua .privacy-sheet button{
+ border:1px solid #2a86c8!important;border-image:none!important;border-radius:999px!important;color:#0b4f86!important;text-shadow:0 1px 0 rgba(255,255,255,.8)!important;
+ background:linear-gradient(180deg,#fff 0%,#e1f4ff 48%,#bfe6fb 52%,#e6f7ff 100%)!important;box-shadow:0 2px 6px rgba(30,110,180,.25),inset 0 1px 0 #fff!important}
+html.skinaqua .premium-sheet:not(.checkin-sheet) .premium-card button.premium-buy,html.skinaqua .ko-confirm button[data-v="1"]{color:#fff!important;text-shadow:0 1px 1px rgba(0,60,120,.6)!important;border-color:#1f78c0!important;background:linear-gradient(180deg,#9fdcff 0%,#4fb3ef 48%,#1f8fdc 52%,#5cc4ff 100%)!important}
+html.skinaqua .ko-confirm{background:rgba(0,60,120,.25)!important}
+/* 프리미엄·광고 열기 창: 위 분홍 막대와 분홍 키캡 단추 */
+html.skin98 .premium-bar{background:linear-gradient(90deg,#000080,#1084d0)!important}
+html.skinaqua .premium-bar{background:linear-gradient(180deg,#bfe8ff 0%,#6cc3f2 50%,#3aa8ea 51%,#7fd3ff 100%)!important;border-radius:16px 16px 0 0}
+html.skin98 .premium-sheet .native-game-button,html.skinaqua .premium-sheet .native-game-button{height:56px!important}
+html.skin98 .premium-sheet .native-button-plinth,html.skinaqua .premium-sheet .native-button-plinth{display:none!important}
+html.skin98 .premium-sheet .native-button-face,html.skinaqua .premium-sheet .native-button-face{background:none!important;border:0!important;border-image:none!important;box-shadow:none!important;inset:0!important;transform:none!important}
+html.skin98 .premium-sheet .native-button-label{filter:grayscale(1) brightness(.25)}
+html.skinaqua .premium-sheet .native-button-label{filter:brightness(0) invert(1) drop-shadow(0 1px 1px rgba(0,60,120,.6))}
+html.skinaqua .premium-sheet .premium-card button.native-game-button{color:#fff!important;border-color:#1f78c0!important;background:linear-gradient(180deg,#9fdcff 0%,#4fb3ef 48%,#1f8fdc 52%,#5cc4ff 100%)!important}
+
+/* 11/16 사용자 '팝업도 그 스킨에': 키캡 챌린지 팝업(index.html .chal-pop)도 클래식·아쿠아를 따라가요 */
+html.skin98 .chal-dim{background:rgba(0,0,64,.35)}
+html.skin98 .chal-pop{background:#c0c0c0;border:0;color:#000;box-shadow:inset -2px -2px #000,inset 2px 2px #fff,inset -4px -4px #808080,inset 4px 4px #dfdfdf,4px 4px 0 rgba(0,0,0,.35)}
+html.skin98 .chal-bar{background:linear-gradient(90deg,#000080,#1084d0);border-bottom:0;color:#fff;margin:3px 3px 0}
+html.skin98 .chal-x{width:40px!important;height:32px!important;background:#c0c0c0!important;color:#000!important;border:0!important;box-shadow:inset -2px -2px #000,inset 2px 2px #fff,inset -4px -4px #808080,inset 4px 4px #dfdfdf!important;}
+html.skin98 .chal-ic{border:0;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,0 0 0 2px #808080;background:#fff}
+html.skin98 .chal-pop h2{color:#000080;text-shadow:none}
+html.skin98 .chal-pop p,html.skin98 .chal-week{color:#000}html.skin98 .chal-pop p b{color:#000080}
+html.skin98 .chal-btns button{border:0!important;background:#c0c0c0!important;color:#000!important;border-radius:0!important;box-shadow:inset -2px -2px #000,inset 2px 2px #fff,inset -4px -4px #808080,inset 4px 4px #dfdfdf!important;}
+html.skin98 .chal-btns button:active{box-shadow:inset 2px 2px #000,inset -2px -2px #fff,inset 4px 4px #808080!important;}
+html.skin98 .chal-btns .chal-go{background:#c0c0c0;color:#000080}
+html.skin98 .chal-week input{border:0!important;background:#fff!important;box-shadow:inset 1px 1px #808080,inset 2px 2px #000,inset -1px -1px #fff!important;}
+html.skin98 .chal-week input:checked{background:#fff linear-gradient(#000,#000) center/8px 8px no-repeat!important;box-shadow:inset 1px 1px #808080,inset 2px 2px #000,inset -1px -1px #fff!important;}
+
+html.skinaqua .chal-dim{background:rgba(0,60,120,.25)}
+html.skinaqua .chal-pop{background:linear-gradient(180deg,rgba(255,255,255,.97),rgba(226,244,255,.95));border:1px solid rgba(40,120,190,.55);border-radius:18px;color:#0b4f86;overflow:hidden;box-shadow:0 10px 30px rgba(0,60,120,.3),inset 0 1px 0 #fff}
+html.skinaqua .chal-bar{background:linear-gradient(180deg,#bfe8ff 0%,#6cc3f2 50%,#3aa8ea 51%,#7fd3ff 100%);border-bottom:1px solid rgba(30,110,180,.5);text-shadow:0 1px 1px rgba(0,60,120,.55)}
+html.skinaqua .chal-x{width:40px!important;height:40px!important;border:0!important;border-radius:50%!important;color:#0b4f86!important;background:radial-gradient(circle at 50% 30%,#fff 0,#cdeeff 55%,#6cbcf0 100%)!important;box-shadow:0 0 0 1px #2f86c8!important;}
+html.skinaqua .chal-ic{border:1px solid rgba(40,120,190,.55);border-radius:14px;box-shadow:0 4px 10px rgba(0,60,120,.22)}
+html.skinaqua .chal-pop h2{color:#1f8fdc;text-shadow:0 1px 0 #fff}
+html.skinaqua .chal-pop p,html.skinaqua .chal-week{color:#0b4f86}html.skinaqua .chal-pop p b{color:#1f8fdc}
+html.skinaqua .chal-btns button{border:1px solid #2a86c8!important;border-radius:999px!important;color:#0b4f86!important;text-shadow:0 1px 0 rgba(255,255,255,.8)!important;background:linear-gradient(180deg,#fff 0%,#e1f4ff 48%,#bfe6fb 52%,#e6f7ff 100%)!important;box-shadow:0 2px 6px rgba(30,110,180,.25),inset 0 1px 0 #fff!important;}
+html.skinaqua .chal-btns button:active{transform:translateY(1px)!important;}
+html.skinaqua .chal-btns .chal-go{color:#fff;text-shadow:0 1px 1px rgba(0,60,120,.6);border-color:#1f78c0;background:linear-gradient(180deg,#9fdcff 0%,#4fb3ef 48%,#1f8fdc 52%,#5cc4ff 100%)}
+html.skinaqua .chal-week input{border:1px solid #2a86c8!important;border-radius:6px!important;background:#fff!important;}
+html.skinaqua .chal-week input:checked{background:#4fb3ef!important;box-shadow:inset 0 0 0 3px #fff!important;}
+
+/* 11/16 사용자 '시작화면·로딩도 스킨대로': 앱 시작 로딩(#appBoot)과 장난감 들어갈 때 로딩(.bp)이 스킨을 따라가요 */
+html.skin98 body.ui-loading,html.skin98 #appBoot{background:#008080!important}
+html.skin98 #appBoot .boot-win:before{background-image:url(img/mk/ps-logo2-98.png)!important}
+html.skin98 #appBoot .boot-track{border-color:#000;background:#c0c0c0}
+html.skin98 #appBoot .boot-track i{background:repeating-linear-gradient(90deg,#000080 0 12px,transparent 12px 15px)!important}
+html.skin98 .bp{background:#008080!important;color:#fff!important;--bp-on:#000080;--bp-off:#fff}
+html.skin98 .bp-pic{border:0!important;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,0 0 0 4px #c0c0c0,4px 4px 0 4px #000!important}
+html.skin98 .bp-bar{border:0!important;background:#c0c0c0!important;box-shadow:inset -2px -2px #fff,inset 2px 2px #808080!important}
+
+html.skinaqua body.ui-loading,html.skinaqua #appBoot{background:linear-gradient(180deg,#8fd6ff 0%,#4fb3ef 100%)!important}
+html.skinaqua #appBoot .boot-win:before{background-image:url(img/mk/ps-logo2-aqua.png)!important}
+html.skinaqua #appBoot .boot-track{border-color:#fff;border-radius:99px;background:rgba(255,255,255,.35)}
+html.skinaqua #appBoot .boot-track i{background:repeating-linear-gradient(90deg,#fff 0 12px,transparent 12px 15px)!important}
+html.skinaqua .bp{background:linear-gradient(180deg,#e9f8ff,#bfe6fb)!important;color:#0b4f8a!important;--bp-on:#3aa8ea;--bp-off:#cdeeff}
+html.skinaqua .bp-pic{border:1px solid #2f86c8!important;border-radius:16px!important;box-shadow:0 6px 16px rgba(0,60,120,.25)!important}
+html.skinaqua .bp-bar{border:1px solid #2f86c8!important;border-radius:99px!important;background:#fff!important;box-shadow:inset 0 1px 0 #fff,0 2px 6px rgba(30,110,180,.25)!important}
+
+/* 11/16 시작 화면(로고 + 시작 키캡)도 스킨대로 */
+html.skin98 body .native-pixel-intro{background:#008080!important}
+html.skin98 .native-pixel-intro .native-brand-window .native-brand-body{background-image:url(img/mk/ps-logo2-98.png)!important}
+html.skin98 .native-pixel-intro .native-start-button .native-button-face{border-image-source:url(img/mk/kc-white-98.png)!important}
+html.skin98 .native-pixel-intro .native-start-button:active .native-button-face{border-image-source:url(img/mk/kc-white-dn-98.png)!important}
+html.skin98 .native-pixel-intro .start-word .pixel-text,html.skin98 .native-pixel-intro .native-start-button{color:#000080!important}
+html.skin98 .native-pixel-intro .native-start-button .pixel-heart{color:#000080!important}
+html.skin98 .native-pixel-intro .native-boot-track{border-color:#000!important;background:#c0c0c0!important}
+html.skin98 .native-pixel-intro .boot-status{color:#fff!important}
+
+html.skinaqua body .native-pixel-intro{background:linear-gradient(180deg,#8fd6ff 0%,#4fb3ef 100%)!important}
+html.skinaqua .native-pixel-intro .native-brand-window .native-brand-body{background-image:url(img/mk/ps-logo2-aqua.png)!important}
+html.skinaqua .native-pixel-intro .native-start-button .native-button-face{border-image-source:url(img/mk/kc-white-aqua.png)!important}
+html.skinaqua .native-pixel-intro .native-start-button:active .native-button-face{border-image-source:url(img/mk/kc-white-dn-aqua.png)!important}
+html.skinaqua .native-pixel-intro .start-word .pixel-text,html.skinaqua .native-pixel-intro .native-start-button{color:#0b4f8a!important}
+html.skinaqua .native-pixel-intro .native-start-button .pixel-heart{color:#3aa8ea!important}
+html.skinaqua .native-pixel-intro .native-boot-track{border-color:#fff!important;border-radius:99px;background:rgba(255,255,255,.35)!important}
+html.skinaqua .native-boot-track i,html.skinaqua .native-boot-track>*{background:repeating-linear-gradient(90deg,#3aa8ea 0 12px,transparent 12px 15px)!important}
+html.skin98 .native-boot-track i,html.skin98 .native-boot-track>*{background:repeating-linear-gradient(90deg,#000080 0 12px,transparent 12px 15px)!important}
+/* 11/16 사용자 '시작 하트에 핑크 싫어': 하트 테두리도 스킨 색(아쿠아 진파랑·클래식 남색) */
+html.skinaqua .pixel-heart path[fill="#b62a79"]{fill:#145a98}
+html.skin98 .pixel-heart path[fill="#b62a79"]{fill:#000040}

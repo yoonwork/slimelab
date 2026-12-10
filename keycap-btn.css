@@ -1,0 +1,54 @@
+/* 11/14 놀이 화면 버튼도 홈·만들기와 같은 도트 키캡으로(하양 키 = 작은 도구, 분홍 키 = 저장 같은 큰 일). 누르면 옆면이 얇아지며 쑥 */
+.kcap,.bar button,.bottom button,.over .box button,body.play-mode .play-tools button,body.play-mode .actions button{
+ border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important;color:#7a1f55!important;text-shadow:none!important;image-rendering:pixelated;
+ border-style:solid!important;border-width:5px 8px 13px 8px!important;border-image:url(img/mk/kc-white.png) 40 60 85 60 fill / 5px 8px 13px 8px stretch!important;padding:2px 8px 0!important}
+.bottom #save,body.play-mode .actions #saveSlime{color:#fff!important;text-shadow:0 1px 0 #b0306f!important;border-image-source:url(img/mk/kc-pink.png)!important;border-image-slice:40 60 95 60 fill!important}
+.kcap:active,.bar button:active,.bottom button:active,.over .box button:active,body.play-mode .play-tools button:active,body.play-mode .actions button:active{transform:translateY(5px)!important;border-width:5px 8px 8px 8px!important;border-image:url(img/mk/kc-white-dn.png) 40 60 40 60 fill / 5px 8px 8px 8px stretch!important;filter:none!important}
+.bottom #save:active,body.play-mode .actions #saveSlime:active{border-image-source:url(img/mk/kc-pink-dn.png)!important;border-image-slice:40 60 45 60 fill!important}
+/* 11/18 키캡 그림이 오기 전에도 연한 키 면이 보이게(자두색 굵은 상자로 깜빡이던 것). 그림이 오면 그림이 위를 덮어서 모양은 같아요 */
+.kcap,.bar button,.bottom button,.over .box button,body.play-mode .play-tools button,body.play-mode .actions button,button.sq,button.btn{background:#f7eef2 content-box!important;border-color:transparent!important;-webkit-tap-highlight-color:transparent!important;outline:none} /* 누를 때 색 상자가 번쩍 튀지 않게(iOS 탭 강조 끄기), 눌림은 dn 그림으로 */
+/* 젤리 게임: 시작·다시하기처럼 첫 버튼은 분홍 키 */
+.over .box .modes button:first-child,.over .box #goNormal,.over .box #again,.over .box .primary{color:#fff!important;text-shadow:0 1px 0 #b0306f!important;border-image-source:url(img/mk/kc-pink.png)!important;border-image-slice:40 60 95 60 fill!important}
+/* 11/19 분홍 키는 눌러도 분홍 그대로(흰 키 그림으로 바뀌던 것), 그림이 오기 전 면도 분홍 */
+.over .box .modes button:first-child:active,.over .box #goNormal:active,.over .box #again:active,.over .box .primary:active{border-image-source:url(img/mk/kc-pink-dn.png)!important;border-image-slice:40 60 45 60 fill!important}
+.over .box .modes button:first-child,.over .box #goNormal,.over .box #again,.over .box .primary,.bottom #save,body.play-mode .actions #saveSlime,button.btn.main,button.btn.watch{background:#ff9fd0 content-box!important}
+.over .box button{min-height:48px}
+/* 왁뿌볼·장난감(ball.html·squishy.html): 위 ⌂♫(.sq)와 아래 버튼(.btn)도 키캡, '새로 담기'(.main)는 분홍 */
+button.sq,button.btn{border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important;color:#7a1f55!important;text-shadow:none!important;image-rendering:pixelated;
+ border-style:solid!important;border-width:5px 8px 13px 8px!important;border-image:url(img/mk/kc-white.png) 40 60 85 60 fill / 5px 8px 13px 8px stretch!important}
+button.btn.main,button.btn.watch{color:#fff!important;text-shadow:0 1px 0 #b0306f!important;border-image-source:url(img/mk/kc-pink.png)!important;border-image-slice:40 60 95 60 fill!important}
+button.sq:active,button.btn:active{transform:translateY(5px)!important;border-width:5px 8px 8px 8px!important;border-image:url(img/mk/kc-white-dn.png) 40 60 40 60 fill / 5px 8px 8px 8px stretch!important}
+button.btn.main:active,button.btn.watch:active{border-image-source:url(img/mk/kc-pink-dn.png)!important;border-image-slice:40 60 45 60 fill!important}
+button.sq[aria-pressed=false]{opacity:.6}
+.over .box #goResume ~ #goNormal{color:#7a1f55!important;text-shadow:none!important;border-image-source:url(img/mk/kc-white.png)!important;border-image-slice:40 60 85 60 fill!important}
+
+/* 11/14 '썸네일도 멋드러지게' — 장난감 카드: 분홍 Y2K 창(하트 3개 막대) 안에 둥근 사진, 이름은 아래 알약 이름표. 누르면 키캡처럼 쑥 */
+.tg-card{border:3px solid #a3245f!important;border-radius:0!important;background:#fff7fb!important;padding:22px 7px 9px!important;box-shadow:4px 5px 0 rgba(163,36,95,.25)!important}
+.tg-card::before{content:"";position:absolute;left:0;right:0;top:0;height:16px;border-bottom:2px solid #a3245f;pointer-events:none;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 6' shape-rendering='crispEdges'%3E%3Cg fill='%23c49bff'%3E%3Cpath d='M1 1h2v1h1V1h2v2H5v1H4v1H3V4H2V3H1z'/%3E%3C/g%3E%3Cg fill='%23ff5fa5'%3E%3Cpath d='M8 1h2v1h1V1h2v2h-1v1h-1v1h-1V4H9V3H8z'/%3E%3C/g%3E%3Cg fill='%23fff'%3E%3Cpath d='M15 1h2v1h1V1h2v2h-1v1h-1v1h-1V4h-1V3h-1z'/%3E%3C/g%3E%3C/svg%3E") 5px 3px/42px 9px no-repeat,
+ linear-gradient(90deg,#ffb3d6,#ff8fc8)}
+/* 11/15 카드 제목줄 오른쪽 ✕는 '닫기·지우기'로 읽혀서 뺐어요(하트 3개는 그대로) */
+.tg-card img{border:2px solid #a3245f!important;border-radius:10px!important}
+.tg-card b{margin:8px auto 0!important;width:max-content;max-width:100%;padding:3px 10px 2px;background:#ffe3f1;border:2px solid #a3245f;border-radius:999px;font:700 12px 'Galmuri11',ui-monospace,monospace!important;color:#7a1f55!important;text-align:center;box-sizing:border-box}
+.tg-card:active{transform:translateY(3px)!important;box-shadow:1px 2px 0 rgba(163,36,95,.25)!important}
+.tg-card .lk{top:26px!important;right:12px!important}.tg-card .tday{top:26px!important;left:12px!important}
+/* 장난감 갤러리 위쪽 ♫ ✕ 와 분류 탭도 키캡(고른 탭은 분홍) */
+html body .tg-snd,html body .tg-x,html body .tg-tabs button,html body .tg-title{border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important;color:#7a1f55!important;text-shadow:none!important;image-rendering:pixelated;
+ border-style:solid!important;border-width:5px 8px 13px 8px!important;border-image:url(img/mk/kc-white.png) 40 60 85 60 fill / 5px 8px 13px 8px stretch!important}
+html body .tg-tabs button.on,html body .tg-title{color:#fff!important;text-shadow:0 1px 0 #b0306f!important;border-image-source:url(img/mk/kc-pink.png)!important;border-image-slice:40 60 95 60 fill!important}
+html body .tg-snd:active,html body .tg-x:active,html body .tg-tabs button:active{transform:translateY(4px)!important}
+/* 11/15 게임 칸 안 작은 탭(전체·액션·퍼즐·요리·도전)도 위 탭과 같은 키캡: 하양 키, 고른 탭은 분홍 키 */
+html body #toyGallery .tg-gsub button,html body #toyGallery .tg-gsub button.on{border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important;color:#7a1f55!important;text-shadow:none!important;
+ border-style:solid!important;border-width:5px 8px 13px 8px!important;border-image:url(img/mk/kc-white.png) 40 60 85 60 fill / 5px 8px 13px 8px stretch!important;padding:2px 10px 0!important;min-height:38px!important}
+html body #toyGallery .tg-gsub button.on{color:#fff!important;text-shadow:0 1px 0 #b0306f!important;border-image-source:url(img/mk/kc-pink.png)!important;border-image-slice:40 60 95 60 fill!important}
+html body #toyGallery .tg-gsub button:active{transform:translateY(4px)!important}
+
+/* 11/15 사용자 "선을 오버했어": 도트 키캡 틀을 작게 줄일 때 가까운 점만 골라 그리면 테두리 선이 끊기거나 삐져나와요 → 부드럽게 줄여서 선이 고르게 */
+button,.native-button-face,.today-tag,.chal-tag,.px,.kc{image-rendering:auto!important}
+/* 11/21 젤리 머지 카드: 왼쪽 위 '젤리 벌기', 오른쪽 위 내 젤리(카드 자리는 오늘의 장난감·자물쇠와 같은 줄) */
+.tg-card .jm-earn{position:absolute;left:12px;top:26px;height:18px;padding:0 6px;display:grid;place-items:center;color:#7a3b00;background:#ffe06a;border:2px solid #ae387e;font:700 10px/1 'Galmuri11',system-ui,sans-serif;white-space:nowrap;animation:jmBob 1.6s ease-in-out infinite}
+.tg-card .jm-bal{position:absolute;right:12px;top:26px;height:20px;padding:0 6px 0 2px;display:flex;align-items:center;gap:2px;color:#85255f;background:#fff;border:2px solid #ae387e;font:700 11px/1 'Galmuri11',system-ui,sans-serif}
+.tg-card .jm-bal img{width:16px!important;height:16px!important;aspect-ratio:auto!important;border:0!important;background:none!important}
+.tg-card .jm-bal em{font-style:normal}
+@keyframes jmBob{50%{transform:translateY(-2px)}}
+@media (prefers-reduced-motion:reduce){.tg-card .jm-earn{animation:none}}

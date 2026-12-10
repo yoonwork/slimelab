@@ -1,0 +1,790 @@
+{
+ "size": [
+  720,
+  495
+ ],
+ "base": {
+  "src": "art/places/objects/pond/base.webp",
+  "x": 0,
+  "y": 0,
+  "w": 720,
+  "h": 495
+ },
+ "objects": [
+  {
+   "id": "water",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/pond/water-old.webp",
+    "x": 79,
+    "y": 261,
+    "w": 552,
+    "h": 208
+   },
+   "new": {
+    "src": "art/places/objects/pond/water-new.webp",
+    "x": 79,
+    "y": 261,
+    "w": 552,
+    "h": 208
+   },
+   "ground": 261,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "bridge-ground",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/pond/bridge-ground-old.webp",
+    "x": 113,
+    "y": 335,
+    "w": 258,
+    "h": 119
+   },
+   "new": {
+    "src": "art/places/objects/pond/bridge-ground-new.webp",
+    "x": 109,
+    "y": 285,
+    "w": 282,
+    "h": 169
+   },
+   "ground": 285,
+   "clean": false,
+   "front": false,
+   "helper": true
+  },
+  {
+   "id": "bridge",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/pond/bridge-old.webp",
+    "x": 112,
+    "y": 289,
+    "w": 277,
+    "h": 164
+   },
+   "new": {
+    "src": "art/places/objects/pond/bridge-new.webp",
+    "x": 118,
+    "y": 290,
+    "w": 266,
+    "h": 162
+   },
+   "ground": 452,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "roof-bits",
+   "task": 3,
+   "old": {
+    "src": "art/places/objects/pond/roof-bits-old.webp",
+    "x": 312,
+    "y": 103,
+    "w": 32,
+    "h": 58
+   },
+   "new": {
+    "src": "art/places/objects/pond/roof-bits-new.webp",
+    "x": 312,
+    "y": 100,
+    "w": 107,
+    "h": 61
+   },
+   "ground": 303,
+   "clean": false,
+   "front": false,
+   "helper": true
+  },
+  {
+   "id": "pavilion-ground",
+   "task": 4,
+   "old": {
+    "src": "art/places/objects/pond/pavilion-ground-old.webp",
+    "x": 39,
+    "y": 137,
+    "w": 606,
+    "h": 175
+   },
+   "new": {
+    "src": "art/places/objects/pond/pavilion-ground-new.webp",
+    "x": 39,
+    "y": 133,
+    "w": 607,
+    "h": 187
+   },
+   "ground": 133,
+   "clean": false,
+   "front": false,
+   "helper": true
+  },
+  {
+   "id": "pavilion",
+   "task": 4,
+   "old": {
+    "src": "art/places/objects/pond/pavilion-old.webp",
+    "x": 329,
+    "y": 138,
+    "w": 309,
+    "h": 179
+   },
+   "new": {
+    "src": "art/places/objects/pond/pavilion-new.webp",
+    "x": 356,
+    "y": 138,
+    "w": 281,
+    "h": 165
+   },
+   "ground": 303,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "roof",
+   "task": 3,
+   "old": {
+    "src": "art/places/objects/pond/roof-old.webp",
+    "x": 310,
+    "y": 7,
+    "w": 382,
+    "h": 166
+   },
+   "new": {
+    "src": "art/places/objects/pond/roof-new.webp",
+    "x": 310,
+    "y": 11,
+    "w": 389,
+    "h": 143
+   },
+   "ground": 303,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "weed-back-ground",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/pond/weed-back-ground-old.webp",
+    "x": 290,
+    "y": 199,
+    "w": 59,
+    "h": 70
+   },
+   "new": {
+    "src": "art/places/objects/pond/weed-back-ground-new.webp",
+    "x": 290,
+    "y": 199,
+    "w": 59,
+    "h": 70
+   },
+   "ground": 199,
+   "clean": false,
+   "front": true,
+   "helper": true
+  },
+  {
+   "id": "weed-back",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/pond/weed-back-old.webp",
+    "x": 291,
+    "y": 201,
+    "w": 55,
+    "h": 61
+   },
+   "new": null,
+   "ground": 260,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "weed-left-ground",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/pond/weed-left-ground-old.webp",
+    "x": 0,
+    "y": 187,
+    "w": 101,
+    "h": 154
+   },
+   "new": {
+    "src": "art/places/objects/pond/weed-left-ground-new.webp",
+    "x": 1,
+    "y": 187,
+    "w": 100,
+    "h": 154
+   },
+   "ground": 187,
+   "clean": false,
+   "front": false,
+   "helper": true
+  },
+  {
+   "id": "weed-left",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/pond/weed-left-old.webp",
+    "x": 3,
+    "y": 236,
+    "w": 90,
+    "h": 99
+   },
+   "new": null,
+   "ground": 332,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "weed-right-ground",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/pond/weed-right-ground-old.webp",
+    "x": 624,
+    "y": 241,
+    "w": 96,
+    "h": 106
+   },
+   "new": {
+    "src": "art/places/objects/pond/weed-right-ground-new.webp",
+    "x": 625,
+    "y": 241,
+    "w": 95,
+    "h": 106
+   },
+   "ground": 241,
+   "clean": false,
+   "front": true,
+   "helper": true
+  },
+  {
+   "id": "weed-right",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/pond/weed-right-old.webp",
+    "x": 641,
+    "y": 253,
+    "w": 76,
+    "h": 73
+   },
+   "new": null,
+   "ground": 323,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "weed-bridge-ground",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/pond/weed-bridge-ground-old.webp",
+    "x": 71,
+    "y": 312,
+    "w": 62,
+    "h": 87
+   },
+   "new": {
+    "src": "art/places/objects/pond/weed-bridge-ground-new.webp",
+    "x": 71,
+    "y": 312,
+    "w": 38,
+    "h": 87
+   },
+   "ground": 312,
+   "clean": false,
+   "front": true,
+   "helper": true
+  },
+  {
+   "id": "weed-bridge",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/pond/weed-bridge-old.webp",
+    "x": 77,
+    "y": 319,
+    "w": 49,
+    "h": 65
+   },
+   "new": null,
+   "ground": 381,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "weed-water-ground",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/pond/weed-water-ground-old.webp",
+    "x": 533,
+    "y": 337,
+    "w": 86,
+    "h": 88
+   },
+   "new": {
+    "src": "art/places/objects/pond/weed-water-ground-new.webp",
+    "x": 558,
+    "y": 346,
+    "w": 56,
+    "h": 79
+   },
+   "ground": 346,
+   "clean": false,
+   "front": true,
+   "helper": true
+  },
+  {
+   "id": "weed-water",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/pond/weed-water-old.webp",
+    "x": 535,
+    "y": 340,
+    "w": 79,
+    "h": 82
+   },
+   "new": null,
+   "ground": 419,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "flowers-ground",
+   "task": 5,
+   "old": {
+    "src": "art/places/objects/pond/flowers-ground-old.webp",
+    "x": 1,
+    "y": 202,
+    "w": 704,
+    "h": 83
+   },
+   "new": {
+    "src": "art/places/objects/pond/flowers-ground-new.webp",
+    "x": 3,
+    "y": 184,
+    "w": 717,
+    "h": 267
+   },
+   "ground": 184,
+   "clean": false,
+   "front": false,
+   "helper": true
+  },
+  {
+   "id": "flower-left-a",
+   "task": 5,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/pond/flower-left-a-new.webp",
+    "x": 34,
+    "y": 242,
+    "w": 79,
+    "h": 48
+   },
+   "ground": 290,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "flower-left-b",
+   "task": 5,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/pond/flower-left-b-new.webp",
+    "x": 1,
+    "y": 273,
+    "w": 40,
+    "h": 36
+   },
+   "ground": 309,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "flower-back",
+   "task": 5,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/pond/flower-back-new.webp",
+    "x": 273,
+    "y": 176,
+    "w": 99,
+    "h": 61
+   },
+   "ground": 237,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "flower-right",
+   "task": 5,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/pond/flower-right-new.webp",
+    "x": 638,
+    "y": 201,
+    "w": 68,
+    "h": 67
+   },
+   "ground": 268,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "lilypad-left",
+   "task": 5,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/pond/lilypad-left-new.webp",
+    "x": 192,
+    "y": 273,
+    "w": 38,
+    "h": 20
+   },
+   "ground": 293,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "lotus-left",
+   "task": 5,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/pond/lotus-left-new.webp",
+    "x": 89,
+    "y": 297,
+    "w": 89,
+    "h": 44
+   },
+   "ground": 341,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "lotus-mid",
+   "task": 5,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/pond/lotus-mid-new.webp",
+    "x": 413,
+    "y": 314,
+    "w": 114,
+    "h": 55
+   },
+   "ground": 369,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "lilypad-right",
+   "task": 5,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/pond/lilypad-right-new.webp",
+    "x": 558,
+    "y": 330,
+    "w": 33,
+    "h": 15
+   },
+   "ground": 345,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "lotus-right",
+   "task": 5,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/pond/lotus-right-new.webp",
+    "x": 486,
+    "y": 353,
+    "w": 118,
+    "h": 56
+   },
+   "ground": 409,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "lotus-front",
+   "task": 5,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/pond/lotus-front-new.webp",
+    "x": 259,
+    "y": 404,
+    "w": 142,
+    "h": 48
+   },
+   "ground": 452,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "bits-0-a",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/pond/bits-0-a-old.webp",
+    "x": 1,
+    "y": 232,
+    "w": 62,
+    "h": 53
+   },
+   "new": null,
+   "ground": 285,
+   "clean": false,
+   "front": true,
+   "helper": true
+  },
+  {
+   "id": "fix-end-1-0",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/pond/fix-end-1-0-old.webp",
+    "x": 30,
+    "y": 16,
+    "w": 666,
+    "h": 479
+   },
+   "new": {
+    "src": "art/places/objects/pond/fix-end-1-0-new.webp",
+    "x": 30,
+    "y": 16,
+    "w": 666,
+    "h": 479
+   },
+   "ground": 494,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-1-1",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/pond/fix-end-1-1-old.webp",
+    "x": 118,
+    "y": 42,
+    "w": 505,
+    "h": 411
+   },
+   "new": {
+    "src": "art/places/objects/pond/fix-end-1-1-new.webp",
+    "x": 118,
+    "y": 42,
+    "w": 505,
+    "h": 411
+   },
+   "ground": 452,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-1-2",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/pond/fix-end-1-2-old.webp",
+    "x": 91,
+    "y": 201,
+    "w": 579,
+    "h": 244
+   },
+   "new": {
+    "src": "art/places/objects/pond/fix-end-1-2-new.webp",
+    "x": 91,
+    "y": 201,
+    "w": 579,
+    "h": 244
+   },
+   "ground": 444,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-1-3",
+   "task": 3,
+   "old": {
+    "src": "art/places/objects/pond/fix-end-1-3-old.webp",
+    "x": 43,
+    "y": 30,
+    "w": 655,
+    "h": 314
+   },
+   "new": {
+    "src": "art/places/objects/pond/fix-end-1-3-new.webp",
+    "x": 43,
+    "y": 30,
+    "w": 655,
+    "h": 314
+   },
+   "ground": 343,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-1-4",
+   "task": 4,
+   "old": {
+    "src": "art/places/objects/pond/fix-end-1-4-old.webp",
+    "x": 340,
+    "y": 152,
+    "w": 302,
+    "h": 89
+   },
+   "new": {
+    "src": "art/places/objects/pond/fix-end-1-4-new.webp",
+    "x": 340,
+    "y": 184,
+    "w": 302,
+    "h": 57
+   },
+   "ground": 240,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-1-5",
+   "task": 5,
+   "old": {
+    "src": "art/places/objects/pond/fix-end-1-5-old.webp",
+    "x": 0,
+    "y": 128,
+    "w": 701,
+    "h": 367
+   },
+   "new": {
+    "src": "art/places/objects/pond/fix-end-1-5-new.webp",
+    "x": 0,
+    "y": 128,
+    "w": 701,
+    "h": 367
+   },
+   "ground": 494,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-2-0",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/pond/fix-end-2-0-old.webp",
+    "x": 370,
+    "y": 152,
+    "w": 1,
+    "h": 1
+   },
+   "new": null,
+   "ground": 152,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-2-1",
+   "task": 1,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/pond/fix-end-2-1-new.webp",
+    "x": 57,
+    "y": 77,
+    "w": 573,
+    "h": 376
+   },
+   "ground": 452,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-2-2",
+   "task": 2,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/pond/fix-end-2-2-new.webp",
+    "x": 118,
+    "y": 108,
+    "w": 261,
+    "h": 320
+   },
+   "ground": 427,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-2-3",
+   "task": 3,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/pond/fix-end-2-3-new.webp",
+    "x": 30,
+    "y": 17,
+    "w": 536,
+    "h": 455
+   },
+   "ground": 471,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-2-4",
+   "task": 4,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/pond/fix-end-2-4-new.webp",
+    "x": 33,
+    "y": 143,
+    "w": 609,
+    "h": 232
+   },
+   "ground": 374,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-2-5",
+   "task": 5,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/pond/fix-end-2-5-new.webp",
+    "x": 30,
+    "y": 16,
+    "w": 668,
+    "h": 456
+   },
+   "ground": 471,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  }
+ ]
+}

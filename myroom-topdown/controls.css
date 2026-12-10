@@ -1,0 +1,50 @@
+body { font-family: Galmuri11, system-ui, sans-serif; }
+main { padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: max(18px, env(safe-area-inset-bottom)); }
+body.sk-pink { background: #f9e4ec; color: #733b57; }
+body.sk-classic { background: #e4e3d9; color: #222; }
+body.sk-aqua { background: #eaf7fa; color: #0b4f86; }
+body.sk-aero { background: #eaf5ef; color: #14555c; }
+body.sk-pink :is(nav button,header button,#visits button) {
+  color: #7a1f55; border: solid transparent; border-radius: 0;
+  border-width: 5px 8px 12px;
+  border-image: url(../img/mk/kc-white.png) 40 60 85 60 fill stretch;
+  background: #f7eef2 content-box; padding: 3px 6px 1px;
+}
+body.sk-pink :is(#edit,#save,#seat-action) {
+  border-image-source: url(../img/mk/kc-pink.png); color: #541b3e;
+}
+body.sk-classic :is(nav button,header button) { border: 2px outset white; border-radius: 0; background: #c0c0c0; color: #171717; }
+body.sk-aqua :is(nav button,header button),body.sk-aero :is(nav button,header button) {
+  border-radius: 16px; border: 1px solid #6cabbc; color: inherit;
+  background: linear-gradient(#fff,#e6f5f8 47%,#b9dce4 50%,#e8f7f7);
+}
+body.sk-pink #visits button.on,body.sk-pink #visits button:active { transform: translateY(3px); border-image-source: url(../img/mk/kc-white-dn.png); }
+body.sk-pink #visits #seat-action:active { border-image-source: url(../img/mk/kc-pink-dn.png); }
+button:focus-visible,summary:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+#visits { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 10px 4px 2px; }
+.direction-keys { display: grid; grid-template-columns: repeat(3,44px); grid-template-rows: repeat(2,44px); gap: 2px; }
+.direction-keys [data-walk="up"] { grid-column: 2; }
+.direction-keys [data-walk="left"] { grid-column: 1; }
+.direction-keys button { font: 700 16px/1 system-ui; }
+#visits button { min-height: 44px; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.direction-keys { touch-action: none; }
+#seat-action { min-width: 78px; }
+#seat-shortcuts { position: relative; font-size: 12px; }
+#seat-shortcuts summary { padding: 12px 2px; cursor: pointer; }
+#seat-shortcuts div { position: absolute; bottom: 100%; right: 0; display: grid; min-width: 125px; gap: 4px; }
+#original-layout { margin-top: 8px; }
+#hint { min-height: 1.6em; }
+/* The room is laid out in 384 logical pixels. Shrink the whole scene on
+   narrow screens and keep a single scale for the shell and every sprite. */
+#map { max-width: 384px; margin-inline: auto; image-rendering: auto; }
+@media (orientation: portrait), (min-height: 521px) {
+  main { max-width: 408px; min-width: 0; }
+}
+@media (max-width: 355px) { #visits { column-gap: 3px; padding-inline: 0; } }
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 590px) {
+  main { width: 100%; max-width: 830px; display: grid; grid-template-columns: minmax(0,1fr) minmax(225px,.82fr); column-gap: 16px; }
+  nav,header,#map { grid-column: 1; }
+  #map { width: min(100%,calc(100dvh - 115px)); justify-self: center; }
+  #visits,#tools { grid-column: 2; grid-row: 2 / 4; align-self: center; }
+  #hint { grid-column: 1 / -1; }
+}

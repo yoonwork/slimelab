@@ -1,0 +1,26 @@
+/* 11/15 사용자 '스킨 안 바뀐 곳': 안쪽 놀이 화면(게임·장난감·만들기)의 버튼도 고른 스킨을 따라가요.
+   그림·배경은 그대로 두고, 위 ⌂♫ 단추와 아래 버튼만 바꿔요. sound-setting.js가 html에 skin98/skinaqua를 붙이고 이 파일을 읽어요. */
+html.skin98 .kcap,html.skin98 .bar button,html.skin98 .bottom button,html.skin98 .over .box button,html.skin98 body.play-mode .play-tools button,html.skin98 body.play-mode .actions button,html.skin98 button.sq,html.skin98 button.btn,html.skin98 #back,html.skin98 #snd{
+ border-image:none!important;border:0!important;border-radius:0!important;background:#c0c0c0!important;color:#000!important;text-shadow:none!important;
+ box-shadow:inset -2px -2px #000,inset 2px 2px #fff,inset -4px -4px #808080,inset 4px 4px #dfdfdf!important;padding:4px 10px!important;transform:none!important}
+html.skin98 .kcap:active,html.skin98 .bar button:active,html.skin98 .bottom button:active,html.skin98 .over .box button:active,html.skin98 button.sq:active,html.skin98 button.btn:active,html.skin98 #back:active,html.skin98 #snd:active,html.skin98 body.play-mode .play-tools button:active,html.skin98 body.play-mode .actions button:active{
+ box-shadow:inset 2px 2px #000,inset -2px -2px #fff,inset 4px 4px #808080,inset -4px -4px #dfdfdf!important;transform:translate(1px,1px)!important;border-image:none!important;border:0!important}
+html.skin98 .bottom #save,html.skin98 body.play-mode .actions #saveSlime,html.skin98 button.btn.main,html.skin98 button.btn.watch,html.skin98 .over .box .modes button:first-child,html.skin98 .over .box #goNormal,html.skin98 .over .box #again,html.skin98 .over .box .primary{
+ background:#000080!important;color:#fff!important;box-shadow:inset -2px -2px #000,inset 2px 2px #6b8cff,inset -4px -4px #00005a,inset 4px 4px #3c5ad8!important}
+
+html.skinaqua .kcap,html.skinaqua .bar button,html.skinaqua .bottom button,html.skinaqua .over .box button,html.skinaqua body.play-mode .play-tools button,html.skinaqua body.play-mode .actions button,html.skinaqua button.sq,html.skinaqua button.btn,html.skinaqua #back,html.skinaqua #snd{
+ border-image:none!important;border:1.5px solid rgba(40,120,190,.55)!important;border-radius:14px!important;color:#0b4f86!important;text-shadow:0 1px 0 rgba(255,255,255,.8)!important;
+ background:linear-gradient(180deg,rgba(255,255,255,.95) 0%,rgba(225,245,255,.9) 48%,#bfe6fb 52%,#e6f7ff 100%)!important;
+ box-shadow:0 3px 8px rgba(30,110,180,.25),inset 0 1px 0 #fff!important;padding:4px 12px!important;transform:none!important}
+html.skinaqua .kcap:active,html.skinaqua .bar button:active,html.skinaqua .bottom button:active,html.skinaqua .over .box button:active,html.skinaqua button.sq:active,html.skinaqua button.btn:active,html.skinaqua #back:active,html.skinaqua #snd:active,html.skinaqua body.play-mode .play-tools button:active,html.skinaqua body.play-mode .actions button:active{
+ transform:translateY(1px)!important;filter:brightness(.94)!important;border-image:none!important}
+html.skinaqua .bottom #save,html.skinaqua body.play-mode .actions #saveSlime,html.skinaqua button.btn.main,html.skinaqua button.btn.watch,html.skinaqua .over .box .modes button:first-child,html.skinaqua .over .box #goNormal,html.skinaqua .over .box #again,html.skinaqua .over .box .primary{
+ color:#fff!important;text-shadow:0 1px 1px rgba(0,60,120,.6)!important;border-color:#1f78c0!important;
+ background:linear-gradient(180deg,#9fdcff 0%,#4fb3ef 48%,#1f8fdc 52%,#5cc4ff 100%)!important}
+/* 만들기 화면 큰 배경 그림: 스킨 색으로 다시 칠한 그림 */
+html.skin98 body.lab{background-image:url(img/make-lab-98.webp)!important}html.skin98 body.lab.tabM{background-image:url(img/make-desk-wide-98.webp)!important}
+html.skinaqua body.lab{background-image:url(img/make-lab-aqua.webp)!important}html.skinaqua body.lab.tabM{background-image:url(img/make-desk-wide-aqua.webp)!important}
+@media (orientation:landscape) and (max-height:600px){html.skin98 body.lab:not(.tabM){background-image:url(img/make-lab-wide-98.webp)!important}html.skinaqua body.lab:not(.tabM){background-image:url(img/make-lab-wide-aqua.webp)!important}}
+/* 게임 시작 단추(흰 글자): 연한 바탕이면 안 보여서 진하게 */
+html.skin98 #goNormal,html.skin98 #again,html.skin98 .primary{border-image:none!important;border:0!important;background:#000080!important;color:#fff!important;text-shadow:none!important;box-shadow:inset -2px -2px #000,inset 2px 2px #6b8cff,inset -4px -4px #00005a,inset 4px 4px #3c5ad8!important}
+html.skinaqua #goNormal,html.skinaqua #again,html.skinaqua .primary{border-image:none!important;border:1.5px solid #1f78c0!important;border-radius:14px!important;color:#fff!important;text-shadow:0 1px 1px rgba(0,60,120,.6)!important;background:linear-gradient(180deg,#9fdcff 0%,#4fb3ef 48%,#1f8fdc 52%,#5cc4ff 100%)!important}

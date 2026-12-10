@@ -1,0 +1,23 @@
+<!doctype html><!-- 11/18 팬케이크 굽기 v4(승인 배치 approved-layout, 클로드 수정). 이전 판 백업: 백업/1118_팬케이크통합(원래 판)·백업/1118_팬케이크v3_앱안(v3), 그림은 img/cook/pc에 그대로 --><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>팬케이크 굽기</title>
+<link rel="stylesheet" href="pancake/style.css"><link rel="stylesheet" href="keycap-btn.css"><!-- 스킨 CSS(skin-inner·popup-skin)는 sound-setting.js가 넣어요 -->
+<script src="i18n-strings.js"></script><script src="i18n.js"></script><script src="i18n-pancake-extra.js"></script><style>
+html.skinaero, html.skinaero #loading { background: #fff1cc; color: #45472c; }
+html.skinaero[data-aero-game] body {
+  color: #45472c;
+  background:
+    linear-gradient(to bottom, transparent 0 67%, #f3cd90 67% 68%, #efd2a3 68%),
+    repeating-linear-gradient(to bottom, transparent 0 31px, #fff2d8 31px 33px),
+    repeating-linear-gradient(to right, transparent 0 31px, #fff2d8 31px 33px),
+    #f6e1b8;
+}
+html.skinaero .hit.selected, html.skinaero .hit:focus-visible { outline-color: #0a6085; }
+html.skinaero #result .sc { color: #115277; }
+html.skinaero #result .rl, html.skinaero #result .bs { color: #37647b; }
+html.skinaero #result .nb { background: #237f6e; border-color: #15566b; color: white; }
+.bar { position: absolute; left: 0; right: 0; top: 8px; padding: 0 8px; }
+.bar button { min-width: 44px; min-height: 44px; }
+</style></head><body>
+<main id="stage" aria-label="팬케이크 굽기"><canvas id="game" aria-label="팬케이크 굽기"></canvas><div id="hitareas"></div><div id="loading" role="status">불러오는 중…</div><div class="bar"><button id="back" aria-label="홈으로">⌂</button><button id="snd" aria-label="소리">♫</button></div></main>
+<!-- v3: 팝업은 <dialog>(최상위 층이라 세로 회전을 안 따라감) 대신 원본 게임과 같은 .over 층이에요. body와 함께 돌아가요 -->
+<div id="menu" class="over" role="dialog" aria-modal="true" aria-labelledby="menuTitle"><div class="box"><div id="result" hidden></div><h1 id="menuTitle">팬케이크 굽기</h1><p id="instructions"><span>반죽을 끌어 팬 위에서 꾹 누르고 있어요</span><br><span>가장자리가 노릇, 아래 막대가 주황일 때 팬을 톡! 뒤집어요</span><br><span>반대쪽도 노릇하면 톡(또는 끌어서) 접시로</span><br><span>주문표 그림만큼 올리고 손님께 내기</span></p><div class="actions"><button id="resume" class="primary">이어서 하기</button><button id="next" class="primary">다음 날</button><button id="retry">다시 하기</button><button id="exit">나가기</button></div></div></div>
+<div id="live" class="sr" role="status" aria-live="polite"></div><script src="pixel-icons.js"></script><script src="sound-setting.js"></script><script src="audio-unmute.js"></script><script src="ko-confirm.js"></script><script type="module" src="pancake/app.js"></script></body></html>

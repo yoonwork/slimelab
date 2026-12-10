@@ -1,0 +1,43 @@
+Guck, Slime, slippery Jelly slowly kneading squeezing with Hands, some Bubbles.wav by breiti
+https://freesound.org/people/breiti/sounds/587848/
+CC0 / Public Domain: https://creativecommons.org/publicdomain/zero/1.0/
+Source describes a close recording of kneading and squeezing slime.
+Public MP3 preview, excerpt 00:00-00:34 (slime-asmr.m4a); high-pass 100 Hz, -3 dB at 350 Hz, +4 dB at 3.2 kHz, +3 dB shelf at 8 kHz, silent gaps removed, slow leveling, soft limiting, crossfaded into a seamless loop. One continuous playback source, never overlapping grains.
+No synthetic oscillators or noise used in this version.
+
+--- Charm drop (part-plop.wav, part-plop-2.wav) ---
+wet slop plop.wav by Eneasz
+https://freesound.org/people/Eneasz/sounds/194456/
+CC0 / Public Domain: https://creativecommons.org/publicdomain/zero/1.0/
+Public MP3 preview; two 0.75 s plops cut at 00:00.30 and 00:02.55, normalized, edge fades.
+
+--- Charms knocking together while kneading (charm-click-1..6.wav) ---
+Beads.wav by zmadyun
+https://freesound.org/people/zmadyun/sounds/343795/
+CC0 / Public Domain: https://creativecommons.org/publicdomain/zero/1.0/
+Public MP3 preview; six single bead clicks (0.11 s each) cut at 00:01.42, 00:01.70, 00:02.28, 00:04.86, 00:11.11 and 00:13.29, high-pass 300 Hz, edge fades, low level (peak about 0.22). Played one at a time, scattered in time and pitch.
+
+--- Finger press squish (slime-squish-1/2/3.wav) ---
+Wet Squishy sound by ricexzeeb
+https://freesound.org/people/ricexzeeb/sounds/151184/
+CC0 / Public Domain: https://creativecommons.org/publicdomain/zero/1.0/
+Public MP3 preview; three 0.42 s squishes cut at 00:27.30, 00:31.27 and 00:33.92, high-pass 120 Hz, +3 dB at 3.2 kHz, edge fades, low level.
+
+Charm drop is mixed well below the slime loop (peak about 0.2 of full scale); the slime loop itself peaks at about 0.66; the drop is also high-passed at 220 Hz and trimmed to 0.5 s.
+
+--- Background music (bgm-bubblegum-shoes.m4a) ---
+"Bubblegum Shoes" - supplied by the app owner for use in SLIME LAB.
+Converted from WAV to 128 kbps AAC, leveled to about -23 dBFS RMS with a 1.5 s fade-in. Plays on the start, home and shelf screens. A 10 dB softer copy (bgm-bubblegum-shoes-soft.m4a) plays under the kneading sound when a saved slime is opened from MY SLIMES.
+
+--- Wax shell cracking on the Chewy Ball (wax-click-1..24.wav, wax-crackle-1..6.wav) ---
+Freesound has no real wax-shell cracking recordings, so short, bright single clicks and natural click bursts were cut from brittle-shell recordings, kept at their original pitch to match the quick, sharp clicks of a real wax-crush toy. All CC0 / Public Domain: https://creativecommons.org/publicdomain/zero/1.0/
+Processing: public MP3 previews, mono 44.1 kHz WAV, high-pass 400 Hz, low-pass 9 kHz, 1 ms fade-in, edge fade-out, peak normalised. No synthetic oscillators or noise.
+wax-click-1..8 and wax-crackle-1: dry crackle by cognito perceptu
+https://freesound.org/s/723851/
+30 ms single clicks at 0.315-1.101 s; burst 0.29-0.75 s.
+wax-click-9..16 and wax-crackle-2..4: Ice, break, crack, squeak, close-up, small, sheet by Oldome
+https://freesound.org/people/Oldome/sounds/855116/
+30 ms single clicks; bursts 4.99-5.30, 10.52-10.84 and 12.62-12.92 s.
+wax-click-17..24 and wax-crackle-5..6: Egg shell crunching by greenlinker
+https://freesound.org/people/greenlinker/sounds/757512/
+30 ms single clicks; bursts 4.47-4.79 and 1.15-1.45 s.

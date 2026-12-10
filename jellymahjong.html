@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>SLIME LAB</title>
+  <style>
+    html,body{margin:0;height:100%;overflow:hidden;background:#f9d3e6;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;font-family:ui-monospace,Consolas,"Noto Sans KR",monospace;color:#85255f}
+    *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+    canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+    body.thumb>*:not(canvas){display:none!important}
+    .bar{position:fixed;left:0;right:0;top:max(14px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:flex-start;padding:0 16px;pointer-events:none;z-index:5}
+    .bar button{pointer-events:auto;font:inherit;font-weight:800;border:3px solid #ae387e;background:#ff9fd0;color:#fff;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 4px 0 #c795cb;border-radius:0;padding:8px 12px;min-width:46px}
+    .bar .pixel-icon{width:22px;height:22px}
+    .score{display:flex;gap:16px;align-items:flex-end;font-family:'Galmuri11',system-ui,sans-serif;font-weight:700;color:#ae387e;text-shadow:0 2px 0 #fff;text-align:center}
+    .score b{display:block;font-size:26px;line-height:1}.score span{font-size:11px;letter-spacing:1px}.score .sm b{font-size:18px}
+    .ctl{position:fixed;left:0;right:0;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 4px);display:flex;justify-content:center;gap:14px;z-index:5;pointer-events:none}
+    .ctl button{pointer-events:auto;font:700 16px/1 'Galmuri11',system-ui,sans-serif;min-width:104px;height:50px}
+    .ctl button small{font-size:11px;opacity:.75;margin-left:4px}
+    @media (orientation:landscape) and (max-height:560px){.ctl{left:auto;right:calc(max(16px,env(safe-area-inset-right)));top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column}.ctl button{min-width:86px}.toast{bottom:16px!important}}
+    .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 70px);font:700 13px/1.2 'Galmuri11',system-ui,sans-serif;background:#fff;border:2px solid #ae387e;padding:6px 12px;white-space:nowrap;pointer-events:none;z-index:6;opacity:0;transition:opacity .2s}
+    .toast.on{opacity:1}
+    .over{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(120,30,80,.28);z-index:8}
+    .over.on{display:flex}
+    .card{background:#fff;border:3px solid #ae387e;box-shadow:inset -4px -4px #ffd1ea,0 6px 0 #c795cb;padding:22px 26px;text-align:center;font-family:'Galmuri11',system-ui,sans-serif;font-weight:700;color:#ae387e;min-width:230px}
+    .card h2{margin:0 0 10px;font-size:22px}.card .big{font-size:44px;line-height:1.1;margin:6px 0}.card .nb{color:#ff5aa5;min-height:18px;font-size:14px}.card .sub{font-size:13px;opacity:.8}
+    .card img{width:84px;image-rendering:pixelated;display:block;margin:0 auto 4px;animation:hop .5s steps(2) infinite alternate}
+    @keyframes hop{to{transform:translateY(-8px)}}
+    .card .btns{display:flex;gap:10px;justify-content:center}
+    .card button{margin-top:14px;font:inherit;font-weight:800;border:3px solid #ae387e;background:#ff9fd0;color:#fff;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 4px 0 #c795cb;padding:10px 18px;font-size:16px}
+    .card button.w{background:#fff;color:#ae387e;box-shadow:inset 3px 3px #fff,inset -3px -3px #ffd1ea,0 4px 0 #c795cb}
+    @font-face{font-family:'Galmuri11';font-weight:700;src:url('fonts/Galmuri11-Bold.woff2') format('woff2')}
+  </style>
+  <script src="i18n-strings.js"></script><script src="i18n.js"></script><script src="sound-setting.js"></script><script src="aero-board-art.js"></script><script src="audio-unmute.js"></script><script src="ad-retry.js"></script>
+  <link rel="stylesheet" href="keycap-btn.css">
+<style>/* 12/09 갤럭시 좁은 폭(300px, 화면 크기 설정 큰 노트10) 검토 */@media (max-width:340px){.score{gap:8px;white-space:nowrap}.score b{font-size:19px}.score span{font-size:10px;letter-spacing:0;white-space:nowrap}}</style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="bar"><button id="back" aria-label="홈으로">⌂</button><div class="score"><div><b id="tm">0:00</b><span id="tmL">시간</span></div><div class="sm"><b id="lf">0</b><span id="lfL">남은 패</span></div><div class="sm"><b id="lv">1</b><span id="lvL">단계</span></div></div><div><button id="snd" aria-label="소리">♫</button></div></div>
+  <div class="ctl"><button class="kcap" id="bHint">힌트</button><button class="kcap" id="bMix">섞기</button></div>
+  <div class="toast" id="toast"></div>
+  <div class="over" id="over"><div class="card"><img src="img/mk/cat.png" alt=""><h2 id="ovT">단계 깼어요!</h2><div class="sub" id="ovS">걸린 시간</div><div class="big" id="ovN">0:00</div><div class="nb" id="ovB"></div><div class="btns"><button class="w" id="again">다시 하기</button><button id="next">다음 단계</button></div></div></div>
+<script src="pixel-icons.js"></script>
+<script>
+{ const I = window.PixelIcons; if (I) I.apply(document.getElementById('back'), 'home'); SlimeSound.button(document.getElementById('snd'));
+  window.JT = s => (window.I18N && I18N.lang !== 'ko' && I18N.t) ? I18N.t(s) : s;
+  for (const [id, s] of [['tmL', '시간'], ['lfL', '남은 패'], ['lvL', '단계'], ['bHint', '힌트'], ['bMix', '섞기'], ['ovT', '단계 깼어요!'], ['ovS', '걸린 시간'], ['again', '다시 하기'], ['next', '다음 단계']]) { const e = document.getElementById(id); if (e) e.textContent = JT(s); }
+  document.getElementById('back').onclick = () => { try { if (parent !== window && parent.closeBall) return parent.closeBall('home'); } catch (e) {} history.back(); }; }
+</script>
+<script>
+// 하트 패 짝 맞추기: 겹겹이 쌓인 도트 패 중에서 '자유로운 패'(위에 아무것도 없고, 왼쪽이나 오른쪽이 비어 있는 패) 두 개가
+// 같은 그림이면 톡톡 눌러 없애요. 막힌 패는 흐리게 보여요. 판은 '짝을 뒤에서부터 빼는' 방식으로 만들어서 꼭 풀 수 있어요.
+// 막히면 섞기(+10초), 모르겠으면 힌트(+5초). 단계 1→2→3 으로 판이 커지고, 3 다음엔 다시 1. 기록은 이 기기에만 저장돼요.
+(() => {
+const cv = document.getElementById('c'), cx = cv.getContext('2d'), $ = id => document.getElementById(id), T = window.JT;
+const coast = window.AeroBoardArt;
+const boardPaint = coast ? {
+  rim: '#356a7d', mutedRim: '#80a2ac', side: '#7cb8c8',
+  mutedSide: '#a7bec2', face: '#fbfff4', mutedFace: '#d4e1dd',
+  mutedGlint: '#e2ebe5', foot: '#c6e3df', mutedFoot: '#afc8ca'
+} : {
+  rim: '#ae387e', mutedRim: '#b98aa8', side: '#ff9fd0',
+  mutedSide: '#dcb6cc', face: '#fffafd', mutedFace: '#efdde8',
+  mutedGlint: '#f6e9f1', foot: '#ffd6ea', mutedFoot: '#e2cad8'
+};
+const Q = new URLSearchParams(location.search), THUMB = Q.has('thumb'); if (THUMB) document.body.classList.add('thumb');
+const KEY = 'jelly-mahjong-best', HX = 20, HY = 23, FW = 38, FH = 38, FD = 6, ZX = -4, ZY = -8; // 반 칸 단위 · 패 앞면 · 옆면 두께 · 층마다 밀림
+// ---- 도트 그림 12가지 (8x8) ----
+const PAL = { r: '#ff4f9a', R: '#c2185b', w: '#ffffff', p: '#b07cff', P: '#7b4fd0', y: '#ffcf3a', o: '#d68f00', s: '#ffe9a8', g: '#46b85a', G: '#2e8a40', m: '#6fe0b0', M: '#2fa57d', k: '#4a1f45', b: '#7cc0ff', B: '#3d7fd6', c: '#ffa04d', C: '#d96a12', e: '#ff3b5c', d: '#c98a4b', i: '#ff8fc8', n: '#9aa8ff', N: '#5d67d6', f: '#ff9ac9', F: '#e0569b' };
+const ICONS = [
+  ['.RR..RR.', 'RrrRRrrR', 'RwrrrrrR', 'RrrrrrrR', '.RrrrrR.', '..RrrR..', '...RR...', '........'], // 하트
+  ['........', 'PP....PP', 'PpPPPPpP', 'PppPPppP', 'PpPPPPpP', 'PP.PP.PP', '..P..P..', '.P....P.'], // 리본
+  ['...oo...', '...yy...', 'ooyyyyoo', '.oyyyyo.', '..yyyy..', '.yyoyyo.', '.yo..oy.', 'o......o'], // 별
+  ['..g..g..', '...GG...', '.eeeeee.', 'eeseesee', 'eeeeeeee', '.eseese.', '..eeee..', '...ee...'], // 딸기
+  ['........', '...MM...', '..MmmM..', '.MwmmmM.', '.MkmmkM.', 'MmmmmmmM', 'MmmmmmmM', '.MMMMMM.'], // 젤리
+  ['.FF..FF.', '.FF..FF.', 'F......F', 'F.FFFF.F', '..FffF..', '.FffffF.', '.FffffF.', '..FFFF..'], // 발바닥
+  ['........', 'y..yy..y', 'yy.yy.yy', 'yyyyyyyy', 'yryyyyry', 'yyyyyyyy', 'oooooooo', '........'], // 왕관
+  ['........', 'C......C', 'CC.CC.CC', 'CCCwcCCC', 'CCCcwCCC', 'CC.CC.CC', 'C......C', '........'], // 사탕
+  ['....GGG.', '...G..G.', '..G...G.', '.ee..ee.', 'ewee.wee', 'eeee.eee', '.ee..ee.', '........'], // 체리
+  ['........', '........', '..BBB...', '.BbbbBB.', 'BbbwbbbB', 'BbbbbbbB', '.BBBBBB.', '........'], // 구름
+  ['...NNNN.', '..NNn...', '.NNn....', '.Nnn....', '.Nnn....', '.NNn....', '..NNn...', '...NNNN.'], // 달
+  ['..dddd..', '.diiiid.', 'diiwiiid', 'dii..iid', 'dii..iid', 'diiiiwid', '.diiiid.', '..dddd..'], // 도넛
+];
+const NAMES = ['하트', '리본', '별', '딸기', '젤리', '발바닥', '왕관', '사탕', '체리', '구름', '달', '도넛'];
+// ---- 판 모양: 층마다 [가로 밀림, 세로 밀림(반 칸), 줄들] ----
+const LAYOUTS = [
+  [[0, 0, [' #### ', '######', '######', '######', ' #### ']], [2, 2, ['####', '####', '####']], [4, 4, ['##', '##']]],
+  [[0, 0, ['######', '######', '######', '######', '######', '######']], [2, 2, [' ## ', '####', '####', ' ## ']], [4, 4, ['##', '##']]],
+  [[0, 0, ['  ####  ', ' ###### ', '########', '########', ' ###### ', '  ####  ']], [2, 2, [' #### ', '######', '######', ' #### ']], [4, 4, ['####', '####']], [7, 5, ['##']]],
+];
+function positions(lv) { const out = []; LAYOUTS[lv].forEach(([ox, oy, rows], z) => rows.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === '#') out.push({ x: ox + c * 2, y: oy + r * 2, z }); })));
+  // 세로 화면에선 가로로 긴 판을 눕혀서 패를 크게
+  let w = 0, h = 0; for (const p of out) { w = Math.max(w, p.x); h = Math.max(h, p.y); } if (innerHeight > innerWidth * 1.15 && w > h) for (const p of out) [p.x, p.y] = [p.y, p.x]; return out; }
+
+let S = 1, dpr = 1, VW = 0, VH = 0, bx = 0, by = 0, alive = true, rafId = 0, last = 0, ac = null;
+let tiles = [], sel = -1, stage = 0, time = 0, started = false, over = false, hintT = 0, hintPair = null, parts = [], best = {}, toastT = 0, stuckShown = false, shakeT = 0, shakeI = -1, clearT = 0;
+try { best = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { best = {}; }
+const rnd = (a, b) => a + Math.random() * (b - a);
+function blip(f, d = .07, v = .11, type = 'square') { try { if (THUMB || !window.SlimeSound || !SlimeSound.on() || (window.slimeAudioActive && !window.slimeAudioActive())) return; ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.5, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + .02); } catch (e) {} }
+
+// ---- 자유로운 패 ----
+function live() { return tiles.filter(t => !t.gone); }
+function isFree(t, set) { let L = false, R = false; for (const u of set) { if (u === t) continue; if (u.z > t.z && Math.abs(u.x - t.x) < 2 && Math.abs(u.y - t.y) < 2) return false; if (u.z === t.z && Math.abs(u.y - t.y) < 2) { if (u.x === t.x - 2) L = true; else if (u.x === t.x + 2) R = true; } } return !(L && R); }
+// 같은 그림 짝을 '지금 빼낼 수 있는 자리 두 곳'에 차례로 넣어서, 그 순서대로 빼면 꼭 다 풀리게
+function deal(slots, kinds) { // slots: 자리 객체들, kinds: 짝 단위 그림 목록 (길이 = slots/2)
+  for (let tries = 0; tries < 300; tries++) { let rest = slots.slice(), ks = kinds.slice().sort(() => Math.random() - .5), plan = [], ok = true;
+    while (rest.length) { const free = rest.filter(t => isFree(t, rest)); if (free.length < 2) { ok = false; break; }
+      // 겹겹이 쌓인 곳부터 빼야 막히지 않아요: 높은 층을 조금 더 자주 고름
+      free.sort((a, b) => b.z - a.z + rnd(-1.2, 1.2)); const a = free[0], b = free[1 + Math.floor(Math.random() * Math.min(free.length - 1, 4))];
+      plan.push([a, b, ks.pop()]); rest = rest.filter(t => t !== a && t !== b); }
+    if (ok) { for (const [a, b, k] of plan) { a.k = k; b.k = k; } return true; } }
+  const ks = kinds.flatMap(k => [k, k]).sort(() => Math.random() - .5); slots.forEach((t, i) => t.k = ks[i]); return false;
+}
+function build(lv) { stage = lv; const pos = positions(lv); tiles = pos.map((p, i) => ({ ...p, k: 0, gone: false, fade: 0, id: i })); const n = tiles.length / 2, kinds = []; for (let i = 0; i < n; i++) kinds.push(i % ICONS.length); deal(tiles, kinds);
+  sel = -1; time = 0; started = false; over = false; hintPair = null; hintT = 0; parts = []; stuckShown = false; clearT = 0; $('over').classList.remove('on'); layout(); hud(); }
+function freePairs() { const L = live(), f = L.filter(t => isFree(t, L)), out = []; for (let i = 0; i < f.length; i++) for (let j = i + 1; j < f.length; j++) if (f[i].k === f[j].k) out.push([f[i], f[j]]); return out; }
+function fmt(s) { s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function hud() { $('tm').textContent = fmt(time); $('lf').textContent = live().length; $('lv').textContent = stage + 1; }
+function toast(s, t = 1.6) { const e = $('toast'); e.textContent = s; e.classList.add('on'); toastT = t; }
+
+function tap(t) { if (over || !t || t.gone) return; const L = live(); if (!isFree(t, L)) { shakeI = t.id; shakeT = .25; blip(160, .08, .07, 'triangle'); return; }
+  started = true; if (sel === t.id) { sel = -1; blip(330, .04, .06); return; }
+  const s = sel >= 0 ? tiles[sel] : null;
+  if (s && s.k === t.k) { s.gone = t.gone = true; s.fade = t.fade = .22; sel = -1; hintPair = null; burst(s); burst(t); blip(660 + Math.random() * 120, .07, .11); setTimeout(() => blip(990, .06, .08), 60); hud(); afterRemove(); return; }
+  sel = t.id; blip(440, .04, .07); }
+function afterRemove() { const L = live(); if (!L.length) { clearT = .7; over = true; setTimeout(win, 650); return; } if (!freePairs().length) { toast(T('짝이 없어요! 섞기를 눌러 보세요')); stuckShown = true; } }
+function win() { const s = Math.floor(time), k = 's' + (stage + 1), nb = !best[k] || s < best[k]; if (nb) { best[k] = s; try { localStorage.setItem(KEY, JSON.stringify(best)); } catch (e) {} }
+  $('ovN').textContent = fmt(s); $('ovB').textContent = nb ? T('새 기록!') : T('최고') + ' ' + fmt(best[k]); $('next').textContent = stage === LAYOUTS.length - 1 ? T('처음 단계로') : T('다음 단계'); $('over').classList.add('on'); blip(784, .12, .12); setTimeout(() => blip(1046, .2, .12), 130); }
+function hint() { if (over) return; const p = freePairs(); if (!p.length) { toast(T('짝이 없어요! 섞기를 눌러 보세요')); return; } hintPair = p[Math.floor(Math.random() * p.length)]; hintT = 2.4; time += 5; started = true; toast('+5' + T('초'), 1); blip(600, .1, .09, 'triangle'); hud(); }
+function shuffle(silent) { if (over) return; const L = live(), kinds = []; const cnt = {}; for (const t of L) cnt[t.k] = (cnt[t.k] || 0) + 1; for (const k in cnt) for (let i = 0; i < cnt[k] / 2; i++) kinds.push(+k);
+  if (!deal(L, kinds)) { // 겹친 두 장처럼 어떻게 섞어도 못 푸는 모양이면, 남은 패를 바닥 층 가운데로 내려 놓아요 (바닥 한 층은 늘 풀려요)
+    const b = bounds(), mx = (b.x0 + b.x1) / 2 / HX, my = (b.y0 + b.y1) / 2 / HY, floor = tiles.filter(t => t.z === 0).map(t => ({ x: t.x, y: t.y })).sort((a, c) => Math.hypot(a.x - mx, a.y - my) - Math.hypot(c.x - mx, c.y - my));
+    if (floor.length >= L.length) { L.forEach((t, i) => { t.x = floor[i].x; t.y = floor[i].y; t.z = 0; }); deal(L, kinds); } } sel = -1; hintPair = null; if (!silent) { time += 10; started = true; toast('+10' + T('초'), 1); blip(520, .05, .08); setTimeout(() => blip(700, .05, .08), 70); setTimeout(() => blip(880, .07, .08), 140); } for (const t of L) t.fade = -.25; hud(); }
+function burst(t) { const [px, py] = tileXY(t), c = PAL[ICONS[t.k][3].replace(/\./g, '')[1]] || '#ff9fd0'; for (let i = 0; i < 9; i++) parts.push({ x: px + FW / 2, y: py + FH / 2, vx: rnd(-110, 110), vy: rnd(-170, 10), l: rnd(.35, .6), c: i % 3 ? c : '#fff', s: rnd(3, 6) }); }
+
+// ---- 화면 맞추기 ----
+function bounds() { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const t of tiles) { const x = t.x * HX + t.z * ZX, y = t.y * HY + t.z * ZY; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + FW); y1 = Math.max(y1, y + FH + FD); } return { x0, y0, x1, y1 }; }
+function layout() { dpr = Math.min(window.devicePixelRatio || 1, 2.5); VW = innerWidth; VH = innerHeight; cv.width = Math.round(VW * dpr); cv.height = Math.round(VH * dpr); if (!tiles.length) return;
+  const land = VW > VH && VH < 560, top = THUMB ? 14 : 84, bot = THUMB ? 14 : land ? 16 : 92, side = THUMB ? 14 : land ? 124 : 22, b = bounds(), w = b.x1 - b.x0, h = b.y1 - b.y0;
+  S = Math.min((VW - side * 2) / w, (VH - top - bot) / h, 2.2); bx = (VW - w * S) / 2 - b.x0 * S; by = top + (VH - top - bot - h * S) / 2 - b.y0 * S; }
+function tileXY(t) { return [t.x * HX + t.z * ZX, t.y * HY + t.z * ZY]; }
+function pick(px, py) { const gx = (px - bx) / S, gy = (py - by) / S; let hit = null; for (const t of tiles) { if (t.gone) continue; const [x, y] = tileXY(t); if (gx >= x && gx < x + FW && gy >= y && gy < y + FH + FD) { if (!hit || t.z > hit.z || (t.z === hit.z && t.y > hit.y)) hit = t; } } return hit; }
+
+// ---- 그리기 ----
+function icon(k, x, y, u, a) { const m = ICONS[k]; cx.globalAlpha = a; for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const ch = m[r][c]; if (ch === '.') continue; cx.fillStyle = PAL[ch]; cx.fillRect(x + c * u, y + r * u, u, u); } cx.globalAlpha = 1; }
+// 도트가 번지지 않게 화면 픽셀에 딱 맞춰 그려요
+function iconDev(k, gx, gy, a) { const p = Math.max(1, Math.round(3 * S * dpr)), X = Math.round((bx + gx * S) * dpr - 4 * p), Y = Math.round((by + gy * S) * dpr - 4 * p), m = ICONS[k]; cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalAlpha = a;
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const ch = m[r][c]; if (ch === '.') continue; cx.fillStyle = PAL[ch]; cx.fillRect(X + c * p, Y + r * p, p, p); } cx.restore(); }
+function tile(t, free, L) { let [x, y] = tileXY(t); const on = sel === t.id, hi = hintPair && hintT > 0 && hintPair.includes(t) && Math.floor(hintT * 4) % 2 === 0;
+  let sc = 1; if (t.gone) { sc = Math.max(0, t.fade / .22); if (sc <= 0) return; }
+  if (shakeT > 0 && shakeI === t.id) x += Math.round(Math.sin(shakeT * 60) * 2);
+  if (on) y -= 3;
+  cx.save(); if (sc < 1) { cx.translate(x + FW / 2, y + FH / 2); cx.scale(1 + (1 - sc) * .3, 1 + (1 - sc) * .3); cx.globalAlpha = sc; cx.translate(-x - FW / 2, -y - FH / 2); }
+  const out = on ? '#6a35d0' : hi ? '#ff3f9a' : free ? boardPaint.rim : boardPaint.mutedRim;
+  // 그림자 · 옆면 · 앞면 (납작한 도트 키)
+  cx.fillStyle = t.z ? 'rgba(122,31,85,.26)' : 'rgba(122,31,85,.14)'; cx.fillRect(x + (t.z ? 4 : 3), y + (t.z ? 6 : 4), FW, FH + FD);
+  cx.fillStyle = out; cx.fillRect(x - 1, y - 1, FW + 2, FH + FD + 2);
+  cx.fillStyle = on ? '#9b6be8' : free ? boardPaint.side : boardPaint.mutedSide; cx.fillRect(x + 1, y + FH - 1, FW - 2, FD);
+  cx.fillStyle = on ? '#efe2ff' : hi ? '#fff0f8' : free ? boardPaint.face : boardPaint.mutedFace; cx.fillRect(x + 1, y + 1, FW - 2, FH - 2);
+  cx.fillStyle = on ? '#fff' : free ? '#ffffff' : boardPaint.mutedGlint; cx.fillRect(x + 3, y + 3, FW - 6, 2); cx.fillRect(x + 3, y + 3, 2, FH - 8);
+  cx.fillStyle = on ? '#d7c2ff' : free ? boardPaint.foot : boardPaint.mutedFoot; cx.fillRect(x + 3, y + FH - 4, FW - 6, 2);
+  if (sc < 1) icon(t.k, x + 7, y + 6, 3, free || on ? 1 : .42); else iconDev(t.k, x + FW / 2, y + 18, free || on ? 1 : .42);
+  if (hi) { cx.fillStyle = '#ff3f9a'; cx.fillRect(x - 3, y - 3, FW + 6, 2); cx.fillRect(x - 3, y + FH + FD + 1, FW + 6, 2); cx.fillRect(x - 3, y - 3, 2, FH + FD + 6); cx.fillRect(x + FW + 1, y - 3, 2, FH + FD + 6); }
+  cx.restore(); }
+function bg() {
+  if (coast) { coast.drawCoast(cx, VW, VH); return; }
+  cx.fillStyle = '#f9d3e6'; cx.fillRect(0, 0, VW, VH); const g = 24; cx.fillStyle = '#f6c6de'; for (let y = 0; y < VH; y += g * 2) for (let x = 0; x < VW; x += g * 2) { cx.fillRect(x, y, g, g); cx.fillRect(x + g, y + g, g, g); }
+  // 작은 도트 하트들
+  cx.fillStyle = '#fbe3f0'; for (const [hx, hy] of [[.08, .2], [.9, .16], [.12, .82], [.86, .78], [.5, .93]]) { const x = Math.round(hx * VW), y = Math.round(hy * VH); for (const [a, b, w] of [[1, 0, 2], [5, 0, 2], [0, 1, 8], [0, 2, 8], [1, 3, 6], [2, 4, 4], [3, 5, 2]]) cx.fillRect(x + a * 2, y + b * 2, w * 2, 2); } }
+function draw() {
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.imageSmoothingEnabled = false; bg();
+  cx.setTransform(S * dpr, 0, 0, S * dpr, bx * dpr, by * dpr);
+  const L = live(), order = tiles.slice().sort((a, b) => a.z - b.z || a.y - b.y || b.x - a.x);
+  for (const t of order) tile(t, !t.gone && isFree(t, L), L);
+  for (const p of parts) { cx.globalAlpha = Math.max(0, Math.min(1, p.l * 2)); cx.fillStyle = p.c; cx.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s); } cx.globalAlpha = 1;
+}
+function step(dt) { if (started && !over) { const o = Math.floor(time); time += dt; if (Math.floor(time) !== o) hud(); }
+  for (const t of tiles) { if (t.gone && t.fade > 0) t.fade -= dt; else if (!t.gone && t.fade < 0) t.fade = Math.min(0, t.fade + dt); }
+  for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.l -= dt; p.vy += 420 * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.l <= 0) parts.splice(i, 1); }
+  if (hintT > 0) hintT -= dt; if (shakeT > 0) shakeT -= dt; if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('on'); } }
+function frame(now) { rafId = 0; if (!alive || document.hidden) return; const dt = Math.min(.05, last ? (now - last) / 1000 : .016); last = now; step(dt); draw(); rafId = requestAnimationFrame(frame); }
+function kick() { if (!rafId && alive && !THUMB) { last = 0; rafId = requestAnimationFrame(frame); } }
+
+cv.addEventListener('pointerdown', e => { if (over || THUMB) return; e.preventDefault(); tap(pick(e.clientX, e.clientY)); kick(); });
+$('bHint').onclick = () => { hint(); kick(); }; $('bMix').onclick = () => { shuffle(); kick(); };
+$('again').onclick = () => { try{parent!==window&&parent.slimeAdBreak&&parent.slimeAdBreak('retry')}catch(e){} build(stage); kick(); };
+$('next').onclick = () => { build((stage + 1) % LAYOUTS.length); kick(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(rafId); rafId = 0; last = 0; } else kick(); });
+addEventListener('resize', () => { layout(); draw(); });
+window.slimeDispose = () => { alive = false; cancelAnimationFrame(rafId); rafId = 0; try { ac && ac.close(); } catch (e) {} };
+
+build(0); draw(); kick();
+if (THUMB) { // 대표 장면: 2단계 판에서 몇 쌍 뺀 모습, 한 패 골라 둠
+  build(1); const L = () => live(); for (let n = 0; n < 0; n++) { const p = freePairs()[0]; if (!p) break; p[0].gone = p[1].gone = true; p[0].fade = p[1].fade = 0; }
+  const f = L().filter(t => isFree(t, L())); if (f.length) sel = f[Math.floor(f.length / 2)].id; layout();
+  const go = () => { draw(); window.__thumbReady = true; }; (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => setTimeout(go, 60)); setTimeout(go, 900);
+}
+window.__mj = { get state() { return { stage: stage + 1, left: live().length, total: tiles.length, time: Math.floor(time), over, sel, freePairs: freePairs().length, cleared: $('over').classList.contains('on') }; },
+  tiles: () => tiles, freePairs, tap: i => { tap(tiles[i]); kick(); }, hint, shuffle, build: lv => { build(lv); kick(); }, next: () => $('next').click(),
+  screenXY: i => { const t = tiles[i], [x, y] = tileXY(t); return [bx + (x + FW / 2) * S, by + (y + FH / 2) * S]; },
+  playPair() { const p = freePairs(); if (!p.length) { shuffle(true); return 'mixed'; } tap(p[0][0]); tap(p[0][1]); kick(); return 'ok'; },
+  isFree: i => isFree(tiles[i], live()), names: NAMES };
+})();
+</script>
+</body>
+</html>

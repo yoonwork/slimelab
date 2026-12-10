@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>보석 컬러링</title>
+<script src="../compat.js"></script><script src="../i18n-strings.js"></script><script src="../i18n.js"></script>
+<style>
+@font-face{font-family:Galmuri11;src:url(../fonts/Galmuri11-Bold.woff2) format('woff2');font-weight:700;font-display:swap}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#fff;color:#5b2a45;font:700 12px/1.2 Galmuri11,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{background:#fff repeating-conic-gradient(#fbf5f8 0 25%,#fff 0 50%) 0 0/28px 28px;position:fixed;inset:0}
+button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
+.key{border-style:solid;border-color:transparent;border-width:5px 8px 12px;border-image:url(../img/mk/kc-white.png) 40 60 85 60 fill stretch;background:none;min-height:40px;padding:0;white-space:nowrap;line-height:1.1;min-width:0}
+.key:active{border-image-source:url(../img/mk/kc-white-dn.png);transform:translateY(2px)}
+.key.on{border-image-source:url(../img/mk/kc-pink.png)}.key.on:active{border-image-source:url(../img/mk/kc-pink-dn.png)}
+.key:disabled{filter:grayscale(.85);opacity:.55}
+.key:focus-visible,.pot:focus-visible,.card:focus-visible{outline:2px solid #126e78;outline-offset:1px}
+[hidden]{display:none!important}
+.view{position:absolute;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.bar{display:flex;align-items:center;gap:6px;padding:6px 8px;background:linear-gradient(#fff3f8,#ffc4dc);border-bottom:2px solid #c9809f;box-shadow:inset 0 2px #fff}
+.bar h1{font-size:15px;margin:0;flex:1;min-width:0;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .key{min-width:52px}
+/* 도안 고르기 */
+#pick{display:flex;flex-direction:column}
+#list{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;align-content:start;max-width:1000px;width:100%;margin:0 auto}
+.card{border:2px solid #c9809f;background:#fff7fb;padding:0 0 8px;box-shadow:inset 0 0 0 2px #fff,0 3px 0 #d795b2;border-radius:4px;display:block;width:100%;text-align:center}
+.card:active{transform:translateY(2px);box-shadow:inset 0 0 0 2px #fff,0 1px 0 #d795b2}
+.card canvas{display:block;width:100%;aspect-ratio:1/1;background:#fffdfb}
+.card b{display:block;font-size:13px;margin:7px 0 5px}
+.mini{height:12px;margin:0 10px;border:2px solid #c9809f;background:#fff;position:relative;border-radius:2px;overflow:hidden}
+.mini i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#ffc2dc,#f2689f)}
+.card span{display:block;font-size:11px;margin-top:4px;color:#9c4d74}
+/* 붙이기 */
+#play{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#stage{position:relative;overflow:hidden;touch-action:none;min-height:0;min-width:0}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#panel{background:linear-gradient(#fff3f8,#ffd4e5);border-top:2px solid #c9809f;box-shadow:inset 0 2px #fff;padding:5px 5px 6px;min-width:0;min-height:0}
+#tools{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;max-width:560px;margin:0 auto}
+#tray{display:flex;gap:5px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;padding:5px 2px 2px;scrollbar-width:none}
+#tray::-webkit-scrollbar{display:none}
+.pot{flex:0 0 62px;height:72px;border:2px solid transparent;border-radius:8px;background:none;padding:0;position:relative}
+.pot canvas{position:absolute;left:0;top:2px;width:58px;height:50px}
+.pot em{font-style:normal;position:absolute;left:0;right:0;bottom:1px;font-size:11px;text-align:center}
+.pot u{text-decoration:none;position:absolute;left:1px;top:0;min-width:18px;height:17px;line-height:16px;font-size:11px;background:#fff;border:1px solid #c9809f;border-radius:4px;text-align:center;z-index:1}
+.pot.on{border-color:#e2437f;background:#fff;box-shadow:0 0 0 2px #ffb3d0}
+.pot.on u{background:#f2689f;color:#fff;border-color:#b83a6f}
+.pot.end{opacity:.55}
+.prog{width:74px;height:16px;border:2px solid #c9809f;background:#fff;border-radius:3px;position:relative;overflow:hidden;flex:none}
+.prog i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(#ffc2dc,#f2689f)}
+.prog s{text-decoration:none;position:absolute;inset:0;font-size:10px;line-height:12px;text-align:center}
+#done{background:#fff;display:flex;flex-direction:column}
+#done canvas{flex:1;min-height:0;width:100%;display:block;touch-action:none}
+#doneKeys{display:flex;gap:6px;justify-content:center;padding:8px;flex-wrap:wrap}
+#doneKeys .key{min-width:88px;min-height:46px;font-size:13px}
+html:not([lang=ko]) .key{overflow:hidden;text-overflow:ellipsis;padding:0 1px}
+@media(max-width:520px){html:not([lang=ko]) #tools{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px 2px}}
+@media(max-width:360px){#tools{grid-template-columns:repeat(4,minmax(0,1fr))}.key{min-height:36px}.pot{flex-basis:56px;height:66px}.pot canvas{width:52px;height:45px}}
+@media(min-width:600px) and (min-height:600px){#tray{justify-content:safe center}.key{min-height:46px;font-size:13px}.pot{flex-basis:70px;height:82px}.pot canvas{width:66px;height:57px}.bar h1{font-size:18px}#list{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px}}
+@media(orientation:landscape) and (max-height:520px){
+ #play{grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr) 232px}
+ #play .bar{grid-column:1/3;padding:2px 8px}.bar .key{min-height:34px}
+ #panel{border-top:0;border-left:2px solid #c9809f;display:flex;flex-direction:column;overflow:hidden}
+ #tools{grid-template-columns:repeat(4,minmax(0,1fr));width:100%;flex:none}.key{min-height:34px;font-size:11px}
+ #tray{flex:1;min-height:0;flex-wrap:wrap;overflow-x:hidden;overflow-y:auto;justify-content:center;align-content:flex-start;gap:2px}
+ .pot{flex:0 0 54px;height:64px}.pot canvas{width:50px;height:43px}
+ #done{flex-direction:row}#doneKeys{flex-direction:column;justify-content:center}
+}
+</style></head><body>
+<div id="pick" class="view"><div class="bar"><button class="key" id="out">뒤로</button><h1>보석 컬러링</h1><button class="key" data-mute>소리</button></div><div id="list"></div></div>
+<div id="play" class="view" hidden>
+ <div class="bar"><button class="key" id="back">목록</button><h1 id="name"></h1><div class="prog"><i id="pI"></i><s id="pS"></s></div><button class="key" data-mute>소리</button></div>
+ <div id="stage"><canvas id="cv"></canvas></div>
+ <div id="panel"><div id="tools">
+  <button class="key" data-tool="pen">펜</button><button class="key" data-tool="pen3">3칸</button><button class="key" data-tool="tweezer">핀셋</button><button class="key" data-tool="roller">롤러</button><button class="key" data-tool="hand">옮기기</button><button class="key" id="find">찾기</button><button class="key" id="shape">네모</button><button class="key" id="ab">AB</button>
+ </div><div id="tray"></div></div>
+</div>
+<div id="done" class="view" hidden><canvas id="dc"></canvas><div id="doneKeys"><button class="key on" id="photo">사진 저장</button><button class="key" id="look">보기</button><button class="key" id="again">다시</button><button class="key" id="dback">목록</button></div></div>
+<script src="app.js"></script><script src="gem.js"></script>
+</body></html>

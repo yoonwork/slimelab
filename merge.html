@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
+<title>SLIME LAB</title>
+<!-- 11/22 가구 머지 v2(사용자 '한번 검토하고 넣어봐'): docs/가구머지_전체목록_1122.md 7절 시험값. 보드 7×9(아래 2줄 잠김), 15단계 가구 줄, 생산기 레벨·쉬는 시간, 사탕(머지 안)·젤리(앱 공통), 의뢰 젤리 하루 150, 5개→3개, 8·11·15단계 첫 완성 보상, 15단계 첫 완성 = 마이룸 보관함 선물(slime-merge-gifts).
+     그림이 있는 줄만 나와요(지금은 앉는 가구). 저장 'slime-merge-v2'.
+     예전 설명: 11/21 젤리 머지(사용자 '게임 맨 위에 젤리 머지 넣어줘'): 6×6 보드 · 같은 것 두 개 합치기 10단계 · 생성기 2개 · 주문 3칸 · 주문 완료 = 젤리 적립.
+     머지 아이템은 이 화면 안에서만 있어요(다른 콘텐츠로 안 보내요). 공유하는 건 젤리 지갑(slime-ad-pass)뿐. 저장은 이 기기 'slime-merge-v1'. -->
+<style>
+@font-face{font-family:'Galmuri11';font-weight:700;src:url('fonts/Galmuri11-Bold.woff2') format('woff2')}
+:root{--ink:#85255f;--line:#ae387e;--pink:#ff9fd0;--soft:#ffe3f1;--bg:#fbe9f1}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:'Galmuri11',ui-monospace,"Noto Sans KR",monospace;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+body{display:flex;flex-direction:column;align-items:center;background:repeating-linear-gradient(45deg,#fbe9f1 0 14px,#f9e1ec 14px 28px)}
+.bar{width:100%;max-width:520px;display:flex;align-items:center;gap:8px;padding:max(12px,env(safe-area-inset-top)) 14px 6px}
+.bar button.k{font:inherit;font-weight:800;border:3px solid var(--line);background:var(--pink);color:#fff;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 4px 0 #c795cb;border-radius:0;min-width:46px;min-height:46px;display:flex;align-items:center;justify-content:center;padding:0 10px}
+.bar .pixel-icon{width:22px;height:22px}
+.pill{display:flex;align-items:center;gap:5px;height:36px;padding:0 10px 0 6px;background:#fff;border:3px solid var(--line);box-shadow:0 3px 0 #c795cb;font-size:15px;font-weight:700}
+.pill img{width:24px;height:24px;object-fit:contain}img[src$="research/jelly.webp"]{object-fit:contain;image-rendering:pixelated}
+.pill small{font-size:10px;opacity:.7}
+#jel.bump{animation:bump .45s cubic-bezier(.2,1.8,.4,1)}
+#en.low{animation:flash .5s 2}
+@keyframes bump{40%{transform:scale(1.22)}}
+@keyframes flash{50%{background:#ffd0d8;border-color:#e0287c}}
+.sp{flex:1}
+h1{margin:0;font-size:15px;letter-spacing:.02em;color:var(--line);text-shadow:0 2px 0 #fff;white-space:nowrap}
+.orders{width:100%;max-width:520px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:6px 12px 8px}
+.ord{position:relative;background:#fff;border:3px solid var(--line);box-shadow:inset -3px -3px #ffd1ea,0 4px 0 #c795cb;padding:7px 6px 6px;display:flex;flex-direction:column;align-items:center;gap:5px;min-height:112px;transition:transform .25s}
+.ord.new{animation:pop .45s cubic-bezier(.2,1.8,.4,1)}
+.ord .needs{display:flex;gap:3px;justify-content:center}
+.need{position:relative;width:40px;height:40px;background:#fff6fb;border:2px dashed #f3a7cd;display:grid;place-items:center}
+.need img{width:34px;height:34px}
+.need.ok{border-style:solid;border-color:#3fbf7f;background:#eafff3}
+.need.ok::after{content:'';position:absolute;right:-5px;bottom:-5px;width:14px;height:14px;background:#3fbf7f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff' d='M1 3h1v1h1v-1h1v-1h1v-1h1v1h-1v1h-1v1h-1v1h-1v-1h-1z'/%3E%3C/svg%3E") center/10px no-repeat;border:2px solid #fff}
+.rew{display:flex;align-items:center;gap:2px;font-size:12px}
+.rew img{width:16px;height:16px}
+.ord button{font:inherit;font-weight:800;font-size:12px;border:2px solid var(--line);background:#ddd;color:#fff;padding:4px 10px;box-shadow:inset 2px 2px #eee,inset -2px -2px #bbb;opacity:.55}
+.ord button.go{background:#ffd23f;color:#7a3b00;box-shadow:inset 2px 2px #fff0a8,inset -2px -2px #e0a800,0 3px 0 #c795cb;opacity:1;animation:nudge 1.2s infinite}
+@keyframes nudge{50%{transform:translateY(-2px)}}
+.board{position:relative;width:min(calc(100vw - 20px),420px,calc((100dvh - 290px) * 7 / 9));aspect-ratio:7/9;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(9,1fr);gap:4px;padding:6px;background:#f7c8de;border:4px solid var(--line);box-shadow:inset 4px 4px #ffe1ef,inset -4px -4px #e99cc2,0 6px 0 #c795cb;touch-action:none}
+.cell{position:relative;background:#fff3f9;border:2px solid #f2b6d3;display:grid;place-items:center;transition:background .15s}
+.cell:nth-child(odd){background:#fff8fc}
+.cell.hot{background:#fff0a8!important;border-color:#ffb800}
+.cell.sel{border-color:var(--line);box-shadow:inset 0 0 0 2px #fff}
+.it{position:relative;width:86%;height:86%;display:grid;place-items:center;pointer-events:none}
+.it img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 0 rgba(174,56,126,.25))}
+.it i{position:absolute;right:-3px;bottom:-3px;min-width:15px;height:15px;padding:0 2px;font:700 10px/11px 'Galmuri11',monospace;font-style:normal;color:#fff;background:var(--line);border:2px solid #fff;text-align:center}
+.it.max i{background:#ffb800}
+.it.ghost{opacity:.25}
+.gen{background:linear-gradient(#ffe9a8,#ffcf5a)!important;border:3px solid #c98a00!important;box-shadow:inset 2px 2px #fff4c9,inset -2px -2px #e6a400}
+.gen .it img{width:78%;height:78%}
+.gen .it b{position:absolute;left:-4px;top:-4px;width:18px;height:18px;background:#fff;border:2px solid #c98a00;display:grid;place-items:center}
+.gen .it b svg{width:10px;height:10px}
+.it.in{animation:pop .4s cubic-bezier(.2,1.8,.4,1)}
+.it.mg{animation:merge .5s cubic-bezier(.2,1.9,.4,1)}
+.gen.tap .it{animation:press .22s}
+.cell.shake .it{animation:shake .35s}
+@keyframes pop{0%{transform:scale(.2)}100%{transform:scale(1)}}
+@keyframes merge{0%{transform:scale(.6)}45%{transform:scale(1.35)}100%{transform:scale(1)}}
+@keyframes press{50%{transform:scale(.86,.8)}}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.drag{position:fixed;left:0;top:0;pointer-events:none;z-index:20;filter:drop-shadow(0 6px 4px rgba(120,30,80,.3))}
+.drag img{width:100%;height:100%;object-fit:contain}
+.info{width:100%;max-width:520px;min-height:50px;display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 14px calc(max(10px,env(safe-area-inset-bottom)) + 4px);font-size:13px}
+.info .box{display:flex;align-items:center;gap:8px;background:#fff;border:3px solid var(--line);padding:5px 12px;box-shadow:0 3px 0 #c795cb;min-height:40px}
+.info img{width:28px;height:28px}
+.info .lv{font-size:11px;opacity:.7}
+.lvl{display:flex;align-items:center;gap:6px;font-size:11px}
+.lvl .bar2{width:70px;height:10px;background:#fff;border:2px solid var(--line)}
+.lvl .bar2 b{display:block;height:100%;background:#ff7fbf;width:0;transition:width .4s}
+.fly{position:fixed;z-index:30;width:26px;height:26px;pointer-events:none;transition:transform .7s cubic-bezier(.5,-.3,.6,1),opacity .2s .62s}
+.spark{position:fixed;z-index:25;width:6px;height:6px;pointer-events:none;background:#fff;box-shadow:0 0 0 2px #ff7fbf;transition:transform .5s ease-out,opacity .5s}
+.plus{position:fixed;z-index:31;pointer-events:none;font-size:16px;font-weight:700;color:#e0287c;text-shadow:0 2px 0 #fff;transition:transform .9s ease-out,opacity .9s}
+html.skinaero body{background:linear-gradient(#e9fbff,#c8eefc)}
+
+.cell.lock{background:#e9b9d0!important;border-color:#d58ab0}
+.cell.lock .it img{opacity:.35;filter:grayscale(.4)}
+.cell.lock .it u{position:absolute;left:50%;top:50%;width:46%;height:46%;transform:translate(-50%,-50%);background:url(img/emo/lock.png) center/contain no-repeat;image-rendering:pixelated}
+.cell.open{animation:pop .5s cubic-bezier(.2,1.8,.4,1)}
+.gen.rest .it img{filter:grayscale(.7) brightness(1.05);opacity:.7}
+.gen .it s{position:absolute;left:0;right:0;bottom:-2px;font:700 9px/12px 'Galmuri11',monospace;text-decoration:none;color:#7a3b00;background:#fff4c9;text-align:center}
+.it img.px{image-rendering:auto} /* 11/22 192칸 고화질 아이콘: 부드럽게 */
+.info .box button{font:inherit;font-weight:800;font-size:12px;border:2px solid var(--line);background:#ffd23f;color:#7a3b00;padding:5px 8px;box-shadow:inset 2px 2px #fff0a8,inset -2px -2px #e0a800;display:flex;align-items:center;gap:3px}
+.info .box button img{width:16px;height:16px}
+.info .box button:disabled{background:#ddd;color:#fff;box-shadow:none;opacity:.6}
+.info .box{flex-wrap:wrap;justify-content:center}
+.actB{display:flex;align-items:center;gap:4px;cursor:pointer;padding:2px 4px}.actB img{width:30px;height:30px}.actB b{font-size:13px;margin-left:4px;color:var(--line)}
+.cell.off .it{opacity:.4;filter:grayscale(.6)}.cell.dep .it{opacity:.55}
+.actw{position:fixed;inset:0;z-index:60;background:rgba(80,30,60,.35);display:grid;place-items:center;padding:16px}
+.aw{background:#fff;border:4px solid var(--line);box-shadow:0 6px 0 #c795cb;width:min(360px,100%);max-height:86vh;display:flex;flex-direction:column;padding:14px 14px 12px;gap:10px}
+.at{font-weight:800;font-size:17px;text-align:center;color:var(--line)}
+.al{overflow:auto;display:flex;flex-direction:column;gap:6px}
+.ar{display:grid;grid-template-columns:44px minmax(0,1fr) auto 26px;align-items:center;gap:8px;border:3px solid #f1c4dc;padding:6px 8px;cursor:pointer;background:#fff}
+.ar.on{border-color:var(--line);background:#fff4fa}.ar img{width:44px;height:44px;object-fit:contain}.ar span{font-weight:800;font-size:14px;overflow-wrap:anywhere}.ar em{font-style:normal;font-size:12px;opacity:.7}
+.ar i{font-style:normal;width:24px;height:24px;border:3px solid var(--line);display:grid;place-items:center;font-weight:900;color:#fff;background:#fff}.ar.on i{background:#ff7fb6}
+.ar.full{animation:shk .3s}@keyframes shk{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.ax{align-self:center;font-weight:800;border:3px solid var(--line);background:#ffd23f;color:#7a3b00;padding:6px 22px;cursor:pointer}
+#can img{width:22px;height:22px}
+.gift{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(133,37,95,.35)}
+.gift>div{background:#fff;border:4px solid var(--line);box-shadow:0 6px 0 #c795cb;padding:16px 18px 14px;display:flex;flex-direction:column;align-items:center;gap:8px;max-width:300px;text-align:center;animation:pop .5s cubic-bezier(.2,1.8,.4,1)}
+.gift img{width:180px;image-rendering:pixelated}
+.gift b{font-size:16px}
+.gift button{font:inherit;font-weight:800;border:3px solid var(--line);background:var(--pink);color:#fff;padding:6px 18px;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0}
+
+/* 11/22 코덱스 창가의 가구공방(2026-11-17 outputs) 재봉 스튜디오 배경·도드라진 칸: 스타일만 옮김, 저장 키·게임 규칙은 그대로 */
+:root{--ink:#583e46;--line:#81545e}
+html body,html.skinaero body{background:#f0cda3 url(img/merge/studio.webp) center bottom / 100% auto no-repeat;color:var(--ink);max-width:520px;margin:auto}
+html{background:#f4e6d4}
+.bar{padding: max(6px,env(safe-area-inset-top)) 10px 5px;background:#f9edda;border-bottom:2px solid #bf9572;gap:5px}
+.bar button.k,.pill,.info .box{border:1px solid #967768;border-radius:5px;color:#533d40;background:#fff8e8;box-shadow:inset 0 1px white,0 2px #c0a088}
+.bar button.k{min-width:40px;min-height:39px}.pill{padding:0 5px;gap:3px;height:32px}
+.bar .sp{min-width:0}
+.studio{flex:0 0 clamp(42px,calc(39dvh - 230px),112px);width:100%;background:#f6dcaf url(img/merge/studio.webp) center 21% / 100% auto no-repeat;border-bottom:3px solid #a46e51}
+.orders{position:relative;padding:6px 10px 7px;gap:6px;background:#f6e4c9}
+.ord{min-height:65px;display:grid;grid-template-columns:auto 1fr;align-content:center;justify-content:center;gap:2px;padding:5px;border:1px solid #bb9d80;border-radius:4px;background:#fff9e9;box-shadow:0 2px #b79980}
+.ord .needs{grid-column:1/-1}.ord .rew{font-size:10px;justify-content:center}.ord button{font-size:10px;padding:2px 3px;color:#755969;border:1px solid #bd9ca6;background:#f4e2e5;box-shadow:none;opacity:1}.ord button.go{background:#ffda78;color:#5f3c27}
+.need{border:0;background:transparent;height:32px;width:33px}.need img{height:32px;width:32px}
+.board{flex:none;width:min(calc(100% - 18px),420px,calc((100dvh - clamp(62px,calc(85dvh - 540px),180px) - 210px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*7/9));border:4px solid #926c57;border-radius:7px;padding:4px;gap:2px;background:#cbb7a4;box-shadow:inset 0 0 0 2px #f4ddbb,0 3px #795142; margin-top:4px}
+.cell,.cell:nth-child(odd){border:0;background:#fbf4e5;border-radius:3px}.cell:nth-child(odd){background:#f4e9d6}
+.cell.sel,.cell.hot{outline:2px solid #936274;outline-offset:-2px}
+.cell.lock{background:#d7caba!important}.cell.lock .it img{opacity:.23}
+.gen{background:#f6e3a3!important;border:2px solid #bc8b4a!important}
+.it i{background:#896174}.info{background:#fff5e6e8;border:1px solid #c4a287;border-radius:5px;max-width:94%;width:auto;padding:3px 9px;min-height:36px;margin:7px auto 0}.info .box{box-shadow:none;border:0;min-height:30px;padding:2px;background:transparent}
+/* 11/22 사용자 '머지도 중앙정렬': 아래 정보 칸이 왼쪽(아이템)·오른쪽(레벨)으로 갈라져 한쪽으로 쏠려 보였어요 → 아이템 줄과 레벨 줄을 위아래로, 둘 다 가운데 */
+.info{flex-direction:column;gap:2px}.info .box{width:100%;justify-content:center;text-align:center}.info .lvl{justify-content:center}
+@media(max-height:690px){.bar button.k{min-height:34px}.studio{flex-basis:40px}.ord{min-height:61px}}
+/* 11/22 앱 안에선 '완료'가 키캡 버튼(kca)이라 코덱스 화면보다 넓어요 → 주문 카드 3장이 390 폭을 넘지 않게: 칸은 0까지 줄고, 좁으면 보상·버튼을 위아래로 */
+.orders{grid-template-columns:repeat(3,minmax(0,1fr))}.ord{min-width:0}
+@media(max-width:440px){.ord{grid-template-columns:1fr;justify-items:center;gap:3px}}
+
+/* 11/22 젤리 잡화점(시안 E): 손님 카드 2장 + 간판, 재봉 공방 그림은 주문 칸 배경으로 */
+.studio{display:none}
+.orders{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:#f6dcaf url(img/merge/studio.webp) center 21% / 100% auto no-repeat;padding:24px 10px 8px;border-bottom:3px solid #a46e51}
+.shopsign{position:absolute;left:50%;top:3px;transform:translateX(-50%);background:#fff6e0;border:2px solid #a8703a;border-radius:6px;padding:1px 10px;font-size:11px;color:#85255f;white-space:nowrap;box-shadow:0 2px 0 rgba(90,50,20,.35);z-index:2}
+.ord{position:relative;display:grid;grid-template-columns:42% minmax(0,1fr);grid-template-rows:1fr auto;min-height:128px;padding:0;overflow:hidden;background:#fffaf0eb;border:2px solid #c98a4a;border-radius:8px;box-shadow:0 3px 0 rgba(122,60,20,.25)}
+.ord.ready{background:#fff3b8f2;border-color:#e0a800}
+.ord.sp{border-color:#a98bff;background:#f6f0ffee}
+.ord .who{grid-column:1;grid-row:1;align-self:center;justify-self:center;height:92px;max-height:calc(100% - 8px);width:calc(100% - 8px);object-fit:contain;object-position:center;pointer-events:none;margin:4px} /* 11/22 사용자 '캐릭터도 중앙에·칸을 넘지 않게' */
+.ord .rt{grid-column:2;grid-row:1;padding:4px 4px 4px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.ord .say{width:100%;text-align:center;font-size:10px;line-height:1.25;word-break:keep-all;background:#fff;border:1px solid #e8c49a;border-radius:6px;padding:2px 4px;color:#85255f} /* 11/22 사용자 '글씨 잘리는 건 싫어': 줄 수 제한 없이, 카드가 늘어나요 */
+.ord .needs{display:flex;justify-content:center;gap:4px}
+.ord .need{position:relative;width:48px;height:52px;border:0;background:transparent;display:flex;flex-direction:column;align-items:center}
+.ord .need img{width:48px;height:48px;image-rendering:auto}
+.ord .need small{position:absolute;bottom:-3px;left:50%;transform:translateX(-50%);font:700 10px/12px 'Galmuri11',monospace;color:#7a3b00;background:#fff;border:1px solid #e8c49a;border-radius:6px;padding:0 4px}
+.ord .need.ok small{color:#fff;background:#3fbf5a;border-color:#2e8a3c}
+.ord .need.ok::after{display:none}
+.ord .go{display:inline-flex;align-items:center;justify-content:center;height:24px;padding:0 12px;border:2px solid #2e8a3c;border-radius:12px;background:linear-gradient(#7ee07f,#3fbf5a);color:#fff;font:700 12px 'Galmuri11',monospace;text-shadow:0 1px 0 #2e8a3c;box-shadow:0 2px 0 #2e8a3c;cursor:pointer;animation:nudge 1.2s infinite}
+.ord .go:active{transform:translateY(2px);box-shadow:none}
+.ord .rew{grid-column:1/-1;grid-row:2;min-height:20px;flex-wrap:wrap;background:#ffe6c8;border-top:1px solid #e8c49a;display:flex;align-items:center;justify-content:center;gap:6px;font-size:11px}
+.cell.hit{background:#c6f1b4!important;outline:2px solid #4cc35a;outline-offset:-2px}
+.cell.hit::after{content:'';position:absolute;right:1px;bottom:1px;width:12px;height:12px;border-radius:50%;background:#3fbf5a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 5l2 2 4-4' stroke='%23fff' stroke-width='2' fill='none'/%3E%3C/svg%3E") center/9px no-repeat}
+.lvup{position:fixed;inset:0;z-index:60;background:rgba(74,20,52,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.lw{width:min(320px,100%);background:#fff8ee;border:4px solid #ae387e;border-radius:16px;box-shadow:0 6px 0 rgba(74,20,52,.4);text-align:center;overflow:hidden;animation:pop .35s cubic-bezier(.2,1.8,.4,1)}
+.lt{background:linear-gradient(#ff9fd0,#f77bb8);color:#fff;text-shadow:0 2px 0 #b0306f;font-size:19px;padding:9px 0 7px;border-bottom:3px solid #ae387e}
+.lh{position:relative;width:96px;height:88px;margin:10px auto 2px;display:grid;place-items:center;font-size:34px;color:#fff;text-shadow:0 3px 0 #b0306f}
+.lh::before{content:'';position:absolute;inset:0;background:url(img/emo/heart.png) center/contain no-repeat;image-rendering:pixelated}.lh span{position:relative;margin-top:-6px}
+.lg{display:flex;justify-content:center;gap:8px;padding:4px 12px}
+.lg div{width:70px;background:#fff;border:3px solid #e8c49a;border-radius:10px;padding:5px 0 3px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:14px}
+.lg i{width:30px;height:30px;display:grid;place-items:center}.lg i img,.lg i svg{width:28px;height:28px;image-rendering:pixelated}
+.ln{display:flex;align-items:center;gap:8px;margin:8px 14px 0;background:#eafff0;border:3px dashed #4cc35a;border-radius:10px;padding:4px 10px;text-align:left;font-size:13px}
+.ln img{width:42px;height:42px;object-fit:contain}
+.ln.c{background:#eef5ff;border-color:#6fa8ff}
+.lb{display:block;width:calc(100% - 28px);margin:12px 14px 14px;height:46px;border:3px solid #2e8a3c;border-radius:12px;background:linear-gradient(#7ee07f,#3fbf5a);color:#fff;font:700 17px 'Galmuri11',monospace;text-shadow:0 2px 0 #2e8a3c;box-shadow:0 4px 0 #2e8a3c}
+</style>
+<script src="i18n-strings.js"></script><script src="i18n.js"></script><script src="sound-setting.js"></script><script src="aero-game-coast.js"></script><script src="audio-unmute.js"></script><script src="pixel-icons.js"></script>
+</head>
+<body>
+<div class="bar">
+  <button class="k" id="back" aria-label="홈으로">⌂</button>
+  <span class="sp"></span>
+  <div class="pill" id="en" role="button" aria-label="에너지"><svg viewBox="0 0 7 9" width="14" height="18" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ffb800" stroke="#c98a00" stroke-width=".6" d="M4 0h2l-2 3h3l-5 6 1-4h-3z"/></svg><b id="enN">0</b><small id="enT"></small></div>
+  <div class="pill" id="can" aria-label="사탕"><img src="img/emo/candy2.png" alt=""><b id="canN">0</b></div>
+  <div class="pill" id="jel" aria-label="내 젤리"><img src="img/research/jelly.webp" alt=""><b id="jelN">0</b></div>
+  <button class="k" id="snd" aria-label="소리">♫</button>
+</div>
+<div class="studio" aria-hidden="true"></div>
+<div class="orders" id="orders"></div>
+<div class="board" id="board"></div>
+<div class="info"><div class="box" id="info"></div><div class="lvl"><span id="lvT">Lv.1</span><span class="bar2"><b id="lvB"></b></span></div></div>
+<script>
+(() => {
+'use strict';
+// ── 시험값(docs/가구머지_전체목록_1122.md 7절). 서버 검증 전이라 젤리는 기기 지갑에만 더해요 ──
+const CFG = {
+  energyMax: 100, energyEveryS: 120, adEnergy: 50, adPerDay: 5,
+  genDrop: [[1], [1], [1, 2], [1, 2], [1, 2, 3], [2, 3], [2, 3, 4]],
+  genCharges: [40, 40, 40, 40, 45, 50, 55], genRestMin: [10, 10, 10, 10, 8, 8, 6] /* 11/22 가상 플레이어: 첫날이 너무 느려서(20번·30분) 늘림 */, genCost: [150, 350, 700, 1500, 3000, 5000],
+  restSkipJelly: 15, sellCandy: 5, sellMaxTier: 6,
+  orderJelly: { 3: 2, 11: 60, 12: 90, 4: 3, 5: 5, 6: 8, 7: 12, 8: 18, 9: 28, 10: 42 }, orderCandy: { 3: 10, 11: 260, 12: 380, 4: 15, 5: 25, 6: 40, 7: 60, 8: 90, 9: 130, 10: 180 },
+  jellyDayMax: 150, firstReward: { 8: 30, 11: 60, 15: 300 }, maxT: 15
+};
+const KEY = 'slime-merge-v2', GIFT_KEY = 'slime-merge-gifts', FIRST_KEY = 'slime-merge-first', W = 7, H = 9, N = W * H;
+const LOCKS = { 49: 4, 50: 4, 51: 5, 52: 5, 53: 5, 54: 6, 55: 6, 56: 6, 57: 7, 58: 7, 59: 8, 60: 8, 61: 9, 62: 9 }; // 아래 두 줄: 옆 칸에서 이 단계 이상을 만들면 열려요
+const pad = n => String(n).padStart(2, '0');
+// 8줄(첫 출시). lv = 열리는 플레이어 레벨. 그림은 지피티 시트(tools/merge_art/cut_sheet.py). ART에 있는 줄만 나와요.
+const ART = ['seat', 'plant', 'bed', 'table', 'rug', 'storage', 'wall', 'kitchen', 'toy', 'bath'];
+const L15 = (c, names) => ({ name: c, items: names.split(','), img: null });
+const CHAINS = {
+  seat: { gen: 'sew', lv: 1, ...L15('앉는 가구', '분홍 천 조각,솜뭉치,체크 리본 방석,딸기 쿠션,버섯 스툴,주름 방석 스툴,하트 등받이 의자,리본 흔들의자,구름 빈백,체크 방석 벤치,레이스 암체어,레이스 2인 소파,젤리 암체어,젤리 카우치,딸기 젤리 소파'), gift: 'seat15' },
+  plant: { gen: 'pot', lv: 5, ...L15('식물·조명', '씨앗,새싹,작은 화분,꽃송이 다육이,튤립 화분,리본 고무나무,작은 무드등,버섯 램프,꽃 스탠드 조명,행잉 화분,구름 조명,별 샹들리에,젤리 화분,젤리 꽃 조명,레몬 젤리 조명'), gift: 'plant15' },
+  bed: { gen: 'sew', lv: 8, ...L15('침대·이불', '실 한 타래,천 두루마리,베개,하트 베개,이불 한 장,퀼트 이불,낮잠 매트,1인 침대,리본 침대,하트 헤드 침대,캐노피 침대,구름 침대,젤리 이불 침대,젤리 캐노피 침대,멜론 젤리 침대'), gift: 'bed15' },
+  table: { gen: 'wood', lv: 12, ...L15('테이블·화장대', '나무 조각,나뭇가지 묶음,작은 판자,쟁반,협탁,꽃무늬 티테이블,원형 카페 테이블,리본 사이드테이블,2인 식탁,레이스 식탁,하트 화장대,거울 화장대,젤리 티테이블,젤리 화장대,복숭아 젤리 화장대'), gift: 'table15' },
+  rug: { gen: 'sew', lv: 16, ...L15('러그·바닥', '털실 조각,펠트 동그라미,코스터,발매트,꽃 매트,체크 러그,원형 러그,하트 러그,구름 러그,레이스 러그,꽃밭 카펫,별 카펫,젤리 매트,젤리 러그,수박 젤리 카펫'), gift: 'rug15' },
+  storage: { gen: 'wood', lv: 20, ...L15('수납·옷장', '종이 상자,리본 상자,바구니,작은 서랍,3단 서랍,책꽂이,하트 선반,장식장,유리 쇼케이스,옷장,레이스 옷장,아치 붙박이장,젤리 서랍장,젤리 옷장,포도 젤리 옷장'), gift: 'storage15' },
+  wall: { gen: 'wood', lv: 25, ...L15('벽장식·창문', '단추,작은 액자,꽃 액자,리본 액자,벽시계,하트 거울,벽 선반,커튼 조각,레이스 커튼,아치 창문,리본 커튼 창,꽃 창문틀,젤리 액자,젤리 거울,체리 젤리 창문'), gift: 'wall15' },
+  toy: { gen: 'sew', lv: 26, ...L15('장난감·인형', '단추,솜뭉치 방울,양말 인형,작은 토끼 인형,곰 인형,오르골,인형 침대,흔들 목마,장난감 상자,인형의 집,커다란 리본 곰,회전목마 오르골,젤리 인형,젤리 흔들 목마,자두 젤리 인형의 집'), gift: 'toy15' }, /* 11/22 '많이 늘려봐' 지피티 시트 */
+  bath: { gen: 'pot', lv: 28, ...L15('욕실', '비누,거품 비누,칫솔 컵,폭신한 수건,욕실 매트,동그란 거울,작은 세면대,수건 걸이,빨래 바구니,다리 달린 욕조,꽃잎 욕조,거품 욕조,젤리 세면대,젤리 욕조,블루베리 젤리 욕조'), gift: 'bath15' },
+  kitchen: { gen: 'oven', lv: 30, ...L15('주방·디저트', '밀가루 봉지,달걀 바구니,반죽 그릇,거품기,머핀 틀,토스터,케이크 스탠드,디저트 진열장,오븐,냉장고,카페 카운터,아이스크림 냉장고,젤리 오븐,젤리 진열장,오렌지 젤리 주방'), gift: 'kitchen15' }
+};
+Object.keys(CHAINS).forEach(k => { if (!ART.includes(k)) delete CHAINS[k]; else CHAINS[k].img = t => 'img/merge/' + k + '/a' + pad(t) + '.png'; });
+const GENS = { sew: { name: '재봉 바구니', img: 'img/merge/gens/sew.png' }, pot: { name: '화분 선반', img: 'img/merge/gens/pot.png' }, wood: { name: '목공 상자', img: 'img/merge/gens/wood.png' }, oven: { name: '오븐 바구니', img: 'img/merge/gens/oven.png' } };
+/* 11/23 판 막힘 고치기(사용자 '너가 해봐'): 판에서 키우는 줄은 최대 ACT_MAX개, 내가 골라요. 생산·주문은 키우는 줄에서만.
+   다 만든 줄·안 키우는 줄 물건과 7단계 이상은 '표본함'에 넣어 칸을 비워요(흉내 내기: 안 고치면 레벨 30 근처에서 판이 외톨이 고단계로 꽉 차 멈춤) */
+const ACT_MAX = 5;
+const openChains = () => Object.keys(CHAINS).filter(k => CHAINS[k].lv <= S.lv);
+function fixAct() { const op = openChains(); S.act = (S.act || []).filter(c => op.includes(c)); for (const c of op) { if (S.act.length >= ACT_MAX) break; if (!S.act.includes(c) && !(S.actOff || []).includes(c)) S.act.push(c); } if (!S.act.length && op.length) S.act = op.slice(0, 1); }
+const genChains = g => Object.keys(CHAINS).filter(k => CHAINS[k].gen === g && CHAINS[k].lv <= S.lv && (S.act || []).includes(k));
+const liveChains = () => { const a = openChains().filter(k => (S.act || []).includes(k)); return a.length ? a : openChains(); };
+const EN = { '표본함':'Specimen','키우는 줄':'Active lines','닫기':'Close','홈으로':'Home','에너지':'Energy','사탕':'Candy','내 젤리':'My jelly','소리':'Sound','완료':'Done','{n}단계':'Lv {n}','오늘 젤리 끝':'Daily max','재봉 바구니':'Sewing Basket','레벨업':'Level up','팔기':'Sell','바로':'Now','광고 +{n}':'Ad +{n}','받기':'Get','마이룸 보관함에 들어갔어요':'Sent to My Room storage' };
+const T = s => { try { const t = window.I18N && I18N.t ? I18N.t(s) : s; const l = window.I18N && I18N.lang; return t === s && l && l !== 'ko' && EN[s] ? EN[s] : t; } catch (e) { return s; } };
+const $ = id => document.getElementById(id);
+const dayKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+const imgOf = v => v.g ? GENS[v.g].img : CHAINS[v.c].img(v.t);
+const nameOf = v => v.g ? T(GENS[v.g].name) : T(CHAINS[v.c].items[v.t - 1]);
+const lockImg = t => CHAINS[Object.keys(CHAINS)[0]].img(t);
+const ICON = '<img src="img/emo/candy2.png" alt="">', JICON = '<img src="img/research/jelly.webp" alt="">';
+
+// ── 저장 ──
+let S = null;
+function fresh() {
+  const cells = Array(N).fill(null);
+  cells[24] = { g: 'sew', lv: 1, left: CFG.genCharges[0], rest: 0 };
+  [[16, 1], [17, 1], [30, 1], [31, 1], [23, 2], [25, 2]].forEach(([i, t]) => cells[i] = { c: 'seat', t });
+  return { cells, locks: { ...LOCKS }, en: CFG.energyMax, enAt: Date.now(), candy: 0, lv: 1, xp: 0, orders: [], oid: 0, jday: { d: dayKey(), n: 0 }, ads: { d: dayKey(), n: 0 }, first: {}, done: 0 };
+}
+function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.cells) && s.cells.length === N && s.locks) return s; } catch (e) {} return fresh(); }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+S = load();
+{ let f = {}; try { f = JSON.parse(localStorage.getItem(FIRST_KEY)) || {}; } catch (e) {} S.first = S.first || {}; for (const c in f) { S.first[c] = S.first[c] || {}; for (const t in f[c]) S.first[c][t] = 1; } S.dex = S.dex || {}; }
+
+// ── 젤리 지갑(앱 공통) ──
+const J = () => { try { if (parent !== window && parent.SlimeJelly) return parent.SlimeJelly; } catch (e) {} return null; };
+const jellyNow = () => { const j = J(); if (j) return j.count; try { return Math.max(0, +localStorage.getItem('slime-ad-pass') || 0); } catch (e) { return 0; } };
+function addJelly(n) { const j = J(); if (j) { j.add(n); return; } try { localStorage.setItem('slime-ad-pass', jellyNow() + n); } catch (e) {} }
+function spendJelly(n) { const j = J(); if (j) return j.spend(n); const c = jellyNow(); if (c < n) return false; try { localStorage.setItem('slime-ad-pass', c - n); return true; } catch (e) { return false; } }
+const showJelly = () => { $('jelN').textContent = jellyNow(); };
+const showCandy = () => { $('canN').textContent = S.candy; };
+
+// ── 에너지 ──
+function tickEnergy() {
+  const now = Date.now(), gap = CFG.energyEveryS * 1000;
+  if (S.en >= CFG.energyMax) S.enAt = now;
+  else { const k = Math.floor((now - S.enAt) / gap); if (k > 0) { S.en = Math.min(CFG.energyMax, S.en + k); S.enAt += k * gap; if (S.en >= CFG.energyMax) S.enAt = now; save(); } }
+  $('enN').textContent = S.en;
+  if (S.en < CFG.energyMax) { const left = Math.max(0, Math.ceil((S.enAt + gap - now) / 1000)); $('enT').textContent = Math.floor(left / 60) + ':' + pad(left % 60); } else $('enT').textContent = '';
+  // 생산기 쉬는 시간
+  S.cells.forEach((v, i) => { if (v && v.g && v.rest) { if (now >= v.rest) { v.rest = 0; v.left = CFG.genCharges[v.lv - 1]; save(); drawCell(i, 'in'); } else drawCell(i); } });
+  if (sel >= 0 && S.cells[sel] && S.cells[sel].g) showInfo(sel, true);
+}
+const adsLeft = () => { if (S.ads.d !== dayKey()) S.ads = { d: dayKey(), n: 0 }; return CFG.adPerDay - S.ads.n; };
+let adBusy = false;
+async function watchAd() {
+  if (adBusy || adsLeft() <= 0) return; adBusy = true;
+  let r = 'skip';
+  try { const f = parent !== window && (parent.slimeRewardAdOnly || parent.slimeRewardAd); r = f ? await f() : 'open'; } catch (e) { r = 'skip'; }
+  adBusy = false;
+  if (r !== 'open') return showInfo(-2);
+  S.ads.n++; S.en += CFG.adEnergy; save(); tickEnergy(); play('pop', 1.5, .6); hap('MEDIUM'); showInfo(-2);
+}
+
+// ── 소리·진동 ──
+let ac = null; const bufs = { pop: [], plop: [], press: [] };
+try { ac = new (window.AudioContext || window.webkitAudioContext)();
+  const ld = (k, f) => fetch(f).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(x => bufs[k].push(x)).catch(() => {});
+  for (let i = 1; i <= 12; i++) ld('pop', 'sfx/popit/pop_' + pad(i) + '.wav'); for (let i = 1; i <= 2; i++) ld('plop', 'sfx/real/plop_0' + i + '.m4a'); for (let i = 1; i <= 4; i++) ld('press', 'sfx/real/press_slime_0' + i + '.m4a');
+} catch (e) { ac = null; }
+['pointerdown', 'touchend'].forEach(t => document.addEventListener(t, () => { if (ac && ac.state !== 'running') ac.resume().catch(() => {}); }, { capture: true, passive: true }));
+function play(k, rate = 1, gain = .7, delay = 0) { try { if (!ac || ac.state !== 'running' || !bufs[k].length || (window.SlimeSound && !SlimeSound.on()) || (window.slimeAudioActive && !window.slimeAudioActive())) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = bufs[k][Math.random() * bufs[k].length | 0]; s.playbackRate.value = rate; g.gain.value = gain; s.connect(g).connect(ac.destination); s.start(ac.currentTime + delay); } catch (e) {} }
+const hap = st => { try { const Hp = parent.Capacitor && parent.Capacitor.isNativePlatform && parent.Capacitor.isNativePlatform() ? parent.Capacitor.Plugins.Haptics : null; Hp && Hp.impact({ style: st }).catch(() => {}); } catch (e) {} };
+
+// ── 보드 그리기 ──
+const board = $('board'), cellEls = [];
+for (let i = 0; i < N; i++) { const c = document.createElement('div'); c.className = 'cell'; c.dataset.i = i; board.appendChild(c); cellEls.push(c); }
+const BOLT = '<svg viewBox="0 0 7 9" shape-rendering="crispEdges"><path fill="#ffb800" d="M4 0h2l-2 3h3l-5 6 1-4h-3z"/></svg>';
+const restLeft = v => Math.max(0, Math.ceil((v.rest - Date.now()) / 1000));
+const mmss = s => Math.floor(s / 60) + ':' + pad(s % 60);
+function drawCell(i, anim) {
+  const v = S.cells[i], el = cellEls[i], lk = S.locks[i];
+  el.classList.toggle('lock', !!lk); el.classList.toggle('gen', !!(v && v.g)); el.classList.toggle('rest', !!(v && v.g && v.rest)); el.classList.toggle('off', !!(v && v.g && !genChains(v.g).length)); el.classList.toggle('dep', !!(v && !v.g && !(S.act || []).includes(v.c)));
+  if (lk) { el.innerHTML = '<div class="it"><img class="px" src="' + lockImg(lk) + '" alt=""><u></u><i>' + lk + '</i></div>'; return; }
+  if (!v) { el.innerHTML = ''; return; }
+  if (v.g) el.innerHTML = '<div class="it"><img src="' + imgOf(v) + '" alt=""><b>' + BOLT + '</b><i>' + v.lv + '</i>' + (v.rest ? '<s>' + mmss(restLeft(v)) + '</s>' : '') + '</div>';
+  else el.innerHTML = '<div class="it' + (v.t === CFG.maxT ? ' max' : '') + '"><img class="px" src="' + imgOf(v) + '" alt=""><i>' + v.t + '</i></div>';
+  if (anim) { const it = el.firstChild; it.classList.add(anim); setTimeout(() => it.classList.remove(anim), 520); }
+}
+const drawAll = () => { for (let i = 0; i < N; i++) drawCell(i); };
+let sel = -1;
+function showInfo(i, quiet) {
+  if (!quiet) { cellEls.forEach(c => c.classList.remove('sel')); sel = i; }
+  const v = i >= 0 ? S.cells[i] : null, box = $('info');
+  if (i === -2) { // 에너지 창
+    const n = adsLeft(); box.innerHTML = BOLT.replace('<svg', '<svg width="20" height="26"') + '<b>' + S.en + '/' + CFG.energyMax + '</b><button type="button" id="adB"' + (n > 0 && S.en < CFG.energyMax * 3 ? '' : ' disabled') + '>' + T('광고 +{n}').replace('{n}', CFG.adEnergy) + ' (' + n + '/' + CFG.adPerDay + ')</button>';
+    const b = $('adB'); if (b) b.onclick = watchAd; return;
+  }
+  if (!v || S.locks[i]) { box.innerHTML = '<div class="actB" role="button" tabindex="0" id="actB">' + (S.act || []).map(c => '<img class="px" src="' + CHAINS[c].img(Math.max(1, ...Object.keys(S.first[c] || { 1: 1 }).map(Number))) + '" alt="">').join('') + '<b>' + (S.act || []).length + '/' + ACT_MAX + '</b></div>'; $('actB').onclick = openAct; return; }
+  if (!quiet) cellEls[i].classList.add('sel');
+  if (v.g) {
+    const cost = CFG.genCost[v.lv - 1], up = cost ? '<button type="button" id="upB"' + (S.candy >= cost ? '' : ' disabled') + '>' + T('레벨업') + ' ' + ICON + cost + '</button>' : '';
+    const st = v.rest ? '<span class="lv">' + mmss(restLeft(v)) + '</span><button type="button" id="skB"' + (jellyNow() >= CFG.restSkipJelly ? '' : ' disabled') + '>' + T('바로') + ' ' + JICON + CFG.restSkipJelly + '</button>' : '<span class="lv">' + BOLT.replace('<svg', '<svg width="9" height="12"') + v.left + '</span>';
+    box.innerHTML = '<img src="' + imgOf(v) + '" alt=""><span>' + nameOf(v) + ' Lv.' + v.lv + '</span>' + st + up;
+    const u = $('upB'); if (u) u.onclick = () => { if (S.candy < cost) return; S.candy -= cost; v.lv++; if (!v.rest) v.left = CFG.genCharges[v.lv - 1]; save(); showCandy(); drawCell(i, 'mg'); sparks(i); play('pop', 1.6, .6); hap('MEDIUM'); showInfo(i); };
+    const k = $('skB'); if (k) k.onclick = () => { if (!v.rest || !spendJelly(CFG.restSkipJelly)) return; v.rest = 0; v.left = CFG.genCharges[v.lv - 1]; save(); showJelly(); drawCell(i, 'in'); play('pop', 1.4, .5); showInfo(i); };
+    return;
+  }
+  const dep = v.t > CFG.sellMaxTier || !(S.act || []).includes(v.c);
+  const sell = '<button type="button" id="slB">' + T(dep ? '표본함' : '팔기') + ' ' + ICON + '+' + v.t * CFG.sellCandy + '</button>';
+  box.innerHTML = '<img class="px" src="' + imgOf(v) + '" alt=""><span>' + nameOf(v) + '</span><span class="lv">' + T('{n}단계').replace('{n}', v.t) + ' / ' + CFG.maxT + '</span>' + sell;
+  const s = $('slB'); if (s) s.onclick = () => { if (S.cells[i] !== v) return; S.candy += v.t * CFG.sellCandy; S.cells[i] = null; if (dep) { S.dex[v.c] = S.dex[v.c] || {}; S.dex[v.c][v.t] = (S.dex[v.c][v.t] || 0) + 1; } save(); showCandy(); drawCell(i); play('plop', 1.3, .5); hap('LIGHT'); showInfo(-1); drawOrders(); };
+}
+
+// ── 키우는 줄 고르기 ──
+function openAct() {
+  if (document.querySelector('.actw')) return;
+  const d = document.createElement('div'); d.className = 'actw';
+  const row = c => { const best = Math.max(0, ...Object.keys(S.first[c] || {}).map(Number)), on = S.act.includes(c);
+    return '<div class="ar' + (on ? ' on' : '') + '" role="button" tabindex="0" data-c="' + c + '"><img class="px" src="' + CHAINS[c].img(Math.max(1, best)) + '" alt=""><span></span><em>' + best + '/' + CFG.maxT + '</em><i>' + (on ? '✓' : '') + '</i></div>'; };
+  const draw = () => { d.innerHTML = '<div class="aw"><div class="at"></div><div class="al">' + openChains().map(row).join('') + '</div><div class="ax" role="button" tabindex="0"></div></div>';
+    d.querySelector('.at').textContent = T('키우는 줄') + ' ' + S.act.length + '/' + ACT_MAX; d.querySelector('.ax').textContent = T('닫기');
+    d.querySelectorAll('.ar span').forEach((e, k) => e.textContent = T(CHAINS[openChains()[k]].name));
+    d.querySelectorAll('.ar').forEach(e => e.onclick = () => { const c = e.dataset.c; S.actOff = S.actOff || [];
+      if (S.act.includes(c)) { if (S.act.length <= 1) return; S.act = S.act.filter(x => x !== c); if (!S.actOff.includes(c)) S.actOff.push(c); }
+      else { if (S.act.length >= ACT_MAX) { e.classList.remove('full'); void e.offsetWidth; e.classList.add('full'); hap('LIGHT'); return; } S.act.push(c); S.actOff = S.actOff.filter(x => x !== c); }
+      save(); play('pop', 1.3, .4); hap('LIGHT'); draw(); });
+    d.querySelector('.ax').onclick = () => { d.remove(); S.orders = S.orders.filter(o => o.needs.every(n => S.act.includes(n.c))); fillOrders(); save(); drawAll(); drawOrders(); showInfo(-1); }; };
+  draw(); document.body.appendChild(d);
+}
+
+// ── 의뢰 ──
+// 11/22 젤리 잡화점: 동물 손님이 가구를 사러 와요(레벨 2마다 한 명씩 이사, 좋아하는 줄을 자주 주문). 손님 그림 img/merge/guests/
+const GUESTS = [['rabbit', '토끼', 1, ['seat']], ['cat', '고양이', 1, ['bed']], ['squirrel', '다람쥐', 3, ['plant']], ['bear', '곰', 5, ['kitchen', 'table']], ['fox', '여우', 7, ['wall']], ['penguin', '펭귄', 9, ['rug']], ['lamb', '양', 11, ['bed', 'rug']], ['hamster', '햄스터', 13, ['toy', 'seat']], ['panda', '판다', 15, ['bath', 'storage']], ['fawn', '아기 사슴', 17, ['plant', 'wall']], ['duckling', '아기 오리', 19, ['storage']], ['koala', '코알라', 21, ['table', 'kitchen']]];
+const guestsAt = lv => GUESTS.filter(g => g[2] <= lv);
+const SAYS = ['이거 주세요!', '이거 있어요?', '하나 부탁해요~', '이걸 찾고 있어요!']; /* 가구 이름이 길면 말풍선이 잘려서, 이름은 그림·숫자로 */
+function newOrder() {
+  const lv = S.lv, cs = liveChains(), busy = new Set((S.orders || []).map(o => o.g));
+  const pool = guestsAt(lv).filter(g => !busy.has(g[0])), G = (pool.length ? pool : guestsAt(lv))[Math.random() * (pool.length || guestsAt(lv).length) | 0];
+  const likes = G[3].filter(c => cs.includes(c)), c = likes.length && Math.random() < .7 ? likes[Math.random() * likes.length | 0] : cs[Math.random() * cs.length | 0];
+  const sp = lv >= 20 && Math.random() < .12; /* 가끔 특별 손님: 11~12단계, 경험치 3배 */
+  const hi = Math.min(10, 4 + Math.floor(lv / 2)), lo = Math.min(hi, 4 + Math.floor(lv / 6));
+  const t = sp ? 11 + (Math.random() < .35 ? 1 : 0) : lv < 3 ? 3 : lo + Math.floor(Math.random() * (hi - lo + 1)); /* 첫 두 레벨은 3단계로 빨리 */
+  return { id: ++S.oid, g: G[0], sp, say: Math.random() * SAYS.length | 0, needs: [{ c, t }] };
+}
+function fillOrders() { if (S.orders.length > 2) S.orders.length = 2; S.orders.forEach(o => { if (!o.g) { o.g = guestsAt(S.lv)[Math.random() * guestsAt(S.lv).length | 0][0]; o.say = 0; } }); while (S.orders.length < 2) S.orders.push(newOrder()); } /* 11/22 손님 카드 2장(시안 E) */
+function matchOrder(o) { const used = new Set(), out = []; for (const n of o.needs) { const i = S.cells.findIndex((v, k) => v && !v.g && !S.locks[k] && v.c === n.c && v.t === n.t && !used.has(k)); if (i < 0) out.push(-1); else { used.add(i); out.push(i); } } return out; }
+const jellyLeft = () => { if (S.jday.d !== dayKey()) S.jday = { d: dayKey(), n: 0 }; return Math.max(0, CFG.jellyDayMax - S.jday.n); };
+const orderJ = o => o.needs.reduce((s, n) => s + CFG.orderJelly[n.t], 0), orderC = o => o.needs.reduce((s, n) => s + CFG.orderCandy[n.t], 0);
+function drawOrders(newId) {
+  const box = $('orders'); box.innerHTML = '<div class="shopsign">' + T('젤리 잡화점') + ' · ' + T('등급') + ' ' + S.lv + '</div>';
+  cellEls.forEach(e => e.classList.remove('hit'));
+  S.orders.forEach((o, k) => {
+    const m = matchOrder(o), ok = m.every(i => i >= 0), el = document.createElement('div'), jl = Math.min(jellyLeft(), orderJ(o)), G = GUESTS.find(g => g[0] === o.g) || GUESTS[0];
+    m.forEach(i => { if (i >= 0) cellEls[i].classList.add('hit'); }); /* 판에서 손님이 찾는 가구를 초록으로 */
+    const nm = T(CHAINS[o.needs[0].c].items[o.needs[0].t - 1]);
+    el.className = 'ord' + (o.id === newId ? ' new' : '') + (ok ? ' ready' : '') + (o.sp ? ' sp' : ''); el.dataset.k = k;
+    el.innerHTML = '<img class="who" src="img/merge/guests/' + G[0] + '.png" alt="' + T(G[1]) + '"><div class="rt"><div class="say"></div>'
+      + '<div class="needs">' + o.needs.map((n, j) => '<div class="need' + (m[j] >= 0 ? ' ok' : '') + '"><img src="' + CHAINS[n.c].img(n.t) + '" alt="' + T(CHAINS[n.c].items[n.t - 1]) + '"><small>' + (m[j] >= 0 ? 1 : 0) + '/1</small></div>').join('') + '</div>'
+      + (ok ? '<div class="go" role="button" tabindex="0">✓ ' + T('완료') + '</div>' : '') + '</div>' /* 11/22 사용자 '버튼이 너무 크다': 키캡 대신 작은 초록 버튼(div라 키캡으로 안 바뀜) */
+      + '<div class="rew">' + (jl ? JICON + '+' + jl + ' ' : '') + ICON + '+' + orderC(o) + '</div>';
+    el.querySelector('.say').textContent = T(SAYS[o.say || 0]).replace('{n}', nm);
+    box.appendChild(el);
+  });
+}
+// 레벨업 창: 선물(사탕·에너지·젤리) + 새 손님·새 가구 줄
+function levelUp(from) {
+  if (document.querySelector('.lvup')) return;
+  const to = S.lv, candy = 30 + to * 10, en = 30, jel = 2, newG = GUESTS.filter(g => g[2] > from && g[2] <= to), newC = Object.keys(CHAINS).filter(c => CHAINS[c].lv > from && CHAINS[c].lv <= to);
+  S.candy += candy; S.en += en; fixAct(); save(); addJelly(jel); showCandy(); showJelly(); tickEnergy();
+  const d = document.createElement('div'); d.className = 'lvup';
+  d.innerHTML = '<div class="lw"><div class="lt"></div><div class="lh"><span>' + to + '</span></div><div class="lg">'
+    + [[ICON, '+' + candy], [BOLT, '+' + en], [JICON, '+' + jel]].map(([i, n]) => '<div><i>' + i + '</i><b>' + n + '</b></div>').join('') + '</div>'
+    + newG.map(g => '<div class="ln"><img src="img/merge/guests/' + g[0] + '.png" alt=""><span></span></div>').join('')
+    + newC.map(c => '<div class="ln c"><img src="' + CHAINS[c].img(4) + '" alt=""><span></span></div>').join('')
+    + '<button type="button" class="lb"></button></div>';
+  d.querySelector('.lt').textContent = T('가게 등급 업!');
+  d.querySelectorAll('.ln:not(.c) span').forEach((e, i) => e.textContent = T('{n} 손님이 놀러 왔어요').replace('{n}', T(newG[i][1])));
+  d.querySelectorAll('.ln.c span').forEach((e, i) => e.textContent = T('새 가구') + ': ' + T(CHAINS[newC[i]].name));
+  d.querySelector('.lb').textContent = T('받기');
+  d.querySelector('.lb').onclick = () => d.remove();
+  document.body.appendChild(d); play('pop', 1.6, .7); play('pop', 2, .5, .12); hap('HEAVY');
+}
+$('orders').addEventListener('click', e => {
+  const b = e.target.closest('.go'); if (!b) return; const k = +b.closest('.ord').dataset.k, o = S.orders[k]; if (!o) return;
+  const m = matchOrder(o); if (!m.every(i => i >= 0)) return drawOrders();
+  const card = b.closest('.ord').getBoundingClientRect();
+  m.forEach(i => { const r = cellEls[i].getBoundingClientRect(); flyImg(cellEls[i].querySelector('img').src, r, card, 0); S.cells[i] = null; drawCell(i); });
+  if (m.includes(sel)) showInfo(-1);
+  const give = Math.min(jellyLeft(), orderJ(o)), candy = orderC(o), xp = o.needs.reduce((s, n) => s + n.t, 0) * (o.sp ? 3 : 1), oldLv = S.lv;
+  if (give) { S.jday.n += give; addJelly(give); }
+  S.candy += candy; S.done++; S.xp += xp; let up = false; while (S.xp >= needXp()) { S.xp -= needXp(); S.lv++; up = true; }
+  if (up) { addGens(); setTimeout(() => levelUp(oldLv), 700); }
+  S.orders.splice(k, 1, newOrder()); save();
+  play('plop', 1.1, .7); play('pop', 1.4, .5, .08); hap('MEDIUM');
+  setTimeout(() => { earn(give, card, 'img/research/jelly.webp', 'jel', showJelly); earn(candy, card, 'img/emo/candy2.png', 'can', showCandy, .15); }, 380);
+  setTimeout(() => { drawOrders(S.orders[k].id); drawLevel(up); }, 260);
+});
+const needXp = () => Math.min(200, 20 + S.lv * 10); /* 11/22 가상 플레이어: 레벨 30 근처에서 멈춰서 200에서 더 안 늘어나게 */
+function drawLevel(up) { $('lvT').textContent = 'Lv.' + S.lv; $('lvB').style.width = Math.min(100, S.xp / needXp() * 100) + '%'; if (up) { $('lvT').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.5)' }, { transform: 'scale(1)' }], { duration: 500 }); play('pop', 1.6, .5); play('pop', 1.8, .4, .1); } }
+
+// ── 날아가는 그림 ──
+function flyImg(src, from, to, delay) {
+  const f = document.createElement('img'); f.className = 'fly'; f.src = src; f.alt = '';
+  f.style.left = (from.left + from.width / 2 - 13) + 'px'; f.style.top = (from.top + from.height / 2 - 13) + 'px'; f.style.transitionDelay = delay + 's,' + (delay + .62) + 's';
+  document.body.appendChild(f);
+  requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transform = 'translate(' + (to.left + to.width / 2 - from.left - from.width / 2) + 'px,' + (to.top + to.height / 2 - from.top - from.height / 2) + 'px) scale(.6)'; f.style.opacity = 0; }));
+  setTimeout(() => f.remove(), 1000 + delay * 1000);
+}
+function earn(n, from, src, pillId, after, d0 = 0) {
+  if (!n) return; const pill = $(pillId), to = pill.getBoundingClientRect(), k = Math.min(8, 3 + Math.ceil(n / 10));
+  for (let j = 0; j < k; j++) { const r = { left: from.left + Math.random() * from.width * .6 + from.width * .2 - 13, top: from.top + Math.random() * 30, width: 26, height: 26 }; flyImg(src, r, to, d0 + j * .06); }
+  const p = document.createElement('div'); p.className = 'plus'; p.textContent = '+' + n; p.style.left = (to.left + 6) + 'px'; p.style.top = (to.bottom + 2) + 'px'; document.body.appendChild(p);
+  requestAnimationFrame(() => requestAnimationFrame(() => { p.style.transform = 'translateY(16px)'; p.style.opacity = 0; }));
+  setTimeout(() => p.remove(), 1000);
+  setTimeout(() => { after(); pill.classList.remove('bump'); void pill.offsetWidth; pill.classList.add('bump'); play('pop', 1.7, .45); hap('LIGHT'); }, 760 + k * 60 + d0 * 1000);
+}
+function sparks(i) {
+  const r = cellEls[i].getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  for (let j = 0; j < 8; j++) { const s = document.createElement('div'), a = j / 8 * Math.PI * 2, d = r.width * (.55 + Math.random() * .25); s.className = 'spark'; s.style.left = cx + 'px'; s.style.top = cy + 'px'; s.style.boxShadow = '0 0 0 2px ' + ['#ff7fbf', '#ffd23f', '#9fd8ff'][j % 3]; document.body.appendChild(s); requestAnimationFrame(() => requestAnimationFrame(() => { s.style.transform = 'translate(' + Math.cos(a) * d + 'px,' + Math.sin(a) * d + 'px) scale(.4)'; s.style.opacity = 0; })); setTimeout(() => s.remove(), 600); }
+}
+
+// ── 생산기 ──
+const nearEmpty = (from, skip) => { const r0 = from / W | 0, c0 = from % W; let best = -1, bd = 1e9; S.cells.forEach((x, k) => { if (x || S.locks[k] || (skip && skip.has(k))) return; const d = Math.abs((k / W | 0) - r0) + Math.abs(k % W - c0) + Math.random() * .1; if (d < bd) { bd = d; best = k; } }); return best; };
+function bad(i) { cellEls[i].classList.add('shake'); setTimeout(() => cellEls[i].classList.remove('shake'), 380); hap('LIGHT'); }
+function spawn(gi) {
+  const v = S.cells[gi]; tickEnergy();
+  if (v.rest) return bad(gi);
+  if (S.en <= 0) { $('en').classList.remove('low'); void $('en').offsetWidth; $('en').classList.add('low'); showInfo(-2); return bad(gi); }
+  const best = nearEmpty(gi); if (best < 0) return bad(gi);
+  S.en--; if (S.en === CFG.energyMax - 1) S.enAt = Date.now();
+  const drop = CFG.genDrop[v.lv - 1], cs = genChains(v.g); if (!cs.length) return bad(gi);
+  S.cells[best] = { c: cs[Math.random() * cs.length | 0], t: drop[Math.random() * drop.length | 0] };
+  if (--v.left <= 0) v.rest = Date.now() + CFG.genRestMin[v.lv - 1] * 60000;
+  save();
+  cellEls[gi].classList.remove('tap'); void cellEls[gi].offsetWidth; cellEls[gi].classList.add('tap');
+  drawCell(gi); drawCell(best, 'in'); play('press', 1.2, .45); play('pop', 1.3, .35, .04); hap('LIGHT'); tickEnergy(); drawOrders(); if (sel === gi) showInfo(gi);
+}
+
+// 새 줄이 열리면 그 생산기를 보드에 놓아요(자리 없으면 다음에)
+function addGens() {
+  const have = new Set(S.cells.filter(v => v && v.g).map(v => v.g));
+  Object.keys(GENS).forEach(g => { if (have.has(g) || !genChains(g).length) return; const k = nearEmpty(24); if (k < 0) return; S.cells[k] = { g, lv: 1, left: CFG.genCharges[0], rest: 0 }; have.add(g); drawCell(k, 'mg'); sparks(k); });
+  save();
+}
+// ── 잠긴 칸 열기·첫 완성 ──
+function openLocks(at) {
+  const t = S.cells[at] && S.cells[at].t, r = at / W | 0, c = at % W;
+  [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].forEach(([rr, cc]) => { if (rr < 0 || rr >= H || cc < 0 || cc >= W) return; const k = rr * W + cc; if (S.locks[k] && t >= S.locks[k]) { delete S.locks[k]; drawCell(k); cellEls[k].classList.add('open'); setTimeout(() => cellEls[k].classList.remove('open'), 520); sparks(k); play('pop', 1.9, .5); } });
+}
+function firstMade(c, t, at) {
+  S.first[c] = S.first[c] || {}; if (S.first[c][t]) return; S.first[c][t] = 1;
+  try { localStorage.setItem(FIRST_KEY, JSON.stringify(S.first)); } catch (e) {} save(); /* 젤리보다 기록을 먼저 저장 */
+  const j = CFG.firstReward[t]; if (!j) return;
+  addJelly(j); earn(j, cellEls[at].getBoundingClientRect(), 'img/research/jelly.webp', 'jel', showJelly);
+  if (t === CFG.maxT) giveGift(c);
+}
+function giveGift(c) {
+  let g = []; try { g = JSON.parse(localStorage.getItem(GIFT_KEY)) || []; } catch (e) {}
+  if (!g.includes(CHAINS[c].gift)) { g.push(CHAINS[c].gift); try { localStorage.setItem(GIFT_KEY, JSON.stringify(g)); } catch (e) {} }
+  const d = document.createElement('div'); d.className = 'gift';
+  d.innerHTML = '<div><img src="img/merge/' + c + '/room-sw.png" alt=""><b>' + T(CHAINS[c].items[CFG.maxT - 1]) + '</b><span>' + T('마이룸 보관함에 들어갔어요') + '</span><button type="button">' + T('받기') + '</button></div>';
+  document.body.appendChild(d); d.querySelector('button').onclick = () => d.remove(); play('pop', 1.2, .8); play('pop', 1.6, .6, .12); hap('HEAVY');
+}
+
+// ── 끌기·합치기 ──
+let drag = null;
+const cellAt = (x, y) => { const el = document.elementFromPoint(x, y); const c = el && el.closest && el.closest('.cell'); return c ? +c.dataset.i : -1; };
+const same = (a, b) => a && b && !a.g && !b.g && a.c === b.c && a.t === b.t;
+board.addEventListener('pointerdown', e => {
+  const i = cellAt(e.clientX, e.clientY); if (i < 0 || drag) return;
+  if (S.locks[i]) { showInfo(-1); return bad(i); }
+  const v = S.cells[i]; if (!v) { showInfo(-1); return; }
+  drag = { i, id: e.pointerId, x0: e.clientX, y0: e.clientY, on: false, el: null, hot: -1 };
+  try { board.setPointerCapture(e.pointerId); } catch (er) {}
+});
+board.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  if (!drag.on) { if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 7) return; drag.on = true; const r = cellEls[drag.i].getBoundingClientRect(), g = document.createElement('div'); g.className = 'drag'; g.style.width = r.width * 1.08 + 'px'; g.style.height = r.height * 1.08 + 'px'; g.innerHTML = '<img src="' + cellEls[drag.i].querySelector('img').src + '" alt="" style="image-rendering:pixelated">'; document.body.appendChild(g); drag.el = g; drag.w = r.width * 1.08; cellEls[drag.i].firstChild.classList.add('ghost'); play('press', 1.35, .3); }
+  drag.el.style.transform = 'translate(' + (e.clientX - drag.w / 2) + 'px,' + (e.clientY - drag.w * .7) + 'px)';
+  const t = cellAt(e.clientX, e.clientY), v = S.cells[drag.i], w = t >= 0 && !S.locks[t] ? S.cells[t] : null;
+  const can = t >= 0 && t !== drag.i && same(v, w) && v.t < CFG.maxT;
+  if (drag.hot >= 0) cellEls[drag.hot].classList.remove('hot'); drag.hot = can ? t : -1; if (can) cellEls[t].classList.add('hot');
+});
+function endDrag(e) {
+  if (!drag || (e && e.pointerId !== drag.id)) return; const d = drag; drag = null;
+  if (d.hot >= 0) cellEls[d.hot].classList.remove('hot');
+  if (!d.on) { const v = S.cells[d.i]; showInfo(d.i); if (v && v.g) spawn(d.i); return; }
+  d.el.remove(); const from = d.i, to = e && e.type !== 'pointercancel' ? cellAt(e.clientX, e.clientY) : -1, v = S.cells[from];
+  if (to < 0 || to === from || S.locks[to]) { drawCell(from); return; }
+  const w = S.cells[to];
+  if (same(v, w) && v.t < CFG.maxT) { // 합치기: 같은 게 보드에 3개 더 있으면 5개 → 3개
+    const t2 = v.t + 1, r0 = to / W | 0, c0 = to % W;
+    const extra = S.cells.map((x, k) => k).filter(k => k !== from && k !== to && !S.locks[k] && same(S.cells[k], v)).sort((a, b) => (Math.abs((a / W | 0) - r0) + Math.abs(a % W - c0)) - (Math.abs((b / W | 0) - r0) + Math.abs(b % W - c0)));
+    const outs = [to];
+    S.cells[from] = null; S.cells[to] = { c: v.c, t: t2 };
+    if (extra.length >= 3) { const [a, b, c] = extra; S.cells[a] = { c: v.c, t: t2 }; S.cells[b] = { c: v.c, t: t2 }; S.cells[c] = null; outs.push(a, b); drawCell(c); }
+    save(); drawCell(from); outs.forEach(k => { drawCell(k, 'mg'); sparks(k); openLocks(k); }); showInfo(to);
+    play('pop', 1 + v.t * .05, .7); play('plop', 1.25 - v.t * .03, .45, .05); if (outs.length > 1) play('pop', 1.8, .6, .12); hap(t2 >= 8 ? 'MEDIUM' : 'LIGHT');
+    firstMade(v.c, t2, to); save(); drawOrders(); return;
+  }
+  S.cells[to] = v; S.cells[from] = w || null; save(); drawCell(from, w ? 'in' : null); drawCell(to, 'in'); showInfo(to); play('press', 1.1, .35);
+}
+board.addEventListener('pointerup', endDrag); board.addEventListener('pointercancel', endDrag);
+$('en').addEventListener('click', () => { cellEls.forEach(c => c.classList.remove('sel')); sel = -1; showInfo(-2); });
+
+// ── 위 막대 ──
+{ const I = window.PixelIcons; if (I) I.apply($('back'), 'home'); if (window.SlimeSound) SlimeSound.button($('snd'));
+  $('back').onclick = () => { save(); try { if (parent !== window && parent.closeBall) return parent.closeBall('home'); } catch (e) {} history.back(); };
+  ['back', 'en', 'can', 'jel', 'snd'].forEach(id => { const el = $(id), a = el.getAttribute('aria-label'); if (a) el.setAttribute('aria-label', T(a)); }); }
+try { if (parent !== window) { parent.document.addEventListener('slimejelly', showJelly); window.addEventListener('pagehide', () => { try { parent.document.removeEventListener('slimejelly', showJelly); } catch (e) {} }); } } catch (e) {}
+window.addEventListener('storage', e => { if (e.key === 'slime-ad-pass') showJelly(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else { tickEnergy(); showJelly(); } });
+window.addEventListener('pagehide', save);
+window.__saveGame = save; window.__merge = { S: () => S, CFG, redraw: () => { drawAll(); drawOrders(); drawLevel(); showCandy(); showJelly(); } }; // 검사용
+
+fixAct(); addGens(); fillOrders(); save(); drawAll(); drawOrders(); drawLevel(); showInfo(-1); showJelly(); showCandy(); tickEnergy(); setInterval(tickEnergy, 1000);
+})();
+</script>
+</body>
+</html>

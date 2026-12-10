@@ -1,0 +1,357 @@
+{
+  "house-bear": {
+    "w": 354,
+    "h": 342,
+    "base": 342
+  },
+  "house-puppy": {
+    "w": 354,
+    "h": 327,
+    "base": 327
+  },
+  "house-kitten": {
+    "w": 354,
+    "h": 348,
+    "base": 348
+  },
+  "house-hamster": {
+    "w": 354,
+    "h": 330,
+    "base": 330
+  },
+  "house-lamb": {
+    "w": 354,
+    "h": 321,
+    "base": 321
+  },
+  "house-seal": {
+    "w": 354,
+    "h": 330,
+    "base": 330
+  },
+  "house-duckling": {
+    "w": 354,
+    "h": 333,
+    "base": 333
+  },
+  "house-rabbit": {
+    "w": 354,
+    "h": 351,
+    "base": 351
+  },
+  "tent-bear": {
+    "w": 228,
+    "h": 213,
+    "base": 213
+  },
+  "tent-puppy": {
+    "w": 228,
+    "h": 213,
+    "base": 213
+  },
+  "tent-kitten": {
+    "w": 228,
+    "h": 213,
+    "base": 213
+  },
+  "tent-hamster": {
+    "w": 228,
+    "h": 213,
+    "base": 213
+  },
+  "tent-lamb": {
+    "w": 228,
+    "h": 213,
+    "base": 213
+  },
+  "tent-seal": {
+    "w": 228,
+    "h": 213,
+    "base": 213
+  },
+  "tent-duckling": {
+    "w": 228,
+    "h": 213,
+    "base": 213
+  },
+  "tent-rabbit": {
+    "w": 228,
+    "h": 213,
+    "base": 213
+  },
+  "snow-house-bear": {
+    "w": 354,
+    "h": 360,
+    "base": 360
+  },
+  "snow-house-puppy": {
+    "w": 354,
+    "h": 339,
+    "base": 339
+  },
+  "snow-house-kitten": {
+    "w": 354,
+    "h": 351,
+    "base": 351
+  },
+  "snow-house-hamster": {
+    "w": 354,
+    "h": 345,
+    "base": 345
+  },
+  "snow-house-lamb": {
+    "w": 354,
+    "h": 342,
+    "base": 342
+  },
+  "snow-house-seal": {
+    "w": 354,
+    "h": 336,
+    "base": 336
+  },
+  "snow-house-duckling": {
+    "w": 354,
+    "h": 342,
+    "base": 342
+  },
+  "snow-house-rabbit": {
+    "w": 354,
+    "h": 357,
+    "base": 357
+  },
+  "snow-house": {
+    "w": 354,
+    "h": 360,
+    "base": 360
+  },
+  "snow-office": {
+    "w": 354,
+    "h": 339,
+    "base": 339
+  },
+  "snow-shop": {
+    "w": 354,
+    "h": 384,
+    "base": 384
+  },
+  "snow-cafe": {
+    "w": 354,
+    "h": 369,
+    "base": 369
+  },
+  "snow-diy": {
+    "w": 366,
+    "h": 306,
+    "base": 306
+  },
+  "snow-greenhouse": {
+    "w": 348,
+    "h": 378,
+    "base": 378
+  },
+  "snow-mailbox": {
+    "w": 102,
+    "h": 144,
+    "base": 144
+  },
+  "snow-bench": {
+    "w": 162,
+    "h": 111,
+    "base": 111
+  },
+  "snow-tree-round": {
+    "w": 234,
+    "h": 225,
+    "base": 225
+  },
+  "snow-tree-heart": {
+    "w": 234,
+    "h": 213,
+    "base": 213
+  },
+  "snow-tree-cherry": {
+    "w": 240,
+    "h": 219,
+    "base": 219
+  },
+  "snow-tree-magnolia": {
+    "w": 228,
+    "h": 210,
+    "base": 210
+  },
+  "snow-tree-lilac": {
+    "w": 222,
+    "h": 207,
+    "base": 207
+  },
+  "snow-tree-birch": {
+    "w": 216,
+    "h": 228,
+    "base": 228
+  },
+  "snow-fence": {
+    "w": 102,
+    "h": 51,
+    "base": 51
+  },
+  "puddle-bean": {
+    "w": 105,
+    "h": 66,
+    "base": 66
+  },
+  "puddle-double": {
+    "w": 126,
+    "h": 60,
+    "base": 60
+  },
+  "puddle-ripple": {
+    "w": 102,
+    "h": 75,
+    "base": 75
+  },
+  "puddle-long": {
+    "w": 153,
+    "h": 42,
+    "base": 42
+  },
+  "umbrella-stand": {
+    "w": 84,
+    "h": 132,
+    "base": 132
+  },
+  "wet-stone": {
+    "w": 75,
+    "h": 54,
+    "base": 54
+  },
+  "leaf-pile-copper": {
+    "w": 99,
+    "h": 69,
+    "base": 69
+  },
+  "leaf-pile-maple": {
+    "w": 135,
+    "h": 96,
+    "base": 96
+  },
+  "leaf-pile-oak": {
+    "w": 114,
+    "h": 81,
+    "base": 81
+  },
+  "petal-drift-crescent": {
+    "w": 129,
+    "h": 96,
+    "base": 96
+  },
+  "petal-drift-oval": {
+    "w": 117,
+    "h": 66,
+    "base": 66
+  },
+  "petal-drift-scattered": {
+    "w": 141,
+    "h": 90,
+    "base": 90
+  },
+  "sunflower-patch": {
+    "w": 150,
+    "h": 150,
+    "base": 150
+  },
+  "snowman-happy": {
+    "w": 108,
+    "h": 138,
+    "base": 138
+  },
+  "snowman-sleepy": {
+    "w": 108,
+    "h": 138,
+    "base": 138
+  },
+  "snowman-surprised": {
+    "w": 108,
+    "h": 138,
+    "base": 138
+  },
+  "sign-house": {
+    "w": 90,
+    "h": 108,
+    "base": 108
+  },
+  "sign-shop": {
+    "w": 90,
+    "h": 105,
+    "base": 105
+  },
+  "sign-harbour": {
+    "w": 90,
+    "h": 105,
+    "base": 105
+  },
+  "sign-lab": {
+    "w": 90,
+    "h": 108,
+    "base": 108
+  },
+  "notice-board": {
+    "w": 174,
+    "h": 177,
+    "base": 177
+  },
+  "catalogue-mailbox": {
+    "w": 144,
+    "h": 135,
+    "base": 135
+  },
+  "field-box": {
+    "w": 111,
+    "h": 105,
+    "base": 105
+  },
+  "parcel-booth": {
+    "w": 198,
+    "h": 216,
+    "base": 216
+  },
+  "bell-tower-base": {
+    "w": 171,
+    "h": 90,
+    "base": 90
+  },
+  "bell-tower-frame": {
+    "w": 159,
+    "h": 201,
+    "base": 201
+  },
+  "bell-tower-roof": {
+    "w": 177,
+    "h": 129,
+    "base": 129
+  },
+  "bell-restored": {
+    "w": 180,
+    "h": 279,
+    "base": 279
+  },
+  "fallen-star-crater": {
+    "w": 165,
+    "h": 114,
+    "base": 114
+  },
+  "photo-frame-stand": {
+    "w": 207,
+    "h": 198,
+    "base": 198
+  },
+  "snow-pile": {
+    "w": 114,
+    "h": 63,
+    "base": 63
+  },
+  "icicle-lamp": {
+    "w": 90,
+    "h": 132,
+    "base": 132
+  }
+}

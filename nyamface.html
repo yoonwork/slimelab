@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
+<title>SLIME LAB</title>
+<!-- 11/21 냠냠 페이스: 전면 카메라에 비친 내 얼굴로 입을 벌려 떨어지는 과자를 받아먹는 게임.
+     얼굴 인식 = MediaPipe Face Landmarker(@mediapipe/tasks-vision 1.2.2, nyamface/vendor 에 앱 안 사본, 사용 통계 전송 끔).
+     카메라 영상은 이 기기 안에서만 처리하고 어디에도 보내거나 저장하지 않아요.
+     개발용: ?dev=1 (과자를 눌러도 먹힘), ?src=<영상·사진 주소> (카메라 대신 그 영상으로 시험) -->
+<style>
+@font-face{font-family:'Galmuri11';font-weight:700;src:url('fonts/Galmuri11-Bold.woff2') format('woff2')}
+html,body{margin:0;height:100%;overflow:hidden;background:#2b2236;color:#5a2350;font-family:'Galmuri11',ui-monospace,monospace;-webkit-user-select:none;user-select:none;touch-action:none}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+#stage{position:fixed;inset:0;overflow:hidden;background:#3a2c44}
+#cam,#still{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#still{display:none}
+#fx{position:absolute;inset:0;width:100%;height:100%}
+.hud{position:fixed;left:10px;right:10px;top:max(10px,env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;background:linear-gradient(#ffd3ea,#d9d4ff);border:3px solid #2b2140;box-shadow:inset 2px 2px #fff,0 3px 0 rgba(0,0,0,.25);z-index:5}
+.hud .k{font-size:11px;letter-spacing:.06em;color:#3a2d5a}
+.hud b{display:block;font-size:24px;line-height:1;color:#fff2b8;text-shadow:2px 0 #2b2140,-2px 0 #2b2140,0 2px #2b2140,0 -2px #2b2140,2px 2px #2b2140}
+.hud .r{text-align:right}
+.hud button{font:inherit;width:48px;height:48px;touch-action:manipulation;position:relative;border:3px solid #2b2140;background:#ff9fd0;color:#fff;box-shadow:inset 2px 2px #ffd1ea,inset -2px -2px #e86fb0;display:grid;place-items:center;padding:0}
+.hud .pixel-icon{width:22px;height:22px}.hud #back::after{content:"";position:absolute;inset:-10px}
+.mid{flex:1;display:flex;justify-content:center;gap:6px}
+.tray{position:fixed;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));height:64px;display:flex;align-items:center;justify-content:center;gap:6px;padding:6px;background:linear-gradient(#ffd3ea,#d9d4ff);border:3px solid #2b2140;box-shadow:inset 2px 2px #fff;z-index:5}
+.tray img{width:46px;height:46px;image-rendering:pixelated;animation:in .35s cubic-bezier(.2,1.8,.4,1)}
+@keyframes in{from{transform:scale(.2)}}
+.msg{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);max-width:80vw;padding:10px 16px;text-align:center;font-size:14px;line-height:1.4;color:#5a2350;background:#fff;border:3px solid #2b2140;box-shadow:0 4px 0 rgba(0,0,0,.25);z-index:6}
+.combo{position:fixed;left:50%;top:22%;transform:translate(-50%,-50%) scale(.5);opacity:0;font-size:30px;color:#fff2b8;text-shadow:3px 0 #e0287c,-3px 0 #e0287c,0 3px #e0287c,0 -3px #e0287c;z-index:6;pointer-events:none;transition:opacity .2s,transform .35s cubic-bezier(.2,1.8,.4,1)}
+.combo.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.over{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(43,34,54,.55);z-index:10;padding:20px}
+.over[hidden]{display:none}
+.card{width:min(330px,100%);background:#fff;border:3px solid #2b2140;box-shadow:inset -4px -4px #ffd1ea,0 6px 0 rgba(0,0,0,.3);padding:20px 18px;text-align:center}
+.card h2{margin:0 0 6px;font-size:24px;color:#e0287c}
+.card p{margin:6px 0;font-size:13px;line-height:1.5;color:#6a3a62}
+.card .big{font-size:46px;color:#e0287c;margin:4px 0}
+.card .snk{display:flex;justify-content:center;gap:4px;margin:8px 0}.card .snk img{width:34px;height:34px;image-rendering:pixelated}
+.card button{display:block;width:100%;margin-top:10px;font:inherit;font-size:16px;padding:11px;border:3px solid #2b2140;background:#ff9fd0;color:#fff;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 4px 0 rgba(0,0,0,.2)}
+.card button.sub{background:#fff;color:#5a2350;box-shadow:0 3px 0 rgba(0,0,0,.15);font-size:14px;padding:8px}
+.card .rk-t{margin:10px 0 2px;font-size:12px;opacity:.75}.rk{list-style:none;margin:0 auto;padding:0;font-size:14px;max-width:240px;max-height:30vh;overflow:auto;text-align:left}.rk li{display:flex;justify-content:space-between;gap:12px;padding:3px 8px;border-bottom:1px dashed #f3c0dc;color:#6a3a62}.rk li.me{background:#ffe1f0;color:#e0287c}.rk .d{opacity:.6;font-size:12px}.rk .e{opacity:.6;justify-content:center}
+.card .lock{display:inline-flex;align-items:center;gap:5px;font-size:11px;opacity:.7}
+.dev{position:fixed;left:12px;bottom:84px;z-index:7;font:11px ui-monospace,monospace;color:#fff;background:rgba(0,0,0,.5);padding:4px 6px;white-space:pre}
+</style>
+<script src="i18n-strings.js"></script><script src="i18n.js"></script><script src="sound-setting.js"></script><script src="continue.js"></script><script src="audio-unmute.js"></script><script src="pixel-icons.js"></script><script src="game-center.js"></script>
+<style>/* 12/09 갤럭시 좁은 폭 검토: 오른쪽 최고 점수가 잘리던 것 · 12/10 폴드 커버(폭 344)도 넘쳐서 350까지 */@media (max-width:350px){.hud{gap:6px;padding-left:8px;padding-right:8px}.hud b{font-size:17px}.hud .k{font-size:9px;letter-spacing:0}.hud button{width:40px;height:40px;min-width:40px;min-height:40px}body{word-break:keep-all}}</style>
+</head>
+<body>
+<div id="stage"><video id="cam" playsinline muted autoplay></video><img id="still" alt=""><canvas id="fx"></canvas></div>
+<div class="hud"><div><span class="k">SCORE</span><b id="sc">000000</b></div><div class="mid"><button id="back" aria-label="홈으로">⌂</button><button id="snd" aria-label="소리">♫</button></div><div class="r"><span class="k">BEST</span><b id="tm">000000</b></div></div>
+<div class="tray" id="tray"></div>
+<div class="msg" id="msg" hidden></div>
+<div class="combo" id="combo"></div>
+<div class="over" id="start"><div class="card">
+  <h2 id="t1">냠냠페이스 과자먹기</h2>
+  <div class="snk" id="snk"></div>
+  <p id="t2" hidden>입을 크게 벌려서 떨어지는 과자를 받아먹어요</p>
+  <p id="t3" hidden></p>
+  <button id="go">시작하기</button>
+  <button id="home1" class="sub">홈으로</button>
+</div></div>
+<div class="over" id="end" hidden><div class="card">
+  <h2 id="t4">끝!</h2><p id="t5">점수</p><div class="big" id="fin">0</div><p id="bst"></p>
+  <div class="snk" id="ate"></div>
+  <p class="rk-t" id="rkT">랭킹</p><ol class="rk" id="rkL"></ol>
+  <button id="again">다시 하기</button><button id="home2" class="sub">홈으로</button>
+</div></div>
+<script type="module">
+import { FaceLandmarker, FilesetResolver } from './nyamface/vendor/vision_bundle.mjs';
+const $ = id => document.getElementById(id);
+const Q = new URLSearchParams(location.search), DEV = Q.get('dev') === '1', SRC = Q.get('src');
+const EN = { '냠냠 페이스':'Nyam Face','냠냠페이스 과자먹기':'Nyam Face Snack Catch','입을 크게 벌려서 떨어지는 과자를 받아먹어요':'Open your mouth wide to catch the falling snacks','카메라로 내 얼굴을 비춰요. 영상은 이 폰 안에서만 쓰고 어디에도 보내거나 저장하지 않아요.':'Your camera shows your face. The video stays on this device and is never sent or saved.','시작하기':'Start','홈으로':'Home','다시 하기':'Play again','끝!':'Time up!','점수':'Score','최고 기록 {n}':'Best {n}','새 최고 기록!':'New best!','얼굴이 화면에 보이게 해 주세요':'Show your face on the screen','카메라를 켜는 중…':'Turning on the camera…','얼굴 인식 준비 중…':'Getting face tracking ready…','카메라를 쓸 수 없어요. 설정에서 카메라를 허용한 뒤 다시 눌러 주세요.':'Camera is not available. Allow the camera in Settings and tap again.','다시 시도':'Try again','이 기기에서는 얼굴 인식을 켤 수 없어요':'Face tracking is not available on this device','소리':'Sound' };
+const T = s => { try { const t = window.I18N && I18N.t ? I18N.t(s) : s, l = window.I18N && I18N.lang; return t === s && l && l !== 'ko' && EN[s] ? EN[s] : t; } catch (e) { return s; } };
+['t1','t2','t3','go','home1','again','home2','t4','t5'].forEach(id => $(id).textContent = T($(id).textContent));
+
+// ── 설정 ──
+const GAME_S = 60, PTS = 10, COMBO_N = 3, MAX_ON = 3;
+const OPEN_ON = .38, OPEN_OFF = .26;   // 입 벌림(입 높이 ÷ 입 너비, 얼굴 크기와 상관없음) + jawOpen 섞은 값
+const EAT_COOLDOWN = 260;              // 같은 순간 두 개 연속 오인식 막기(ms)
+const SNACKS = ['choco-chip-cookie','pretzel','butter-cracker','star-cookie','choco-donut','strawberry-wafer','choco-bar','rainbow-sprinkle-cookie'];
+const IMG = {}; SNACKS.forEach(k => { const i = new Image(); i.src = 'nyamface/snacks/' + k + '.png'; IMG[k] = i; });
+$('snk').innerHTML = SNACKS.slice(0, 6).map(k => '<img src="nyamface/snacks/' + k + '.png" alt="">').join('');
+
+// ── 소리 ──
+let ac = null; const bufs = { crunch: [], pop: [] };
+try { ac = new (window.AudioContext || window.webkitAudioContext)();
+  const ld = (k, f) => fetch(f).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(x => bufs[k].push(x)).catch(() => {});
+  for (let i = 1; i <= 5; i++) ld('crunch', 'sfx/real/crunch_cookie_0' + i + '.m4a'); for (let i = 1; i <= 6; i++) ld('pop', 'sfx/popit/pop_0' + i + '.wav');
+} catch (e) { ac = null; }
+const play = (k, rate = 1, gain = .7) => { try { if (!ac || !bufs[k].length || (window.SlimeSound && !SlimeSound.on())) return; if (ac.state !== 'running') ac.resume().catch(() => {}); const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = bufs[k][Math.random() * bufs[k].length | 0]; s.playbackRate.value = rate; g.gain.value = gain; s.connect(g).connect(ac.destination); s.start(); } catch (e) {} };
+const hap = st => { try { const C = parent.Capacitor; if (C && C.isNativePlatform && C.isNativePlatform()) C.Plugins.Haptics.impact({ style: st }).catch(() => {}); } catch (e) {} };
+
+// ── 화면 ──
+const cam = $('cam'), still = $('still'), cv = $('fx'), cx = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+function resize() { DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; cx.setTransform(DPR, 0, 0, DPR, 0, 0); cx.imageSmoothingEnabled = false; }
+addEventListener('resize', resize); resize();
+const srcEl = () => SRC && !/\.(mp4|webm|mov)(\?|$)/i.test(SRC) ? still : cam;
+// 영상 좌표(0~1) → 화면 좌표. object-fit:cover + 거울(좌우 반전)과 똑같이 계산해요
+function toScreen(nx, ny) { const el = srcEl(), vw = el.videoWidth || el.naturalWidth || 1, vh = el.videoHeight || el.naturalHeight || 1, s = Math.max(W / vw, H / vh), dw = vw * s, dh = vh * s; return [(W - dw) / 2 + (1 - nx) * dw, (H - dh) / 2 + ny * dh, s]; }
+
+// ── 얼굴 인식 ──
+let detErr = 0, badRuns = 0, rebuilding = null, hiddenAt = 0;
+function rebuildLm() { if (rebuilding) return rebuilding; const old = lm; lm = null; try { old && old.close(); } catch (e) {} face.ok = false; roi = null; miss = 0;
+  return rebuilding = makeLandmarker(badRuns >= 2).then(x => { lm = x; }).catch(e => console.warn(e)).finally(() => { rebuilding = null; detErr = 0; }); }
+let lm = null, stream = null, lastVT = -1, lastDet = 0, detMs = 30;
+const face = { ok: false, x: 0, y: 0, r: 30, open: false, val: 0, lostAt: 0, seenAt: 0 };
+async function makeLandmarker(cpuOnly) {
+  const files = await FilesetResolver.forVisionTasks('nyamface/vendor');
+  const opt = d => ({ baseOptions: { modelAssetPath: 'nyamface/vendor/face_landmarker.task', delegate: d }, runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true, minFaceDetectionConfidence: .5, minFacePresenceConfidence: .5, minTrackingConfidence: .5 });
+  if (cpuOnly) return await FaceLandmarker.createFromOptions(files, opt('CPU'));
+  try { return await FaceLandmarker.createFromOptions(files, opt('GPU')); } catch (e) { console.warn('GPU 안 돼서 CPU로', e); return await FaceLandmarker.createFromOptions(files, opt('CPU')); }
+}
+const D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+// 얼굴 찾는 칸(영상 픽셀). null = 화면 전체
+const CROP_PX = 512, crop = document.createElement('canvas'), cropCx = crop.getContext('2d', { willReadFrequently: false });
+const sq = (vw, vh, k, cx, cy) => { const m = Math.min(vw, vh) * k; return { x: Math.max(0, Math.min(vw - m, vw * cx - m / 2)), y: Math.max(0, Math.min(vh - m, vh * cy - m / 2)), w: m, h: m }; };
+const ROIS = [() => null, (w, h) => sq(w, h, .62, .5, .42)];        // 전체 → 가운데 크게 → 3×3 칸 → 가운데 작게
+for (const cy of [.4, .62, .2]) for (const cx of [.5, .25, .75]) ROIS.push((w, h) => sq(w, h, .48, cx, cy));
+for (const cx of [.5, .35, .65]) ROIS.push((w, h) => sq(w, h, .32, cx, .42));
+// 12/6 모든 아이폰·아이패드: 기종으로 나누지 않고 찍힌 얼굴 크기로 골라요. 늘 화면 전체 먼저, 놓치면 '전체 ↔ 잘라 찾기'를 번갈아(큰 얼굴은 바로 다시 잡힘),
+// 자른 칸 가장자리에 걸친 얼굴(반쪽 얼굴)은 버려요 — 아이폰에서 반쪽 얼굴 칸에 붙어 인식이 망가지던 원인
+let roi = null, miss = 0, roiAt = 0;
+const BIG = Math.min(screen.width, screen.height) >= 700; // 큰 화면(아이패드)은 카메라를 크게 받아요
+const pickRoi = (vw, vh) => roi || (miss % 2 === 0 ? null : ROIS[1 + ((miss >> 1) % (ROIS.length - 1))](vw, vh));
+const cut = L => { for (const q of L) if (q.x < .03 || q.x > .97 || q.y < .03 || q.y > .97) return true; return false; };
+function followFace(L, vw, vh, now) {
+  let x0 = 1, y0 = 1, x1 = 0, y1 = 0; for (const q of L) { if (q.x < x0) x0 = q.x; if (q.x > x1) x1 = q.x; if (q.y < y0) y0 = q.y; if (q.y > y1) y1 = q.y; }
+  const fw = (x1 - x0) * vw, fh = (y1 - y0) * vh, fs = Math.max(fw, fh), cxp = (x0 + x1) / 2 * vw, cyp = (y0 + y1) / 2 * vh, mn = Math.min(vw, vh);
+  if (fs > mn * .4) { if (roi) { roi = null; roiAt = now; } return; }   // 얼굴이 크면 전체 화면 그대로(폰은 보통 이쪽)
+  const want = Math.min(mn, fs * 2.6);
+  if (roi) { const ok = Math.abs(cxp - (roi.x + roi.w / 2)) < roi.w * .16 && Math.abs(cyp - (roi.y + roi.h / 2)) < roi.h * .16 && want > roi.w * .75 && want < roi.w * 1.3; if (ok) return; }
+  else if (fs > mn * .28) return;                                      // 전체 화면에서 잘 잡히는 크기면 그대로
+  roi = { x: Math.max(0, Math.min(vw - want, cxp - want / 2)), y: Math.max(0, Math.min(vh - want, cyp - want / 2)), w: want, h: want }; roiAt = now;
+}
+function detect(now) {
+  const el = srcEl(); if (!lm) return;
+  if (el === cam) { if (cam.readyState < 2 || cam.currentTime === lastVT) return; lastVT = cam.currentTime; } else if (!still.complete || !still.naturalWidth) return;
+  if (now - lastDet < Math.max(30, detMs * 1.2)) return; // 느린 기기는 자동으로 덜 자주
+  const vw = el.videoWidth || el.naturalWidth, vh = el.videoHeight || el.naturalHeight; if (!vw || !vh) return;
+  // 12/5 아이패드 앞 카메라는 아주 넓게 찍혀서 얼굴이 작으면 못 찾아요 → 못 찾으면 가운데를 여러 크기로 잘라 찾고, 찾은 뒤엔 얼굴 둘레만 잘라 따라가요
+  const r = pickRoi(vw, vh);
+  let input = el;
+  if (r) { const n = CROP_PX; if (crop.width !== n) { crop.width = n; crop.height = n; } cropCx.drawImage(el, r.x, r.y, r.w, r.h, 0, 0, n, n); input = crop; }
+  const t0 = performance.now(); let res; try { res = lm.detectForVideo(input, now); detErr = 0; } catch (e) { if (++detErr >= 6) { badRuns++; rebuildLm(); } return; } /* 12/6 아이폰 '갑자기 안 됐다 또 됨': 앱이 뒤로 갔다 오면 그래픽(GPU)이 끊겨 계속 실패 → 새로 만들어요(두 번째부턴 CPU로) */
+  detMs = detMs * .8 + (performance.now() - t0) * .2; lastDet = now;
+  let L0 = res && res.faceLandmarks && res.faceLandmarks[0];
+  if (L0 && r && cut(L0)) L0 = null;                // 자른 칸 끝에 걸친 반쪽 얼굴은 믿지 않아요
+  if (!L0) {
+    if (now - roiAt < 250) return;                  // 칸을 막 바꾼 참이면 한 번은 봐 줘요
+    if (face.ok) face.lostAt = now; face.ok = false; face.open = false;
+    if (roi) { roi = null; miss = 0; roiAt = now; } // 따라가던 칸을 놓치면 곧장 화면 전체부터
+    else miss++;
+    return;
+  }
+  const L = r ? L0.map(q => ({ x: (r.x + q.x * r.w) / vw, y: (r.y + q.y * r.h) / vh })) : L0;
+  miss = 0; if (r && !roi) { roi = r; roiAt = now; }                  // 찾은 칸에 머물러요
+  followFace(L, vw, vh, now);
+  const P = i => ({ x: L[i].x * vw, y: L[i].y * vh });
+  const up = P(13), lo = P(14), lc = P(78), rc = P(308), ol = P(61), or = P(291);
+  const ratio = D(up, lo) / Math.max(1, D(lc, rc));                 // 입 높이 ÷ 입 너비
+  const bs = res.faceBlendshapes && res.faceBlendshapes[0] ? res.faceBlendshapes[0].categories.find(c => c.categoryName === 'jawOpen') : null;
+  const v = Math.max(ratio, bs ? bs.score * .8 : 0);
+  face.val = face.ok ? face.val * .5 + v * .5 : v;                  // 흔들림 줄이기
+  face.open = face.open ? face.val > OPEN_OFF : face.val > OPEN_ON; // 열림·닫힘 문턱을 다르게(깜빡임 방지)
+  const [sx, sy, s] = toScreen((L[13].x + L[14].x) / 2, (L[13].y + L[14].y) / 2);
+  const mw = D(ol, or) * s;
+  face.x = face.ok ? face.x * .35 + sx * .65 : sx; face.y = face.ok ? face.y * .35 + sy * .65 : sy; face.r = Math.max(26, mw * .5);
+  if (!face.ok) face.seenAt = now; face.ok = true;
+}
+
+// ── 게임 ──
+let state = 'idle', score = 0, left = 0, combo = 0, snacks = [], fx = [], lastT = 0, spawnIn = 0, eatAt = 0, eaten = [], best = 0;
+try { best = +localStorage.getItem('nyamface-best') || 0; } catch (e) {}
+const pad = n => String(n).padStart(6, '0');
+const hud = () => { $('sc').textContent = pad(score); $('tm').textContent = pad(Math.max(best, score)); }; /* 11/23 사용자 '한도 없이, 초 없이': 시간 대신 최고 기록 */
+function snackSize() { return Math.max(56, Math.min(96, W * .19)); }
+function spawn() {
+  const sz = snackSize(), k = SNACKS[Math.random() * SNACKS.length | 0];
+  // 11/26 사용자 '왼쪽에서만 떨어져': 얼굴 근처만 쓰면 얼굴이 한쪽에 있을 때 한쪽에서만 나와요 → 화면 전체 3칸을 돌아가며 고르게, 가끔(20%)만 얼굴 근처
+  const lo = sz / 2 + 8, hi = W - sz / 2 - 8;
+  let x;
+  if (face.ok && Math.random() < .2) x = face.x + (Math.random() - .5) * W * .5;
+  else { spawn.lane = ((spawn.lane ?? Math.random() * 3 | 0) + 1 + (Math.random() * 2 | 0)) % 3; x = lo + (hi - lo) * (spawn.lane + Math.random()) / 3; }
+  x = Math.max(lo, Math.min(hi, x));
+  const prog = Math.min(1, left / GAME_S);
+  snacks.push({ k, x, y: -sz, sz, vy: H * (.17 + prog * .17) * (.9 + Math.random() * .2), rot: (Math.random() - .5) * .6, vr: (Math.random() - .5) * 1.2, wob: Math.random() * 6 });
+}
+function eat(s, i, now) {
+  snacks.splice(i, 1); score += PTS; combo++; eaten.push(s.k); eatAt = now;
+  const tray = $('tray'); const im = document.createElement('img'); im.src = 'nyamface/snacks/' + s.k + '.png'; im.alt = ''; tray.appendChild(im); while (tray.children.length > 6) tray.firstChild.remove();
+  fx.push({ t: 0, x: face.ok ? face.x : s.x, y: face.ok ? face.y : s.y, txt: '+' + PTS });
+  for (let j = 0; j < 7; j++) fx.push({ t: 0, x: s.x, y: s.y, sp: 1, a: j / 7 * 6.28, c: ['#fff2b8', '#ff9fd0', '#ffffff'][j % 3] });
+  play('crunch', .95 + Math.random() * .15, .8); hap('LIGHT');
+  if (combo >= COMBO_N && combo % COMBO_N === 0) { const c = $('combo'); c.textContent = 'COMBO ×' + combo; c.classList.add('on'); clearTimeout(c._t); c._t = setTimeout(() => c.classList.remove('on'), 900); play('pop', 1.5, .5); setTimeout(() => play('pop', 1.8, .4), 90); hap('MEDIUM'); }
+  hud();
+}
+function step(dt, now) {
+  const paused = !face.ok && !DEV && state === 'play';
+  const m = $('msg');
+  if (state === 'play' && !face.ok) { if (now - face.lostAt > 400 || !face.seenAt) { m.textContent = T('얼굴이 화면에 보이게 해 주세요'); m.hidden = false; } } else if (state === 'play') m.hidden = true;
+  if (state !== 'play' || paused) return;
+  left += dt; /* left = 이번 판에서 지난 시간(끝나는 시간 없음) */
+  spawnIn -= dt; const prog = Math.min(1, left / GAME_S), gap = 1.35 - prog * .55;
+  if (spawnIn <= 0 && snacks.length < (prog > .5 ? MAX_ON : 2)) { spawn(); spawnIn = gap * (.8 + Math.random() * .4); }
+  for (let i = snacks.length - 1; i >= 0; i--) {
+    const s = snacks[i]; s.y += s.vy * dt; s.rot += s.vr * dt; s.wob += dt * 3;
+    if (face.ok && face.open && now - eatAt > EAT_COOLDOWN && Math.hypot(s.x - face.x, s.y - face.y) < face.r + s.sz * .32) { eat(s, i, now); continue; }
+    if (s.y - s.sz / 2 > H) { snacks.splice(i, 1); combo = 0; play('pop', .6, .6); hap('HEAVY'); return finish(); } /* 11/23 사용자 '과자 놓치면 게임 오버' */
+  }
+  hud();
+}
+function draw(now) {
+  cx.clearRect(0, 0, W, H);
+  for (const s of snacks) { const im = IMG[s.k]; if (!im.complete) continue; cx.save(); cx.translate(s.x + Math.sin(s.wob) * 2, s.y); cx.rotate(s.rot); cx.drawImage(im, -s.sz / 2, -s.sz / 2, s.sz, s.sz); cx.restore(); }
+  for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.t += 1 / 60; if (f.t > .8) { fx.splice(i, 1); continue; } const a = 1 - f.t / .8;
+    if (f.txt) { cx.globalAlpha = a; cx.font = '700 26px Galmuri11, monospace'; cx.textAlign = 'center'; cx.lineWidth = 5; cx.strokeStyle = '#5a2350'; const y = f.y - 20 - f.t * 50; cx.strokeText(f.txt, f.x + 30, y); cx.fillStyle = '#fff2b8'; cx.fillText(f.txt, f.x + 30, y); cx.globalAlpha = 1; }
+    else { const d = 10 + f.t * 70; cx.globalAlpha = a; cx.fillStyle = f.c; const x = f.x + Math.cos(f.a) * d, y = f.y + Math.sin(f.a) * d, z = 4 * a + 2; cx.fillRect(x - z / 2, y - z * 1.5, z, z * 3); cx.fillRect(x - z * 1.5, y - z / 2, z * 3, z); cx.globalAlpha = 1; } }
+  if (DEV && face.ok) { cx.strokeStyle = face.open ? '#3fdf7f' : '#ff4f8f'; cx.lineWidth = 3; cx.beginPath(); cx.arc(face.x, face.y, face.r, 0, 6.28); cx.stroke(); }
+  if (DEV) { const d = $('dev') || Object.assign(document.body.appendChild(document.createElement('div')), { id: 'dev', className: 'dev' }); d.textContent = 'face ' + face.ok + ' open ' + face.open + ' val ' + face.val.toFixed(2) + '\nmouth ' + face.x.toFixed(0) + ',' + face.y.toFixed(0) + ' r ' + face.r.toFixed(0) + '\ndet ' + detMs.toFixed(0) + 'ms'; }
+}
+function loop(now) { const dt = Math.min(.05, (now - (lastT || now)) / 1000); lastT = now; detect(now); step(dt, now); draw(now); raf = requestAnimationFrame(loop); }
+let raf = 0;
+
+// ── 카메라 켜고 끄기 ──
+async function startCamera() {
+  if (SRC) { if (srcEl() === still) { still.style.display = 'block'; cam.style.display = 'none'; await new Promise(r => { still.onload = still.onerror = r; still.src = SRC; if (still.complete && still.naturalWidth) r(); setTimeout(r, 4000); }); } else { cam.src = SRC; cam.loop = true; await cam.play().catch(() => {}); } return; }
+  if (stream) return;
+  // 아이패드는 얼굴이 작게 찍혀서 더 큰 화면으로 받아 잘라 써요
+  stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: BIG ? 1280 : 640 }, height: { ideal: BIG ? 960 : 480 } }, audio: false });
+  cam.srcObject = stream; await cam.play().catch(() => {});
+}
+function stopCamera() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } try { cam.srcObject = null; } catch (e) {} }
+function showMsg(t) { const m = $('msg'); m.textContent = t; m.hidden = false; }
+
+async function begin() {
+  $('go').disabled = true; $('start').hidden = true; $('end').hidden = true; showMsg(T('카메라를 켜는 중…'));
+  try { if (ac && ac.state !== 'running') ac.resume().catch(() => {}); await startCamera(); }
+  catch (e) { console.warn(e); stopCamera(); $('start').hidden = false; $('go').disabled = false; $('go').textContent = T('다시 시도'); $('t3').hidden = false; $('t3').textContent = T('카메라를 쓸 수 없어요. 설정에서 카메라를 허용한 뒤 다시 눌러 주세요.'); $('msg').hidden = true; return; }
+  if (rebuilding) await rebuilding;
+  if (!lm) { showMsg(T('얼굴 인식 준비 중…')); try { lm = await makeLandmarker(badRuns >= 2); } catch (e) { console.warn(e); stopCamera(); showMsg(T('이 기기에서는 얼굴 인식을 켤 수 없어요')); $('start').hidden = false; $('go').disabled = false; return; } }
+  $('msg').hidden = true; $('go').disabled = false;
+  CR && CR.reset(); rec = null; score = 0; left = 0; combo = 0; snacks = []; fx = []; eaten = []; spawnIn = .8; $('tray').innerHTML = ''; face.ok = false; face.seenAt = 0; hud(); state = 'play';
+  if (!raf) { lastT = 0; raf = requestAnimationFrame(loop); }
+}
+const CR = window.SlimeContinue ? SlimeContinue.round() : null; let rec = null; /* 11/26 이어하기 광고: 처음 끝난 점수만 랭킹·최고 기록 */
+function finish() {
+  state = 'end'; snacks = []; stopCamera();
+  if (!rec) { const nb = score > best; if (nb) { best = score; try { localStorage.setItem('nyamface-best', best); } catch (e) {} } if (score > 0) window.SlimeGC?.submit('nyamface_best', score, { quiet: true }); /* 세계 랭킹(서버) */ rec = { nb, R: rankAdd(score) }; }
+  if (CR && CR.gate({ score, best }, async () => { showMsg(T('카메라를 켜는 중…')); try { await startCamera(); } catch (e) { CR.declined = true; $('msg').hidden = true; return finish(); } $('msg').hidden = true; face.ok = false; face.seenAt = 0; combo = 0; spawnIn = 1; state = 'play'; hud(); }, finish)) return;
+  const cont = !!(CR && CR.n), nb = rec.nb && !cont;
+  $('fin').textContent = score; $('bst').textContent = nb && score > 0 ? T('새 최고 기록!') : T('최고 기록 {n}').replace('{n}', best);
+  $('ate').innerHTML = eaten.slice(-8).map(k => '<img src="nyamface/snacks/' + k + '.png" alt="">').join('');
+  const R = rec.R; rankFill(R.list, cont ? -1 : R.me); $('rkT').textContent = T('랭킹');
+  $('end').hidden = false; stopCamera(); play('pop', 1.2, .6);
+}
+// 11/22 사용자 '냠냠페이스도 랭킹': 이 기기 점수 상위 10개(날짜와 함께). 전 세계 랭킹은 랭킹 서버에 'nyamface_best'를 넣고 배포한 뒤에
+const RK = 'nyamface-rank';
+function rankGet() { try { const a = JSON.parse(localStorage.getItem(RK) || '[]'); return Array.isArray(a) ? a.filter(x => x && Number.isFinite(x.s)).slice(0, 10) : []; } catch (e) { return []; } }
+function rankAdd(sc) { const a = rankGet(); if (!(sc > 0)) return { list: a, me: -1 }; const d = new Date(), e = { s: sc, d: d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0'), t: Date.now() }; a.push(e); a.sort((x, y) => y.s - x.s || x.t - y.t); const top = a.slice(0, 10); try { localStorage.setItem(RK, JSON.stringify(top)); } catch (er) {} return { list: top, me: top.indexOf(e) }; }
+function rankFill(list, me) { const el = $('rkL'); el.innerHTML = ''; if (!list.length) { const li = document.createElement('li'); li.className = 'e'; li.textContent = T('아직 기록이 없어요'); el.appendChild(li); return; } list.forEach((x, i) => { const li = document.createElement('li'); if (i === me) li.className = 'me'; const a = document.createElement('span'), b = document.createElement('span'); a.textContent = (i + 1) + '. ' + x.s; b.className = 'd'; b.textContent = x.d; li.append(a, b); el.appendChild(li); }); }
+function quit() { state = 'idle'; stopCamera(); try { lm && lm.close(); } catch (e) {} lm = null; cancelAnimationFrame(raf); raf = 0; try { if (parent !== window && parent.closeBall) return parent.closeBall('home'); } catch (e) {} history.back(); }
+$('go').onclick = begin; $('again').onclick = () => { try{parent!==window&&parent.slimeAdBreak&&parent.slimeAdBreak('retry')}catch(e){} begin(); }; $('home1').onclick = quit; $('home2').onclick = quit; /* 11/23 사용자 '홈 버튼이 잘 안 눌려': 얼굴 인식 중엔 click이 늦게 와서 누르는 순간(pointerdown)에 바로 처리, 눌림 영역도 넓게 */ const goHome = e => { if (e) e.preventDefault(); if (state === 'play' && score > 0) finish(); else quit(); }; $('back').addEventListener('pointerdown', goHome); $('back').onclick = e => { if (e.detail === 0) goHome(e); };
+{ const I = window.PixelIcons; if (I) I.apply($('back'), 'home'); if (window.SlimeSound) SlimeSound.button($('snd')); $('back').setAttribute('aria-label', T('홈으로')); $('snd').setAttribute('aria-label', T('소리')); }
+// 화면을 떠나면 카메라를 바로 놓아요. 돌아오면 게임 중이었을 때만 다시 켜요
+document.addEventListener('visibilitychange', () => { if (document.hidden) { hiddenAt = performance.now(); stopCamera(); } else { if (lm && hiddenAt && performance.now() - hiddenAt > 1500) rebuildLm(); /* 오래 나갔다 오면 얼굴 인식을 새로(끊긴 그래픽 대비) */ if (state === 'play') startCamera().catch(() => { state = 'end'; finish(); }); } });
+addEventListener('pagehide', () => { stopCamera(); try { lm && lm.close(); } catch (e) {} });
+// 개발용: 과자를 눌러도 먹혀요(?dev=1 일 때만)
+if (DEV) cv.addEventListener('pointerdown', e => { for (let i = snacks.length - 1; i >= 0; i--) { const s = snacks[i]; if (Math.hypot(s.x - e.clientX, s.y - e.clientY) < s.sz * .6) { eat(s, i, performance.now()); break; } } });
+window.__nyam = { face, finish, setScore(v) { score = +v || 0; }, get state() { return state; }, get score() { return score; }, get snacks() { return snacks; }, begin, toScreen, stopCamera, get stream() { return stream; }, get lm() { return lm; } };
+hud();
+</script>
+</body>
+</html>

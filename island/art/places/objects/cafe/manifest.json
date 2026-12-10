@@ -1,0 +1,319 @@
+{
+ "size": [
+  374,
+  400
+ ],
+ "base": {
+  "src": "art/places/objects/cafe/base.webp",
+  "x": 0,
+  "y": 0,
+  "w": 374,
+  "h": 400
+ },
+ "objects": [
+  {
+   "id": "tree-back",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/cafe/tree-back-old.webp",
+    "x": 22,
+    "y": 28,
+    "w": 192,
+    "h": 176
+   },
+   "new": {
+    "src": "art/places/objects/cafe/tree-back-new.webp",
+    "x": 22,
+    "y": 28,
+    "w": 192,
+    "h": 178
+   },
+   "ground": 206,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "gable",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/cafe/gable-old.webp",
+    "x": 96,
+    "y": 157,
+    "w": 264,
+    "h": 55
+   },
+   "new": {
+    "src": "art/places/objects/cafe/gable-new.webp",
+    "x": 162,
+    "y": 160,
+    "w": 116,
+    "h": 52
+   },
+   "ground": 212,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "roof",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/cafe/roof-old.webp",
+    "x": 54,
+    "y": 54,
+    "w": 316,
+    "h": 158
+   },
+   "new": {
+    "src": "art/places/objects/cafe/roof-new.webp",
+    "x": 56,
+    "y": 54,
+    "w": 310,
+    "h": 158
+   },
+   "ground": 212,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "ivy-top",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/cafe/ivy-top-old.webp",
+    "x": 309,
+    "y": 205,
+    "w": 36,
+    "h": 7
+   },
+   "new": null,
+   "ground": 212,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "smoke",
+   "task": 1,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/cafe/smoke-new.webp",
+    "x": 244,
+    "y": 12,
+    "w": 34,
+    "h": 46
+   },
+   "ground": 58,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "wall-left",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/cafe/wall-left-old.webp",
+    "x": 14,
+    "y": 212,
+    "w": 233,
+    "h": 128
+   },
+   "new": {
+    "src": "art/places/objects/cafe/wall-left-new.webp",
+    "x": 16,
+    "y": 212,
+    "w": 231,
+    "h": 128
+   },
+   "ground": 340,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "window",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/cafe/window-old.webp",
+    "x": 103,
+    "y": 235,
+    "w": 117,
+    "h": 67
+   },
+   "new": {
+    "src": "art/places/objects/cafe/window-new.webp",
+    "x": 105,
+    "y": 230,
+    "w": 114,
+    "h": 78
+   },
+   "ground": 308,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "wall-right",
+   "task": 3,
+   "old": {
+    "src": "art/places/objects/cafe/wall-right-old.webp",
+    "x": 247,
+    "y": 212,
+    "w": 126,
+    "h": 128
+   },
+   "new": {
+    "src": "art/places/objects/cafe/wall-right-new.webp",
+    "x": 247,
+    "y": 212,
+    "w": 115,
+    "h": 128
+   },
+   "ground": 340,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "door",
+   "task": 3,
+   "old": {
+    "src": "art/places/objects/cafe/door-old.webp",
+    "x": 250,
+    "y": 232,
+    "w": 54,
+    "h": 108
+   },
+   "new": {
+    "src": "art/places/objects/cafe/door-new.webp",
+    "x": 250,
+    "y": 232,
+    "w": 54,
+    "h": 108
+   },
+   "ground": 340,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "ivy",
+   "task": 3,
+   "old": {
+    "src": "art/places/objects/cafe/ivy-old.webp",
+    "x": 307,
+    "y": 212,
+    "w": 46,
+    "h": 101
+   },
+   "new": null,
+   "ground": 313,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "foundation",
+   "task": 4,
+   "old": {
+    "src": "art/places/objects/cafe/foundation-old.webp",
+    "x": 18,
+    "y": 320,
+    "w": 355,
+    "h": 43
+   },
+   "new": {
+    "src": "art/places/objects/cafe/foundation-new.webp",
+    "x": 18,
+    "y": 320,
+    "w": 348,
+    "h": 66
+   },
+   "ground": 386,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "deck",
+   "task": 4,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/cafe/deck-new.webp",
+    "x": 74,
+    "y": 347,
+    "w": 279,
+    "h": 39
+   },
+   "ground": 386,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "pot-left",
+   "task": 4,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/cafe/pot-left-new.webp",
+    "x": 84,
+    "y": 328,
+    "w": 44,
+    "h": 48
+   },
+   "ground": 376,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "pot-right",
+   "task": 4,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/cafe/pot-right-new.webp",
+    "x": 306,
+    "y": 324,
+    "w": 46,
+    "h": 50
+   },
+   "ground": 374,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "path",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/cafe/path-old.webp",
+    "x": 250,
+    "y": 365,
+    "w": 40,
+    "h": 35
+   },
+   "new": null,
+   "ground": 400,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "log-back",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/cafe/log-back-old.webp",
+    "x": 116,
+    "y": 315,
+    "w": 174,
+    "h": 85
+   },
+   "new": null,
+   "ground": 400,
+   "clean": false,
+   "front": true
+  },
+  {
+   "id": "log",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/cafe/log-old.webp",
+    "x": 110,
+    "y": 326,
+    "w": 158,
+    "h": 74
+   },
+   "new": null,
+   "ground": 400,
+   "clean": true,
+   "front": true
+  }
+ ],
+ "notes": "REBUILD: draw base, then every object in list order (old sprite while its task is not done, new sprite once it is). List order is the real draw order; the three job-0 objects (path, log-back, log) sit at the end with front:true because they lie on top of parts that later jobs change. Checked from the saved files: all 6 stages match the stage pictures exactly (max difference 0). IMPORTANT FOR WIRING - base.webp is an UNDERLAY, not bare ground: in all 6 official stages it is fully covered by sprites, and under roof / gable / window / door / walls it already holds the REPAIRED look. If an old sprite is faded or shrunk before its new sprite is shown, the repaired look underneath shows through for that moment. So for a job: swap old -> new for ALL objects of that task at the same instant, then animate (pop) only the new clean sprites. Under deck and pots the base holds what stood there before (old steps, stones); under the smoke it holds the old chimney rim; it is transparent wherever some stage is transparent. PATCH OBJECTS: the source pictures were redrawn in whole strips, not only the repaired part (job 1 = everything above y=212, job 2 = left wall strip, job 3 = right wall strip, job 4 = bottom strip, job 0 = a blob around the log). The redrawn surroundings live in clean:false patch objects (tree-back, gable, wall-left, wall-right, foundation, log-back): swap them at the same instant as the clean part, no pop. JOB 1: roof = shingles + chimney + the V trim boards (old one with its moss); the trim legs and the old moss clump end flat at y=211. gable (patch) = gable wall with the top of the sign (the sign goes on below y=212 inside wall-left) and, in the old look, the wall strip under the eaves. roof-new carries 16 px of the old chimney rim (x250-257, y56-57) under the smoke, so the rim is whole without it. smoke is new-only. ivy-top (old only) = the few ivy leaf tips above y=212 that the source art drops with the roof job. JOB 3: ivy (old only) = leaves and flower; it vanishes with the door job. JOB 4: deck, pot-left and pot-right should pop TOGETHER: the deck sprite has two notches where the pots stand (no deck pixels exist under them) and includes the door sill and the stone slab at the stair. pot-left keeps one transparent source pixel pair inside. JOB 0: path (old only) = the stepping stones and grass in front of the door that vanish together with the log in the source art; log was traced by hand (soft edge against the wall, about 1 px uncertain on its top edge). ground = bottom edge (y + h) of the part for every object."
+}

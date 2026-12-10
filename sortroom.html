@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
+<title>SLIME LAB</title>
+<!-- 12/08 사용자 '영상 보고 따라 해 봐'(Tidy Room! 첫 플레이 영상): 위에 종류 상자 2개(셋째는 광고로 열기) · 그 아래 임시 칸 5개(광고로 +2) · 임시 칸이 차서 더 못 두면 실패(다시 / 광고로 칸 +1) · 깨끗 % · 50% 알림. 되돌리기는 뺌(영상처럼). 그림·이름은 우리 것.
+     12/6 사용자 "다 넣어줘": 방 청소 — 바구니 정리 놀이(놀이 방식만 인기 정리 게임 참고, 이름·그림·UI는 우리 것).
+     한 판: 방 바닥·책상에 겹겹이 쌓인 더미 → 가려지지 않은 물건만 톡 → 맞는 종류 바구니로 쏙 → 바구니 3칸 차면 뚜껑 닫히고 다음 바구니.
+     맞는 바구니가 없으면 임시 선반 4칸에 잠깐(꽉 차면 흔들림만). 실패·시간 제한 없음, 되돌리기 무료. 바구니엔 글자 대신 대표 물건 그림.
+     그림 재료 ~/Documents/Codex/바구니정리_에셋_1206(아스트라). 진행 저장 localStorage 'slimelab.sortroom.v1'. 따로 만든 판 — 게임 목록 연결은 사용자 쪽에서 -->
+<style>
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;background:#f6d3dc;font-family:ui-monospace,"Noto Sans KR",monospace;color:#85255f}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;font-weight:700;color:#85255f;border:3px solid #ae387e;background:#fff3f8;box-shadow:inset 3px 3px #fff,inset -3px -3px #f6c7dc,0 4px 0 #c795cb;border-radius:0;min-width:48px;min-height:48px;padding:4px;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation;cursor:pointer}
+button:active{transform:translateY(2px);box-shadow:inset 3px 3px #fff,inset -3px -3px #f6c7dc,0 2px 0 #c795cb}
+button img,button canvas{image-rendering:pixelated;pointer-events:none;max-width:100%;max-height:100%}
+button:disabled{opacity:.45}
+[hidden]{display:none!important}
+.bar{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));pointer-events:none;z-index:7}
+.bar>*{pointer-events:auto}
+.bar .pixel-icon{width:22px;height:22px}
+#prog{flex:1;height:22px;border:3px solid #ae387e;background:#fff7fb;box-shadow:inset 2px 2px #f6c7dc;position:relative;pointer-events:none}
+#prog i{position:absolute;left:0;top:0;bottom:0;width:0;background:#ff8fc0;box-shadow:inset 0 3px #ffc0dd;transition:width .25s steps(6)}
+.tool{position:fixed;z-index:3;width:50px;height:50px}
+.tool.pulse{animation:pulse 1s steps(4) infinite}
+@keyframes pulse{0%,100%{background:#fff3f8}50%{background:#ffd34d}}
+#done{position:fixed;z-index:3;display:flex;justify-content:center;align-items:center;gap:14px}
+#fail{position:fixed;z-index:6;inset:0;display:flex;align-items:center;justify-content:center;gap:18px;background:rgba(133,37,95,.28)}#fail button{width:86px;height:86px;flex-direction:column;gap:2px;font-size:18px}#fail img{width:40px;height:40px;image-rendering:pixelated}
+#prog b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;color:#85255f;text-shadow:0 1px #fff}
+#half{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.6);z-index:5;padding:8px 18px;border:3px solid #2f8f4e;background:#5fd07a;color:#fff;font-size:22px;font-weight:800;box-shadow:0 4px 0 #2f8f4e;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}#half.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.photo{background:#fff;padding:6px 6px 18px;box-shadow:0 5px 0 rgba(133,37,95,.25);border:2px solid #e8cfd9}
+.photo canvas{display:block;width:84px;height:84px}
+.photo:first-child{transform:rotate(-4deg)}.photo+.photo{transform:rotate(3deg)}
+.photos{display:flex;gap:12px}
+.side{display:flex;flex-direction:column;align-items:center;gap:10px}
+.stars{display:flex;gap:2px}
+.stars img{width:24px;height:24px;image-rendering:pixelated}
+#next{width:64px;height:56px}
+#menu{position:fixed;inset:0;z-index:6;background:rgba(246,211,220,.94);display:flex;align-items:center;justify-content:center;padding:max(70px,calc(env(safe-area-inset-top) + 64px)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+#menu .grid{display:grid;grid-template-columns:repeat(3,minmax(0,120px));gap:10px;max-height:100%;overflow:auto;padding:4px}
+#menu .lv{flex-direction:column;gap:4px;height:auto;padding:6px 6px 5px;position:relative}
+#menu .lv img.room{width:100%;height:58px;object-fit:cover;image-rendering:auto;border:2px solid #e8cfd9}
+#menu .lv b{position:absolute;left:4px;top:2px;font-size:14px;background:#fff3f8;padding:0 4px;border:2px solid #ae387e}
+#menu .lv.cur{background:#ffe1f0}
+#menu .lv .stars img{width:16px;height:16px}
+@media (orientation:landscape){
+ #menu .grid{grid-template-columns:repeat(6,minmax(0,118px))}
+ #done{flex-direction:column;gap:12px}
+}
+</style>
+<script src="sound-setting.js"></script><script src="audio-unmute.js"></script>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="bar"><button id="home" aria-label="홈으로">⌂</button><button id="pickBack" aria-label="판 고르기로" hidden></button><div id="prog"><i></i><b></b></div><button id="snd" aria-label="소리">♫</button><button id="back" aria-label="판 고르기">‹</button></div>
+<button id="undo" class="tool" aria-label="되돌리기" hidden></button><button id="hint" class="tool" aria-label="힌트" hidden></button>
+<div id="done" hidden><div class="photos"><div class="photo"><canvas id="ph0" width="168" height="168"></canvas></div><div class="photo"><canvas id="ph1" width="168" height="168"></canvas></div></div><div class="side"><div class="stars" id="stars"></div><button id="next" aria-label="다음 판"></button></div></div>
+<div id="fail" hidden><button id="retry" aria-label="다시 하기"></button><button id="more" aria-label="광고 보고 칸 하나 더"></button></div><div id="half" aria-hidden="true">50%</div>
+<div id="menu" hidden><div class="grid" id="lvgrid"></div></div>
+<div id="safe" style="position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)"></div>
+<script src="pixel-icons.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), QS = new URLSearchParams(location.search), MUTE = QS.has('mute');
+const A = 'sortroom/', KEY = 'slimelab.sortroom.v1';
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
+const mkc = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const load = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
+const ease = t => 1 - Math.pow(1 - t, 3), easeIn = t => t * t * t, backOut = t => { const s = 1.6; t -= 1; return t * t * ((s + 1) * t + s) + 1; };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---- 종류: 물건 6가지씩 · 놓일 때 소리 · 바구니 이름표 그림 ---- */
+const CATS = {
+  toy: { items: ['toy_bear', 'toy_cat', 'toy_frog', 'toy_popit', 'toy_keycap', 'toy_slime'], snd: 'soft', icon: 'toy_bear' },
+  sta: { items: ['sta_pencil', 'sta_pen', 'sta_eraser', 'sta_memo', 'sta_scissors', 'sta_tape'], snd: 'key', icon: 'sta_pencil' },
+  cos: { items: ['cos_tint', 'cos_compact', 'cos_nail', 'cos_brush', 'cos_cream', 'cos_perfume'], snd: 'hard', icon: 'cos_tint' },
+  clo: { items: ['clo_tshirt', 'clo_socks', 'clo_hoodie', 'clo_skirt', 'clo_beanie', 'clo_jeans'], snd: 'cloth', icon: 'clo_tshirt' },
+  bath: { items: ['bath_toothbrush', 'bath_toothpaste', 'bath_soap', 'bath_sponge', 'bath_shampoo', 'bath_towel'], snd: 'squish', icon: 'bath_shampoo' },
+  book: { items: ['book_pink', 'book_sky', 'book_mint', 'book_spiral', 'book_diary', 'book_picture'], snd: 'paper', icon: 'book_pink' },
+  kit: { items: ['kit_mug', 'kit_spoon', 'kit_whisk', 'kit_bowl', 'kit_teapot', 'kit_jar'], snd: 'hard', icon: 'kit_mug' },
+  acc: { items: ['acc_clip', 'acc_scrunchie', 'acc_headband', 'acc_comb', 'acc_glasses', 'acc_hairpin'], snd: 'charm', icon: 'acc_clip' } };
+const CAT_OF = {}; for (const c in CATS) for (const id of CATS[c].items) CAT_OF[id] = c;
+/* 더미 속 크기(더미 판 1000 기준, 그림 한 변) — 가늘고 긴 건 아무 방향으로 */
+const SIZE = { toy_keycap: 150, sta_eraser: 170, bath_soap: 175, acc_clip: 175, acc_hairpin: 180, cos_tint: 175, cos_nail: 180, sta_memo: 190, sta_tape: 180, toy_slime: 200, cos_cream: 190, cos_compact: 205, cos_perfume: 195,
+  toy_cat: 270, toy_frog: 225, toy_bear: 240, toy_popit: 230, kit_mug: 210, kit_bowl: 215, kit_teapot: 240, kit_jar: 220, acc_scrunchie: 190, acc_headband: 230, acc_glasses: 230, bath_sponge: 200, bath_shampoo: 225, bath_towel: 230,
+  sta_scissors: 220, book_diary: 220 };
+const LONG = new Set(['sta_pencil', 'sta_pen', 'cos_brush', 'kit_spoon', 'kit_whisk', 'bath_toothbrush', 'bath_toothpaste', 'acc_comb', 'sta_scissors']);
+const sizeOf = id => 1.3 * (SIZE[id] || (LONG.has(id) ? 275 : id.startsWith('clo_') || id.startsWith('book_') ? 262 : 220));
+const CAP = 4, BCOL = ['pink', 'mint', 'lilac', 'butter'];
+const SHELF_BASE = 5, SHELF_MAX = 7, BOX_MAX = 3; let SHELF = SHELF_BASE; // 12/08 영상처럼: 임시 칸 5개(+광고 2) · 상자 2개(+광고 1)
+/* ---- 판: 방 · 바구니 자리 수 · 종류별 물건 수(3의 배수) — 물건은 점점 많아짐 ---- */
+const LEVELS = [ // 12/08 상자 4칸 → 종류마다 4의 배수, 상자 자리는 2개로 시작(셋째는 광고로 열기)
+  { room: 'bedroom', slots: 2, cats: { toy: 8, clo: 4, sta: 4 } },
+  { room: 'desk', slots: 2, cats: { sta: 8, book: 4, toy: 4 } },
+  { room: 'bedroom', slots: 2, cats: { cos: 8, acc: 8, toy: 4 } },
+  { room: 'bath', slots: 2, cats: { bath: 8, cos: 8, acc: 4 } },
+  { room: 'study', slots: 2, cats: { book: 8, sta: 8, toy: 4, clo: 4 } },
+  { room: 'kitchen', slots: 2, cats: { kit: 12, sta: 4, toy: 4, book: 4 } },
+  { room: 'living', slots: 2, cats: { toy: 8, clo: 8, book: 4, kit: 4, acc: 4 } },
+  { room: 'closet', slots: 2, cats: { clo: 12, acc: 8, cos: 4, bath: 4 } },
+  { room: 'bedroom', slots: 2, cats: { toy: 8, clo: 8, sta: 4, cos: 4, acc: 4, book: 4 } },
+  { room: 'bath', slots: 2, cats: { bath: 12, cos: 8, acc: 8, toy: 4, clo: 4 } },
+  { room: 'study', slots: 2, cats: { book: 12, sta: 8, toy: 8, clo: 4, kit: 4 } },
+  { room: 'living', slots: 2, cats: { toy: 8, clo: 8, book: 8, kit: 4, acc: 4, cos: 4, sta: 4 } }];
+/* 바구니 그림 속 자리(그림 한 변 = 1): 앞벽 윗선 · 이름표 원 · 안쪽 · 뚜껑 위 끝 — 아스트라 결과.md 재서 맞춤 */
+let BK = { rim: .44, tag: [.5, .69, .15], inner: [.12, .2, .88, .46], top: .1 };
+
+/* ---- 소리·진동 (tidy.html 과 같은 방식) ---- */
+const SND = { pick: [1, 2, 3, 4, 5].map(n => `fidget/sfx/pop_0${n}.wav`), lift: [1, 2, 3, 4].map(n => `fidget/sfx/wax-click-${n}.wav`), charm: [1, 2, 3, 4, 5, 6].map(n => `fidget/sfx/charm-click-${n}.wav`),
+  soft: [1, 2, 3, 4, 5, 6, 7, 8].map(n => `fidget/sfx/press_foam_0${n}.m4a`), key: [1, 2, 3, 4, 5, 6, 7, 8].map(n => `fidget/sfx/key_0${n}.m4a`), hard: [1, 2, 3, 4].map(n => `fidget/sfx/marble_0${n}.wav`),
+  squish: [1, 2, 3, 4].map(n => `fidget/sfx/press_slime_0${n}.m4a`), ting: ['fidget/sfx/star_ting_01.m4a', 'fidget/sfx/star_ting_02.m4a'], big: ['fidget/sfx/lift_ding.wav'],
+  thud: ['fidget/sfx/board_01.wav', 'fidget/sfx/board_02.wav'], click: ['fidget/sfx/lift_btn_01.wav'], paper: [1, 2, 3].map(n => `fidget/sfx/paper_0${n}.m4a`), cloth: [1, 2, 3, 4].map(n => `fidget/sfx/wrap_0${n}.m4a`) };
+let ac = null, out = null; const bufs = {};
+try { if (!MUTE) { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = .9; out.connect(ac.destination);
+  for (const k in SND) { bufs[k] = []; for (const f of SND[k]) fetch(f).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(x => bufs[k].push(x)).catch(() => {}); } } } catch (e) { ac = null; }
+let voices = 0; const lastPlay = {};
+function play(k, vol = 1, rate = 1, gap = 35) { if (!ac || (window.SlimeSound && !SlimeSound.on()) || (window.slimeAudioActive && !slimeAudioActive())) return; const L = bufs[k]; if (!L || !L.length) return;
+  const now = performance.now(); if (voices > 7 || now - (lastPlay[k] || 0) < gap) return; lastPlay[k] = now;
+  try { if (ac.state !== 'running') ac.resume(); const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = L[(Math.random() * L.length) | 0]; s.playbackRate.value = rate * (.94 + Math.random() * .12); g.gain.value = vol; s.connect(g).connect(out); voices++; setTimeout(() => voices--, s.buffer.duration / s.playbackRate.value * 1000 + 30); s.start(); } catch (e) {} }
+const Hap = (() => { let H = null, lt = -1e9; try { H = parent.Capacitor?.isNativePlatform?.() ? parent.Capacitor.Plugins?.Haptics : null; } catch (e) {}
+  return { hit(style = 'LIGHT', gap = 45) { const n = performance.now(); if (!H || n - lt < gap) return; lt = n; try { H.impact({ style }).catch(() => {}); } catch (e) {} } }; })();
+
+/* ---- 그림 ---- */
+const IMG = {}, MASK = {}, SPR = {}, MS = 48;
+async function loadArt() {
+  const L = []; for (const id in CAT_OF) L.push([id, 'items/' + id + '.webp']);
+  for (const c of BCOL) for (const s of ['open', 'front', 'closed']) L.push(['b_' + c + '_' + s, 'basket/basket_' + c + '_' + s + '.webp']);
+  await Promise.all(L.map(async ([k, f]) => { IMG[k] = await load(A + f); }));
+  for (const id in CAT_OF) MASK[id] = makeMask(IMG[id]); }
+const ROOMS = {}, ROOMP = {}; function roomLoad(k) { if (!ROOMP[k]) ROOMP[k] = load(A + 'room/bg_' + k + '.webp').then(im => { ROOMS[k] = im; kick(); return im; }); return ROOMP[k]; }
+function roomImg(room) { const k = room + (V.land ? '_l' : '_p'); roomLoad(k); return ROOMS[k] || ROOMS[room + (V.land ? '_p' : '_l')] || null; }
+/* 알파로 물건 모양 48x48 — 겹침·누르기 판정용 (그림이 없으면 둥근 모양) */
+function makeMask(im) { const m = new Uint8Array(MS * MS);
+  if (!im) { for (let y = 0; y < MS; y++) for (let x = 0; x < MS; x++) m[y * MS + x] = Math.hypot(x - MS / 2 + .5, y - MS / 2 + .5) < MS * .42 ? 1 : 0; return m; }
+  const c = mkc(MS, MS), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, MS, MS); const d = x.getImageData(0, 0, MS, MS).data; for (let i = 0; i < MS * MS; i++) m[i] = d[i * 4 + 3] > 90 ? 1 : 0; return m; }
+/* 그림자(흐린 자두색)·가려짐(진한 실루엣)·힌트(노란 빛) 미리 그려 둠 */
+function spr(id) { if (SPR[id]) return SPR[id]; const im = IMG[id], o = {};
+  const sh = mkc(120, 120), x = sh.getContext('2d'); if (im) { x.shadowColor = 'rgba(96,28,66,.5)'; x.shadowBlur = 7; x.shadowOffsetX = 400; x.drawImage(im, 10 - 400, 10, 100, 100); } o.shd = sh;
+  const si = mkc(192, 192), y = si.getContext('2d'); if (im) { y.drawImage(im, 0, 0, 192, 192); y.globalCompositeOperation = 'source-in'; y.fillStyle = '#4a1838'; y.fillRect(0, 0, 192, 192); } o.sil = si;
+  return SPR[id] = o; }
+function glowSpr(id) { const o = spr(id); if (o.glow) return o.glow; const g = mkc(140, 140), x = g.getContext('2d'), im = IMG[id]; if (im) { x.shadowColor = 'rgba(255,236,120,1)'; x.shadowBlur = 12; x.shadowOffsetX = 400; for (let k = 0; k < 3; k++) x.drawImage(im, 20 - 400, 20, 100, 100); } return o.glow = g; }
+
+/* ---- 더미 만들기: 종류별 물건 → 겹겹이 → 누가 누구를 가리는지 → 다 치울 수 있는지 확인 ---- */
+function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+const shuffle = (a, R) => { for (let i = a.length - 1; i > 0; i--) { const j = (R() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function cellsOf(it, G) { const out = [], rad = it.D * .72, ca = Math.cos(-it.a), sa = Math.sin(-it.a), m = MASK[it.id];
+  for (let gy = Math.floor((it.y - rad) / G); gy <= Math.floor((it.y + rad) / G); gy++) for (let gx = Math.floor((it.x - rad) / G); gx <= Math.floor((it.x + rad) / G); gx++) {
+    const dx = (gx + .5) * G - it.x, dy = (gy + .5) * G - it.y, u = (dx * ca - dy * sa) / it.D + .5, v = (dx * sa + dy * ca) / it.D + .5;
+    if (u >= 0 && v >= 0 && u < 1 && v < 1 && m[((v * MS) | 0) * MS + ((u * MS) | 0)]) out.push((gy + 50) * 1000 + gx + 50); }
+  return out; }
+function blockersOf(items) { const G = 10, cnt = new Map(), byCell = new Map();
+  items.forEach((it, i) => { for (const c of cellsOf(it, G)) { let L = byCell.get(c); if (!L) byCell.set(c, L = []); for (const j of L) { const k = j * 1000 + i; cnt.set(k, (cnt.get(k) || 0) + 1); } L.push(i); } });
+  const B = items.map(() => []); for (const [k, n] of cnt) if (n >= 3) B[(k / 1000) | 0].push(k % 1000); return B; }
+/* 어려움 재기: 바구니 갈 물건은 바로 넣고 선반은 아무거나 고르는 사람이 막히는 비율 */
+function naiveStuck(lv, slots, R, N = 24) { let stuck = 0; for (let t = 0; t < N; t++) { const S = initState(lv, slots);
+    for (let g = 0; g < 200 && !won(S); g++) { const fr = []; for (let i = 0; i < S.where.length; i++) if (isFree(lv, S, i)) fr.push(i); const dir = fr.filter(i => hasRoom(S, lv.cat[i]));
+      if (dir.length) step(lv, S, dir[(R() * dir.length) | 0]); else if (fr.length && S.shelf.indexOf(-1) >= 0) step(lv, S, fr[(R() * fr.length) | 0]); else { stuck++; break; } } }
+  return stuck / N; }
+const TARGET = [[0, 0], [0, .12], [.06, .25], [.1, .3], [.15, .35], [.2, .4], [.22, .45], [.25, .5], [.3, .55], [.3, .55], [.32, .6], [.35, .6]];
+function genLevel(li, seed) { const L = LEVELS[li], [lo, hi] = TARGET[li] || [.3, .6]; let last = null, bestD = 9; // 12/08 검토 1: 풀이가 확인된 후보만 남겨요(못 찾으면 시도를 늘려요)
+  for (let t = 0; t < 240 && !(last && t >= 60); t++) { const R = rng(seed * 31 + t * 104729 + li * 7919 + 11), kinds = [];
+    for (const c in L.cats) { const pool = shuffle(CATS[c].items.slice(), R); for (let k = 0; k < L.cats[c]; k++) kinds.push(pool[k % pool.length]); }
+    shuffle(kinds, R); const n = kinds.length, spread = 225 + 26 * Math.sqrt(n);
+    const items = kinds.map((id, i) => { const ang = R() * Math.PI * 2, r = spread * Math.pow(R(), .72), D = sizeOf(id), lim = 500 - D * .42;
+      return { i, id, cat: CAT_OF[id], D, x: 500 + clamp(Math.cos(ang) * r * 1.08, -lim, lim), y: 500 + clamp(Math.sin(ang) * r * .96, -lim, lim), a: LONG.has(id) ? R() * Math.PI : (R() - .5) * 1.1 }; });
+    const Q = []; for (const c in L.cats) for (let k = 0; k < L.cats[c] / CAP; k++) Q.push(c); shuffle(Q, R);
+    const lv = { items, Q, B: blockersOf(items), cat: items.map(it => it.cat), cats: Object.keys(L.cats) };
+    SHELF = SHELF_BASE; const sol = solve(lv, initState(lv, L.slots)); if (!sol) continue; lv.sol = sol.path; if (!last) last = lv;
+    const d = naiveStuck(lv, L.slots, rng(seed + t * 7 + 3)); lv.diff = d; const off = d < lo ? lo - d : d > hi ? d - hi : 0; if (off < bestD) { bestD = off; last = lv; } if (!off) return lv; }
+  return last; }
+
+/* ---- 규칙(게임·풀이 같이 씀): where 0 더미 · 1 선반 · 2 바구니 ---- */
+/* 바구니 색: 종류마다 정해진 색, 옆 바구니와 겹치면 다음 색 */
+function pickCol(lv, S, cat, skip) { const pref = lv.cats.indexOf(cat); for (let k = 0; k < BCOL.length; k++) { const c = (pref + k) % BCOL.length; if (!S.slots.some((b, s) => b && s !== skip && b.col === c)) return c; } return pref % BCOL.length; }
+function initState(lv, slots) { const S = { where: new Uint8Array(lv.items.length), shelf: new Array(SHELF).fill(-1), slots: [], qi: 0 };
+  for (let s = 0; s < slots; s++) { const cat = lv.Q.length > S.qi ? lv.Q[S.qi++] : null; S.slots.push(cat ? { cat, n: 0, its: [], col: pickCol(lv, S, cat, s) } : null); } return S; }
+const cloneS = S => ({ where: S.where.slice(), shelf: S.shelf.slice(), slots: S.slots.map(b => b && { cat: b.cat, n: b.n, its: b.its.slice(), col: b.col }), qi: S.qi });
+const isFree = (lv, S, i) => S.where[i] === 0 && lv.B[i].every(j => S.where[j] !== 0);
+const hasRoom = (S, c) => S.slots.some(b => b && b.cat === c && b.n < CAP);
+function step(lv, S, i, ev) { const c = lv.cat[i]; let b = -1;
+  for (let s = 0; s < S.slots.length; s++) { const B = S.slots[s]; if (B && B.cat === c && B.n < CAP && (b < 0 || B.n > S.slots[b].n)) b = s; }
+  if (b >= 0) { S.where[i] = 2; put(lv, S, b, i, ev, -1); return true; }
+  const k = S.shelf.indexOf(-1); if (k < 0) return false;
+  S.where[i] = 1; S.shelf[k] = i; ev && ev.push({ t: 'shelf', i, k }); return true; }
+function put(lv, S, b, i, ev, fromK) { const B = S.slots[b]; B.n++; B.its.push(i); ev && ev.push({ t: 'in', i, s: b, from: fromK }); if (B.n >= CAP) { ev && ev.push({ t: 'close', s: b }); refill(lv, S, b, ev); } }
+function refill(lv, S, b, ev) { const old = S.slots[b], nb = S.qi < lv.Q.length ? { cat: lv.Q[S.qi++], n: 0, its: [], col: 0 } : null; S.slots[b] = nb; if (nb) nb.col = pickCol(lv, S, nb.cat, b); ev && ev.push({ t: 'new', s: b, cat: nb && nb.cat, col: nb && nb.col }); if (!nb) return;
+  for (let k = 0; k < S.shelf.length; k++) { if (S.slots[b] !== nb || nb.n >= CAP) break; const i = S.shelf[k]; if (i >= 0 && lv.cat[i] === nb.cat) { S.shelf[k] = -1; S.where[i] = 2; put(lv, S, b, i, ev, k); } } }
+const won = S => S.where.every(w => w === 2);
+const canMove = (lv, S) => { const sh = S.shelf.indexOf(-1) >= 0; for (let i = 0; i < S.where.length; i++) if (isFree(lv, S, i) && (sh || hasRoom(S, lv.cat[i]))) return true; return false; };
+/* 풀이: 바로 바구니로 갈 수 있으면 그냥 넣고(손해 없음), 선반에 둘 물건만 골라 봄 */
+function solve(lv, S0, limit = 30000) { let nodes = 0; const seen = new Set();
+  const key = S => S.where.join('') + S.shelf.map(i => i < 0 ? '-' : lv.cat[i]).sort().join('') + S.slots.map(b => b ? b.cat + b.n : '_').join('') + S.qi;
+  const rec = (S, path, used) => { if (++nodes > limit) return null; if (won(S)) return { path, shelfUse: used };
+    const free = []; for (let i = 0; i < S.where.length; i++) if (isFree(lv, S, i)) free.push(i);
+    const d = free.find(i => hasRoom(S, lv.cat[i])); if (d != null) { const T = cloneS(S); step(lv, T, d); return rec(T, path.concat(d), used); }
+    if (S.shelf.indexOf(-1) < 0) return null; const k = key(S); if (seen.has(k)) return null; seen.add(k);
+    const qpos = c => { const j = lv.Q.indexOf(c, S.qi); return j < 0 ? 999 : j; }, tried = new Set();
+    free.sort((a, b) => qpos(lv.cat[a]) - qpos(lv.cat[b]) || b - a);
+    for (const i of free) { const sig = lv.cat[i] + ':' + lv.items[i].id; if (tried.has(sig) && !lv.B.some(L => L.includes(i))) continue; tried.add(sig);
+      const T = cloneS(S); step(lv, T, i); const r = rec(T, path.concat(i), used + 1); if (r) return r; if (nodes > limit) return null; }
+    return null; };
+  return rec(cloneS(S0), [], 0); }
+
+/* ---- 저장 ---- */
+let saved = { v: 1, best: {}, last: 0, prog: null }; try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1 && s.best) saved = Object.assign(saved, s); } catch (e) {}
+function persist() { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} }
+const unlocked = i => i === 0 || (saved.best[i - 1] || 0) > 0 || (saved.best[i] || 0) > 0;
+
+/* ---- 화면 배치 ---- */
+const cv = $('cv'), ctx = cv.getContext('2d');
+let V = { W: 1, H: 1, dpr: 1, land: false }, LY = null;
+function safe() { const s = getComputedStyle($('safe')); return { t: parseFloat(s.paddingTop) || 0, r: parseFloat(s.paddingRight) || 0, b: parseFloat(s.paddingBottom) || 0, l: parseFloat(s.paddingLeft) || 0 }; }
+function layout() {
+  const dpr = Math.min(3, devicePixelRatio || 1), W = innerWidth, H = innerHeight, land = W > H * 1.08, cw = Math.round(W * dpr), ch = Math.round(H * dpr);
+  if (cv.width !== cw) cv.width = cw; if (cv.height !== ch) cv.height = ch; V = { W, H, dpr, land };
+  if (!RUN) { draw(); return; }
+  const S = safe(), barB = Math.max(10, S.t) + 52, ns = RUN.L.slots, ml = Math.max(10, S.l), mr = Math.max(10, S.r), mb = Math.max(10, S.b), gap = 10, pip = 14;
+  let panel, area, shelf = [], baskets = [], tools;
+  if (!land) { // 12/08 영상처럼: 위에 상자 3자리(셋째는 잠김) → 그 아래 임시 칸 7자리(뒤 2개 잠김) → 그 아래 방
+    const nb = BOX_MAX, bw = Math.min(150, (W - ml - mr - (nb - 1) * gap) / nb, H * .15), by = barB + 2, bx0 = (W - (nb * bw + (nb - 1) * gap)) / 2;
+    for (let s = 0; s < nb; s++) baskets.push({ x: bx0 + s * (bw + gap), y: by, w: bw });
+    const ss = clamp((W - ml - mr - (SHELF_MAX - 1) * 6) / SHELF_MAX, 34, 66), sy = by + bw + pip + 10, sx0 = (W - (SHELF_MAX * ss + (SHELF_MAX - 1) * 6)) / 2;
+    for (let k = 0; k < SHELF_MAX; k++) shelf.push({ x: sx0 + k * (ss + 6), y: sy, w: ss });
+    panel = { x: 0, y: 0, w: W, h: sy + ss + 12 };
+    tools = { undo: [-200, -200], hint: [W - mr - 50, H - mb - 50] };
+    area = { x: 0, y: panel.h, w: W, h: H - panel.h - mb };
+  } else {
+    const pw = clamp(Math.round(W * .34), 260, 420) + S.r; panel = { x: W - pw, y: 0, w: pw, h: H };
+    const ix = panel.x + 16, iw = W - mr - ix, ss = Math.min(Math.max(46, H * .08), (iw - (SHELF_MAX - 1) * 6) / SHELF_MAX), top = barB + 6, rh = H - mb - top - ss - 22; let best = null; const ns3 = BOX_MAX;
+    for (let cols = ns3; cols >= 1; cols--) { const rows = Math.ceil(ns3 / cols), bw = Math.min(Math.max(150, H * .24), (iw - (cols - 1) * gap) / cols, (rh - (rows - 1) * 12) / rows - pip); if (!best || bw > best.bw + .5) best = { cols, rows, bw }; }
+    const { cols, rows, bw } = best, th = rows * (bw + pip) + (rows - 1) * 12, sy = top + Math.max(0, (rh - th) / 2) * .6, sx0 = ix + (iw - (SHELF_MAX * ss + (SHELF_MAX - 1) * 6)) / 2, y0 = sy + ss + 22;
+    for (let k = 0; k < SHELF_MAX; k++) shelf.push({ x: sx0 + k * (ss + 6), y: sy, w: ss });
+    for (let s = 0; s < ns3; s++) { const r = (s / cols) | 0, c = s % cols, inRow = Math.min(cols, ns3 - r * cols), x0 = ix + (iw - (inRow * bw + (inRow - 1) * gap)) / 2; baskets.push({ x: x0 + c * (bw + gap), y: y0 + r * (bw + pip + 12), w: bw }); }
+    tools = { undo: [-200, -200], hint: [ml, H - mb - 50] };
+    area = { x: Math.max(0, S.l), y: barB, w: panel.x - Math.max(0, S.l), h: H - barB - mb };
+  }
+  const k = Math.min(1.05, Math.min(area.w, area.h) / 1000 * .98), pile = { k, x: area.x + (area.w - 1000 * k) / 2, y: area.y + (area.h - 1000 * k) / 2 };
+  LY = { panel, area, shelf, baskets, tools, pile };
+  for (const id of ['undo', 'hint']) { const b = $(id); b.style.left = tools[id][0] + 'px'; b.style.top = tools[id][1] + 'px'; }
+  const dn = $('done'); if (!land) Object.assign(dn.style, { left: '0px', top: (H - mb - 150) + 'px', width: W + 'px', height: '140px', flexDirection: 'row' });
+  else Object.assign(dn.style, { left: panel.x + 'px', top: barB + 'px', width: panel.w + 'px', height: (H - barB - mb) + 'px', flexDirection: 'column' });
+  kick(); }
+
+/* ---- 한 판 상태 ---- */
+let RUN = null, phase = 'load', fly = [], fx = [], shakes = {}, shelfShake = 0, hintI = -1, hintT = 0;
+function startLevel(li, fresh) {
+  li = clamp(li | 0, 0, LEVELS.length - 1); const pg = saved.prog, resume = !fresh && pg && pg.li === li && pg.rv === 2; // 12/08 검토 2: 예전 규칙(바구니 3칸·선반 4칸)으로 하던 판은 새로
+  SHELF = SHELF_BASE; const seed = resume ? (pg.seed | 0) : fresh ? (Date.now() % 100000) : 1, lv = genLevel(li, seed);
+  RUN = { li, L: LEVELS[li], lv, seed, S: initState(lv, LEVELS[li].slots), hist: [], hinted: false, undos: 0, lock: 0, shots: {}, after: null, half: false };
+  if (resume && pg.S && pg.S.where && pg.S.where.length === lv.items.length) { try { const T = pg.S; RUN.S = { where: Uint8Array.from(T.where), shelf: T.shelf.slice(0, SHELF_MAX), slots: T.slots.slice(0, BOX_MAX).map(b => b && { cat: b.cat, n: b.n, its: b.its.slice(), col: b.col | 0 }), qi: T.qi }; SHELF = Math.max(SHELF_BASE, RUN.S.shelf.length); while (RUN.S.shelf.length < SHELF) RUN.S.shelf.push(-1); RUN.hinted = !!pg.hinted; RUN.undos = pg.undos | 0; RUN.half = !!pg.half; } catch (e) { RUN.S = initState(lv, LEVELS[li].slots); } }
+  saved.last = li; persist(); $('menu').hidden = true; $('done').hidden = true; $('fail').hidden = true; fly = []; fx = []; shakes = {}; hintI = -1; phase = 'play';
+  syncVis(); layout(); setTools(); setProg(); saveProg(); // 12/08 검토 6
+  if (won(RUN.S)) { finishLevel(); return; }
+  const run = RUN; roomLoad(RUN.L.room + (V.land ? '_l' : '_p')).then(() => setTimeout(() => { if (RUN === run && !RUN.shots.before) RUN.shots.before = shot(); }, 60));
+  kick(); }
+function saveProg() { if (!RUN || phase !== 'play') return; const S = RUN.S; saved.prog = { li: RUN.li, seed: RUN.seed, S: { where: Array.from(S.where), shelf: S.shelf, slots: S.slots, qi: S.qi }, hinted: RUN.hinted, undos: RUN.undos, half: RUN.half, rv: 2 }; persist(); }
+function setTools() { const on = phase === 'play'; $('undo').hidden = true; $('hint').hidden = !on; checkStuck(); } // 12/08 영상처럼 되돌리기 없음
+function setProg() { if (!RUN) return; const n = RUN.S.where.length, d = RUN.S.where.filter(w => w !== 0).length, pc = Math.round((phase === 'done' ? 1 : d / n) * 100); $('prog').firstElementChild.style.width = pc + '%'; $('prog').lastElementChild.textContent = pc + '%'; // 12/08 깨끗 % (더미에서 치운 만큼)
+  if (pc >= 50 && !RUN.half && phase === 'play') { RUN.half = true; saveProg(); const h = $('half'); h.classList.add('on'); play('ting', .5, 1.2, 0); setTimeout(() => h.classList.remove('on'), 1400); } }
+function checkStuck() { const st = RUN && phase === 'play' && !RUN.lock && !won(RUN.S) && !canMove(RUN.lv, RUN.S); if (st && $('fail').hidden && $('menu').hidden) setTimeout(() => { if (RUN && phase === 'play' && !RUN.lock && !fly.length && $('menu').hidden && !won(RUN.S) && !canMove(RUN.lv, RUN.S)) showFail(); }, 450); autoHint(); } // 12/08 검토 5: 메뉴가 열려 있거나 물건이 날아가는 중엔 판정 안 해요
+/* 12/08 검토 제안: 선반이 한 칸만 남으면 다음에 집을 물건 하나를 살짝 빛내요(별은 그대로) */
+function autoHint() { if (!RUN || phase !== 'play' || RUN.lock || hintI >= 0 || RUN.S.shelf.filter(k => k < 0).length !== 1 || RUN.autoAt === RUN.S.where.join('')) return; RUN.autoAt = RUN.S.where.join(''); const sol = solve(RUN.lv, RUN.S, 20000); if (sol && sol.path.length) { hintI = sol.path[0]; hintT = performance.now(); setTimeout(() => { if (hintI >= 0 && performance.now() - hintT > 2900) { hintI = -1; kick(); } }, 3000); kick(); } }
+/* 12/08 실패: 임시 칸이 꽉 차서 더 둘 곳이 없어요 → 다시 하기 / 광고 보고 칸 +1 */
+function showFail() { if (!RUN || !$('fail').hidden) return; phase = 'fail'; play('thud', .5, .8, 0); Hap.hit('HEAVY', 0); $('more').hidden = !(SHELF < SHELF_MAX && adOK()); $('fail').hidden = false; $('hint').hidden = true; }
+function adHost() { try { return parent !== window ? parent : null; } catch (e) { return null; } }
+function adOK() { const P = adHost(); try { return !!P && ((P.SlimePremium && P.SlimePremium.active) || (P.slimeGiftAd && P.slimeAdsAvailable && P.slimeAdsAvailable())); } catch (e) { return false; } }
+async function adGet() { const P = adHost(); if (!P) return 'none'; try { if (P.SlimePremium && P.SlimePremium.active) return 'open'; return P.slimeGiftAd ? await P.slimeGiftAd() : 'none'; } catch (e) { return 'none'; } }
+let adBusy = false;
+async function addShelf() { if (!RUN || adBusy || SHELF >= SHELF_MAX) return; const run = RUN; adBusy = true; const r = await adGet(); adBusy = false; if (r !== 'open' || RUN !== run || SHELF >= SHELF_MAX) return; // 12/08 검토 3: 광고를 요청한 그 판에만 // 광고를 끝까지 봐야 칸이 생겨요
+  SHELF++; RUN.S.shelf.push(-1); VS.push(-1); RUN.undos++; play('charm', .6, 1, 0); if (phase === 'fail') { phase = 'play'; $('fail').hidden = true; } saveProg(); layout(); setTools(); kick(); }
+const boxLeft = () => !!RUN && RUN.S.qi < RUN.lv.Q.length && RUN.S.slots.length < BOX_MAX; // 12/08 검토 4: 더 올 상자가 있을 때만 셋째 자리를 열어요
+async function addBox() { if (!RUN || adBusy || phase !== 'play' || RUN.lock || !boxLeft()) return; const run = RUN; adBusy = true; const r = await adGet(); adBusy = false; if (r !== 'open' || RUN !== run || phase !== 'play' || RUN.lock || !boxLeft()) return;
+  const S = RUN.S, ev = []; S.slots.push(null); VB.push(null); refill(RUN.lv, S, S.slots.length - 1, ev); RUN.undos++; layout(); RUN.lock++; playEvents(ev, { x: 0, y: 0, s: 1, a: 0 }).catch(() => {}).then(() => { RUN.lock--; setTools(); setProg(); if (!RUN.lock && won(RUN.S) && phase === 'play') finishLevel(); }); saveProg(); setTools(); setProg(); }
+
+/* 보이는 상태(애니메이션용): 바구니 칸 VB · 선반 VS — 날아가는 물건이 닿을 때 바뀜 */
+let VB = [], VS = [];
+function syncVis() { const S = RUN.S; VB = S.slots.map(b => b && { cat: b.cat, col: b.col, its: b.its.slice(), closed: 0, slide: 0, bounce: 0 }); VS = S.shelf.slice(); fly = []; }
+
+/* ---- 자리 계산 ---- */
+const pilePos = it => { const P = LY.pile; return { x: P.x + it.x * P.k, y: P.y + it.y * P.k, s: it.D * P.k, a: it.a }; };
+const shelfPos = k => { const r = LY.shelf[k]; return { x: r.x + r.w / 2, y: r.y + r.w / 2, s: r.w * .92, a: 0 }; };
+function basketMouth(s, n) { const r = LY.baskets[s], [x0, , x1] = BK.inner, w = r.w; return { x: r.x + w * lerp(x0 + .14, x1 - .14, CAP > 1 ? n / (CAP - 1) : .5), y: r.y + w * (BK.rim - .1), s: w * .42, a: (n - 1) * .18 }; }
+
+/* ---- 그리기 ---- */
+function drawItem(id, x, y, s, a, opt = {}) { const im = IMG[id], o = spr(id);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a); if (opt.sc) ctx.scale(opt.sc[0], opt.sc[1]);
+  if (opt.shadow) { ctx.globalAlpha = opt.shadow; ctx.drawImage(o.shd, -s * .6, -s * .6 + s * .05, s * 1.2, s * 1.2); ctx.globalAlpha = 1; }
+  if (opt.glow) { ctx.globalAlpha = opt.glow; ctx.drawImage(glowSpr(id), -s * .7, -s * .7, s * 1.4, s * 1.4); ctx.globalAlpha = 1; }
+  if (im) ctx.drawImage(im, -s / 2, -s / 2, s, s); else { ctx.fillStyle = '#ff9fd0'; ctx.beginPath(); ctx.ellipse(0, 0, s * .42, s * .42, 0, 0, 7); ctx.fill(); }
+  if (opt.dark) { ctx.globalAlpha = opt.dark; ctx.drawImage(o.sil, -s / 2, -s / 2, s, s); }
+  ctx.restore(); }
+function drawBg() { const { W, H } = V, bg = RUN && roomImg(RUN.L.room); ctx.fillStyle = '#f6d3dc'; ctx.fillRect(0, 0, W, H); if (!bg) return; const area = LY ? LY.area : { x: 0, y: 0, w: W, h: H };
+  const k = Math.max(W / bg.naturalWidth, H / bg.naturalHeight), w = bg.naturalWidth * k, h = bg.naturalHeight * k; ctx.drawImage(bg, clamp(area.x + (area.w - w) / 2, W - w, 0), clamp(area.y + (area.h - h) / 2, H - h, 0), w, h); }
+/* 이름표: 그 종류 대표 물건 그림(가늘고 긴 건 비스듬히 크게) */
+function drawTag(cat, x, y, w) { const [tx, ty, tr] = BK.tag, id = CATS[cat].icon, long = LONG.has(id); drawItem(id, x + w * tx, y + w * ty, w * tr * (long ? 2.3 : 1.75), long ? -.75 : 0); }
+function drawBasket(s, now) { const r = LY.baskets[s], vb = VB[s], w = r.w;
+  /* 빈 자리(더 올 바구니 없음): 옅은 점선 */
+  ctx.save(); ctx.strokeStyle = 'rgba(174,56,126,.28)'; ctx.setLineDash([6, 6]); ctx.lineWidth = 2; ctx.strokeRect(r.x + w * .1, r.y + w * .3, w * .8, w * .62); ctx.restore();
+  if (!vb) return;
+  const sl = vb.slide || 0, y = V.land ? r.y + sl * (LY.panel.h + w) : r.y - sl * (r.y + w * 1.2), bt = vb.bounce ? clamp((now - vb.bounce) / 380, 0, 1) : 1, bz = bt < 1 ? Math.sin(bt * Math.PI) * (1 - bt) * .09 : 0;
+  ctx.save(); ctx.translate(r.x + w / 2, y + w * .95); ctx.scale(1 + bz, 1 - bz); ctx.translate(-(r.x + w / 2), -(y + w * .95));
+  const c = BCOL[vb.col % BCOL.length], O = IMG['b_' + c + '_open'], F = IMG['b_' + c + '_front'], C = IMG['b_' + c + '_closed'];
+  if (vb.closed) { const t = clamp((now - vb.closed) / 260, 0, 1);
+    if (O && t < 1) ctx.drawImage(O, r.x, y, w, w);
+    if (C) { ctx.save(); ctx.globalAlpha = t < 1 ? ease(t) : 1; const dy = (1 - backOut(t)) * -w * .18; ctx.drawImage(C, r.x, y + dy, w, w); ctx.restore(); } else { ctx.fillStyle = '#f7b8d4'; ctx.fillRect(r.x + w * .08, y + w * .2, w * .84, w * .74); } }
+  else { if (O) ctx.drawImage(O, r.x, y, w, w); else { ctx.fillStyle = '#f7b8d4'; ctx.fillRect(r.x + w * .08, y + w * .3, w * .84, w * .64); }
+    vb.its.forEach((i, n) => { const id = RUN.lv.items[i].id, m = basketMouth(s, n); drawItem(id, m.x, m.y + w * .1 + (y - r.y), m.s, m.a); });
+    if (F) ctx.drawImage(F, r.x, y, w, w); }
+  drawTag(vb.cat, r.x, y, w);
+  ctx.restore();
+  /* 칸 수 점(3칸 중 몇 칸 찼는지) */
+  if (!sl) { const n = vb.closed ? CAP : vb.its.length, d = Math.max(6, w * .07), gx = d * 1.6, x0 = r.x + w / 2 - gx * (CAP - 1) / 2, py = r.y + w + 6;
+    for (let k = 0; k < CAP; k++) { ctx.fillStyle = '#ae387e'; ctx.fillRect(x0 + k * gx - d / 2 - 1, py - 1, d + 2, d + 2); ctx.fillStyle = k < n ? '#ff8fc0' : '#fff7fb'; ctx.fillRect(x0 + k * gx - d / 2, py, d, d); } } }
+function draw() { const { W, H, dpr } = V, now = performance.now(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; drawBg(); if (!RUN || !LY) return;
+  const lv = RUN.lv, S = RUN.S, flying = new Set(fly.map(f => f.i));
+  /* 더미: 아래부터. 가려진 건 살짝 어둡게 */
+  for (let i = 0; i < lv.items.length; i++) { if (S.where[i] !== 0 || flying.has(i)) continue; const it = lv.items[i], p = pilePos(it), free = isFree(lv, S, i);
+    let a = p.a; const sk = shakes[i]; if (sk) { const t = (now - sk) / 320; if (t < 1) a += Math.sin(t * Math.PI * 5) * (1 - t) * .14; else delete shakes[i]; }
+    const glow = i === hintI ? .55 + .45 * Math.sin((now - hintT) / 140) : 0;
+    drawItem(it.id, p.x, p.y, p.s, a, { shadow: .8, dark: free ? 0 : .26, glow }); }
+  if (RUN.after) drawAfter(now);
+  /* 아래(가로 화면은 오른쪽) 칸 */
+  { const P = LY.panel; ctx.fillStyle = 'rgba(255,230,240,.96)'; ctx.fillRect(P.x, P.y, P.w, P.h); ctx.fillStyle = '#ae387e'; if (V.land) ctx.fillRect(P.x, 0, 4, H); else ctx.fillRect(0, P.y + P.h - 4, W, 4); ctx.fillStyle = '#fff'; if (V.land) ctx.fillRect(P.x + 4, 0, 4, H); else ctx.fillRect(0, P.y + P.h - 8, W, 4); }
+  if (phase !== 'done') {
+    const sx = shelfShake ? (() => { const t = (now - shelfShake) / 360; if (t >= 1) { shelfShake = 0; return 0; } return Math.sin(t * Math.PI * 6) * (1 - t) * 7; })() : 0;
+    /* 임시 선반 4칸 */
+    for (let k = SHELF; k < SHELF_MAX; k++) drawLockedSlot(LY.shelf[k], sx);
+    for (let k = 0; k < SHELF; k++) { const r = LY.shelf[k]; ctx.fillStyle = '#ae387e'; ctx.fillRect(r.x + sx - 3, r.y - 3, r.w + 6, r.w + 6); ctx.fillStyle = '#fff7fb'; ctx.fillRect(r.x + sx, r.y, r.w, r.w); ctx.fillStyle = '#f6c7dc'; ctx.fillRect(r.x + sx, r.y + r.w - 6, r.w, 6); ctx.fillStyle = '#fff'; ctx.fillRect(r.x + sx, r.y, r.w, 3);
+      const i = VS[k]; if (i >= 0 && !flying.has(i)) { const p = shelfPos(k); drawItem(lv.items[i].id, p.x + sx, p.y, p.s * .86, 0); } }
+    for (let s = 0; s < LY.baskets.length; s++) { if (s < RUN.S.slots.length) drawBasket(s, now); else drawLockedBox(LY.baskets[s]); } }
+  /* 날아가는 물건(맨 위) */
+  for (const f of fly) { const t = clamp((now - f.t0) / f.dur, 0, 1), e = ease(t), to = f.to(), x = lerp(f.from.x, to.x, e), y = lerp(f.from.y, to.y, e) - Math.sin(t * Math.PI) * f.arc, s = lerp(f.from.s, to.s, e) * (1 + Math.sin(t * Math.PI) * .12);
+    drawItem(f.id, x, y, s, lerp(f.from.a, to.a, e), { shadow: .5 }); }
+  drawFx(); }
+/* 12/08 잠긴 자리: 광고(TV) 그림 — 누르면 광고 보고 열려요 */
+const TV = new Image(); TV.src = 'img/emo/tv.png'; TV.onload = () => kick();
+function drawLockedSlot(r, sx = 0) { if (!r) return; ctx.fillStyle = '#c795cb'; ctx.fillRect(r.x + sx - 3, r.y - 3, r.w + 6, r.w + 6); ctx.fillStyle = '#f3e3ec'; ctx.fillRect(r.x + sx, r.y, r.w, r.w);
+  if (TV.complete && TV.naturalWidth && adOK()) { const t = r.w * .6; ctx.drawImage(TV, r.x + sx + (r.w - t) / 2, r.y + (r.w - t) / 2, t, t); } }
+function drawLockedBox(r) { if (!r) return; const w = r.w, C = IMG['b_pink_closed']; ctx.save(); ctx.globalAlpha = boxLeft() ? .45 : .2; if (C) ctx.drawImage(C, r.x, r.y, w, w); ctx.restore();
+  if (TV.complete && TV.naturalWidth && adOK() && boxLeft()) { const t = w * .38; ctx.drawImage(TV, r.x + (w - t) / 2, r.y + w * .42, t, t); } }
+const inR = (r, x, y, m = 6) => r && x > r.x - m && x < r.x + r.w + m && y > r.y - m && y < r.y + r.w + m; // 12/08 검토 8: 테두리까지
+/* 다 치운 방: 닫힌 바구니가 바닥에 줄지어 */
+function afterGrid() { const n = RUN.lv.Q.length, A = LY.area, cols = Math.ceil(Math.sqrt(n * (A.w / A.h) * .9)), rows = Math.ceil(n / cols), w = Math.min(A.w * .86 / cols, A.h * .78 / rows, 128), out = [];
+  for (let k = 0; k < n; k++) { const r = (k / cols) | 0, c = k % cols, inRow = Math.min(cols, n - r * cols); out.push({ x: A.x + (A.w - inRow * w) / 2 + c * w, y: A.y + (A.h - rows * w * .92) / 2 + r * w * .92, w }); } return out; }
+function drawAfter(now) { const G = afterGrid(); G.forEach((g, k) => { const t = clamp((now - RUN.after.t0 - k * RUN.after.step) / 300, 0, 1); if (t <= 0) return; const c = RUN.after.cols[k], C = IMG['b_' + BCOL[c.col % BCOL.length] + '_closed'], s = backOut(t);
+  ctx.save(); ctx.translate(g.x + g.w / 2, g.y + g.w * .95); ctx.scale(s, s); ctx.globalAlpha = Math.min(1, t * 2); ctx.fillStyle = 'rgba(96,28,66,.16)'; ctx.beginPath(); ctx.ellipse(0, 0, g.w * .42, g.w * .07, 0, 0, 7); ctx.fill();
+  if (C) ctx.drawImage(C, -g.w / 2, -g.w * .95, g.w, g.w); drawTag(c.cat, -g.w / 2, -g.w * .95, g.w); ctx.restore(); }); }
+
+/* 반짝이(작은 도트 효과) */
+function burst(x, y, n, kind) { for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = 60 + Math.random() * 120; fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 50, t: 0, life: .6 + Math.random() * .5, kind, s: 2.5 + ((Math.random() * 3) | 0) }); } kick(); }
+function drawFx() { for (const p of fx) { const a = 1 - p.t / p.life; if (a <= 0) continue; const s = p.s, x = Math.round(p.x), y = Math.round(p.y);
+  if (p.kind === 'star') { ctx.fillStyle = `rgba(255,207,74,${a})`; ctx.fillRect(x - s * 2, y - s / 2, s * 4, s); ctx.fillRect(x - s / 2, y - s * 2, s, s * 4); ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillRect(x - s / 2, y - s / 2, s, s); }
+  else { ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillRect(x - s * 2, y - s / 2, s * 4, s); ctx.fillRect(x - s / 2, y - s * 2, s, s * 4); ctx.fillStyle = `rgba(255,160,210,${a})`; ctx.fillRect(x - s / 2, y - s / 2, s, s); } } }
+
+/* ---- 움직임 ---- */
+let raf = 0, lastT = 0;
+function kick() { if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(tick); } }
+function tick(now) { raf = 0; const dt = Math.min(.05, (now - lastT) / 1000); lastT = now; let busy = false;
+  for (const p of fx) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; p.vx *= .96; } fx = fx.filter(p => p.t < p.life); if (fx.length) busy = true;
+  const done = fly.filter(f => now - f.t0 >= f.dur); fly = fly.filter(f => now - f.t0 < f.dur); for (const f of done) f.land(); if (fly.length) busy = true;
+  if (Object.keys(shakes).length || shelfShake || hintI >= 0 || RUN && ((RUN.after && now - RUN.after.t0 < RUN.after.step * RUN.lv.Q.length + 500) || VB.some(b => b && ((b.bounce && now - b.bounce < 400) || (b.closed && now - b.closed < 300) || b.slide)))) busy = true;
+  draw(); if (busy && !raf) raf = requestAnimationFrame(tick); }
+function flyTo(i, from, to, dur = 400) { return new Promise(res => { fly.push({ i, id: RUN.lv.items[i].id, from, to, t0: performance.now(), dur, arc: Math.min(90, Math.hypot(to().x - from.x, to().y - from.y) * .25), land: res }); kick(); }); }
+function anim(dur, fn) { return new Promise(res => { const t0 = performance.now(); const f = () => { const t = clamp((performance.now() - t0) / dur, 0, 1); fn(t); kick(); if (t < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); }); }
+
+/* ---- 톡: 규칙 적용 → 생긴 일을 차례로 보여 줌 ---- */
+function tapItem(i) { if (!RUN || phase !== 'play' || RUN.lock) return false; const lv = RUN.lv, S = RUN.S;
+  if (S.where[i] !== 0) return false;
+  if (!isFree(lv, S, i)) { shakes[i] = performance.now(); play('lift', .3, .7, 0); kick(); return false; }
+  const snap = cloneS(S), ev = []; if (!step(lv, S, i, ev)) { shakes[i] = shelfShake = performance.now(); play('lift', .35, .6, 0); Hap.hit('MEDIUM', 0); kick(); return false; }
+  RUN.hist.push(snap); if (RUN.hist.length > 120) RUN.hist.shift(); hintI = -1;
+  const it = lv.items[i], from = pilePos(it); play('pick', .55, 1 + (S.where.filter(w => w).length % 8) * .03, 0); Hap.hit('LIGHT', 0); burst(from.x, from.y, 6, 'spark');
+  const hasClose = ev.some(e => e.t === 'close'); if (hasClose) RUN.lock++;
+  playEvents(ev, from).catch(() => {}).then(() => { if (hasClose) RUN.lock--; setTools(); setProg(); if (!RUN.lock && won(RUN.S) && phase === 'play') finishLevel(); });
+  saveProg(); setTools(); setProg(); return true; }
+async function playEvents(ev, from0) { const lv = RUN.lv, run = RUN; let first = true;
+  for (let q = 0; q < ev.length; q++) { if (RUN !== run) return; const e = ev[q];
+    if (e.t === 'shelf') { const f = first ? from0 : pilePos(lv.items[e.i]); first = false; play('lift', .4, 1.1, 0); flyTo(e.i, f, () => shelfPos(e.k)).then(() => { if (RUN !== run || RUN.S.shelf[e.k] !== e.i) return; VS[e.k] = e.i; play('hard', .25, 1.4, 0); }); } // 12/08 검토 7: 그사이 상자로 옮겨졌으면 선반에 다시 안 그려요
+    else if (e.t === 'in') { let f; if (e.from >= 0) { f = shelfPos(e.from); VS[e.from] = -1; } else { f = first ? from0 : pilePos(lv.items[e.i]); first = false; }
+      const vb = VB[e.s], n = vb.its.length + fly.filter(x => x.s === e.s).length; const p = flyTo(e.i, f, () => basketMouth(e.s, n)); fly[fly.length - 1].s = e.s;
+      const land = p.then(() => { if (RUN !== run || VB[e.s] !== vb) return; vb.its.push(e.i); vb.bounce = performance.now(); const k = CATS[lv.cat[e.i]].snd; play(k, k === 'hard' ? .45 : .7, 1, 0); Hap.hit('LIGHT', 0); const m = basketMouth(e.s, n); burst(m.x, m.y, 4, 'spark'); });
+      if ((ev[q + 1] && ev[q + 1].t === 'close') || e.from >= 0) await land; }
+    else if (e.t === 'close') { const vb = VB[e.s]; await wait(60); if (RUN !== run) return; vb.closed = performance.now(); play('click', .8, 1, 0); play('thud', .45, 1.1, 0); Hap.hit('MEDIUM', 0);
+      const r = LY.baskets[e.s]; burst(r.x + r.w / 2, r.y + r.w * .3, 12, 'star'); setTimeout(() => play('ting', .4, 1.1, 0), 120); await wait(420); if (RUN !== run) return;
+      await anim(240, t => { vb.slide = easeIn(t); }); }
+    else if (e.t === 'new') { if (RUN !== run) return; if (!e.cat) { VB[e.s] = null; continue; } const nb = VB[e.s] = { cat: e.cat, col: e.col, its: [], closed: 0, slide: 1, bounce: 0 }; play('paper', .35, 1.1, 0);
+      await anim(300, t => { nb.slide = 1 - backOut(t); }); nb.slide = 0; nb.bounce = performance.now(); } }
+  if (RUN === run) { await Promise.all(fly.map(f => new Promise(r => { const l = f.land; f.land = () => { l(); r(); }; }))); } }
+
+/* ---- 손가락: 그 자리 맨 위 물건 ---- */
+function pickAt(x, y) { if (!RUN || !LY) return -1; const P = LY.pile, lv = RUN.lv, S = RUN.S, px = (x - P.x) / P.k, py = (y - P.y) / P.k;
+  const hitAt = (it, X, Y) => { const dx = X - it.x, dy = Y - it.y, ca = Math.cos(-it.a), sa = Math.sin(-it.a), u = (dx * ca - dy * sa) / it.D + .5, v = (dx * sa + dy * ca) / it.D + .5; return u >= 0 && v >= 0 && u < 1 && v < 1 && MASK[it.id][((v * MS) | 0) * MS + ((u * MS) | 0)]; };
+  const tol = 10 / P.k; for (const [ox, oy] of [[0, 0], [tol, 0], [-tol, 0], [0, tol], [0, -tol]]) for (let i = lv.items.length - 1; i >= 0; i--) if (S.where[i] === 0 && hitAt(lv.items[i], px + ox, py + oy)) return i;
+  let best = -1, bd = 34 / P.k; for (let i = 0; i < lv.items.length; i++) if (isFree(lv, S, i)) { const d = Math.hypot(lv.items[i].x - px, lv.items[i].y - py) - lv.items[i].D * .3; if (d < bd) { bd = d; best = i; } } return best; }
+cv.addEventListener('pointerdown', e => { if (!RUN || phase !== 'play') return; if (LY) { for (let k = SHELF; k < SHELF_MAX; k++) if (inR(LY.shelf[k], e.clientX, e.clientY)) { if (adOK()) addShelf(); return; } for (let s = RUN.S.slots.length; s < LY.baskets.length; s++) if (inR(LY.baskets[s], e.clientX, e.clientY)) { if (adOK() && boxLeft()) addBox(); return; } } const i = pickAt(e.clientX, e.clientY); if (i >= 0) tapItem(i);
+  else { for (let k = 0; k < SHELF; k++) { const r = LY.shelf[k]; if (VS[k] >= 0 && e.clientX > r.x && e.clientX < r.x + r.w && e.clientY > r.y && e.clientY < r.y + r.w) { shelfShake = performance.now(); play('lift', .25, .8, 0); kick(); } } } });
+
+/* ---- 되돌리기 · 힌트 ---- */
+function undo() { if (!RUN || phase !== 'play' || RUN.lock || !RUN.hist.length) return; RUN.S = RUN.hist.pop(); RUN.undos++; hintI = -1; syncVis(); play('cloth', .4, .9, 0); saveProg(); setTools(); setProg(); kick(); }
+function hint() { if (!RUN || phase !== 'play' || RUN.lock) return; RUN.hinted = true; saveProg(); const sol = solve(RUN.lv, RUN.S, 60000);
+  if (!sol || !sol.path.length) { $('undo').classList.add('pulse'); play('lift', .3, .7, 0); return; }
+  hintI = sol.path[0]; hintT = performance.now(); play('ting', .45, .9, 0); setTimeout(() => { if (hintI >= 0 && performance.now() - hintT > 2900) { hintI = -1; kick(); } }, 3000); kick(); }
+
+/* ---- 다 치움: 바구니들이 방에 줄지어 → 전/후 사진 ---- */
+function finishLevel() { phase = 'finish'; setTools(); setProg(); saved.prog = null; persist(); const n = RUN.lv.Q.length, cols = RUN.lv.Q.map(cat => ({ cat, col: RUN.lv.cats.indexOf(cat) })).sort((a, b) => a.cat < b.cat ? -1 : a.cat > b.cat ? 1 : 0);
+  setTimeout(() => { if (!RUN || phase !== 'finish') return; play('big', .5, 1, 0); const A = LY.area; for (let k = 0; k < 6; k++) burst(A.x + A.w * (.2 + Math.random() * .6), A.y + A.h * (.2 + Math.random() * .6), 7, 'spark');
+    const step = Math.min(110, 1300 / n); RUN.after = { t0: performance.now(), step, cols }; for (let k = 0; k < n; k++) setTimeout(() => play('thud', .25, 1.2 + (k % 4) * .05, 0), k * step + 120); kick();
+    setTimeout(() => { if (!RUN || phase !== 'finish') return; RUN.shots.after = shot('after'); play('ting', .55, 1, 0); Hap.hit('HEAVY', 0); showDone(); }, n * step + 500); }, 350); }
+function stars() { return 1 + (RUN.hinted ? 0 : 1) + (RUN.undos ? 0 : 1); } // undos = 광고 도움(칸·상자) 쓴 횟수
+function showDone() { phase = 'done'; setTools(); setProg(); const st = stars(); saved.best[RUN.li] = Math.max(saved.best[RUN.li] || 0, st); saved.prog = null; saved.last = Math.min(LEVELS.length - 1, RUN.li + 1); persist();
+  for (const [k, id] of [['before', 'ph0'], ['after', 'ph1']]) { const c = $(id), x = c.getContext('2d'); x.fillStyle = '#f6d3dc'; x.fillRect(0, 0, c.width, c.height); if (RUN.shots[k]) x.drawImage(RUN.shots[k], 0, 0, c.width, c.height); }
+  const S = $('stars'); S.innerHTML = ''; for (let k = 0; k < 3; k++) { const im = new Image(); im.src = k < st ? STAR_ON : STAR_OFF; im.alt = ''; S.append(im); }
+  $('done').hidden = false; layout(); kick(); }
+/* 사진: 더미(끝난 뒤엔 바구니 줄) 둘레를 네모로 오려 냄 */
+function shot(kind) { draw(); const P = LY.pile, A = LY.area, c = mkc(168, 168), x = c.getContext('2d'), d = V.dpr; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  if (kind === 'after') for (const g of afterGrid()) { x0 = Math.min(x0, g.x); y0 = Math.min(y0, g.y); x1 = Math.max(x1, g.x + g.w); y1 = Math.max(y1, g.y + g.w); }
+  else for (const it of RUN.lv.items) { const p = pilePos(it); x0 = Math.min(x0, p.x - p.s * .45); y0 = Math.min(y0, p.y - p.s * .45); x1 = Math.max(x1, p.x + p.s * .45); y1 = Math.max(y1, p.y + p.s * .45); }
+  const side = Math.min(Math.max(x1 - x0, y1 - y0) * 1.12, A.w, A.h), cx = clamp((x0 + x1) / 2, A.x + side / 2, A.x + A.w - side / 2), cy = clamp((y0 + y1) / 2, A.y + side / 2, A.y + A.h - side / 2);
+  x.fillStyle = '#f6d3dc'; x.fillRect(0, 0, 168, 168); try { x.drawImage(cv, (cx - side / 2) * d, (cy - side / 2) * d, side * d, side * d, 0, 0, 168, 168); } catch (e) {} return c; }
+
+/* ---- 판 고르기 ---- */
+function openMenu() { if (phase === 'finish' || (RUN && RUN.lock)) return; if (RUN) RUN.failMenu = phase === 'fail'; $('fail').hidden = true; if (phase === 'fail') phase = 'play'; const G = $('lvgrid'); G.innerHTML = '';
+  LEVELS.forEach((L, i) => { const b = document.createElement('button'); b.className = 'lv' + (RUN && RUN.li === i ? ' cur' : ''); b.setAttribute('aria-label', '판 ' + (i + 1)); b.disabled = !unlocked(i);
+    const n = document.createElement('b'); n.textContent = i + 1; const im = new Image(); im.className = 'room'; im.alt = ''; im.src = A + 'room/bg_' + L.room + '_l.webp';
+    const S = document.createElement('div'); S.className = 'stars'; for (let k = 0; k < 3; k++) { const s = new Image(); s.alt = ''; s.src = k < (saved.best[i] || 0) ? STAR_ON : STAR_OFF; S.append(s); }
+    b.append(im, n, S); b.onclick = () => { play('charm', .4, 1, 0); startLevel(i, !(saved.prog && saved.prog.li === i)); }; G.append(b); });
+  $('menu').hidden = false; }
+
+/* ---- 도트 아이콘 (tidy.html 과 같은 것) ---- */
+const pix = (rows, pal) => { const c = mkc(rows[0].length, rows.length), x = c.getContext('2d'); rows.forEach((r, y) => [...r].forEach((ch, X) => { if (pal[ch]) { x.fillStyle = pal[ch]; x.fillRect(X, y, 1, 1); } })); return c.toDataURL(); };
+const STAR_ROWS = ['.....k.....', '....kyk....', '....kyk....', 'kkkkyyykkkk', 'kyyyyyyyyyk', '.kyyyyyyyk.', '..kyyyyyk..', '..kyykyyk..', '.kyyk.kyyk.', '.kyk...kyk.', '.kk.....kk.'];
+const STAR_ON = pix(STAR_ROWS, { k: '#85255f', y: '#ffcf4a' }), STAR_OFF = pix(STAR_ROWS, { k: '#c795cb', y: '#f3dbe6' });
+const UNDO_ICON = pix(['................', '................', '....k...........', '...kk...........', '..kkkkkkkk......', '.kkkkkkkkkk.....', '..kkkkkkkkkk....', '...kk.....kkk...', '....k......kk...', '...........kk...', '...........kk...', '..........kk....', '........kkk.....', '................', '................', '................'], { k: '#85255f' });
+const HINT_ICON = pix(['....kkkk....', '...kyyyyk...', '..kywyyyyk..', '..kwyyyyyk..', '..kyyyyyyk..', '..kyyyyyyk..', '...kyyyyk...', '....kyyk....', '....kkkk....', '....kggk....', '....kkkk....', '.....kk.....'], { k: '#85255f', y: '#ffe07a', w: '#fff', g: '#c795cb' });
+const NEXT_ICON = pix(['k.......', 'kk......', 'kpk.....', 'kppk....', 'kpppk...', 'kppppk..', 'kpppk...', 'kppk....', 'kpk.....', 'kk......', 'k.......'], { k: '#85255f', p: '#ff8fc0' });
+const icon = (src, w) => { const i = new Image(); i.src = src; i.alt = ''; if (w) i.style.width = w + 'px'; return i; };
+
+/* ---- 단추 ---- */
+$('home').onclick = () => { saveProg(); try { const P = parent; if (P !== window && typeof P.closeBall === 'function') { P.closeBall('home'); try { if (P.__toyGalOpen && P.__toyGalOpen()) P.__toyBack && P.__toyBack(); } catch (e) {} return; } } catch (e) {} history.back(); };
+$('back').onclick = () => { if (!$('menu').hidden) { $('menu').hidden = true; if (RUN && RUN.failMenu) { RUN.failMenu = false; showFail(); } else setTools(); return; } openMenu(); }; // 12/08 검토 5: 실패한 판에서 메뉴만 닫으면 실패 창이 다시
+// 12/06 청소 게임 판 고르기에서 왔을 때(from=clean): 판 고르기로 돌아가는 단추 (clothes.html 과 같음)
+if (QS.get('from') === 'clean') { const pb = $('pickBack'); pb.hidden = false; if (window.PixelIcons) PixelIcons.apply(pb, 'back');
+  pb.onclick = () => { saveProg(); location.replace('clean.html?pick' + (MUTE || (window.SlimeSound && !SlimeSound.on()) ? '&mute' : '')); };
+  window.slimeBack = () => { if (window.slimeBackSoft && window.slimeBackSoft()) return true; pb.onclick(); return true; }; /* 12/07 점검: 앱 뒤로가기도 청소 판 고르기로(없으면 청소 게임이 통째로 닫혔음) */ }
+$('undo').onclick = undo; $('hint').onclick = hint;
+$('retry').onclick = () => { if (!RUN) return; $('fail').hidden = true; play('charm', .4, 1, 0); startLevel(RUN.li, true); }; $('more').onclick = () => addShelf(); // 12/08 실패 창
+$('next').onclick = () => { if (phase !== 'done') return; try { parent !== window && parent.slimeAdBreak && parent.slimeAdBreak('next'); } catch (e) {} if (/[?&]from=clean/.test(location.search)) return void location.replace('clean.html?relay' + (/[?&]mute/.test(location.search) || (window.SlimeSound && !SlimeSound.on()) ? '&mute' : '')); /* 12/07 랜덤 릴레이: 청소에서 왔으면 다 끝낸 뒤 '다음'은 청소의 다음 랜덤 판으로 */ /* 한 판 다 끝내고 '다음'을 누를 때만 광고 자리 */
+  startLevel((RUN.li + 1) % LEVELS.length, true); };
+
+(async () => {
+  { const I = window.PixelIcons; if (I) { I.apply($('home'), 'home'); I.apply($('back'), 'back'); } if (window.SlimeSound) SlimeSound.button($('snd'));
+    $('undo').append(icon(UNDO_ICON, 26)); $('hint').append(icon(HINT_ICON, 24)); $('next').append(icon(NEXT_ICON, 22)); $('retry').append(icon(UNDO_ICON, 40)); { const t = new Image(); t.src = 'img/emo/tv.png'; t.alt = ''; $('more').append(t, '+1'); } }
+  try { const r = await fetch(A + 'basket/basket.json'); if (r.ok) BK = Object.assign(BK, await r.json()); } catch (e) {}
+  await loadArt();
+  addEventListener('resize', () => requestAnimationFrame(layout));
+  const q = parseInt(QS.get('lv'), 10); let li = Number.isInteger(q) ? q - 1 : (saved.prog ? saved.prog.li : saved.last || 0); if (!unlocked(li) && !Number.isInteger(q)) li = 0;
+  startLevel(li, false);
+  window.__sortroom = { get phase() { return phase; }, get RUN() { return RUN; }, get LY() { return LY; }, get VB() { return VB; }, LEVELS, genLevel, solve, initState, startLevel, openMenu, hint, undo, tapItem, layout, pickAt,
+    freeItems() { return RUN.lv.items.map((_, i) => i).filter(i => isFree(RUN.lv, RUN.S, i)); },
+    screenPt(i) { const p = pilePos(RUN.lv.items[i]); return [p.x, p.y]; },
+    nextMove() { const s = solve(RUN.lv, RUN.S, 60000); return s && s.path[0]; } };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,606 @@
+{
+ "size": [
+  420,
+  295
+ ],
+ "base": {
+  "src": "art/places/objects/warehouse/base.webp",
+  "x": 0,
+  "y": 0,
+  "w": 420,
+  "h": 295
+ },
+ "objects": [
+  {
+   "id": "floor-corner",
+   "task": 0,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/warehouse/floor-corner-new.webp",
+    "x": 8,
+    "y": 277,
+    "w": 6,
+    "h": 3
+   },
+   "ground": 280,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "grain-new-0",
+   "task": 0,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/warehouse/grain-new-0-new.webp",
+    "x": 8,
+    "y": 128,
+    "w": 406,
+    "h": 161
+   },
+   "ground": 289,
+   "clean": false,
+   "front": false,
+   "grain": true
+  },
+  {
+   "id": "roof",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/warehouse/roof-old.webp",
+    "x": 0,
+    "y": 0,
+    "w": 420,
+    "h": 128
+   },
+   "new": {
+    "src": "art/places/objects/warehouse/roof-new.webp",
+    "x": 0,
+    "y": 0,
+    "w": 420,
+    "h": 128
+   },
+   "ground": 128,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "grain-new-1",
+   "task": 1,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/warehouse/grain-new-1-new.webp",
+    "x": 8,
+    "y": 128,
+    "w": 406,
+    "h": 161
+   },
+   "ground": 289,
+   "clean": false,
+   "front": false,
+   "grain": true
+  },
+  {
+   "id": "wall-left",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/warehouse/wall-left-old.webp",
+    "x": 14,
+    "y": 125,
+    "w": 120,
+    "h": 107
+   },
+   "new": {
+    "src": "art/places/objects/warehouse/wall-left-new.webp",
+    "x": 12,
+    "y": 125,
+    "w": 122,
+    "h": 107
+   },
+   "ground": 232,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "wall-top",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/warehouse/wall-top-old.webp",
+    "x": 134,
+    "y": 127,
+    "w": 153,
+    "h": 28
+   },
+   "new": {
+    "src": "art/places/objects/warehouse/wall-top-new.webp",
+    "x": 134,
+    "y": 127,
+    "w": 153,
+    "h": 28
+   },
+   "ground": 155,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "wall-right",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/warehouse/wall-right-old.webp",
+    "x": 287,
+    "y": 127,
+    "w": 120,
+    "h": 66
+   },
+   "new": {
+    "src": "art/places/objects/warehouse/wall-right-new.webp",
+    "x": 287,
+    "y": 127,
+    "w": 121,
+    "h": 66
+   },
+   "ground": 193,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "wall-bits",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/warehouse/wall-bits-old.webp",
+    "x": 413,
+    "y": 249,
+    "w": 2,
+    "h": 6
+   },
+   "new": null,
+   "ground": 255,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "step-left",
+   "task": 2,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/warehouse/step-left-new.webp",
+    "x": 8,
+    "y": 270,
+    "w": 65,
+    "h": 17
+   },
+   "ground": 287,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "step-door",
+   "task": 2,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/warehouse/step-door-new.webp",
+    "x": 105,
+    "y": 272,
+    "w": 153,
+    "h": 15
+   },
+   "ground": 287,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "grain-new-2",
+   "task": 2,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/warehouse/grain-new-2-new.webp",
+    "x": 8,
+    "y": 63,
+    "w": 412,
+    "h": 226
+   },
+   "ground": 289,
+   "clean": false,
+   "front": false,
+   "grain": true
+  },
+  {
+   "id": "door",
+   "task": 3,
+   "old": {
+    "src": "art/places/objects/warehouse/door-old.webp",
+    "x": 129,
+    "y": 152,
+    "w": 162,
+    "h": 121
+   },
+   "new": {
+    "src": "art/places/objects/warehouse/door-new.webp",
+    "x": 128,
+    "y": 151,
+    "w": 164,
+    "h": 122
+   },
+   "ground": 273,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "grain-new-3",
+   "task": 3,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/warehouse/grain-new-3-new.webp",
+    "x": 12,
+    "y": 63,
+    "w": 404,
+    "h": 224
+   },
+   "ground": 287,
+   "clean": false,
+   "front": false,
+   "grain": true
+  },
+  {
+   "id": "crate-shadow",
+   "task": 4,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/warehouse/crate-shadow-new.webp",
+    "x": 6,
+    "y": 174,
+    "w": 130,
+    "h": 117
+   },
+   "ground": 291,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "crate-top",
+   "task": 4,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/warehouse/crate-top-new.webp",
+    "x": 30,
+    "y": 181,
+    "w": 54,
+    "h": 49
+   },
+   "ground": 230,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "crate",
+   "task": 4,
+   "old": {
+    "src": "art/places/objects/warehouse/crate-old.webp",
+    "x": 72,
+    "y": 244,
+    "w": 58,
+    "h": 47
+   },
+   "new": {
+    "src": "art/places/objects/warehouse/crate-new.webp",
+    "x": 12,
+    "y": 228,
+    "w": 64,
+    "h": 65
+   },
+   "ground": 293,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "barrel",
+   "task": 4,
+   "old": {
+    "src": "art/places/objects/warehouse/barrel-old.webp",
+    "x": 33,
+    "y": 203,
+    "w": 66,
+    "h": 76
+   },
+   "new": {
+    "src": "art/places/objects/warehouse/barrel-new.webp",
+    "x": 76,
+    "y": 229,
+    "w": 55,
+    "h": 66
+   },
+   "ground": 295,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "grain-new-4",
+   "task": 4,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/warehouse/grain-new-4-new.webp",
+    "x": 8,
+    "y": 63,
+    "w": 408,
+    "h": 224
+   },
+   "ground": 287,
+   "clean": false,
+   "front": false,
+   "grain": true
+  },
+  {
+   "id": "net-shadow",
+   "task": 5,
+   "old": {
+    "src": "art/places/objects/warehouse/net-shadow-old.webp",
+    "x": 408,
+    "y": 229,
+    "w": 5,
+    "h": 26
+   },
+   "new": {
+    "src": "art/places/objects/warehouse/net-shadow-new.webp",
+    "x": 255,
+    "y": 184,
+    "w": 161,
+    "h": 111
+   },
+   "ground": 295,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "net",
+   "task": 5,
+   "old": {
+    "src": "art/places/objects/warehouse/net-old.webp",
+    "x": 255,
+    "y": 187,
+    "w": 154,
+    "h": 108
+   },
+   "new": {
+    "src": "art/places/objects/warehouse/net-new.webp",
+    "x": 285,
+    "y": 186,
+    "w": 130,
+    "h": 108
+   },
+   "ground": 294,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "grain-new-5",
+   "task": 5,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/warehouse/grain-new-5-new.webp",
+    "x": 15,
+    "y": 0,
+    "w": 402,
+    "h": 295
+   },
+   "ground": 295,
+   "clean": false,
+   "front": false,
+   "grain": true
+  },
+  {
+   "id": "grain-old-4",
+   "task": 4,
+   "old": {
+    "src": "art/places/objects/warehouse/grain-old-4-old.webp",
+    "x": 255,
+    "y": 187,
+    "w": 158,
+    "h": 108
+   },
+   "new": null,
+   "ground": 295,
+   "clean": false,
+   "front": true,
+   "grain": true
+  },
+  {
+   "id": "grain-old-3",
+   "task": 3,
+   "old": {
+    "src": "art/places/objects/warehouse/grain-old-3-old.webp",
+    "x": 33,
+    "y": 187,
+    "w": 380,
+    "h": 108
+   },
+   "new": null,
+   "ground": 295,
+   "clean": false,
+   "front": true,
+   "grain": true
+  },
+  {
+   "id": "grain-old-2",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/warehouse/grain-old-2-old.webp",
+    "x": 33,
+    "y": 152,
+    "w": 380,
+    "h": 143
+   },
+   "new": null,
+   "ground": 295,
+   "clean": false,
+   "front": true,
+   "grain": true
+  },
+  {
+   "id": "grain-old-1",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/warehouse/grain-old-1-old.webp",
+    "x": 14,
+    "y": 125,
+    "w": 400,
+    "h": 170
+   },
+   "new": null,
+   "ground": 295,
+   "clean": false,
+   "front": true,
+   "grain": true
+  },
+  {
+   "id": "grain-old-0",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/warehouse/grain-old-0-old.webp",
+    "x": 0,
+    "y": 0,
+    "w": 420,
+    "h": 295
+   },
+   "new": null,
+   "ground": 295,
+   "clean": false,
+   "front": true,
+   "grain": true
+  },
+  {
+   "id": "moss-top-left",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/warehouse/moss-top-left-old.webp",
+    "x": 75,
+    "y": 2,
+    "w": 86,
+    "h": 35
+   },
+   "new": null,
+   "ground": 37,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "moss-top-right",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/warehouse/moss-top-right-old.webp",
+    "x": 293,
+    "y": 0,
+    "w": 54,
+    "h": 37
+   },
+   "new": null,
+   "ground": 37,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "moss-mid-left",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/warehouse/moss-mid-left-old.webp",
+    "x": 61,
+    "y": 59,
+    "w": 46,
+    "h": 22
+   },
+   "new": null,
+   "ground": 81,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "moss-mid-right",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/warehouse/moss-mid-right-old.webp",
+    "x": 293,
+    "y": 53,
+    "w": 25,
+    "h": 22
+   },
+   "new": null,
+   "ground": 75,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "moss-eave-left",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/warehouse/moss-eave-left-old.webp",
+    "x": 4,
+    "y": 94,
+    "w": 70,
+    "h": 34
+   },
+   "new": null,
+   "ground": 128,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "moss-eave-right",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/warehouse/moss-eave-right-old.webp",
+    "x": 344,
+    "y": 93,
+    "w": 70,
+    "h": 37
+   },
+   "new": null,
+   "ground": 130,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "trash-left",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/warehouse/trash-left-old.webp",
+    "x": 8,
+    "y": 269,
+    "w": 68,
+    "h": 24
+   },
+   "new": null,
+   "ground": 293,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "trash-mid",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/warehouse/trash-mid-old.webp",
+    "x": 124,
+    "y": 273,
+    "w": 31,
+    "h": 16
+   },
+   "new": null,
+   "ground": 289,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "trash-bits",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/warehouse/trash-bits-old.webp",
+    "x": 86,
+    "y": 286,
+    "w": 38,
+    "h": 5
+   },
+   "new": null,
+   "ground": 291,
+   "clean": true,
+   "front": true
+  }
+ ],
+ "notes": "warehouse (항구 창고) 420x295, 7 stages. The stage pictures are LOSSY webp: besides the real change of each job, almost every opaque pixel shifts by a few levels between consecutive stages (codec noise), and hidden RGB under alpha 0 differs too. Real objects are cut from the thresholded diff (>12, cleaned) plus hand outlines where an old and a new thing overlap (barrel/crates, net). To keep the rebuild pixel-exact the noise is stored in objects whose id starts with grain- (also flagged \"grain\": true): grain-new-k appears with job k, grain-old-k (front) disappears with job k. They are not things to animate: swap them silently, or skip them completely (then the picture is off by at most a few colour levels on scattered pixels, no shape change). Draw order = manifest order (literal paste rule). moss-*/trash-* are old-only and drawn last (front). roof = everything above y=127 (tiles + gable). wall-left / wall-top / wall-right are patches of the plank wall and frame (clean:false); step-left / step-door are the stone step that the wall job re-drew; floor-corner is 10 px of floor that show once the trash is gone, wall-bits a few building-edge pixels that vanish with the wall job. door has a bite at the lower right where the net pile stood in front of it. crate-shadow / net-shadow are patches of cast shadow and re-drawn wall/stone around the new crates and the net rack (clean:false). net new: the gaps of the hanging mesh carry the wall pixels behind it (no bare reference exists), silhouette itself is clean. Base under a thing that is covered both before and after its job (door, wall patches, parts of barrel/crates/net) keeps the old look, because that spot is never bare in any stage. Known limit: 16 px (x 8-11, y 283-286) are opaque only in stages 3 and 4 (a re-draw slip) - a paste rule cannot show a pixel in the middle stages only, so they are left transparent; stages 3 and 4 differ from the originals at exactly those 16 px, all other stages and pixels rebuild exactly (RGB under alpha 0 ignored)."
+}

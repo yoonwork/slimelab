@@ -1,0 +1,81 @@
+/* Frutiger Aero: isolated fourth skin in the experimental app copy. */
+html.skinaero{--aero-ink:#06477d;--aero-blue:#0879dc;--aero-cyan:#43dfff;--aero-green:#8ad82e}
+html.skinaero body[data-screen="home"],html.skinaero body .native-pixel-home,html.skinaero body .native-pixel-home .native-home-scene{background:#0767c5 url(img/aero/wallpaper.webp) center top/100% 100% no-repeat fixed!important;image-rendering:pixelated}
+html.skinaero .hs{color:#fff;gap:clamp(8px,1.5dvh,15px);text-shadow:0 1px 2px #034884}
+html.skinaero .hs-logo{background-image:url(img/aero/logo.png)!important;filter:drop-shadow(0 2px 0 #04549e)}
+html.skinaero .hs-win{background:linear-gradient(155deg,rgba(237,255,255,.89),rgba(77,192,255,.67) 58%,rgba(12,113,210,.79))!important;border:1px solid rgba(239,255,255,.95)!important;border-radius:17px!important;box-shadow:inset 0 1px 0 #fff,inset 0 0 0 2px rgba(94,219,255,.65),0 0 0 2px #0878c5,0 7px 18px rgba(0,47,107,.35)!important;overflow:hidden!important;padding:4px!important}
+html.skinaero .hs-win .tb{height:23px!important;border-radius:12px 12px 3px 3px!important;background:linear-gradient(180deg,rgba(239,255,255,.8),rgba(90,203,255,.64) 42%,rgba(4,128,217,.77) 55%,rgba(88,218,255,.6))!important;color:#064a88!important;text-shadow:0 1px 0 #fff!important}
+html.skinaero .hs-win .tb i b{border-radius:6px!important;background:linear-gradient(#fff,#b8edff 52%,#6cc9f5)!important;color:#07528d!important;box-shadow:inset 0 1px 0 #fff,0 0 0 1px #368ac5!important}
+html.skinaero .hs-cd .cdb{background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(64,178,242,.28))!important;box-shadow:none!important}
+html.skinaero .hs-cd .art{border-radius:12px!important;background:radial-gradient(circle at 35% 25%,#fff,rgba(166,245,255,.75) 38%,rgba(44,130,222,.65))!important;box-shadow:inset 0 1px 4px #fff,0 0 0 1px #3b96cc!important}
+html.skinaero .hs-cd .disc{filter:drop-shadow(0 2px 2px rgba(0,53,103,.3))}
+html.skinaero .hs-cd .r{color:#084c86!important;text-shadow:0 1px 0 #fff}
+html.skinaero body .hs-cd select{border-radius:6px!important;border:1px solid #399bcb!important;color:#08477d!important;background:linear-gradient(#fff,#d8faff 50%,#a0dfff)!important;box-shadow:inset 0 1px 0 #fff,0 1px 2px #3886b4!important}
+html.skinaero .hs-cd .r:after{border-radius:4px;background:linear-gradient(#e8ffff,#79d0f1)!important;box-shadow:0 0 0 1px #418cb6!important;color:#035b93}
+html.skinaero .hs-cd .sk:before{height:5px!important;border-radius:5px;background:linear-gradient(#eefeff,#45acec)!important;box-shadow:inset 0 0 0 1px #3387bf!important}
+html.skinaero .hs-cd .sk i{border-radius:5px;background:linear-gradient(90deg,#44be43,#b5f85b 50%,#179940)!important;box-shadow:inset 0 1px 0 #eaffc3,0 0 0 1px #2e8c3b!important}
+html.skinaero .hs-cd .cb{gap:clamp(3px,1.2vw,8px);justify-content:center}
+html.skinaero .hs-cd .cb b{flex:0 1 27px;aspect-ratio:1;height:auto!important;border-radius:50%;border:1px solid #327cab;background:radial-gradient(circle at 40% 24%,#fff 0 15%,#e8ffff 28%,#a9dff6 57%,#2877be 100%)!important;color:#075187!important;font:bold 10px monospace!important;text-shadow:0 1px 0 #fff;box-shadow:inset 0 2px 1px #fff,0 2px 3px #064d8d!important}
+html.skinaero .hs-cd .cb b:active,html.skinaero .hs-cd.playing .cb b[data-c="play"]{background:radial-gradient(circle at 50% 70%,#e9ffff,#55c2ec 55%,#0b65aa)!important;box-shadow:inset 0 2px 4px #145d91!important}
+html.skinaero .hs-room.hs-win .pic{background:#a3e6f0 url(myroom-topdown/art/preview-aero.jpg) center/cover no-repeat!important;image-rendering:pixelated!important;box-shadow:inset 0 0 0 1px #d9ffff!important;border-radius:6px}
+html.skinaero .hs-room .fr{display:none!important}
+html.skinaero .hs .hs-ic{isolation:isolate;filter:drop-shadow(0 3px 4px rgba(0,41,100,.38))!important;image-rendering:pixelated}
+html.skinaero .hs .hs-ic:before{display:none!important}
+html.skinaero .hs .hs-ic{background-size:82% 82%!important;border-radius:50%!important;background-color:rgba(17,140,215,.42)!important;box-shadow:inset 0 2px 3px rgba(255,255,255,.95),inset 0 -4px 6px rgba(1,67,140,.7),0 0 0 2px #8de8ff,0 0 8px rgba(177,255,255,.8)!important}
+html.skinaero .hs-ic .lb{color:#fff!important;text-shadow:0 1px 2px #044875,0 0 4px #034276!important;background:none!important;outline:0!important}
+html.skinaero .hs-ic:active .lb,html.skinaero .hs-ic:focus .lb{color:#fff!important;background:#087bd0!important;border-radius:5px!important}
+html.skinaero .hs-dock2{background:linear-gradient(180deg,rgba(214,255,255,.78),rgba(33,178,230,.52))!important;border:1px solid rgba(225,255,255,.86)!important;border-radius:18px!important;box-shadow:inset 0 2px 2px #fff,0 4px 12px rgba(0,48,101,.3)!important;padding:10px 0 30px!important}
+html.skinaero .hs-dock{background:linear-gradient(180deg,rgba(223,255,255,.83),rgba(45,191,218,.82))!important;box-shadow:inset 0 2px 0 #fff,0 -1px 0 #117aaf!important}
+html.skinaero .hs-start{border:1px solid #2484ad;border-radius:9px;background:linear-gradient(#f2ffff,#9feefa 47%,#43c5ea 52%,#a1eeff)!important;color:#084c77!important;box-shadow:inset 0 1px 0 #fff,0 2px 3px #0b6a91!important;text-shadow:0 1px 0 #fff}
+html.skinaero .hs-start img{filter:hue-rotate(145deg) saturate(1.4)}
+html.skinaero .hs-tray{border-radius:8px;background:rgba(232,255,255,.6);color:#074c79;box-shadow:inset 0 1px 3px #52b2ce,0 0 0 1px #fff!important;text-shadow:none}
+html.skinaero .hs-menu{background:rgba(221,251,255,.9)!important;border-radius:12px;box-shadow:inset 0 1px 0 #fff,0 0 0 2px #2585c1,0 8px 20px #034a81!important;overflow:hidden}
+html.skinaero .hs-menu .side{background:linear-gradient(#21a9d3,#0878c4)!important}
+html.skinaero .hs-menu li{color:#06507e!important}
+html.skinaero .hs-menu li:hover,html.skinaero .hs-menu li:active{background:#57cbed!important;color:#fff!important}
+html.skinaero .hs-wdlg{background:rgba(0,46,92,.4)}
+html.skinaero .hs-wdlg .wl{background:rgba(232,255,255,.85)!important;box-shadow:none!important;border-radius:0 0 10px 10px}
+html.skinaero .hs-wdlg [data-s],html.skinaero .hs-wdlg [data-w]{color:#06477d!important;text-shadow:none}
+html.skinaero .checkin-sheet .checkin-card{border:2px solid #55bce0!important;border-radius:16px!important;background:linear-gradient(154deg,#f4fbff 4%,#e5f4fd 48%,#d1eff8 95%)!important;box-shadow:inset 0 2px 0 #fff,0 8px 24px rgba(0,52,105,.3)!important}
+html.skinaero .checkin-sheet .ck-bar{background:linear-gradient(175deg,#d9f3ff,#78bce6 38%,#256ca8 68%,#438fc0)!important;color:#fff!important}
+html.skinaero .checkin-sheet .ck-x,html.skinaero .checkin-sheet .checkin-ok,html.skinaero .mission-sheet .ms-get{border-image:none!important;border:1px solid #2488b6!important;border-radius:999px!important;background:linear-gradient(#f8ffff,#b3eefa 47%,#5ac5ea 52%,#a9edfb)!important;color:#07517f!important;box-shadow:inset 0 1px 0 #fff,0 2px 4px #2c87a9!important}
+html.skinaero .mission-sheet .ms-row{border:1px solid #8cd4e7!important;border-radius:9px;background:rgba(255,255,255,.75)!important}
+html.skinaero .mission-sheet .ms-t{color:#07517f!important}
+html.skinaero .mission-sheet .ms-box{border-color:#399dc6!important}
+html.skinaero .mission-sheet .ms-bonus{border:1px solid #87cedd!important;border-radius:8px!important;background:#ecffff!important;color:#086491!important}
+html.skinaero .jelly-card{border-color:#43b6d8!important;border-radius:17px!important;background:linear-gradient(#f6ffff,#b5ecf7)!important;box-shadow:0 10px 25px rgba(0,55,105,.36)!important}
+html.skinaero .jelly-card button{border-image:none!important;border-radius:999px!important;background:linear-gradient(#fff,#c5f7ff 48%,#69cae8 52%,#b7effb)!important;color:#07517f!important}
+html.skinaero #radioPod{background:rgba(0,59,119,.3)!important}
+html.skinaero #radioPod .dev{border:1px solid #a6f2f9!important;border-radius:16px!important;background:linear-gradient(155deg,rgba(241,255,255,.95),rgba(93,208,241,.78))!important;box-shadow:inset 0 1px 0 #fff,0 0 0 2px #087cc2,0 12px 25px rgba(0,56,105,.4)!important}
+html.skinaero #radioPod .tb{background:linear-gradient(#e4ffff,#6ccff1 48%,#1284c7 52%,#81e4ef)!important;color:#fff!important}
+html.skinaero #radioPod .cb b{border:1px solid #327cab!important;border-radius:50%!important;background:radial-gradient(circle at 40% 25%,#fff,#b9e8f9 55%,#2877be)!important;color:#075187!important;box-shadow:inset 0 2px 1px #fff,0 2px 3px #064d8d!important}
+html.skinaero #toyGallery{background:#096fc8 url(img/aero/wallpaper.webp) center/cover no-repeat fixed!important}
+html.skinaero #toyGallery .tg-title,html.skinaero #toyGallery .tg-card:before,html.skinaero #toyGallery .tg-card:after{background:linear-gradient(#ccfbff,#5dcaf1 48%,#1784c8 52%,#68e0e9)!important}
+html.skinaero #toyGallery .tg-card{border:1px solid #c5faff!important;border-radius:15px!important;background:rgba(229,255,255,.82)!important;box-shadow:0 4px 12px rgba(0,52,103,.32)!important}
+html.skinaero #toyGallery .tg-h,html.skinaero #toyGallery .tg-h *{color:#fff!important;text-shadow:0 1px 3px #04517f!important}
+html.skinaero #toyGallery button:not(.tg-card){border:1px solid #3590b6!important;border-radius:999px!important;background:linear-gradient(#f5ffff,#9de6f8 48%,#54bde6 52%,#c2faff)!important;color:#084b7e!important;box-shadow:inset 0 1px 0 #fff,0 2px 3px #0d7199!important}
+html.skinaero .premium-sheet:not(.checkin-sheet) .premium-card,html.skinaero .ko-confirm>div,html.skinaero .privacy-sheet>div,html.skinaero .chal-pop{background:linear-gradient(150deg,rgba(255,255,255,.97),rgba(189,244,252,.92) 55%,rgba(107,206,242,.93))!important;border:1px solid #68cef0!important;border-radius:18px!important;color:#06477d!important;box-shadow:inset 0 2px 0 #fff,0 0 0 2px #2d96c5,0 12px 28px rgba(0,48,102,.35)!important;overflow:hidden}
+html.skinaero .premium-bar,html.skinaero .chal-bar{background:linear-gradient(#d9ffff,#65d5f5 48%,#1389cf 52%,#77dce9)!important;color:#fff!important}
+html.skinaero .premium-sheet button,html.skinaero .ko-confirm button,html.skinaero .privacy-sheet button,html.skinaero .chal-btns button,html.skinaero .chal-x{border:1px solid #2788b3!important;border-radius:999px!important;background:linear-gradient(#fff,#cbf7ff 48%,#66c8ea 52%,#b5edff)!important;color:#06477d!important;box-shadow:inset 0 1px 0 #fff,0 2px 4px rgba(1,76,120,.3)!important}
+html.skinaero .chal-dim,html.skinaero .ko-confirm{background:rgba(0,48,100,.37)!important}
+html.skinaero body.ui-loading,
+html.skinaero #appBoot,
+html.skinaero body .native-pixel-intro {
+  background: #bce8df !important;
+}
+html.skinaero #appBoot .boot-win:before,
+html.skinaero .native-pixel-intro .native-brand-window .native-brand-body {
+  background-image: url(img/mk/ps-logo2-aqua.png) !important;
+  image-rendering: pixelated;
+}
+html.skinaero #appBoot .boot-body span { color: #205767; }
+html.skinaero #appBoot .boot-track { border-color: #52898d; background: #e5f5ef; }
+html.skinaero #appBoot .boot-track i { background: #4faba3; }
+html.skinaero .bp{background:linear-gradient(#e5ffff,#8bd8f2)!important;color:#06477d!important;--bp-on:#4fcd79;--bp-off:#c6f4fa}
+html.skinaero .bp-pic{border:1px solid #2a94c5!important;border-radius:14px!important;box-shadow:0 4px 12px #2b76a8!important}
+html.skinaero .native-pixel-intro .native-start-button .native-button-face{border-image-source:url(img/mk/kc-white-aqua.png)!important}
+html.skinaero .native-pixel-intro .native-start-button:active .native-button-face{border-image-source:url(img/mk/kc-white-dn-aqua.png)!important}
+html.skinaero .native-pixel-intro .start-word .pixel-text,html.skinaero .native-pixel-intro .native-start-button{color:#075687!important}
+html.skinaero .native-pixel-intro .native-start-button .pixel-heart{color:#56c6b2!important}
+html.skinaero .pixel-heart path[fill="#b62a79"]{fill:#087dc4}
+@media(max-height:740px) and (orientation:portrait){html.skinaero .hs{gap:6px}html.skinaero .hs-cd .art{width:75px;height:75px}html.skinaero .hs-mid{gap:10px}html.skinaero .hs-dock2{padding:7px 0 25px!important}}

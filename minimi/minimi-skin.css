@@ -1,0 +1,65 @@
+/* 11/19 스킨 방(에어로·클래식·아쿠아) 미니미 옷장 + 옷장 키. 배치는 딸기우유 옷장(minimi.css)과 같고 색·모양만 방마다 달라요. 분홍 없음 */
+.mm-over{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:12px}
+.mm-over[hidden]{display:none!important}
+.mm-win{position:relative;width:min(372px,100%);max-height:100%;overflow-y:auto;scrollbar-width:none;padding:40px 10px 10px;font:13px/1.4 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif}
+.mm-win::-webkit-scrollbar{display:none}
+.mm-tb{position:absolute;left:4px;right:4px;top:4px;height:28px;padding-left:10px;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:space-between}
+.mm-over .mm-x{width:24px;height:22px;min-height:0;margin-right:4px;padding:0;font-size:11px;line-height:20px}
+.mm-body{display:grid;grid-template-columns:116px minmax(0,1fr);gap:10px}
+.mm-look{display:flex;flex-direction:column;align-items:center;gap:6px}
+.mm-look canvas{width:100%;height:auto;aspect-ratio:220/280}
+.mm-name{font-size:10px;text-align:center;line-height:1.3;min-height:26px}
+.mm-opts{display:flex;flex-direction:column;gap:5px;min-width:0}
+.mm-lg{font-size:11px;margin-top:2px}
+.mm-keys{display:flex;gap:4px;width:100%}
+.mm-over .mm-keys button{flex:1 1 0;min-width:0;min-height:34px;font-size:11px;font-weight:700;white-space:nowrap;padding:2px 2px}
+.mm-hair{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.mm-colors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.mm-over .mm-tile{position:relative;min-width:0;min-height:0;padding:3px 1px;display:grid;place-items:center;font-size:9px}
+.mm-tile canvas{width:100%;max-width:52px;height:auto;aspect-ratio:112/96;display:block}
+.mm-over .mm-sw{gap:2px;padding:5px 0 4px}
+.mm-sw i{width:16px;height:16px;border-radius:50%;display:block;box-shadow:inset 0 2px 0 #fff5,0 0 0 1px #4d4d4d}
+.mm-over .mm-done{display:block;width:100%;margin-top:10px;min-height:40px;font-size:13px;font-weight:700}
+.mm-open{display:inline-flex;align-items:center;gap:5px;flex:none}
+.mm-open svg{width:16px;height:16px;display:block}
+@media (max-width:340px){.mm-body{grid-template-columns:92px minmax(0,1fr)}}
+
+/* ── 에어로: 유리 정원(청록·라임 유리 알약) ── */
+.mm-over.mm-aero{background:rgba(24,62,70,.28);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.mm-aero .mm-win{color:#183e46;background:linear-gradient(160deg,rgba(255,255,255,.96),rgba(229,248,240,.94));border:1px solid #9ec9c6;border-radius:20px;box-shadow:inset 0 1px #fff,0 10px 30px #1d5f5c40}
+.mm-aero .mm-tb{left:6px;right:6px;top:6px;border-radius:14px;color:#fff;text-shadow:0 1px 1px #0b5b5f;background:linear-gradient(180deg,#5fd1c4 0,#24a3a3 52%,#1f9196 53%,#8fdc72 100%);box-shadow:inset 0 1px #ffffffa0}
+.mm-aero .mm-x{border:1px solid #fff9;border-radius:50%;width:22px;height:22px;background:radial-gradient(circle at 35% 30%,#fff,#d6f3c8);color:#14555c}
+.mm-aero .mm-look canvas{border-radius:14px;background:radial-gradient(ellipse at 50% 64%,#fff 14%,#d9f4f4);box-shadow:inset 0 0 0 1px #bdd7d6}
+.mm-aero .mm-name,.mm-aero .mm-lg{color:#016d75}
+.mm-aero .mm-keys button,.mm-aero .mm-done,.mm-open-aero{border:1px solid #7fbcb6;border-radius:999px;color:#14555c;background:linear-gradient(#fff 0,#e8f7f2 48%,#cfeee4 50%,#ecfbf1 100%);box-shadow:inset 0 1px #fff,0 2px 4px #2c6d6a22}
+.mm-aero .mm-keys button.on,.mm-aero .mm-done{color:#fff;border-color:#1c8a86;text-shadow:0 1px 1px #0d5d5f;background:linear-gradient(#7fe0cf 0,#23a7a2 48%,#14918f 50%,#8edb6c 100%)}
+.mm-aero .mm-tile{border:1px solid #c9e2dc;border-radius:12px;background:linear-gradient(#fff,#f1faf5);color:#183e46}
+.mm-aero .mm-tile.on{border-color:#1c8a86;background:linear-gradient(#f2fff0,#d7f6c9);box-shadow:inset 0 0 0 2px #8edb6c}
+.mm-open-aero{min-height:40px;padding:6px 14px;font-size:13px;font-weight:700;margin-left:auto}
+
+/* ── 클래식: 98 창(회색 버튼·남색 제목줄) ── */
+.mm-over.mm-classic{background:rgba(0,0,40,.25)}
+.mm-classic .mm-win{color:#000;background:#c0c0c0;border:2px outset #f2f2f2;box-shadow:1px 1px 0 #000,3px 4px 0 #0003;padding-top:36px}
+.mm-classic .mm-tb{left:3px;right:3px;top:3px;height:24px;color:#fff;background:linear-gradient(90deg,#000080,#1084d0);font-size:12px}
+.mm-classic .mm-x{width:20px;height:18px;line-height:14px;color:#000;background:#c0c0c0;border:2px outset #fff;border-radius:0}
+.mm-classic .mm-look canvas{background:#fff;border:2px inset #fff}
+.mm-classic .mm-name,.mm-classic .mm-lg{color:#000080}
+.mm-classic .mm-keys button,.mm-classic .mm-done,.mm-classic .mm-tile,.mm-open-classic{border:2px outset #f2f2f2;border-radius:0;background:#c0c0c0;color:#000;box-shadow:1px 1px 0 #000}
+.mm-classic .mm-keys button.on,.mm-classic .mm-tile.on{border-style:inset;background:#a9a9a9 linear-gradient(45deg,#c0c0c0 25%,transparent 25%,transparent 75%,#c0c0c0 75%) 0 0/4px 4px;color:#000080;box-shadow:none;outline:1px dotted #000;outline-offset:-5px}
+.mm-classic .mm-tile{background:#fff}
+.mm-classic .mm-tile.on{background:#dfe6ff}
+.mm-classic .mm-done{background:#c0c0c0;color:#000}
+.mm-open-classic{min-height:38px;padding:4px 10px;font-size:13px}
+
+/* ── 아쿠아: 하늘색 유리 알약 ── */
+.mm-over.mm-aqua{background:rgba(11,79,134,.22)}
+.mm-aqua .mm-win{color:#0b4f86;background:linear-gradient(#fff,#e6f6fd);border:1px solid #71aec5;border-radius:16px;box-shadow:0 10px 26px #105d8d40}
+.mm-aqua .mm-tb{left:5px;right:5px;top:5px;border-radius:11px;color:#0b4f86;text-shadow:0 1px #fff;background:linear-gradient(#d9f5ff,#abe2fa 48%,#86cdef 49%,#b7eaff);border:1px solid #71aec5}
+.mm-aqua .mm-x{border:1px solid #4999c4;border-radius:50%;width:20px;height:20px;line-height:18px;color:#0b4f86;background:radial-gradient(circle at 40% 30%,#fff,#9fd9f5)}
+.mm-aqua .mm-look canvas{border-radius:12px;background:radial-gradient(ellipse at 50% 64%,#fff 14%,#d7f2ff);box-shadow:inset 0 0 0 1px #9dd1e3}
+.mm-aqua .mm-name,.mm-aqua .mm-lg{color:#105d8d}
+.mm-aqua .mm-keys button,.mm-aqua .mm-done,.mm-open-aqua{border:1px solid #4999c4;border-radius:999px;color:#0b4f86;background:linear-gradient(#fff,#e4f7ff 48%,#c0e8fb 49%,#e7f8fd)}
+.mm-aqua .mm-keys button.on,.mm-aqua .mm-done{color:#fff;border-color:#1e6b9b;text-shadow:0 1px 1px #0b4f86;background:linear-gradient(#bfe9ff,#3fa6e0 48%,#1b86c9 49%,#7fd0f7)}
+.mm-aqua .mm-tile{border:1px solid #9dd1e3;border-radius:12px;background:linear-gradient(#fff,#eef9fe);color:#0b4f86}
+.mm-aqua .mm-tile.on{border-color:#1e6b9b;background:linear-gradient(#f2fbff,#cdeefe);box-shadow:inset 0 0 0 2px #3fa6e0}
+.mm-open-aqua{min-height:38px;padding:4px 12px;font-size:13px}

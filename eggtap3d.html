@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>SLIME LAB</title>
+  <style>
+    *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;box-sizing:border-box}
+    html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(#fff6e8,#fdeedd 55%,#f6e0c8);touch-action:none;font-family:'Galmuri11',ui-monospace,Consolas,"Noto Sans KR",monospace;color:#85255f}
+    @font-face{font-family:'Galmuri11';font-weight:700;src:url('fonts/Galmuri11-Bold.woff2') format('woff2')}
+    canvas#c{display:block;width:100%;height:100%;touch-action:none;position:fixed;inset:0}
+    button{font:inherit;font-weight:700;color:#fff;border:3px solid #ae387e;background:#ff9fd0;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 4px 0 #c795cb;border-radius:0;min-width:46px;min-height:46px;padding:6px 10px;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation;cursor:pointer}
+    button:active{transform:translateY(2px);box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 2px 0 #c795cb}
+    .bar{position:fixed;left:0;right:0;top:max(14px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;padding:0 16px;pointer-events:none;z-index:5}
+    .bar button{pointer-events:auto}
+    .bar .pixel-icon{width:22px;height:22px}
+    .kcc-top{position:fixed;left:50%;transform:translateX(-50%);top:calc(max(14px,env(safe-area-inset-top)) + 58px);display:flex;gap:14px;align-items:center;background:#fff;border:3px solid #ae387e;box-shadow:0 4px 0 #c795cb;padding:6px 16px;font:700 15px 'Galmuri11',system-ui,sans-serif;z-index:6;pointer-events:none;white-space:nowrap;max-width:calc(100vw - 32px)}
+    .kcc-top b{cursor:pointer;pointer-events:auto;font-size:15px;padding:6px 12px;border:3px solid #c2267a;background:#fff;color:#c2267a}
+    .kcc-top span{font-size:22px;color:#85255f}
+    #eggs{position:fixed;left:50%;transform:translateX(-50%);top:calc(max(14px,env(safe-area-inset-top)) + 126px);z-index:5;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:6px;font:700 13px 'Galmuri11',system-ui,sans-serif;color:#a0612a}
+    #prog{width:164px;height:14px;border:3px solid #ae387e;background:#fff;padding:2px;box-shadow:0 3px 0 #c795cb}
+    #prog i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,#ffcf3a 0 6px,#ffb21f 6px 12px)}
+    body.thumb>*:not(canvas){display:none!important}
+    #dexB{position:fixed;left:16px;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 84px);z-index:6;flex-direction:column;gap:2px;padding:6px 10px;font-size:13px}#dexB small{font-size:10px}
+    #newk{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%) scale(.6);z-index:8;display:flex;align-items:center;gap:12px;background:#fff;border:4px solid #ae387e;box-shadow:0 5px 0 #c795cb;padding:10px 16px;opacity:0;pointer-events:none;white-space:nowrap}
+    #newk.on{animation:nk 1.9s steps(19) forwards}@keyframes nk{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}10%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}15%,80%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
+    #newk small{display:block;font:700 12px 'Galmuri11',sans-serif;color:#ed328f}#newk b{display:block;font:700 20px 'Galmuri11',sans-serif;color:#85255f;margin-top:3px}
+    #dex{position:fixed;inset:0;z-index:9;background:rgba(80,30,60,.35);display:flex;align-items:center;justify-content:center}#dex[hidden]{display:none}
+    .dp{width:min(340px,92vw);background:#fff6ea;border:4px solid #ae387e;box-shadow:0 6px 0 #c795cb;padding:14px}.dp h3{margin:0 0 10px;text-align:center;font-size:18px;color:#ae387e}
+    #dexG{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px;max-height:58vh;overflow-y:auto;padding-right:2px}.dc{background:#fff;border:3px solid #f3c0dc;display:flex;flex-direction:column;align-items:center;padding:6px 2px 5px;min-height:86px;justify-content:flex-end;gap:3px}.dc svg{margin:auto 0}.dc b{font-size:10px;text-align:center;word-break:keep-all;line-height:1.2}.dc small{font-size:10px;color:#c27aa5}.dc.no{background:#f4ece6;border-color:#e2d3c8}.dc.no i{margin:auto 0;font:700 26px 'Galmuri11',sans-serif;font-style:normal;color:#cdb9ab}.dc.no b{color:#b9a597}
+    #dexX{width:100%}
+    @media(prefers-reduced-motion:reduce){#newk.on{animation:none;opacity:1}}
+    .pop{position:fixed;z-index:7;pointer-events:none;font:700 30px 'Galmuri11',system-ui,sans-serif;color:#fff;-webkit-text-stroke:5px #ae387e;paint-order:stroke fill;transform:translate(-50%,-50%);animation:pp 1s steps(10) forwards}
+    @keyframes pp{0%{opacity:0;margin-top:10px}15%{opacity:1}100%{opacity:0;margin-top:-50px}}
+    @media(prefers-reduced-motion:reduce){.pop{animation:none;opacity:0}}
+  </style>
+  <script src="i18n-strings.js"></script>
+  <script>
+  { const rows = {
+    '계란 깨기': ['Egg Tap','たまご割り','敲蛋','敲蛋','Rompe huevos','Casse l\'œuf','Eier knacken','Quebra-ovo','Pecah Telur','Đập trứng'],
+    '계란 {n}개': ['{n} eggs','たまご{n}個','{n}个蛋','{n}個蛋','{n} huevos','{n} œufs','{n} Eier','{n} ovos','{n} telur','{n} quả trứng'],
+    '깨졌다!': ['Cracked!','割れた！','裂开啦！','裂開啦！','¡Se rompió!','Cassé !','Geknackt!','Quebrou!','Pecah!','Vỡ rồi!'],
+    '도감': ['Book','図鑑','图鉴','圖鑑','Colección','Collection','Sammlung','Coleção','Koleksi','Bộ sưu tập'],
+    '계란 도감': ['Egg Book','たまご図鑑','蛋蛋图鉴','蛋蛋圖鑑','Colección de huevos','Collection d\'œufs','Eier-Sammlung','Coleção de ovos','Koleksi Telur','Bộ sưu tập trứng'],
+    '닫기': ['Close','とじる','关闭','關閉','Cerrar','Fermer','Schließen','Fechar','Tutup','Đóng'],
+    '새로 나왔어요!': ['New find!','はじめて出た！','新发现！','新發現！','¡Nuevo!','Nouveau !','Neu entdeckt!','Novo!','Baru!','Mới!'],
+    '나왔어요!': ['You got','出たよ！','出现了！','出現了！','¡Salió!','Obtenu !','Gefunden!','Saiu!','Dapat!','Ra rồi!'],
+    '노른자': ['Yolk','黄身','蛋黄','蛋黃','Yema','Jaune','Eigelb','Gema','Kuning telur','Lòng đỏ'],
+    '쌍노른자': ['Double Yolk','二黄卵','双黄蛋','雙黃蛋','Doble yema','Double jaune','Doppeldotter','Gema dupla','Kuning ganda','Trứng hai lòng'],
+    '하트 노른자': ['Heart Yolk','ハートの黄身','爱心蛋黄','愛心蛋黃','Yema corazón','Jaune cœur','Herz-Eigelb','Gema coração','Kuning hati','Lòng đỏ trái tim'],
+    '병아리': ['Chick','ひよこ','小鸡','小雞','Pollito','Poussin','Küken','Pintinho','Anak ayam','Gà con'],
+    '황금 노른자': ['Golden Yolk','金の黄身','黄金蛋黄','黃金蛋黃','Yema dorada','Jaune doré','Goldenes Eigelb','Gema dourada','Kuning emas','Lòng đỏ vàng'],
+    '아기 공룡': ['Baby Dino','あかちゃん恐竜','恐龙宝宝','恐龍寶寶','Dino bebé','Bébé dino','Baby-Dino','Dino bebê','Bayi dino','Khủng long con'],
+    '말랑 슬라임': ['Squishy Slime','ぷにぷにスライム','软软史莱姆','軟軟史萊姆','Slime blandito','Slime tout mou','Weicher Schleim','Slime molinho','Slime empuk','Slime mềm'],
+    '다음 캐릭터까지 {n}번': ['{n} taps to the next friend','つぎのキャラまであと{n}回','距离下个角色还有{n}下','距離下個角色還有{n}下','{n} toques para el próximo amigo','Encore {n} tapes','Noch {n} Tipps','Faltam {n} toques','{n} ketukan lagi','Còn {n} lần nữa'],
+    '아기 곰': ['Baby Bear','こぐま','小熊宝宝','小熊寶寶','Osito','Bébé ours','Bärchen','Ursinho','Bayi beruang','Gấu con'],
+    '딸기': ['Strawberry','いちご','草莓','草莓','Fresa','Fraise','Erdbeer','Morango','Stroberi','Dâu'],
+    '민트': ['Mint','ミント','薄荷','薄荷','Menta','Menthe','Minz','Menta','Mint','Bạc hà'],
+    '초코': ['Choco','チョコ','巧克力','巧克力','Choco','Choco','Schoko','Choco','Coklat','Sô-cô-la'],
+    '바나나': ['Banana','バナナ','香蕉','香蕉','Plátano','Banane','Bananen','Banana','Pisang','Chuối'],
+    '블루베리': ['Blueberry','ブルーベリー','蓝莓','藍莓','Arándano','Myrtille','Blaubeer','Mirtilo','Bluberi','Việt quất'],
+    '밤하늘': ['Starry','夜空','星空','星空','Estrellado','Nuit étoilée','Sternen','Estrelado','Langit malam','Trời sao'],
+    '황금': ['Golden','金の','黄金','黃金','Dorado','Doré','Goldenes','Dourado','Emas','Vàng'],
+    '아기 펭귄': ['Baby Penguin','ペンギンのあかちゃん','企鹅宝宝','企鵝寶寶','Pingüinito','Bébé pingouin','Baby-Pinguin','Pinguinzinho','Bayi penguin','Chim cánh cụt con'],
+    '아기 거북이': ['Baby Turtle','カメのあかちゃん','小乌龟','小烏龜','Tortuguita','Bébé tortue','Baby-Schildkröte','Tartaruguinha','Bayi kura-kura','Rùa con'],
+    '꼬마 문어': ['Little Octopus','ちびタコ','小章鱼','小章魚','Pulpito','Petite pieuvre','Kleiner Oktopus','Polvinho','Gurita kecil','Bạch tuộc nhỏ'],
+    '아기 고양이': ['Kitten','こねこ','小猫咪','小貓咪','Gatito','Chaton','Kätzchen','Gatinho','Anak kucing','Mèo con'],
+    '아기 토끼': ['Bunny','こうさぎ','小兔子','小兔子','Conejito','Lapinou','Häschen','Coelhinho','Anak kelinci','Thỏ con'],
+    '개구리': ['Froggy','カエル','小青蛙','小青蛙','Ranita','Grenouille','Fröschchen','Sapinho','Katak','Ếch con'],
+    '꼬마 고슴도치': ['Little Hedgehog','ちびハリネズミ','小刺猬','小刺蝟','Erizito','Petit hérisson','Kleiner Igel','Ouricinho','Landak kecil','Nhím con'],
+    '아기 용': ['Baby Dragon','ちびドラゴン','小龙宝宝','小龍寶寶','Dragoncito','Bébé dragon','Baby-Drache','Dragãozinho','Bayi naga','Rồng con'],
+    '무지개 노른자': ['Rainbow Yolk','にじの黄身','彩虹蛋黄','彩虹蛋黃','Yema arcoíris','Jaune arc-en-ciel','Regenbogen-Eigelb','Gema arco-íris','Kuning pelangi','Lòng đỏ cầu vồng']
+  }; const langs = ['en','ja','zh-Hans','zh-Hant','es','fr','de','pt','id','vi'];
+  window.SLIME_STRINGS = window.SLIME_STRINGS || {}; for (const [key, values] of Object.entries(rows)) langs.forEach((lang, i) => { const d = window.SLIME_STRINGS[lang] = window.SLIME_STRINGS[lang] || {}; if (values[i]) d[key] = values[i]; }); }
+  </script>
+  <script src="i18n.js"></script><script src="sound-setting.js"></script><script src="aero-game-coast.js"></script><script src="audio-unmute.js"></script>
+</head>
+<body class="app">
+  <canvas id="c" role="img" aria-label="계란 깨기"></canvas>
+  <div class="bar"><button id="back" aria-label="홈으로">⌂</button><button id="snd" aria-label="소리">♫</button></div>
+  <div class="kcc-top" id="top"><b id="kccT" role="button">랭킹</b><span id="kccN">0번</span></div>
+  <div id="eggs"><div id="prog"><i id="progI"></i></div><div id="eggN"></div></div>
+  <button id="dexB" aria-label="도감"><span id="dexT">도감</span><small id="dexN">0/8</small></button>
+  <div id="newk" aria-live="polite"></div>
+  <div id="dex" hidden><div class="dp"><h3 id="dexH">계란 도감</h3><div id="dexG"></div><button id="dexX">닫기</button></div></div>
+<script src="pixel-icons.js"></script>
+<script>
+{ const I = window.PixelIcons; if (I) I.apply(document.getElementById('back'), 'home'); SlimeSound.button(document.getElementById('snd'));
+  document.getElementById('back').onclick = () => { try { if (parent !== window && parent.closeBall) return parent.closeBall('home'); } catch (e) {} history.back(); }; }
+</script>
+<script src="rank-badge.js"></script>
+<script type="module">
+// 계란 깨기(사용자 11/12 '계란 깨기 챌린지, 많이 탭하기'): 큰 계란을 톡톡 두드릴수록 금이 번져요. 45번째에 쩍 갈라지며(12/09: 100번은 너무 길어서 45번으로)
+// 노른자와 흰자가 그릇에 퐁 떨어지고, 다음 계란이 내려와요. 두드린 횟수는 모두 쌓여서 세계 랭킹(egg_tap_total)에 올라가요.
+// 소리는 진짜 녹음만: 톡(크래커 부서지는 녹음을 작고 높게), 쩍(같은 녹음 크게 + 얼음 금 가는 녹음), 퐁(젖은 것이 떨어지는 녹음)
+import * as THREE from './three.module.min.js';
+const P0 = window.parent !== window ? window.parent : null, $ = id => document.getElementById(id), T = s => window.I18N && I18N.t ? I18N.t(s) : s;
+const Q = new URLSearchParams(location.search), THUMB = Q.has('thumb'); if (THUMB) document.body.classList.add('thumb');
+const CHAR_EVERY = 5; // 누적 계란 5개(500번)마다 캐릭터 한 번(사용자 11/12 '몇백 개에 한 개')
+// 캐릭터 계란은 랜덤(사용자 11/12 '500번에 나왔으면 600번째에 나오고, 어쩔 땐 바로 나오기도'): 오래 안 나오면 점점 잘 나오고 5번째엔 꼭 나와요(12/09: 8번째 → 5번째, 확률도 더 가파르게 8·20·32·44·100% — 평균 3~4개에 한 번쯤). 지금 계란이 캐릭터 계란인지는 저장해 둬요(다시 열어도 같아요)
+let since = 0, charNow = false; try { since = +localStorage.getItem('egg-tap-since') || 0; charNow = localStorage.getItem('egg-tap-char') === '1'; } catch (e) {}
+function rollChar() { const p = since >= 4 ? 1 : .08 + since * .12; charNow = Math.random() < p; try { localStorage.setItem('egg-tap-char', charNow ? '1' : '0'); } catch (e) {} }
+const isCharEgg = () => charNow;
+const TAPS = 45, K_TOTAL = 'egg-tap-total', K_EGGS = 'egg-tap-eggs', K_CUR = 'egg-tap-cur';
+const ls = { get(k) { try { return +localStorage.getItem(k) || 0; } catch (e) { return 0; } }, set(k, v) { try { localStorage.setItem(k, String(v)); } catch (e) {} } };
+let total = ls.get(K_TOTAL), eggs = ls.get(K_EGGS), cur = Math.min(TAPS - 1, ls.get(K_CUR)); // 옛 저장(100번 기준)에 45번 넘게 두드린 계란이 남아 있으면 44번으로 읽어요: 다음 한 번에 깨져요
+const cv = $('c');
+function toyFail(msg) { if (toyFail.done) return; toyFail.done = 1; try { if (P0 && P0.slimeToyFail) return P0.slimeToyFail(msg); } catch (e) {} try { if (P0 && P0.closeBall) return P0.closeBall(); } catch (e) {} }
+let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' }); } catch (e) { toyFail('장난감을 열지 못했어요'); throw e; }
+renderer.toneMapping = THREE.NeutralToneMapping; renderer.setClearColor(0, 0); 
+let alive = true, rafId = 0;
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, .1, 60);
+const coast = window.AeroGameCoast;
+camera.position.set(0, 3.6, 11.6); camera.lookAt(0, .35, 0);
+{ const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene(); es.add(new THREE.Mesh(new THREE.BoxGeometry(20, 14, 20), new THREE.MeshBasicMaterial({ color: 0xc9ad95, side: THREE.BackSide })));
+  const panel = (w, h, x, y, z, k, c) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c || 0xffffff).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); es.add(m); };
+  panel(5.4, 4, -4.5, 6, 5.5, 7); panel(3, 5, 8, 1.5, 4, 2.4, 0xfff1e6); panel(9, 2.4, 0, -6, 6, 1.3, 0xfff0e0); panel(4, 2.2, 3, 6.4, -6, 2.4, 0xe8f0ff);
+  scene.environment = pm.fromScene(es, .04).texture; pm.dispose(); es.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); }
+scene.add(new THREE.HemisphereLight(0xfffaf2, 0xe7cdb4, .55));
+const sun = new THREE.DirectionalLight(0xfff0dd, 1.7); sun.position.set(-3, 6, 4); scene.add(sun);
+
+// ---- 그릇: 하얀 도자기(안쪽은 반들, 바깥은 살짝 분홍 띠) ----
+const BOWL_Y = -1.25, BOWL_R = 1.4;
+const bowl = (() => { const pts = [], R = BOWL_R; for (let i = 0; i <= 18; i++) { const t = i / 18, a = t * Math.PI / 2; pts.push(new THREE.Vector2(.55 + (R - .55) * Math.sin(a), -.9 * Math.cos(a))); } // 바깥
+  pts.push(new THREE.Vector2(R + .05, .02), new THREE.Vector2(R, .07), new THREE.Vector2(R - .08, .02)); // 둥근 테
+  for (let i = 18; i >= 0; i--) { const t = i / 18, a = t * Math.PI / 2; pts.push(new THREE.Vector2(Math.max(1e-3, (R - .1) * Math.sin(a)), -.8 * Math.cos(a))); } // 안쪽
+  pts.unshift(new THREE.Vector2(1e-3, -.9), new THREE.Vector2(.5, -.9)); const g = new THREE.LatheGeometry(pts, 72); g.computeVertexNormals();
+  const col = [], P = g.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i), r = Math.hypot(P.getX(i), P.getZ(i)), outer = r > (BOWL_R - .1) * Math.sin(Math.acos(Math.min(1, -y / .8))) + .02; const band = outer && y > -.42 && y < -.3; const c = new THREE.Color(band ? (coast ? '#59aec1' : '#ffb6cf') : (coast ? '#f2f9f6' : '#fbf6ef')); col.push(c.r, c.g, c.b); }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const m = new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .22, clearcoat: .8, clearcoatRoughness: .1, envMapIntensity: .9 })); m.position.y = BOWL_Y; scene.add(m); return m; })();
+// 바닥 그림자
+{ const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), gr = x.createRadialGradient(64, 64, 4, 64, 64, 62); gr.addColorStop(0, 'rgba(120,70,40,.32)'); gr.addColorStop(1, 'rgba(120,70,40,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 4.4), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = BOWL_Y - .91; scene.add(m); }
+
+// ---- 계란: 위가 살짝 뾰족한 진짜 계란 모양. 껍질 무늬(점·결)와 금 간 자리는 그림 한 장에 그려요 ----
+const EH = 1.3; // 반높이
+const eggPts = []; for (let i = 0; i <= 64; i++) { const t = i / 64, y = -EH + 2 * EH * t, u = (y / EH), r = .98 * Math.sqrt(Math.max(0, 1 - u * u)) * (1 - .12 * u); eggPts.push(new THREE.Vector2(Math.max(r, 1e-4), y)); }
+const eggGeo = new THREE.LatheGeometry(eggPts, 96); eggGeo.computeVertexNormals();
+const TW = 1024, TH = 512, shellC = document.createElement('canvas'); shellC.width = TW; shellC.height = TH; const sx = shellC.getContext('2d');
+const shellTex = new THREE.CanvasTexture(shellC); shellTex.colorSpace = THREE.SRGBColorSpace; shellTex.anisotropy = 4;
+const bumpC = document.createElement('canvas'); bumpC.width = TW; bumpC.height = TH; const bx = bumpC.getContext('2d'), bumpTex = new THREE.CanvasTexture(bumpC);
+const rnd = (() => { let a = 17; return () => (a = (a * 16807) % 2147483647) / 2147483647; })();
+// 만화·공룡알처럼 허리를 빙 도는 번개 모양 금(사용자 11/12 '우리가 아는 계란 깨지는 모습, 공룡알 깨지듯이'). 금 그림과 갈라지는 자리가 같은 선이에요
+const TEETH = 9, ZIG = phi => { const t = phi / (Math.PI * 2) * TEETH, f = t - Math.floor(t); return .06 + .17 * (f < .5 ? f * 4 - 1 : 3 - f * 4); }; // 높이(계란 안쪽 좌표)
+const PHI0 = Math.PI * .55; // 화면 앞쪽 가운데
+const baseC = document.createElement('canvas'); baseC.width = TW; baseC.height = TH; const bc = baseC.getContext('2d'), baseB = document.createElement('canvas'); baseB.width = TW; baseB.height = TH; const bb = baseB.getContext('2d');
+function paintBase(seed, special) { const tone = special ? '#cfeef0' : ['#f6ead9', '#f1dcc2', '#fbf4ea', '#eed6b8'][seed % 4]; bc.fillStyle = tone; bc.fillRect(0, 0, TW, TH); if (special) for (let i = 0; i < 70; i++) { const x = rnd() * TW, y = rnd() * TH, r = 6 + rnd() * 16; bc.fillStyle = `rgba(${70 + rnd() * 30 | 0},${150 + rnd() * 30 | 0},${160 + rnd() * 20 | 0},.55)`; bc.beginPath(); bc.ellipse(x, y, r * 1.3, r, rnd() * 3, 0, 7); bc.fill(); } /* 캐릭터가 든 계란: 하늘색 점박이 공룡알 */ for (let i = 0; i < 900; i++) { const x = rnd() * TW, y = rnd() * TH, r = .6 + rnd() * 1.8; bc.fillStyle = `rgba(${150 + rnd() * 40 | 0},${100 + rnd() * 30 | 0},${70 + rnd() * 20 | 0},${.05 + rnd() * .12})`; bc.beginPath(); bc.arc(x, y, r, 0, 7); bc.fill(); }
+  bb.fillStyle = '#808080'; bb.fillRect(0, 0, TW, TH); for (let i = 0; i < 2200; i++) { const x = rnd() * TW, y = rnd() * TH; bb.fillStyle = rnd() < .5 ? 'rgba(255,255,255,.18)' : 'rgba(0,0,0,.14)'; bb.fillRect(x, y, 2, 2); } }
+// 진짜 계란 금(사용자 11/12 '금 가는 게 이상해'): 두드린 자리가 움푹 꺼지고, 거기서 날카롭게 꺾인 금 몇 줄이 뻗어요.
+// 반쯤 되면 금과 금 사이를 잇는 고리 금이 생겨 조각이 되고, 조각이 살짝 꺼지며(그늘), 끝무렵엔 작은 조각이 빠져 하얀 속껍질이 보여요
+let BR = []; const toTex = (phi, y) => [((phi / (Math.PI * 2)) % 1 + 1) % 1 * TW, (1 - (y + EH) / (2 * EH)) * TH];
+function makeCracks() { BR = []; for (let k = 0; k < TEETH; k++) if (rnd() < .6) { const phi = (k + .5 + (rnd() < .5 ? 0 : .5)) / TEETH * Math.PI * 2, up = ZIG(phi) > .06; BR.push({ phi, up, L: .1 + rnd() * .16, d: (rnd() - .5) * .25 }); } } // 이빨 끝에서 짧게 갈라지는 잔금
+function line(ctx, pts, w, col, ox = 0, oy = 0) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'miter'; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(CX + p[0] + ox, CY + p[1] + oy) : ctx.moveTo(CX + p[0] + ox, CY + p[1] + oy)); ctx.stroke(); }
+function poly(ctx, pts, col) { ctx.fillStyle = col; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(CX + p[0], CY + p[1]) : ctx.moveTo(CX + p[0], CY + p[1])); ctx.closePath(); ctx.fill(); }
+function zigPts(a0, a1) { const pts = []; for (let a = a0; a <= a1 + 1e-6; a += Math.PI / 180) pts.push(toTex(a, ZIG(a))); return pts; }
+function drawTex(ctx, pts, w, col, ox = 0, oy = 0) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'miter'; for (const sh of [-TW, 0, TW]) { ctx.beginPath(); let prev = null; for (const q of pts) { if (prev && Math.abs(q[0] - prev[0]) > TW / 2) { ctx.stroke(); ctx.beginPath(); ctx.moveTo(q[0] + sh + ox, q[1] + oy); } else if (!prev) ctx.moveTo(q[0] + sh + ox, q[1] + oy); else ctx.lineTo(q[0] + sh + ox, q[1] + oy); prev = q; } ctx.stroke(); } }
+function paintCracks(p) { sx.drawImage(baseC, 0, 0); bx.drawImage(baseB, 0, 0); if (p <= 0) { shellTex.needsUpdate = bumpTex.needsUpdate = true; return; }
+  const span = Math.PI * Math.min(1, .06 + Math.pow(p, .9) * 1.02), pts = zigPts(PHI0 - span, PHI0 + span), w = 1.6 + p * 2.6; // 앞에서 양옆으로 번져 한 바퀴
+  drawTex(sx, pts, w + 2.2, 'rgba(255,252,246,.85)', 0, -1.2); drawTex(sx, pts, w, 'rgba(70,42,24,.95)'); drawTex(bx, pts, w + 2, 'rgba(0,0,0,1)');
+  if (p > .7) drawTex(sx, pts, Math.max(.8, w * .28), 'rgba(250,244,232,.8)'); // 벌어진 틈 가운데 하얀 속껍질(가늘게: 금은 진하게 보여요)
+  if (p > .35) BR.forEach(b => { let d = b.phi - PHI0; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) > span) return; const y0 = ZIG(b.phi), k = Math.min(1, (p - .35) / .4), seg = [toTex(b.phi, y0)]; for (let t = 1; t <= 4; t++) seg.push(toTex(b.phi + b.d * t / 4 + (t % 2 ? .03 : -.03), y0 + (b.up ? 1 : -1) * b.L * k * t / 4)); drawTex(sx, seg, 1.4, 'rgba(255,252,246,.7)', 0, -.8); drawTex(sx, seg, .9, 'rgba(70,42,24,.85)'); drawTex(bx, seg, 1.2, 'rgba(0,0,0,.8)'); });
+  shellTex.needsUpdate = bumpTex.needsUpdate = true; }
+const shellOut = new THREE.MeshPhysicalMaterial({ map: shellTex, bumpMap: bumpTex, bumpScale: 1.2, roughness: .62, clearcoat: .12, clearcoatRoughness: .5, sheen: .25, sheenColor: new THREE.Color('#fff4e6'), envMapIntensity: .8 });
+const egg = new THREE.Group(); scene.add(egg); const eggMesh = new THREE.Mesh(eggGeo, shellOut); eggMesh.rotation.y = -Math.PI * .55; egg.add(eggMesh);
+const EGG_Y = 1.05; egg.scale.setScalar(.8); egg.position.y = EGG_Y;
+let eggSeed = eggs; function newEgg() { eggSeed++; paintBase(eggSeed, isCharEgg()); makeCracks(); paintCracks(cur / TAPS); }
+newEgg();
+
+// ---- 갈라진 반쪽 껍질(같은 계란 모양을 칼처럼 잘라서 위·아래 두 쪽) + 노른자·흰자 ----
+const inner = new THREE.MeshStandardMaterial({ color: '#fffaf1', roughness: .7, side: THREE.BackSide });
+const HALF = (() => { const src = eggGeo.toNonIndexed(), P = src.attributes.position, N = src.attributes.normal, U = src.attributes.uv, out = [[], []]; /* 계란을 허리에서 들쭉날쭉하게 잘라 위·아래 두 쪽(한 번만 만들어요) */
+  for (let t = 0; t < P.count; t += 3) { let cy = 0, cx = 0, cz = 0; for (let k = 0; k < 3; k++) { cx += P.getX(t + k); cy += P.getY(t + k); cz += P.getZ(t + k); } cx /= 3; cy /= 3; cz /= 3; const a = Math.atan2(cx, cz), cut = ZIG((a + Math.PI * 2) % (Math.PI * 2)); /* 금 그림과 같은 지그재그로 갈라져요 */ const o = out[cy > cut ? 0 : 1]; for (let k = 0; k < 3; k++) o.push(P.getX(t + k), P.getY(t + k), P.getZ(t + k), N.getX(t + k), N.getY(t + k), N.getZ(t + k), U.getX(t + k), U.getY(t + k)); }
+  return out.map(a => { const n = a.length / 8, p = new Float32Array(n * 3), nn = new Float32Array(n * 3), uv = new Float32Array(n * 2); for (let i = 0; i < n; i++) { p.set(a.slice(i * 8, i * 8 + 3), i * 3); nn.set(a.slice(i * 8 + 3, i * 8 + 6), i * 3); uv.set(a.slice(i * 8 + 6, i * 8 + 8), i * 2); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return g; }); })();
+function halfShell(top) { const g = new THREE.Group(), mo = shellOut.clone(), mi = inner.clone(); mo.transparent = mi.transparent = true; const geo = HALF[top ? 0 : 1], a = new THREE.Mesh(geo, mo), b = new THREE.Mesh(geo, mi); a.rotation.y = b.rotation.y = eggMesh.rotation.y; g.add(a, b); return { g, mats: [mo, mi] }; }
+const yolkGeo = new THREE.SphereGeometry(.4, 40, 28), whiteGeo = new THREE.SphereGeometry(.68, 40, 24);
+const yolkMat = new THREE.MeshPhysicalMaterial({ color: '#ffad1f', roughness: .12, clearcoat: 1, clearcoatRoughness: .05, sheen: .4, sheenColor: new THREE.Color('#ffe08a') });
+const whiteMat = new THREE.MeshPhysicalMaterial({ color: '#fffdf6', roughness: .05, clearcoat: 1, clearcoatRoughness: .03, transparent: true, opacity: .62, depthWrite: false });
+const FLY = [], POOL = [];
+// ---- 도감(사용자 11/12): 깰 때마다 안에서 랜덤으로 나와요. 처음 나온 건 '새로 나왔어요!' ----
+const ANIM = [['chick', '병아리', 'Y', '#ffd84a'], ['dino', '아기 공룡', 'G', '#7fd06a'], ['slime', '말랑 슬라임', 'P', '#ff9fd0'], ['penguin', '아기 펭귄', 'K', '#3a3f5c'], ['turtle', '아기 거북이', 'B', '#c98d4e'], ['octo', '꼬마 문어', 'P', '#ff8fb8'], ['kitty', '아기 고양이', 'W', '#f3e3cf'], ['bunny', '아기 토끼', 'W', '#fffaf6'], ['frog', '개구리', 'G', '#7fd06a'], ['hedgehog', '꼬마 고슴도치', 'B', '#a87850'], ['dragon', '아기 용', 'P', '#c9a3ff'], ['bear', '아기 곰', 'B', '#b07a4a']];
+// 맛(색)마다 따로 모아요: 동물 12 × 맛 8 + 노른자 4 = 100종(사용자 11/12 '100개 정도'). 밤하늘은 별 핀, 황금은 왕관(아주 드물어요)
+const FLAV = [['', '', null, 10], ['berry', '딸기', '#ff8fb0', 4], ['mint', '민트', '#8fe3c8', 4], ['choco', '초코', '#8a5a3c', 4], ['banana', '바나나', '#ffe27a', 4], ['blue', '블루베리', '#8fa8ff', 4], ['night', '밤하늘', '#3b3f8f', 2], ['golden', '황금', '#ffcf3a', 1]];
+const KINDS = [['yolk', '노른자', 150], ['double', '쌍노른자', 36], ['heart', '하트 노른자', 24], ['rainbow', '무지개 노른자', 6]]; ANIM.forEach(a => FLAV.forEach(f => KINDS.push([f[0] ? a[0] + ':' + f[0] : a[0], a[1], f[3]])));
+const nameOf = id => { const [a, f] = id.split(':'), k = KINDS.find(x => x[0] === id), fl = FLAV.find(x => x[0] === (f || '')); return (fl && fl[1] ? T(fl[1]) + ' ' : '') + T(k ? k[1] : a); };
+let DEX = {}; try { DEX = JSON.parse(localStorage.getItem('egg-dex') || '{}') || {}; } catch (e) {}
+const pickFrom = list => { let t = list.reduce((a, k) => a + k[2], 0) * Math.random(); for (const k of list) { if ((t -= k[2]) < 0) return k[0]; } return list[0][0]; };
+const pickKind = charEgg => { const fk = Q.get('force'); if (fk && Q.has('dev')) return fk; /* 시험용 */ return pickFrom(KINDS.filter(k => charEgg ? SPR[k[0].split(':')[0]] : !SPR[k[0].split(':')[0]])); };
+const std = (c, o) => new THREE.MeshPhysicalMaterial(Object.assign({ color: c, roughness: .45, clearcoat: .4, clearcoatRoughness: .3 }, o || {}));
+const goldMat = new THREE.MeshPhysicalMaterial({ color: '#ffcf3a', metalness: .85, roughness: .18, clearcoat: 1, clearcoatRoughness: .05 });
+const rainbowGeo = (() => { const g = yolkGeo.clone(), P = g.attributes.position, c = []; for (let i = 0; i < P.count; i++) { const col = new THREE.Color().setHSL(((P.getY(i) / .4 + 1) / 2 * .8 + .95) % 1, .85, .6); c.push(col.r, col.g, col.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g; })();
+const heartGeo = (() => { const S = new THREE.Shape(); S.moveTo(0, -.32); S.bezierCurveTo(-.05, -.24, -.42, -.05, -.4, .14); S.bezierCurveTo(-.38, .34, -.12, .38, 0, .2); S.bezierCurveTo(.12, .38, .38, .34, .4, .14); S.bezierCurveTo(.42, -.05, .05, -.24, 0, -.32); const g = new THREE.ExtrudeGeometry(S, { depth: .16, bevelEnabled: true, bevelThickness: .1, bevelSize: .08, bevelSegments: 5, curveSegments: 16 }); g.center(); return g; })();
+const eye = () => new THREE.Mesh(new THREE.SphereGeometry(.045, 12, 8), std('#2a1a12', { roughness: .2, clearcoat: 1 }));
+// ---- 픽셀 캐릭터(사용자 11/12 '캐릭터는 픽셀로'): 12×12 칸 그림. M=몸(맛에 따라 색이 바뀌어요) L=배 D=짙은 몸 K=눈 P=볼 A=부리·발 등 W=흰 반짝 G=초록 Y=금 ----
+const BASE = ['............', '............', '...MMMMMM...', '..MMMMMMMM..', '.MMMMMMMMMM.', '.MMKMMMMKMM.', '.MPMMNNMMPM.', '.MMMMMMMMMM.', '.MMLLLLLLMM.', '.MLLLLLLLLM.', '..MLLLLLLM..', '...FF..FF...'];
+const SPR = { // 동물마다 BASE에서 바꾸는 줄(줄 번호: 새 줄)과 코·발 글자
+  chick: { r: { 1: '.....MM.....', 2: '...MMMMMM...' }, N: 'A', F: 'A', pal: { M: '#ffd84a', A: '#ff9a2e' } },
+  dino: { r: { 0: '....A..A....', 1: '...AMAAMA...', 2: '..AMMMMMMA..', 6: '.MPMMMMMMPM.', 7: '.MMMKMMKMMM.' }, N: 'M', F: 'M', pal: { M: '#7fd06a', A: '#ff8fb8' } },
+  slime: { r: { 2: '....MMMM....', 3: '..MMWMMMMM..', 10: '.MMMMMMMMMM.', 11: 'MM.MMMMMM.MM' }, N: 'K', F: 'M', noBelly: 1, pal: { M: '#ff9fd0' } },
+  penguin: { r: { 4: '.MMLLLLLLMM.', 5: '.MLKLLLLKLM.', 6: '.MLPLAALPLM.', 7: '.MLLLLLLLLM.' }, N: 'A', F: 'A', pal: { M: '#3a3f5c', L: '#fffaf4', A: '#ffa64d' } },
+  turtle: { r: { 0: '...DMMMMD...', 1: '..DMMDMMDM..', 2: '.DMMMMMMMMD.', 3: '..GGGGGGGG..', 4: '.GGGGGGGGGG.', 5: '.GGKGGGGKGG.', 6: '.GPGGNNGGPG.', 7: '.GGGGGGGGGG.' }, N: 'G', F: 'G', pal: { M: '#c98d4e', D: '#8a5a30', G: '#8fd27a', L: '#d9f5c0' } },
+  octo: { r: { 10: '.MMMMMMMMMM.', 11: 'M.M.M.MM.M.M' }, N: 'M', F: 'M', noBelly: 1, pal: { M: '#ff8fb8' } },
+  kitty: { r: { 0: '.M........M.', 1: '.MM......MM.', 2: '.MPMMMMMMPM.', 6: '.MPMMPPMMPM.' }, N: 'P', F: 'M', pal: { M: '#f3e3cf', L: '#fffaf4', P: '#ffb3c8' } },
+  bunny: { r: { 0: '..MP....PM..', 1: '..MP....PM..', 2: '..MMMMMMMM..' }, N: 'P', F: 'M', pal: { M: '#fffaf6', L: '#ffeef3', P: '#ffb3c8' } },
+  frog: { r: { 1: '.WWW....WWW.', 2: '.WKW....WKW.', 3: '.MMMMMMMMMM.', 5: '.MMMMMMMMMM.', 6: '.MPMKKKKMPM.' }, N: 'M', F: 'M', pal: { M: '#7fd06a', L: '#d9f5c0' } },
+  hedgehog: { r: { 0: '...D.D.D....', 1: '.D.DDDDDD.D.', 2: '..DDDDDDDD..', 3: '.DDLLLLLLDD.', 4: 'DDLLLLLLLLDD', 5: 'DDLKLLLLKLDD', 6: 'DDLPLKKLPLDD', 7: '.DLLLLLLLLD.' }, N: 'L', F: 'M', pal: { M: '#a87850', D: '#7a5234', L: '#f3dcc0' } },
+  dragon: { r: { 0: '..Y......Y..', 1: '..YM....MY..', 6: 'AMPMMNNMMPMA', 7: 'AAMMMMMMMMAA' }, N: 'M', F: 'M', pal: { M: '#c9a3ff', L: '#fff0f8', Y: '#ffd23f', A: '#ff9fd0' } },
+  bear: { r: { 1: '.MM......MM.', 2: '.MLMMMMMMLM.', 6: '.MPMLKKLMPM.', 7: '.MMMLLLLMMM.' }, N: 'K', F: 'M', pal: { M: '#b07a4a', L: '#f2d6b4' } } };
+const mix = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
+function sprGrid(k) { const d = SPR[k]; return BASE.map((row, i) => { let r = d.r[i] || row; if (d.noBelly) r = r.replace(/L/g, 'M'); return r.replace(/N/g, d.N).replace(/F/g, d.F); }); }
+function sprPal(k, fv) { const d = SPR[k], pal = Object.assign({ K: '#2a1a12', P: '#ff9fbf', W: '#ffffff', A: '#ff9a2e', G: '#8fd27a', Y: '#ffd23f' }, d.pal); const M0 = pal.M; if (!pal.L) pal.L = mix(M0, '#ffffff', .55); if (!pal.D) pal.D = mix(M0, '#000000', .3);
+  const F = fv && FLAV.find(f => f[0] === fv); if (F && F[2]) { pal.M = F[2]; if (!d.pal.L || k === 'penguin' || k === 'kitty' || k === 'bunny') pal.L = mix(F[2], '#ffffff', .6); if (d.pal.D || k === 'turtle' || k === 'hedgehog') pal.D = mix(F[2], '#000000', .32); }
+  pal.o = mix(pal.M, '#2a1020', .62); return pal; }
+const sprCache = new Map();
+function sprCanvas(id, sc) { const key = id + '@' + sc; if (sprCache.has(key)) return sprCache.get(key); const [k, fv] = id.split(':'), g = sprGrid(k), pal = sprPal(k, fv), W = 12, H = 12, c = document.createElement('canvas'); c.width = (W + 4) * sc; c.height = (H + 4) * sc; const x = c.getContext('2d');
+  const at = (cx, cy) => (g[cy] && g[cy][cx] && g[cy][cx] !== '.') ? g[cy][cx] : null;
+  for (let y = 0; y < H; y++) for (let X = 0; X < W; X++) if (at(X, y)) { x.fillStyle = pal.o; x.fillRect((X + 1) * sc, (y + 1) * sc, sc * 3, sc * 3); } // 테두리
+  for (let y = 0; y < H; y++) for (let X = 0; X < W; X++) { const ch = at(X, y); if (!ch) continue; x.fillStyle = pal[ch] || pal.M; x.fillRect((X + 2) * sc, (y + 2) * sc, sc, sc); }
+  if (fv === 'golden' || fv === 'night') { const cr = fv === 'golden' ? ['Y.Y.Y', 'YYYYY'] : ['.Y.', 'YYY', '.Y.'], ox = fv === 'golden' ? 5.5 : 10, oy = fv === 'golden' ? 0 : 1; cr.forEach((r, yy) => [...r].forEach((ch, xx) => { if (ch === '.') return; x.fillStyle = fv === 'golden' ? '#7a4a05' : '#5b3a9a'; x.fillRect((ox + xx + .5) * sc, (oy + yy + .5) * sc, sc * 2, sc * 2); })); cr.forEach((r, yy) => [...r].forEach((ch, xx) => { if (ch === '.') return; x.fillStyle = '#ffd23f'; x.fillRect((ox + xx + 1) * sc, (oy + yy + 1) * sc, sc, sc); })); }
+  if (fv === 'berry') { x.fillStyle = '#7d1020'; x.fillRect(8.5 * sc, 1.5 * sc, 4 * sc, 3 * sc); x.fillStyle = '#ff4f7b'; x.fillRect(9 * sc, 2 * sc, 3 * sc, 2 * sc); } // 리본
+  if (fv === 'mint') { x.fillStyle = '#2f5d1a'; x.fillRect(6.5 * sc, .5 * sc, 3 * sc, 3 * sc); x.fillStyle = '#5fc46a'; x.fillRect(7 * sc, 1 * sc, 2 * sc, 2 * sc); } // 새싹
+  sprCache.set(key, c); return c; }
+function makeContent(id) { const [k, fv] = id.split(':'), g = new THREE.Group();
+  if (SPR[k]) { const tex = new THREE.CanvasTexture(sprCanvas(id, 8)); tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.colorSpace = THREE.SRGBColorSpace; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true })); sp.scale.set(1.25, 1.25, 1); sp.center.set(.5, .12); g.add(sp); g.userData.sprite = sp; return { g, white: false, h: .02, pixel: true }; } // 픽셀 캐릭터는 늘 화면을 봐요
+  let white = true, h = .25;
+  if (k === 'yolk') g.add(new THREE.Mesh(yolkGeo, yolkMat));
+  else if (k === 'double') { for (const x of [-.24, .24]) { const m = new THREE.Mesh(yolkGeo, yolkMat); m.position.x = x; m.scale.setScalar(.82); g.add(m); } }
+  else if (k === 'heart') { const m = new THREE.Mesh(heartGeo, yolkMat); m.rotation.x = -.5; g.add(m); h = .2; }
+  else if (k === 'rainbow') g.add(new THREE.Mesh(rainbowGeo, new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .12, clearcoat: 1, clearcoatRoughness: .05 })));
+  else g.add(new THREE.Mesh(yolkGeo, yolkMat));
+  return { g, white, h }; }
+const DEXART = { yolk: [['..WWW..', '.WWOWW.', 'WWOOOWW', 'WOOOOOW', 'WWOOOWW', '.WWWWW.', '..WWW..'], { o: '#c98a12', W: '#fffdf6', O: '#ffad1f' }], double: [['.WWWWWWW.', 'WWOOWOOWW', 'WOOOWOOOW', 'WWOOWOOWW', '.WWWWWWW.'], { o: '#c98a12', W: '#fffdf6', O: '#ffad1f' }], heart: [['.OO.OO.', 'OOOOOOO', 'OOOOOOO', '.OOOOO.', '..OOO..', '...O...'], { o: '#c25a00', O: '#ffad1f' }],
+  chick: [['..YYY..', '.YKYKY.', '.YYOYY.', 'YYYYYYY', 'YYYYYYY', '.YYYYY.', '..O.O..'], { o: '#a86a00', Y: '#ffd84a', K: '#2a1a12', O: '#ff9a2e' }], gold: [['..GGG..', '.GWGGG.', 'GWGGGGG', 'GGGGGGG', 'GGGGGDG', '.GGGDG.', '..GGG..'], { o: '#7a4a05', G: '#ffd23f', W: '#fff7c2', D: '#d99a1e' }],
+  dino: [['....GGG.', '...GKGGG', '...GGGGG', '.P.GGG..', 'GGGGGG..', 'GGGGGG..', '.G..G...'], { o: '#2f5d1a', G: '#7fd06a', K: '#2a1a12', P: '#ff8fb8' }], slime: [['..PPP..', '.PWPPP.', 'PPPPPPP', 'PKPPPKP', 'PPPPPPP', '.PPPPP.'], { o: '#ae387e', P: '#ff9fd0', W: '#fff', K: '#2a1a12' }],
+  penguin: [['..KKK..', '.KWKWK.', '.KWOWK.', 'KKWWWKK', '.KWWWK.', '.KWWWK.', '.O...O.'], { o: '#1f2236', K: '#3a3f5c', W: '#fffaf4', O: '#ffa64d' }],
+  turtle: [['..BBB..', '.BDBDB.', 'BBBBBBBG', '.BBBBB.GG', 'G.....G'].map(r => r.padEnd(9, '.').slice(0, 9)), { o: '#5b3a1a', B: '#c98d4e', D: '#a96f37', G: '#8fd27a' }],
+  octo: [['..PPP..', '.PPPPP.', 'PPKPKPP', 'PPPPPPP', '.PPPPP.', 'P.P.P.P'], { o: '#ae387e', P: '#ff8fb8', K: '#2a1a12' }],
+  kitty: [['W.....W', 'WW...WW', 'WWWWWWW', 'WKWWWKW', 'WWWPWWW', '.WWWWW.'], { o: '#8a6a4a', W: '#f3e3cf', K: '#2a1a12', P: '#ff8fb0' }],
+  bunny: [['.W...W.', '.W...W.', '.WWWWW.', 'WKWWWKW', 'WWWPWWW', '.WWWWW.'], { o: '#b49aa6', W: '#fffaf6', K: '#2a1a12', P: '#ff8fb0' }],
+  frog: [['.GG.GG.', 'GKGGGKG', 'GGGGGGG', 'GPGGGPG', '.GGGGG.', 'G.....G'], { o: '#2f5d1a', G: '#7fd06a', K: '#2a1a12', P: '#ff9fbf' }],
+  hedgehog: [['.D.D.D.', 'DBDBDBD', 'BBBBBCC', 'BBBBCKC', 'BBBBCCK', '.BBBBC.'], { o: '#4a301a', B: '#a87850', D: '#7a5234', C: '#f3dcc0', K: '#2a1a12' }],
+  dragon: [['.Y...Y.', '.PPPPP.', 'PKPPPKP', 'PPPPPPP', 'RPWWWPR', '.PWWWP.'], { o: '#5b3a9a', P: '#c9a3ff', K: '#2a1a12', Y: '#ffd23f', W: '#fff0f8', R: '#ff9fd0' }],
+  rainbow: [['..RRR..', '.ROOOR.', 'ROYYYOR', 'ROYGYOR', 'ROYYYOR', '.ROOOR.', '..RRR..'], { o: '#7a2a5c', R: '#ff5f7e', O: '#ffa64d', Y: '#ffe45c', G: '#7fd06a' }] };
+const PXA = (rows, pal, sc) => { const h = rows.length, w = rows[0].length; let o = '', f = ''; rows.forEach((r, y) => [...r].forEach((c, x) => { if (c === '.') return; o += `<rect x="${x}" y="${y}" width="3" height="3" fill="${pal.o}" transform="translate(-1 -1)"/>`; f += `<rect x="${x + 1}" y="${y + 1}" width="1" height="1" fill="${pal[c]}"/>`; })); return `<svg viewBox="0 0 ${w + 2} ${h + 2}" width="${(w + 2) * sc}" height="${(h + 2) * sc}" shape-rendering="crispEdges" aria-hidden="true"><g transform="translate(1 1)">${o}</g>${f}</svg>`; };
+DEXART.bear = [['B.....B', 'BB...BB', 'BBBBBBB', 'BKBBBKB', 'BBMKMBB', '.BMMMB.'], { o: '#5b3a1a', B: '#b07a4a', K: '#2a1a12', M: '#f2d6b4' }];
+function dexIcon(id, sc) { const [k, fv] = id.split(':'); if (SPR[k]) { const c = sprCanvas(id, sc); return '<img alt="" src="' + c.toDataURL() + '" width="' + (c.width) + '" height="' + (c.height) + '" style="image-rendering:pixelated">'; } const a = DEXART[k]; if (!a) return ''; let pal = a[1]; if (fv) { const A = ANIM.find(x => x[0] === k), F = FLAV.find(f => f[0] === fv); if (A && F) { pal = Object.assign({}, pal, { [A[2]]: F[2] }); } } let svg = PXA(a[0], pal, sc);
+  if (fv === 'golden' || fv === 'night') svg = '<span style="position:relative;display:inline-block;line-height:0">' + svg + '<span style="position:absolute;right:-' + sc + 'px;top:-' + sc * 2 + 'px">' + PXA(fv === 'golden' ? ['Y.Y.Y', 'YYYYY'] : ['.Y.', 'YYY', '.Y.'], { o: fv === 'golden' ? '#7a4a05' : '#5b3a9a', Y: '#ffd23f' }, sc * .8) + '</span></span>'; return svg; }
+function dexBtn() { const n = KINDS.filter(k => DEX[k[0]]).length; $('dexN').textContent = n + '/' + KINDS.length; }
+function openDex() { const g = $('dexG'); g.innerHTML = ''; $('dexH').textContent = T('계란 도감') + '  ' + KINDS.filter(k => DEX[k[0]]).length + ' / ' + KINDS.length; KINDS.forEach(([id, ko]) => { const c = DEX[id] || 0, d = document.createElement('div'); d.className = 'dc' + (c ? '' : ' no'); d.innerHTML = (c ? dexIcon(id, 3) : '<i>?</i>') + '<b>' + (c ? nameOf(id) : '???') + '</b><small>' + (c ? '×' + c : '') + '</small>'; g.appendChild(d); }); $('dex').hidden = false; }
+function gotKind(k) { const first = !DEX[k]; DEX[k] = (DEX[k] || 0) + 1; try { localStorage.setItem('egg-dex', JSON.stringify(DEX)); } catch (e) {} dexBtn(); const ko = nameOf(k);
+  if (first || k !== 'yolk') { const n = $('newk'); n.innerHTML = dexIcon(k, 6) + '<div><small>' + (first ? T('새로 나왔어요!') : T('나왔어요!')) + '</small><b>' + T(ko) + '</b></div>'; n.classList.remove('on'); void n.offsetWidth; n.classList.add('on'); } }
+ // 날아가는 껍질, 그릇 속 노른자
+function splitEgg() { const wp = egg.position.clone();
+  for (const top of [true, false]) { const h = halfShell(top); h.g.position.copy(wp); h.g.rotation.copy(egg.rotation); h.g.scale.setScalar(.8); scene.add(h.g); FLY.push({ ...h, vx: top ? -1.3 : 1.3, vy: top ? 2.2 : .9, vr: top ? .9 : -1.1, t: 0 }); /* 위쪽은 왼쪽 위로 젖혀지고, 아래쪽은 오른쪽으로 벌어져요(손으로 깐 것처럼) */ }
+  const wasChar = isCharEgg(); since = wasChar ? 0 : since + 1; try { localStorage.setItem('egg-tap-since', since); } catch (e) {} rollChar(); const kind = pickKind(wasChar), C = makeContent(kind), y = C.g, w = C.white ? new THREE.Mesh(whiteGeo, whiteMat.clone()) : null; y.position.copy(wp); scene.add(y); if (w) { w.position.copy(wp); w.scale.set(.8, .9, .8); scene.add(w); }
+  const ang = rnd() * Math.PI * 2, rr = POOL.length ? .25 + rnd() * .45 : 0; POOL.push({ y, w, kind, h: C.h, solid: !C.white, pixel: !!C.pixel, vy: C.pixel ? 4.2 : 0, land: false, tx: Math.cos(ang) * rr, tz: Math.sin(ang) * rr * .6, t: 0, k: 0 }); gotKind(kind);
+  while (POOL.length > 5) { const o = POOL.shift(); o.fade = 1; FLY.push({ fadeOnly: o }); }
+  egg.visible = false; nextAt = performance.now() + 650; }
+let nextAt = 0, drop = 0;
+// ---- 반짝이(그림: books/sparkle.webp — 책장 정리에 쓰는 그림 그대로). 12/09 '앱에 안내 글 금지': 점박이 캐릭터 계란은 글자 대신 들썩이고 반짝여서 알려요. 마지막 쩍 갈라질 때도 한 번 튀어요 ----
+const SPK = [], RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); let spkMat = null, cueT = 0, cueS = 0;
+if (!THUMB) new THREE.TextureLoader().load('books/sparkle.webp', tex => { if (!alive) { tex.dispose(); return; } tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.NearestFilter; spkMat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false, toneMapped: false });
+  for (let i = 0; i < 22; i++) { const sp = new THREE.Sprite(spkMat); sp.visible = false; sp.renderOrder = 6; scene.add(sp); SPK.push({ sp, t: 1, d: 1, s: .3, vx: 0, vy: 0, g: 0 }); } }, undefined, () => {}); // 그림을 못 읽으면 반짝이만 없어요
+function spark(x, y, size, life, vx = 0, vy = 0) { const s = SPK.find(q => q.t >= q.d); if (!s) return; s.t = 0; s.d = life; s.s = size; s.vx = vx; s.vy = vy; s.g = vx || vy ? 3.2 : 0; /* 튀는 반짝이만 아래로 떨어져요 */ s.sp.position.set(x, y, 0); s.sp.scale.setScalar(.001); s.sp.visible = true; }
+function burst(n, k = 1) { for (let i = 0; i < n; i++) { const a = (i + Math.random() * .7) / n * Math.PI * 2, v = (1.5 + Math.random() * 1.5) * k; spark(Math.cos(a) * .45, EGG_Y + Math.sin(a) * .6, (.3 + Math.random() * .28) * k, .45 + Math.random() * .3, Math.cos(a) * v, Math.sin(a) * v + .6); } }
+
+// ---- 소리(진짜 녹음만) ----
+let ac = null, out = null; const bufs = { tap: [], crack: [], plop: [] }; let loaded = false;
+const loadOne = (k, f) => fetch(f).then(r => { if (!(r.ok || r.status === 0)) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(x => bufs[k].push(x)).catch(() => {});
+function audio() { if (ac || THUMB) return; try { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = .9; out.connect(ac.destination); } catch (e) { return; }
+  if (!loaded) { loaded = true; for (let i = 1; i <= 9; i++) loadOne('tap', 'sfx/real/crunch_cookie_0' + i + '.m4a'); for (let i = 1; i <= 5; i++) loadOne('crack', 'sfx/real/crack_0' + i + '.m4a'); for (let i = 1; i <= 2; i++) loadOne('plop', 'sfx/real/plop_0' + i + '.m4a'); } }
+function play(k, rate, gain) { if (!ac || !bufs[k].length) return; try { if (window.SlimeSound && SlimeSound.muted && SlimeSound.muted()) return; } catch (e) {} if (ac.state === 'suspended') ac.resume(); const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = bufs[k][Math.random() * bufs[k].length | 0]; s.playbackRate.value = rate * (.94 + Math.random() * .12); g.gain.value = gain; s.connect(g).connect(out); s.start(); }
+const Hap = (() => { let H = null; try { H = P0 && P0.Capacitor && P0.Capacitor.isNativePlatform && P0.Capacitor.isNativePlatform() ? P0.Capacitor.Plugins && P0.Capacitor.Plugins.Haptics : null; } catch (e) {} const q = p => { try { p && p.catch && p.catch(() => {}); } catch (e) {} }; return { light() { H && q(H.impact({ style: 'LIGHT' })); }, mid() { H && q(H.impact({ style: 'MEDIUM' })); }, heavy() { H && q(H.impact({ style: 'HEAVY' })); } }; })();
+
+// ---- 화면 위 글자: 순위·횟수·진행 ----
+const SR = (P0 && P0.SlimeRank) || window.SlimeRank; let rk = 0; try { rk = ls.get('egg-rank'); } catch (e) {}
+const tEl = $('kccT');
+function showTop() { $('kccN').textContent = total.toLocaleString() + T('번'); tEl.textContent = rk ? T('세계 랭킹') + ' ' + T('{n}위').replace('{n}', rk) : T('랭킹'); if (showTop.rk !== rk) { showTop.rk = rk; try { window.SlimeRankBadge && window.SlimeRankBadge(rk, tEl); } catch (e) {} }
+  $('progI').style.width = (cur / TAPS * 100) + '%'; $('eggN').textContent = T('계란 {n}개').replace('{n}', eggs.toLocaleString()) + '  ·  ' + cur + ' / ' + TAPS; }
+tEl.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); try { report(true); P0 && P0.openBall && P0.openBall('rank.html?cat=egg'); } catch (er) {} });
+let repT = 0; function report(now) { clearTimeout(repT); const go = () => { try { SR && SR.report && SR.report('egg_tap_total', total); } catch (e) {} }; if (now) go(); else repT = setTimeout(go, 2500); }
+async function refreshRank() { if (document.hidden || !SR || !SR.configured) return; try { await SR.sync([{ board: 'egg_tap_total', score: total }]); const r = await SR.me('egg_tap_total', 'all'); if (r && r.ok && r.rank) { rk = r.rank; ls.set('egg-rank', rk); showTop(); } } catch (e) {} }
+setTimeout(refreshRank, 300); setInterval(refreshRank, 15000); dexBtn(); $('dexT').textContent = T('도감'); $('dexH').textContent = T('계란 도감'); $('dexX').textContent = T('닫기'); $('dexB').addEventListener('pointerdown', e => { e.stopPropagation(); }); $('dexB').onclick = e => { e.stopPropagation(); openDex(); }; $('dex').addEventListener('pointerdown', e => e.stopPropagation()); $('dexX').onclick = () => { $('dex').hidden = true; };
+showTop();
+
+// ---- 두드리기 ----
+let squash = 0, squashV = 0, shake = 0, lastTap = 0;
+function popText(x, y, t) { const d = document.createElement('div'); d.className = 'pop'; d.textContent = t; d.style.left = x + 'px'; d.style.top = y + 'px'; document.body.appendChild(d); setTimeout(() => d.remove(), 1100); }
+function tap(e) { audio(); if (!egg.visible || drop > 0) return; const now = performance.now(); lastTap = now; cur++; total++; ls.set(K_TOTAL, total); ls.set(K_CUR, cur);
+  squashV -= 3.2; shake = .14; report();
+  if (cur >= TAPS) { cur = 0; eggs++; ls.set(K_EGGS, eggs); ls.set(K_CUR, 0); play('tap', .85, .9); play('crack', .9, .55); Hap.heavy(); burst(isCharEgg() ? 14 : 8, isCharEgg() ? 1.25 : 1); splitEgg(); /* 마지막 한 번은 더 세게 울리고 반짝이가 튀어요 */ popText(innerWidth / 2, innerHeight * .42, T('깨졌다!')); }
+  else { play('tap', 1.35 + cur / TAPS * .25, .22 + cur / TAPS * .25); Hap.light(); paintCracks(cur / TAPS); }
+  showTop(); kick(); }
+cv.addEventListener('pointerdown', e => { e.preventDefault(); tap(e); });
+
+// ---- 그리기 ----
+function resize() { const w = innerWidth, h = innerHeight;
+  if (coast) coast.setScene({ THREE, scene, W: w, H: h }, 'bench');
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2.5)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < .6 ? 34 : 28; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+let last = 0;
+function frame(t) { rafId = 0; if (!alive) return; const dt = Math.min(.05, last ? (t - last) / 1000 : .016); last = t; let busy = false;
+  // 톡 눌리는 말랑 반동
+  squashV += (-squash * 120 - squashV * 12) * dt; squash += squashV * dt; if (Math.abs(squash) > .001 || Math.abs(squashV) > .01) busy = true;
+  shake = Math.max(0, shake - dt); const sh = shake > 0 ? Math.sin(t * .09) * shake * .25 : 0;
+  // 캐릭터 계란(점박이): 안에서 꼼지락거리듯 2.2초마다 들썩들썩 + 둘레에 반짝이가 깜박여요(글자 없이 알려요)
+  let wob = 0, hop = 0; if (charNow && egg.visible && drop === 0 && !THUMB) { const w = ((t - cueT) % 2200) / 700; if (w < 1 && !RM) { const o = Math.sin(w * Math.PI * 4) * (1 - w); wob = o * .13; hop = Math.abs(o) * .06; }
+    if (t > cueS) { cueS = t + 190 + Math.random() * 170; const a = Math.random() * Math.PI * 2, r = .78 + Math.random() * .5; spark(Math.cos(a) * .86 * r, EGG_Y + Math.sin(a) * 1.02 * r, .26 + Math.random() * .26, .55 + Math.random() * .35); } busy = true; }
+  egg.scale.set(.8 * (1 - squash * .5), .8 * (1 + squash), .8 * (1 - squash * .5)); egg.rotation.z = sh + Math.sin(t * .0012) * .025 + wob; egg.position.y = EGG_Y + Math.sin(t * .0017) * .04 + hop;
+  if (!egg.visible && t > nextAt) { egg.visible = true; drop = 1; newEgg(); showTop(); }
+  if (drop > 0) { drop = Math.max(0, drop - dt * 2.4); const k = drop; egg.position.y = EGG_Y + k * k * 4.2; busy = true; if (drop === 0) { squashV -= 2.4; play('tap', .7, .25); if (charNow) { cueT = t; cueS = t + 260; burst(6, .7); } /* 점박이 계란은 내려앉자마자 들썩 + 반짝 */ } }
+  for (let i = FLY.length - 1; i >= 0; i--) { const f = FLY[i]; busy = true;
+    if (f.fadeOnly) { const o = f.fadeOnly; if (!o.cl) { o.cl = 1; o.y.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.material.transparent = true; } }); } o.fade -= dt * 1.5; const a = Math.max(0, o.fade); o.y.traverse(m => { if (m.isMesh) m.material.opacity = a; }); if (o.w) o.w.material.opacity = .62 * a; if (o.fade <= 0) { scene.remove(o.y); o.y.traverse(m => { if (m.isMesh) m.material.dispose(); }); if (o.w) { scene.remove(o.w); o.w.material.dispose(); } FLY.splice(i, 1); } continue; }
+    f.t += dt; f.vy -= 9 * dt; f.g.position.x += f.vx * dt; f.g.position.y += f.vy * dt; f.g.rotation.z += f.vr * dt; const op = Math.max(0, 1 - Math.max(0, f.t - .45) * 2.2); f.mats.forEach(m => m.opacity = op);
+    if (op <= 0) { scene.remove(f.g); f.mats.forEach(m => m.dispose()); FLY.splice(i, 1); } }
+  for (const s of SPK) { if (s.t >= s.d) continue; s.t += dt; busy = true; if (s.t >= s.d) { s.sp.visible = false; continue; } s.vy -= s.g * dt; s.sp.position.x += s.vx * dt; s.sp.position.y += s.vy * dt; s.sp.scale.setScalar(Math.max(.001, s.s * Math.round(Math.sin(s.t / s.d * Math.PI) * 5) / 5)); } // 뚝뚝 끊기게 커졌다 작아져요(픽셀 느낌)
+  const floor = BOWL_Y - .55;
+  for (const o of POOL) { if (o.land) { o.k = Math.min(1, o.k + dt * 3); const e2 = 1 - Math.pow(1 - o.k, 3); if (o.w) o.w.scale.set(.8 + e2 * .75, .9 - e2 * .68, .8 + e2 * .75); if (o.pixel) { const ph = (t * .004 + o.tx * 7) % (Math.PI * 2), hop = Math.max(0, Math.sin(ph)); o.y.position.y = o.baseY + Math.round(hop * 4) / 4 * .14; o.y.scale.set(1 + (1 - hop) * .04, 1 - (1 - hop) * .05, 1); busy = true; continue; } /* 픽셀 캐릭터는 폴짝폴짝(뚝뚝 끊기게) */ if (!o.solid) o.y.scale.set(1 + e2 * .05, 1 - e2 * .18, 1 + e2 * .05); else { o.y.scale.set(1 + Math.sin(o.k * 9) * .06 * (1 - o.k), 1 - Math.sin(o.k * 9) * .08 * (1 - o.k), 1); o.y.rotation.y = Math.sin(t * .002 + o.tx * 5) * .35; } if (o.k < 1 || o.solid) busy = true; continue; }
+    busy = true; o.vy -= 11 * dt; o.y.position.y += o.vy * dt; o.y.position.x += (o.tx - o.y.position.x) * Math.min(1, dt * 6); o.y.position.z += (o.tz - o.y.position.z) * Math.min(1, dt * 6); if (o.w) { o.w.position.set(o.y.position.x, o.y.position.y - .12, o.y.position.z); }
+    const stack = POOL.indexOf(o) * .035; if (o.y.position.y < floor + o.h + stack) { o.y.position.y = floor + o.h + stack; if (o.w) o.w.position.y = floor + .1 + stack; o.land = true; o.baseY = o.y.position.y; play('plop', o.solid ? 1.25 : 1, .75); Hap.light(); } }
+  renderer.render(scene, camera); rafId = requestAnimationFrame(frame); } // 계란이 늘 살짝 흔들려서 계속 그려요(장면이 가벼워요)
+function kick() { if (!rafId && alive) rafId = requestAnimationFrame(frame); }
+kick();
+if (THUMB) { camera.position.set(0, 2.6, 8.4); camera.lookAt(0, .05, 0); cur = Math.round(TAPS * .8); newEgg(); paintCracks(.8); setTimeout(() => { window.__thumbReady = true; }, 400); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) report(true); });
+
+// 시험용
+if (Q.has('dev')) window.__egg = { tap: () => tap({}), state: () => ({ total, eggs, cur, pool: POOL.length, fly: FLY.length }) }; /* 시험용은 개발 모드에서만(랭킹 숫자를 마음대로 못 올리게) */
+window.slimeBack = () => { report(true); try { if (P0 && P0.closeBall) P0.closeBall('home'); } catch (e) {} return true; };
+window.slimeDispose = () => { report(true); alive = false; cancelAnimationFrame(rafId); try { ac && ac.close(); } catch (e) {} scene.traverse(o => { if (o.isMesh) { o.geometry.dispose(); [].concat(o.material).forEach(m => m.dispose()); } }); shellTex.dispose(); bumpTex.dispose(); if (spkMat) { spkMat.map && spkMat.map.dispose(); spkMat.dispose(); } if (coast) scene.background?.dispose(); if (scene.environment) scene.environment.dispose(); renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) {} };
+</script>
+<script src="emoji-art.js"></script>
+</body>
+</html>

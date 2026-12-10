@@ -1,0 +1,247 @@
+:root{--pink-edge:#a62770;--pink-face:#ff9bd0;--pink-light:#fff0fa;--ink:#803063;--muted:#97658d;font-family:ui-monospace,Consolas,monospace}
+body:not(.play-mode){background:radial-gradient(ellipse at 50% 40%,#fff 30%,#fff0f8 100%);color:var(--ink)}body:before{display:none}.shell{max-width:820px;padding:18px 22px 26px}.topbar{margin-bottom:12px}.brand{color:#bb337b;letter-spacing:.16em}.head{margin:18px 0 22px;align-items:center;justify-content:center;position:relative}.head h2{color:#c02d7f;filter:drop-shadow(0 3px #ffe0f1)}.head .pixel-text{height:clamp(20px,4.2vw,35px);max-width:100%}.head .step{font-size:12px;color:#b777bc;margin-left:12px;white-space:nowrap}.pixel-text{display:block;height:17px;max-width:100%;width:auto;margin:auto;shape-rendering:crispEdges}
+button:not(.art-hit),select{border-radius:0!important;border:3px solid #ae387e!important;color:#85255f!important;background:#fff2fa!important;box-shadow:inset 3px 3px #fff9,inset -3px -3px #ed9ccd,0 4px 0 #c795cb,0 7px 0 #853779!important;font-weight:800}button:not(.art-hit){transition:transform .1s,filter .1s}button:not(.art-hit):active{transform:translateY(4px);filter:brightness(1.05)}button:focus-visible{outline:3px solid #7c47cc!important;outline-offset:5px}button.primary,.material-panel button[aria-pressed=true],.part-size-control button[aria-pressed=true]{background:linear-gradient(120deg,#ffb1db,#f573bf)!important;color:white!important;border-color:#a52770!important}.primary{min-height:58px}.secondary{min-height:48px}.app-back,.sound{min-width:46px;height:44px;font-size:24px}.glass,.material-panel{border-radius:0!important;backdrop-filter:none!important}.hero{min-height:100dvh}.hero-copy{display:none}.pixel-home{position:relative;height:100dvh;width:min(100vw,56.25dvh);margin:auto;flex:none}.home-art{width:100%;height:100%;display:block}.art-hit{position:absolute;background:transparent!important;border:0!important;box-shadow:none!important;cursor:pointer;color:transparent;padding:0}.art-hit:active{background:#ff75c42a!important;transform:translateY(3px)}.make-hit{left:24%;top:45.1%;width:52%;height:10.8%}.play-hit{left:24%;top:59.3%;width:52%;height:10.8%}.shelf-hit{left:21.5%;top:73%;width:57%;height:11.5%}body[data-screen=home] .shell{padding:0;max-width:none}body[data-screen=home]{overflow:hidden}.pixel-intro{position:fixed;inset:0;z-index:2000;background:#fff7fc;display:grid;place-items:center;transition:opacity .18s}.start-art{position:relative;width:min(100vw,56.25dvh);height:100dvh}.start-art>img{width:100%;height:100%;display:block}.start-hit{left:35.5%;top:51.5%;width:29%;height:6.5%}.pixel-intro.leaving{opacity:0}.booting{overflow:hidden}.boot-progress{position:absolute;left:25%;top:51%;width:50%;padding:8px;background:#ffeafa;text-align:center;color:#d31d80;font-size:12px}.boot-track{display:block;border:3px solid #e766ae;height:18px;margin-bottom:8px;overflow:hidden}.boot-track i{display:block;height:100%;width:40%;background:repeating-linear-gradient(90deg,#ff82bf 0 13px,#fff3fa 13px 16px);animation:loadSlide 1s linear infinite}@keyframes loadSlide{to{transform:translateX(250%)}}
+.material-panel{padding:0;background:transparent;border:0;margin-bottom:12px;display:flex;flex-direction:column}.material-choices{gap:12px;margin:0 5px 16px}.material-choices button{min-height:58px}.material-panel h3{font-size:17px;letter-spacing:.1em;text-align:center;margin:18px 0 14px}.material-panel>div:has([data-finish]){order:2;background:#fff0f9;border:3px solid #d475b1;padding:0 14px 8px;margin:16px 0}.material-panel>h3:not([hidden]){order:3}.pigment-choices{order:4;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}.pigment-choices button{font-size:8px;padding:8px 2px;min-height:66px;border-width:2px!important}.pigment-choices i{width:clamp(22px,5vw,44px);height:clamp(22px,5vw,44px);border-radius:6px;box-shadow:inset 3px 3px 0 #fffa,inset -3px -3px 0 #0002}.color-actions{order:5;margin:18px 0;gap:14px}.color-actions .pixel-text{height:12px}.color-strength{order:6;background:#fff0f9;border:3px solid #d475b1;padding:16px 12px;color:#a64185}.color-strength input{accent-color:#ed70b4}.builder-footer{position:static;max-width:none;margin-top:24px;padding:0 7px 8px}.builder-footer button{min-height:64px}.builder-footer .pixel-text{height:22px}
+#makeStage,#decorateStage{display:block!important;width:100%;height:clamp(230px,38dvh,470px);min-height:230px;border:7px solid #f197cf!important;border-radius:0!important;outline:3px solid #a33b82;box-shadow:inset 3px 3px #fff,0 6px #e9aedc!important;background:white!important;margin:5px 0 12px;overflow:hidden}#makeStage:after,#decorateStage:after{display:none}.decorate-layout>div+div{border:3px solid #ca70aa;background:#fff0f9;padding:14px;margin-top:24px}.pour-amount,.part-category-label{font-size:12px;color:#9a4786}.pour-amount select,.part-category-label select{min-height:38px;padding:4px 8px;font-size:12px;margin:0 8px 7px}.part-size-control{margin-top:15px}.part-size-control legend{color:#a74086}.part-size-control legend span{font-size:10px}.part-size-control button{min-height:42px}.part-size-control [role=group]{gap:12px}#parts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-height:none;overflow:visible;padding:8px 3px 10px}.part{min-height:112px;border:2px solid #d68dbd!important;box-shadow:0 3px #e2b2d6!important;background:#fffafd!important}.part .catalog-icon{width:clamp(44px,8vw,80px);height:clamp(44px,8vw,80px);object-fit:contain}#parts .part b{font-family:system-ui,sans-serif;font-size:10px}.count{background:#e879b5;color:white}.mixbar{gap:14px;margin-top:18px;padding:0 2px 5px}.mixbar button:first-child{flex:.5}.mixbar button:last-child{flex:1}.hint{display:none}.material-badge{display:none}.play-tools{top:max(18px,env(safe-area-inset-top));left:18px;right:18px}.play-tools button{background:#ff94cb!important;color:white!important;border-color:#8f326b!important}.play-tools button:first-child{font-size:28px}.play-tools button:nth-child(2){position:fixed;left:18px;bottom:max(24px,env(safe-area-inset-bottom));min-width:142px}.play-tools button:last-child{margin-left:auto;font-size:25px}.play-tools .pixel-text{height:13px}body.play-mode .actions{position:fixed!important;left:auto!important;right:18px!important;bottom:max(24px,env(safe-area-inset-bottom))!important;margin:0;z-index:25;gap:12px}body.play-mode .actions button{height:48px;min-width:86px;font-size:12px;padding:0 14px}body.play-mode .actions .pixel-text{height:12px}#resetSlime{position:fixed;right:18px;top:84px;min-width:48px!important;height:34px!important;min-height:34px!important;opacity:.85}#resetSlime .pixel-text{height:8px}.play-stage{border:0!important;border-radius:0!important;box-shadow:none!important}.jar{border:3px solid #d984b9;background:#fff2fa;padding:12px}.jar-art{border-radius:0}.privacy{font-family:system-ui,sans-serif;font-size:12px;background:#fff0f9}.toast{font-family:system-ui,sans-serif;border:2px solid #fff;border-radius:0;background:#a13c7a}
+@media(max-width:430px){.shell{padding:14px 14px 24px}.pixel-text{height:14px}.head .pixel-text{height:19px}.material-choices button{min-height:48px}.pigment-choices{gap:5px}.pigment-choices button{font-size:7px}.part-category-label select{max-width:70%}.decorate-layout>div+div{padding:10px}#parts{gap:7px}.part{min-height:94px}body.play-mode .actions button{min-width:75px}}
+.charm-tabs{display:flex;gap:12px;margin:0 3px 16px}.charm-tabs button{flex:1;min-width:0;min-height:46px;background:#ffb9de!important}.charm-tabs .pixel-text{height:13px}.charm-tabs button[aria-pressed=true]{background:#f473bd!important;color:white!important}#parts{margin-bottom:16px}.part-size-control{margin:12px 0}.pour-amount{margin-top:14px}.decorate-layout .mixbar{margin-top:12px}.head .pixel-text path{stroke:currentColor;stroke-width:.12}
+#decorateStage{height:32dvh;min-height:210px}.charm-tabs button{border-top:5px solid #e772b7!important;border-bottom:5px solid #c54697!important}.mixbar .primary,.builder-footer .primary{border-top:6px solid #ffc8e7!important;border-bottom:6px solid #d05da6!important}
+.home-art{image-rendering:crisp-edges;image-rendering:pixelated}body:not(.keyboard-nav) .art-hit:focus,body:not(.keyboard-nav) .art-hit:focus-visible{outline:none!important}
+@media(prefers-reduced-motion:reduce){.boot-track i{animation:none;width:100%}.pixel-intro,button{transition:none!important}}
+.jar-art.has-preview{height:auto;aspect-ratio:1;background:#fff7fc;border:2px solid #edc3df;overflow:visible}.jar-art.has-preview:before,.jar-art.has-preview:after{display:none}.jar-art.has-preview img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}.jar>button{width:100%;margin-top:14px}.jar h3,.jar p{font-family:system-ui,sans-serif}.jar .secondary{font-size:11px;min-height:40px;box-shadow:0 3px #c795cb!important}.jar{min-width:0}.jar h3{line-height:1.5;word-break:keep-all;overflow-wrap:break-word}.part:disabled{opacity:.45;cursor:not-allowed}
+
+/* Live pixel artwork: every letter, heart, border and button is a crisp vector or CSS shape. */
+.native-pixel-home,.native-pixel-intro{background:radial-gradient(ellipse at 50% 45%,#fff 32%,#fff4fb 76%,#ffe8f6 100%)}
+.native-pixel-home{width:100%;height:auto;min-height:100dvh;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.app-version{position:absolute;bottom:18px;left:0;right:0;text-align:center;color:#97658d;font:12px ui-monospace,Consolas,monospace}
+/* 개인정보처리방침: 홈 맨 아래(버전 위) 작은 링크, 누르면 앱 안 창으로 열려요 */
+.app-privacy-link{position:absolute;bottom:34px;left:50%;transform:translateX(-50%);z-index:3;display:inline-flex;align-items:center;padding:6px 12px;min-height:32px;color:#8a4f7e;font:600 12.5px system-ui,-apple-system,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.app-privacy-link:focus-visible{outline:3px solid #d4287f;outline-offset:2px}
+.privacy-sheet{position:fixed;inset:0;z-index:2147483000;background:rgba(59,36,64,.45);display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+.privacy-sheet-box{position:relative;width:min(100%,560px);height:min(100%,760px);background:#fff6fb;border:5px solid #f197cf;outline:3px solid #a33b82;box-shadow:0 6px #e9aedc;display:flex;flex-direction:column}
+.privacy-sheet-box iframe{flex:1;width:100%;border:0;background:#fff6fb}
+.privacy-sheet-close{align-self:flex-end;margin:6px;min-height:40px;padding:6px 16px;border:3px solid #a33b82;background:#ffd8ee;color:#3b2440;font:700 14px system-ui,-apple-system,sans-serif;cursor:pointer}
+.privacy-sheet-close:focus-visible{outline:3px solid #d4287f;outline-offset:2px}
+.native-home-scene,.native-start-scene{position:relative;isolation:isolate;width:min(100%,620px);min-height:100dvh;padding:clamp(52px,10dvh,120px) 36px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(40px,6dvh,74px)}
+.native-brand-window,.native-start-window{position:relative;width:100%;max-width:470px;border:4px solid #ed328f;background:#fff0f9;box-shadow:inset 3px 3px #fff,0 5px #ffd0e9,5px 10px #fbe4f3}
+.native-brand-window:before,.native-start-window:before{content:"";position:absolute;left:4px;right:4px;top:-8px;height:4px;background:#ff90c9}
+.native-brand-window:after,.native-start-window:after{content:"";position:absolute;top:5px;bottom:5px;left:-8px;width:4px;background:#ff90c9}
+.pixel-window-bar{height:clamp(38px,5.5dvh,56px);margin:4px 4px 0;display:flex;align-items:center;justify-content:space-between;padding:8px 13px;background:linear-gradient(90deg,#ffb8dc,#ff9fd1);border-bottom:2px solid #ffd3e9}
+.window-hearts{display:flex;align-items:center;gap:12px;color:#f871b6}.window-hearts .pixel-heart{width:25px;height:24px}.window-hearts .pixel-heart:first-child{color:#bd8ef5}.window-hearts .pixel-heart:last-child{color:#fffafd}.pixel-heart{display:block;shape-rendering:crispEdges}
+.window-sparkle{width:24px;height:24px;color:#e942a0}.window-sparkle svg,.brand-twinkle svg,.ornament svg{width:100%;height:100%;display:block;shape-rendering:crispEdges}
+.native-brand-body{min-height:clamp(100px,14dvh,154px);padding:27px 16px;display:flex;align-items:center;justify-content:center;gap:16px;background:linear-gradient(145deg,#fff8fd,#ffe9f5)}
+.native-brand-title{margin:0!important;padding:0!important;line-height:1!important;max-width:none!important;color:#c81370!important;flex:1;min-width:0}
+.native-brand-title .pixel-text{width:100%;height:auto;max-height:49px;filter:drop-shadow(0 3px #fff);margin:0;overflow:visible}
+.brand-twinkle{width:18px;height:18px;flex:none;color:#eb429b}
+.brand-corner-heart{position:absolute;bottom:-24px;right:-18px;width:58px;height:55px;color:#ff8bc6;filter:drop-shadow(3px 4px #fff)}.brand-corner-heart svg{width:100%;height:100%}
+.native-home-buttons{display:flex;flex-direction:column;align-items:center;gap:clamp(24px,4dvh,42px);width:100%}
+button.native-game-button{position:relative;display:block;width:min(84%,356px);height:clamp(75px,11dvh,108px);min-height:0;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:#fff!important;cursor:pointer;isolation:isolate;transition:none!important}
+button.native-game-button:active{transform:none!important;filter:none!important}
+.native-button-plinth{position:absolute;inset:12px 0 0;background:#793056;clip-path:polygon(0 10px,6px 10px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 10px,100% 10px,100% calc(100% - 10px),calc(100% - 6px) calc(100% - 10px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 10px),0 calc(100% - 10px))}
+.native-button-plinth:after{content:"";position:absolute;inset:4px 5px 5px;background:#c3b8df;border-top:5px solid #f9f4ff;border-bottom:5px solid #9e8dc2}
+.native-button-face{position:absolute;top:0;bottom:13px;left:8px;right:8px;display:flex;align-items:center;justify-content:center;gap:14px;background:linear-gradient(135deg,#ffb2d9 0%,#ff94ca 52%,#ffacd6 100%);border:4px solid #be1c70;box-shadow:inset 4px 4px #fff0f9,inset -4px -4px #e560a5,0 4px #852753;transition:transform .09s ease-out;clip-path:polygon(0 7px,7px 7px,7px 0,calc(100% - 7px) 0,calc(100% - 7px) 7px,100% 7px,100% calc(100% - 7px),calc(100% - 7px) calc(100% - 7px),calc(100% - 7px) 100%,7px 100%,7px calc(100% - 7px),0 calc(100% - 7px))}
+.native-button-face:before{content:"";position:absolute;left:12px;right:12px;bottom:8px;height:4px;background:#ffd4ec;pointer-events:none}
+.native-button-face:after{content:"";position:absolute;left:13px;top:10px;width:9px;height:4px;background:#fff6fc;box-shadow:-4px 4px #fff6fc;pointer-events:none}
+.native-button-label{display:block;width:83%;position:relative;padding:9px 0 12px}.native-button-label .pixel-text{height:clamp(22px,3.4dvh,32px);max-width:100%;color:#fff8fd;filter:drop-shadow(0 2px #e677b1)}
+.native-home-buttons button:last-child{width:min(91%,386px)}.native-home-buttons button:last-child .pixel-text{height:clamp(18px,2.8dvh,28px)}
+button.native-game-button:active .native-button-face{transform:translateY(7px)}button.native-game-button:disabled{cursor:wait;opacity:.55}
+body:not(.keyboard-nav) button.native-game-button:focus,body:not(.keyboard-nav) button.native-game-button:focus-visible{outline:none!important}
+.native-ornaments{position:absolute;inset:0;pointer-events:none;z-index:-1;overflow:hidden}.ornament{position:absolute;display:block}.ornament-heart{width:39px;height:38px;top:7%;left:16%;color:#f9a4d4;transform:rotate(-9deg)}.ornament-heart svg{width:100%;height:100%}.ornament-star{color:#f569b7}.star-1{width:23px;height:23px;top:10%;right:17%}.star-2{width:22px;height:22px;top:44%;left:3%}.star-3{width:20px;height:20px;top:65%;right:4%}.star-4{width:17px;height:17px;bottom:8%;left:16%}.star-5{width:14px;height:14px;bottom:10%;right:18%}.pixel-confetti{position:absolute;width:8px;height:8px;border:2px solid #f989c5}.confetti-one{top:18%;left:7%}.confetti-two{top:54%;right:6%}.confetti-three{bottom:15%;left:5%}
+.native-pixel-intro{overflow:auto;display:flex;align-items:center;justify-content:center}.native-start-scene{gap:clamp(48px,8dvh,90px)}.native-start-window{max-width:390px;border-color:#d65399;background:#ffe6f4}.native-start-window .pixel-window-bar{height:34px;background:#f39ac6}.native-start-window .window-hearts .pixel-heart{height:17px;width:18px}.native-start-window .window-sparkle{width:18px;height:18px}.native-start-content{padding:28px 18px 24px;display:flex;align-items:center;flex-direction:column;gap:25px;background:#fff0f9}.start-question{width:100%;color:#d33c8c;line-height:1}.start-question .pixel-text{height:clamp(18px,3dvh,25px);max-width:100%}
+button.native-start-button{width:78%;max-width:270px;height:79px}.native-start-button .native-button-face>.pixel-heart{width:30px;height:28px;color:#ffc0de}.start-word .pixel-text{height:21px;color:white}.native-start-button .native-button-face:before{bottom:7px}
+.native-boot-progress{position:relative;width:78%;display:flex;flex-direction:column;align-items:center;gap:12px;min-height:45px}.native-boot-track{width:100%;height:16px;border:2px solid #d677a9;padding:2px;background:#fff;overflow:hidden}.native-boot-track i{display:block;width:35%;height:100%;background:repeating-linear-gradient(90deg,#f58cbf 0 10px,#ffd9ed 10px 12px);animation:nativeLoad 1.2s ease-in-out infinite alternate}.boot-status{color:#c55392}.boot-status .pixel-text{height:9px}.native-pixel-intro.ready .native-boot-track i{width:100%;animation:none}.native-pixel-intro.ready .boot-status{color:#b26aad}@keyframes nativeLoad{to{transform:translateX(185%)}}
+@media(max-width:380px){.native-home-scene,.native-start-scene{padding-left:27px;padding-right:27px}.window-hearts{gap:8px}.window-hearts .pixel-heart{width:21px;height:20px}.native-brand-body{gap:9px;padding-left:12px;padding-right:12px}.brand-twinkle{width:12px;height:12px}.brand-corner-heart{width:46px;height:44px;right:-15px;bottom:-21px}.native-start-content{padding-left:13px;padding-right:13px}}
+@media(max-height:620px){.native-home-scene,.native-start-scene{padding-top:32px;padding-bottom:32px;gap:28px}.native-brand-body{min-height:80px;padding-top:21px;padding-bottom:21px}.native-brand-title .pixel-text{max-height:35px}.pixel-window-bar{height:34px}.native-home-buttons{gap:19px}button.native-game-button{height:69px}.native-home-buttons .pixel-text{height:22px}.native-start-content{padding:20px 16px;gap:18px}.native-start-button .native-button-face>.pixel-heart{width:25px;height:24px}.ornament-heart{top:3%}.native-boot-progress{gap:7px;min-height:37px}}
+@media(prefers-reduced-motion:reduce){.native-button-face{transition:none}.native-boot-track i{animation:none;width:100%}}
+
+/* ===== 첫 화면 하트·반짝이 움직임 (픽셀 게임 느낌으로 톡톡 끊기게) ===== */
+@keyframes kkFloat{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-10px) rotate(6deg)}}
+@keyframes kkTwinkle{0%,100%{transform:scale(1) rotate(0);opacity:1}40%{transform:scale(.45) rotate(45deg);opacity:.35}70%{transform:scale(1.25) rotate(90deg);opacity:1}}
+@keyframes kkBeat{0%,100%{transform:scale(1)}14%{transform:scale(1.22)}28%{transform:scale(1)}42%{transform:scale(1.14)}60%{transform:scale(1)}}
+@keyframes kkHop{0%,60%,100%{transform:translateY(0)}20%{transform:translateY(-5px)}40%{transform:translateY(0)}}
+@keyframes kkBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes kkRise{0%{transform:translate(0,0) scale(.6);opacity:0}12%{opacity:.95}50%{transform:translate(var(--sway),-45vh) scale(1)}100%{transform:translate(0,-95vh) scale(.8);opacity:0}}
+@keyframes kkBlink{0%,100%{opacity:1}50%{opacity:.25}}
+.native-ornaments .ornament-heart{animation:kkFloat 2.4s steps(8) infinite}
+.native-ornaments .ornament-star{animation:kkTwinkle 1.8s steps(6) infinite}
+.native-ornaments .star-2{animation-delay:-.4s}.native-ornaments .star-3{animation-delay:-.8s;animation-duration:2.2s}
+.native-ornaments .star-4{animation-delay:-1.2s}.native-ornaments .star-5{animation-delay:-1.5s;animation-duration:2.6s}
+.native-ornaments .pixel-confetti{animation:kkBlink 1.6s steps(2) infinite}
+.native-ornaments .confetti-two{animation-delay:-.5s}.native-ornaments .confetti-three{animation-delay:-1s}
+.window-hearts .pixel-heart{display:inline-block;animation:kkHop 1.8s steps(4) infinite}
+.window-hearts .pixel-heart:nth-child(2){animation-delay:.15s}.window-hearts .pixel-heart:nth-child(3){animation-delay:.3s}
+.window-sparkle svg,.brand-twinkle svg{animation:kkTwinkle 2s steps(6) infinite}
+.brand-twinkle+h1+.brand-twinkle svg{animation-delay:-1s}
+.brand-corner-heart{animation:kkBeat 1.4s steps(10) infinite;transform-origin:50% 60%}
+.native-pixel-home .native-game-button{animation:kkBob 2.6s steps(4) infinite}
+.native-pixel-home .native-game-button:nth-of-type(2){animation-delay:-.9s}.native-pixel-home .native-game-button:nth-of-type(3){animation-delay:-1.7s}
+.native-game-button:active{animation-play-state:paused}
+.kk-rise{position:absolute;bottom:-40px;left:var(--x);width:var(--s);height:var(--s);color:var(--c);pointer-events:none;animation:kkRise var(--d) steps(40) infinite;animation-delay:var(--delay);opacity:0}
+.kk-rise svg{width:100%;height:100%;display:block}
+@media (prefers-reduced-motion:reduce){.native-ornaments *,.window-hearts .pixel-heart,.window-sparkle svg,.brand-twinkle svg,.brand-corner-heart,.native-pixel-home .native-game-button{animation:none!important}.kk-rise{display:none}}
+
+/* 파츠 크기 10단계: 한 줄(목록 위로 올라와서, 두 줄이면 파츠가 화면 밖으로 밀려요) */
+.part-size-control [role="group"]{display:grid!important;grid-template-columns:repeat(10,1fr);gap:4px}
+.part-size-control button{min-width:0!important;padding:0!important;min-height:34px!important;font-size:12px;box-shadow:inset 2px 2px #fff9,0 3px 0 #853779!important}
+
+/* 꾸미기 아래 줄: CLEAR · UNDO · PLAY 세 버튼 */
+.mixbar{gap:10px}.mixbar .secondary{flex:.62!important;min-width:0;padding:0 6px}.mixbar .primary{flex:1!important;min-width:0;padding:0 8px}
+
+/* CHARMS 목록의 '패키지': 파츠 칸과 같은 크기의 작은 패키지 카드 */
+.pack-group{grid-column:1/-1;margin:8px 2px 0;font-size:13px;font-weight:800;color:#b0367f;letter-spacing:.04em}.pack-group:first-child{margin-top:0}
+.pack-shelf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 3px 12px}
+.pack-empty{grid-column:1/-1;margin:0;padding:20px 8px;text-align:center;color:#a74086;font:700 13px system-ui,sans-serif;background:#fff7fc;border:2px dashed #e7a3cd}
+.pack-card{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 3px 8px;min-width:0;min-height:0;background:#fffafd!important}.pack-card img{width:100%;max-width:60px;aspect-ratio:1;object-fit:contain;background:#fff;border:2px solid #f3c6e1}.pack-card b{font:800 11px system-ui,sans-serif;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere}.pack-card small{font:600 10px system-ui,sans-serif;color:#9a4786}
+
+/* 플레이 화면: 파츠 소리 버튼은 소리 버튼 바로 왼쪽 */
+.play-tools #charmSound{margin-left:auto}.play-tools #charmSound+#playSound{margin-left:0}.play-tools #charmSound[aria-pressed=false]{background:#ffd9ec!important;color:#c45a96!important}
+/* 플레이 화면: 슬라임을 만지는 동안 메뉴가 숨어요(index.html의 menu-hidden) */
+body.play-mode .play-tools,body.play-mode .actions{transition:opacity .25s ease}
+body.play-mode .play-extra{transition:opacity .25s ease}body.play-mode.menu-hidden .play-tools,body.play-mode.menu-hidden .actions,body.play-mode.menu-hidden .play-extra{opacity:0;pointer-events:none} /* 영상·선물 버튼도 만지는 동안 숨고 터치를 가로채지 않아요 */
+body.play-mode .hint,body.play-mode .material-badge{transition:opacity .25s ease}body.play-mode.menu-hidden .hint,body.play-mode.menu-hidden .material-badge{opacity:0;pointer-events:none}
+body.play-mode.menu-hidden .play-tools button,body.play-mode.menu-hidden .actions button{pointer-events:none}
+@media(prefers-reduced-motion:reduce){body.play-mode .play-tools,body.play-mode .actions{transition:none}}
+
+/* Home with five buttons (SLIME / WAX BALL / SQUISHY / MY BOX / PREMIUM): a little tighter so all fit on one phone screen */
+.native-home-scene:has(.native-home-buttons>:nth-child(5)){padding-top:clamp(24px,5dvh,81px);padding-bottom:clamp(24px,5dvh,81px);gap:clamp(18px,3.5dvh,48px)}
+.native-home-buttons:has(>:nth-child(5)){gap:clamp(12px,2.4dvh,32px)}
+.native-home-buttons:has(>:nth-child(5)) button.native-game-button{height:clamp(62px,9.4dvh,100px)}
+
+/* 처음 플레이: 무엇을 할지 알려줘요(첫 터치 뒤엔 다시 안 나와요) */
+body.play-mode.first-play #playStage .hint{display:block;opacity:1;font:800 15px system-ui,sans-serif;color:#85255f;background:#fff0f9e6;border:3px solid #ae387e;padding:8px 14px;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none}
+
+/* 보관함: 저장할 때 찍은 내 슬라임 사진 */
+.jar-art img.jar-photo{width:100%;height:100%;object-fit:cover;image-rendering:auto;position:relative;z-index:1}
+.play-extra{right:18px;left:auto;top:auto;bottom:calc(104px + env(safe-area-inset-bottom));flex-direction:column}.play-extra button{background:#ff94cb!important;color:#fff!important;border-color:#8f326b!important}
+/* 놀이 화면 '더보기': 왁뿌볼·3D·사진·파츠 소리·영상·선물을 한 창에 모아요 */
+.play-tools #playMore{margin-left:auto;font-size:24px}.play-tools #playMore+#playSound{margin-left:0}
+.play-more{position:absolute;top:calc(max(18px,env(safe-area-inset-top)) + 62px);right:18px;z-index:60;display:grid;grid-template-columns:repeat(3,64px);gap:12px 8px;padding:14px 12px 12px;border:3px solid #ae387e;background:#fff2fa;box-shadow:inset 3px 3px #fff9,inset -3px -3px #ed9ccd,0 4px 0 #853779}
+.play-more[hidden]{display:none}
+.play-more .pm-item{display:grid;justify-items:center;gap:9px}
+.play-more button{min-height:48px;min-width:48px;width:48px;padding:0!important;border:2px solid #8f326b!important;border-radius:16px;background:#ff94cb!important;color:#fff!important;font-weight:800;font-size:18px;box-shadow:0 3px 0 #8f326b}
+.play-more small{font:800 11px ui-monospace,Consolas,monospace;color:#85255f;white-space:nowrap}
+.play-more #charmSound[aria-pressed=false]{background:#ffd9ec!important;color:#c45a96!important}
+body.play-mode.menu-hidden .play-more{opacity:0;pointer-events:none}
+.play-extra:empty{display:none}
+body.more-open #resetSlime{visibility:hidden}
+
+.decorate-layout .mixbar{position:sticky;bottom:0;padding-bottom:max(12px,env(safe-area-inset-bottom))!important;z-index:6;background:#fff0f9!important;margin:18px -14px -14px;padding:12px 14px;border-top:3px solid #ca70aa;box-shadow:0 -6px 14px #f7d6ea}
+.builder-footer{position:sticky;bottom:0;z-index:6;padding-top:8px;padding-bottom:max(10px,env(safe-area-inset-bottom))!important;background:linear-gradient(#fff0f900,#fff0f9 30%)}
+.has-ko{flex-direction:column!important;flex-wrap:nowrap!important;gap:2px!important;line-height:1}.px-ko{display:block;font:800 11px/1.1 system-ui,-apple-system,sans-serif;letter-spacing:0;color:inherit;opacity:.92;pointer-events:none;white-space:nowrap}.native-button-face .px-ko{font-size:15px;margin-top:5px}
+.texture-grid .tex-name{width:100%;display:flex;justify-content:center}.texture-grid .pixel-text{width:88%;max-width:100%;height:auto!important;max-height:11px}.dock-pane .texture-grid .pixel-text{max-height:8px}.texture-grid .px-ko{font-size:10px}.dock-pane .texture-grid button{min-height:64px}
+#toyGallery .tg-tabs button{line-height:1.05;font-size:clamp(10px,3.2vw,13px)!important;padding:0 4px!important;word-break:keep-all}
+.dock-tabs button{font-size:clamp(11px,3.4vw,14px);padding-left:4px;padding-right:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.play-more .pm-item small{max-width:64px;text-align:center;line-height:1.15;word-break:keep-all}
+.play-more{column-gap:14px}
+[data-pigment]{position:relative;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+[data-pigment][aria-pressed="true"]{outline:3px solid #a33b82!important;outline-offset:2px;transform:translateY(-2px)}
+[data-pigment][aria-pressed="true"]:after{content:"";position:absolute;right:-4px;top:-6px;width:12px;height:12px;background:#fff;border:2px solid #a33b82;box-shadow:inset 0 0 0 2px #f473bd}
+#decorateStage{position:sticky!important;top:max(4px,env(safe-area-inset-top));z-index:7}
+
+/* 한국어 폰: 한글 도트 글꼴(갈무리 11, SIL OFL 1.1 · fonts/Galmuri-LICENSE.txt) */
+@font-face{font-family:'Galmuri11';font-weight:700;font-display:swap;src:url('fonts/Galmuri11-Bold.woff2') format('woff2')}
+.px-kr{display:inline-block;font:700 15px/1 'Galmuri11',ui-monospace,monospace;letter-spacing:0;white-space:nowrap;word-break:keep-all;color:inherit;-webkit-font-smoothing:none}
+.native-game-button .px-kr{font-size:22px}
+h1 .px-kr,h2 .px-kr{font-size:26px}
+.start-question .px-kr{font-size:24px}.start-word .px-kr{font-size:22px}.boot-status .px-kr{font-size:11px}
+.texture-grid .px-kr,.material-choices .px-kr,.look-row .px-kr{font-size:12px}
+html[lang="ko"] .material-panel h3,html[lang="ko"] .tex-head,html[lang="ko"] .pack-group,html[lang="ko"] .part-category-label,html[lang="ko"] .pour-amount,html[lang="ko"] .part-size-control legend,html[lang="ko"] .color-strength{font-family:'Galmuri11',ui-monospace,monospace;font-weight:700}
+.texture-grid .px-kr{font-size:10px}#clearColors .px-kr,#rainbowColors .px-kr{font-size:10px}
+.builder-footer button .px-kr,.mixbar .primary .px-kr{font-size:20px}
+.start-question{justify-content:center;text-align:center}
+/* 만들기 화면 아래 칸을 작게: 질감·더 꾸미기 탭을 얇게, 파츠 넣기 버튼도 조금 낮게(질감 칸이 버튼에 가리지 않게) */
+.slime-dock{padding:6px 8px!important;gap:6px!important}
+.slime-dock .dock-tabs{gap:6px!important}
+.slime-dock .dock-tabs button{min-height:30px!important;height:30px!important;padding:0 8px!important;font-size:12px!important}
+html[lang="ko"] .slime-dock .dock-tabs button{font-family:'Galmuri11',ui-monospace,monospace;font-weight:700}
+.builder-footer button{min-height:50px!important;padding-top:6px!important;padding-bottom:6px!important}
+html[lang="ko"] [data-view="shelf"] .primary,html[lang="ko"] [data-view="shelf"] .secondary{font-family:'Galmuri11',ui-monospace,monospace;font-weight:700}
+/* 12/10 갤럭시 확인: 폭 360 이하(갤럭시 S·폴드 커버)에서 내 보관함 '선물 받기' 단추 글자가 2~3줄로 접혔어요 → 한 줄 고정, 좁은 폰은 여백·글자만 조금 줄여요(402 아이폰은 그대로) */
+[data-view="shelf"] .head #receiveGift{white-space:nowrap!important;flex:none!important}
+@media (max-width:400px){[data-view="shelf"] .head{gap:8px!important}[data-view="shelf"] .head #receiveGift{padding-left:10px!important;padding-right:10px!important;font-size:14px!important}}
+@media (max-width:340px){.texture-grid button .px-kr{letter-spacing:-1px!important}} /* 12/10 폭 320: 질감 칸(38px)에서 '클라우드' 글자가 테두리에 닿아요 → 글자 사이만 1px 좁혀요 */
+/* 출석창처럼 코드로 포커스를 준 버튼에 기본 파란 네모 테두리가 보였어요. 키보드로 조작할 때만 테두리를 보여요 */
+body:not(.keyboard-nav) button:focus,body:not(.keyboard-nav) button:focus-visible{outline:none!important}
+/* 만지는 면: 길게 눌러도 돋보기·복사 메뉴가 뜨지 않고, 페이지가 움직이지 않아요 */
+.stage,.stage canvas,#doneFull,#doneFull canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+/* 토스트는 3D·장난감 위에서도 보여요(3D에서 저장한 결과를 그 화면에서 알려 줘요). 3D 아래쪽 안내와 겹치지 않게 조금 올려요 */
+.toast{z-index:2100;max-width:calc(100vw - 32px);word-break:keep-all;text-align:center}
+body.ball-open .toast{bottom:calc(env(safe-area-inset-bottom) + 136px)}
+/* 녹화 표시: 메뉴가 닫혀도 몇 초 남았는지 보여요(영상에는 안 찍혀요) */
+.rec-badge{position:fixed;left:50%;top:calc(max(18px,env(safe-area-inset-top)) + 62px);transform:translateX(-50%);z-index:2100;display:flex;align-items:center;gap:8px;padding:7px 12px;border:3px solid #ae387e;background:#fff2fa;box-shadow:inset 2px 2px #fff9,0 4px 0 #853779;color:#85255f;font:800 13px/1.2 ui-monospace,Consolas,'Noto Sans KR',monospace;white-space:nowrap;pointer-events:none;-webkit-user-select:none;user-select:none}
+.rec-badge i{flex:none;width:10px;height:10px;background:#e8344a;animation:rec-blink 1s steps(2,jump-none) infinite}
+@keyframes rec-blink{from{opacity:1}to{opacity:.25}}
+html[lang="ko"] .rec-badge{font-family:'Galmuri11',ui-monospace,monospace;font-weight:700}
+/* 내 보관함: 왁뿌볼 칸 제목 */
+.box-h{grid-column:1/-1;display:flex;align-items:center;gap:7px;margin:12px 2px 0;color:#85255f;font:800 14px ui-monospace,Consolas,monospace}.box-h:before{content:"♥";color:#f473bd}.box-h i{font-style:normal;font-size:11px;color:#a36a92;background:#fff2fa;border:2px solid #e6a5cc;padding:0 5px}
+html[lang="ko"] .box-h{font-family:'Galmuri11',ui-monospace,monospace;font-weight:700}
+.jar-art.has-preview:empty{background:linear-gradient(145deg,#fff,#ffe3f2)}
+/* 다음 장난감 칩: 손을 뗀 뒤에만 스르륵 떠요 */
+button.next-toy{position:fixed;left:0;right:0;margin-inline:auto;width:max-content;bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:2050;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 32px);min-height:48px;padding:5px 12px 5px 6px;text-align:left;box-shadow:inset 2px 2px #fff9,inset -2px -2px #ed9ccd,0 4px 0 #853779!important;opacity:0;transform:translateY(10px);pointer-events:none;visibility:hidden;transition:opacity .2s ease,transform .2s ease,visibility 0s .2s;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+button.next-toy.on{opacity:1;transform:none;pointer-events:auto;visibility:visible;transition:opacity .2s ease,transform .2s ease}
+button.next-toy.on:active{transform:translateY(3px);filter:none;box-shadow:inset 2px 2px #fff9,inset -2px -2px #ed9ccd,0 1px 0 #853779!important}
+.next-toy img{flex:none;display:block;width:36px;height:36px;object-fit:cover;border:2px solid #ae387e;box-sizing:border-box;pointer-events:none}
+.next-toy span{display:grid;gap:2px;min-width:0}.next-toy small{font:700 10px/1 ui-monospace,Consolas,monospace;color:#a36a92}.next-toy b{font:800 14px/1.15 ui-monospace,Consolas,monospace;color:#85255f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.next-toy em{flex:none;font:800 18px/1 ui-monospace,Consolas,monospace;font-style:normal;color:#ae387e;margin-left:2px}.next-toy em.lk{display:grid;place-items:center;height:18px;padding:0 5px;background:rgba(174,56,126,.82);border-radius:9px;color:#fff;font:800 10px/1 system-ui,sans-serif;letter-spacing:.04em}.lk .adtag{font-style:normal}.next-toy em.lk svg{display:block;width:10px;height:12px}
+html[lang="ko"] .next-toy small,html[lang="ko"] .next-toy b{font-family:'Galmuri11',ui-monospace,monospace;font-weight:700}
+@media(prefers-reduced-motion:reduce){button.next-toy,button.next-toy.on{transition:none}.rec-badge i{animation:none}}
+/* 파츠 칸: 낱개 목록은 화면과 함께 스크롤해요(124px 칸에 한 줄 남짓만 보였어요). 크기·개수 표시는 목록 위로 올려서 맨 아래에 숨지 않아요 */
+.decorate-layout>div+div{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px}.decorate-layout>div+div>*{flex:0 0 100%;min-width:0}.decorate-layout>div+div>.mixbar{flex:1 1 100%}
+.decorate-layout .part-category-label{order:1;flex:1 1 0;font-size:0;gap:0;margin:0 0 9px}.decorate-layout .part-category-label select{flex:1;min-width:0;max-width:none;margin:0;font-size:12px}
+.decorate-layout .pour-amount{order:2;flex:0 0 auto;font-size:0;gap:0;margin:0 0 9px}.decorate-layout .pour-amount select{margin:0;font-size:12px}
+.decorate-layout .part-size-control{order:3;margin:0 0 10px}.decorate-layout .part-size-control legend{margin-bottom:5px}.decorate-layout .pack-shelf,.decorate-layout #parts{order:4}.decorate-layout .mixbar{order:5}
+/* 패키지는 통째로 쏟아서 '개수'가 효과가 없어요: 고르는 칸은 숨기고 'N / 100개'만 남겨요 */
+.pack-shelf:not([hidden])~.pour-amount select{display:none}
+#partTotal{font-size:12px;white-space:nowrap;margin-left:8px}
+/* 만들기 화면: '파츠 넣기' 고정 버튼이 질감 줄을 가리지 않게 슬라임 칸을 화면 높이에 맞춰요. 제목 여백을 줄이고, 설명 한 줄은 키 큰 폰에서만 보여요 */
+[data-view="make"] .head{margin:6px 0 13px}
+body .material-panel #makeStage{height:clamp(190px,calc(100dvh - 528px - env(safe-area-inset-top) - max(0px,env(safe-area-inset-bottom) - 10px)),600px)!important;min-height:190px!important}
+body:has(.slime-dock[data-open=""]) .material-panel #makeStage{height:clamp(190px,calc(100dvh - 418px - env(safe-area-inset-top) - max(0px,env(safe-area-inset-bottom) - 10px)),680px)!important}
+.material-panel .tex-sub{display:none}
+@media(min-height:900px){.material-panel .tex-sub{display:block}body .material-panel #makeStage{height:clamp(190px,calc(100dvh - 552px - env(safe-area-inset-top) - max(0px,env(safe-area-inset-bottom) - 10px)),600px)!important}}
+/* 위 숫자는 슬라임 칸 말고 화면에 있는 것들(윗줄·제목·색·질감 칸·파츠 넣기)의 실제 높이예요(11/11 다시 잼). 작은 폰(375x667)에선 슬라임 칸을 조금 더 줄여 질감 칸이 '파츠 넣기'에 가리지 않게 */
+@media(max-height:700px){body .material-panel #makeStage{height:clamp(124px,calc(100dvh - 528px - env(safe-area-inset-top) - max(0px,env(safe-area-inset-bottom) - 10px)),600px)!important;min-height:124px!important}}
+/* 한국어가 아닌 폰: 탭 글자가 말줄임으로 잘렸어요(Text…, Mate…). 좁은 글꼴로 줄이고 그래도 길면 두 줄로 */
+html:not([lang="ko"]) .slime-dock .dock-tabs button{font:800 11px/1.05 system-ui,-apple-system,sans-serif!important;padding:0 2px!important;white-space:normal;overflow:hidden;text-overflow:clip;overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto;letter-spacing:-.01em}
+.fin-row{margin-bottom:6px}.fin-row button{min-height:30px}
+
+/* 세계 랭킹 · ASMR 라디오: 한 줄에 반씩(홈 버튼이 화면 밖으로 안 넘치게 전체를 조금 줄여요). :has·dvh가 없는 iOS 15.0~15.3을 위해 클래스와 vh도 같이 써요 */
+.native-home-buttons.has-duo{gap:clamp(12px,2.2vh,30px);gap:clamp(12px,2.2dvh,30px)}
+.native-home-scene.has-duo{padding-top:clamp(20px,4vh,72px);padding-bottom:clamp(20px,4vh,72px);gap:clamp(16px,3vh,48px);padding-top:clamp(20px,4dvh,72px);padding-bottom:clamp(20px,4dvh,72px);gap:clamp(16px,3dvh,48px)}
+.native-home-buttons.has-duo .native-game-button{height:clamp(62px,8.8vh,98px);height:clamp(62px,8.8dvh,98px)}
+.home-duo{display:flex;gap:10px;width:min(91%,386px)}
+.native-home-buttons .home-duo .native-game-button{width:50%!important;flex:1}
+.home-duo .native-button-face{left:4px;right:4px}
+.home-duo .pixel-text{height:clamp(14px,2.1vh,22px)!important;height:clamp(14px,2.1dvh,22px)!important}
+.home-duo .px-kr{font-size:clamp(13px,1.8vh,16px)!important;font-size:clamp(13px,1.8dvh,16px)!important;white-space:nowrap;letter-spacing:-.02em}
+
+/* 오늘의 장난감(index.html SlimeToday): 홈 '장난감' 단추 모서리의 작은 딱지 + 목록 카드의 리본 */
+.today-tag{position:absolute;right:-10px;top:auto;bottom:calc(50% + 10px + clamp(11px,1.7vh,16px));bottom:calc(50% + 10px + clamp(11px,1.7dvh,16px));z-index:5;display:flex;align-items:center;gap:5px;max-width:66%;padding:2px 7px 2px 2px;border:2px solid #ae387e;background:#fff8d9;box-shadow:0 3px 0 #853779,inset 2px 2px #fff;color:#85255f;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;transform:rotate(2deg);transform-origin:100% 100%}
+.chal-tag{background:#ffeaf4;transform:rotate(-2deg);transform-origin:100% 100%;bottom:calc(50% + 18px + clamp(11px,1.7vh,16px));bottom:calc(50% + 18px + clamp(11px,1.7dvh,16px))}
+.chal-tag:active{transform:rotate(-1deg) translateY(2px)}
+.today-tag:active{transform:rotate(2deg) translateY(2px);box-shadow:0 1px 0 #853779,inset 2px 2px #fff}
+.today-tag img{box-sizing:border-box;width:22px;height:22px;object-fit:cover;border:2px solid #ae387e;flex:none;background:#fff}
+.today-tag span{display:flex;flex-direction:column;gap:1px;min-width:0}
+.today-tag small{font:800 9px/1 'Galmuri11',ui-monospace,monospace;color:#e0348c;letter-spacing:.02em;white-space:nowrap}
+.today-tag b{font:800 11px/1.1 'Galmuri11',ui-monospace,monospace;color:#85255f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:132px}
+.tg-card .tday{position:absolute;left:8px;top:8px;height:18px;padding:0 6px;display:grid;place-items:center;color:#85255f;background:#ffe06a;border:2px solid #ae387e;font:800 10px/1 'Galmuri11',system-ui,sans-serif;letter-spacing:.02em}
+@media(max-width:360px){.today-tag b{max-width:96px}}
+
+/* 키캡 챌린지 팝업(사용자 11/12): 장난감을 하고 홈으로 돌아왔을 때 하루 한 번, '일주일 동안 보지 않기' 가능 */
+.chal-dim{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(110,22,80,.4)}
+.chal-pop{width:min(88vw,340px);border:4px solid #ae387e;background:#fff8fc;box-shadow:0 6px 0 #853779,inset 3px 3px #fff;font-family:'Galmuri11',ui-monospace,monospace;color:#85255f;text-align:center}
+.chal-bar{display:flex;align-items:center;justify-content:space-between;padding:5px 6px 5px 10px;background:linear-gradient(#ffa6d2,#ff8cc4);border-bottom:3px solid #ae387e;color:#fff;font:800 13px/1 'Galmuri11',ui-monospace,monospace}
+.chal-x{width:40px;height:40px;border:3px solid #ae387e;background:#fff;color:#ae387e;font:800 20px/1 'Galmuri11',ui-monospace,monospace;cursor:pointer}
+.chal-body{padding:16px 16px 14px}
+.chal-ic{display:block;width:84px;height:84px;margin:0 auto 12px;border:3px solid #ae387e;box-shadow:0 4px 0 #853779;object-fit:cover;background:#fff}
+.chal-pop h2,.chal-pop p{word-break:keep-all;overflow-wrap:break-word}
+.chal-pop h2{white-space:pre-line;margin:0;font:800 24px/1.25 'Galmuri11',ui-monospace,monospace;color:#e0348c;text-shadow:0 2px 0 #fff;text-wrap:balance}
+.chal-pop p{margin:10px 0 0;font:800 14px/1.45 'Galmuri11',ui-monospace,monospace;text-wrap:balance}
+.chal-pop p b{color:#e0348c}
+.chal-btns{display:flex;gap:10px;margin-top:16px}
+.chal-btns button{flex:1;min-height:48px;padding:0 6px;border:3px solid #ae387e;box-shadow:0 4px 0 #853779;font:800 16px/1.1 'Galmuri11',ui-monospace,monospace;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.chal-btns button:active{transform:translateY(2px);box-shadow:0 2px 0 #853779}
+.chal-no{background:#fff;color:#85255f}.chal-go{background:#ff5fa8;color:#fff}
+.chal-week{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;min-height:40px;font:800 13px/1.2 'Galmuri11',ui-monospace,monospace;color:#a04a86;cursor:pointer}
+.chal-week input{appearance:none;-webkit-appearance:none;width:22px;height:22px;margin:0;border:3px solid #ae387e;background:#fff;flex:none;cursor:pointer}
+.chal-week input:checked{background:#ff5fa8;box-shadow:inset 0 0 0 3px #fff}

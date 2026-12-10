@@ -1,0 +1,68 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><script src="../compat.js"></script><script src="../i18n-strings.js"></script><script src="../i18n.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>달고나 레벨업</title>
+<style>
+@font-face{font-family:Galmuri11;font-weight:700;src:url(../fonts/Galmuri11-Bold.woff2) format('woff2')}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#5a3822;color:#7a1f55;font:700 15px/1.2 Galmuri11,system-ui,sans-serif;touch-action:none;overscroll-behavior:none;position:fixed;inset:0}
+canvas{position:absolute;left:0;top:0;width:100%;height:100%;touch-action:none;display:block}
+#fx{z-index:1}
+#ui{position:absolute;inset:0;z-index:2;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;color:#7a1f55;background:none;padding:0;margin:0;cursor:pointer;pointer-events:auto;border-radius:0;-webkit-appearance:none;appearance:none}
+.key{border:solid transparent;border-width:8px 12px 17px;border-image:url(../img/mk/kc-white.png) 40 60 85 60 fill stretch;min-height:52px;min-width:52px;white-space:nowrap}
+.key.p{border-image-source:url(../img/mk/kc-pink.png);color:#fff;text-shadow:0 1px 0 #a32c6c,0 0 3px #b83a7c}
+.key:active,.key.on{border-image-source:url(../img/mk/kc-white-dn.png)}.key.p:active,.key.p.on{border-image-source:url(../img/mk/kc-pink-dn.png)}
+/* 눌린 그림은 높이가 낮아서 자르는 폭을 따로 */
+.key:active,.key.on{border-image-slice:30 60 52 60 fill}.key.p:active,.key.p.on{border-image-slice:38 60 68 60 fill}
+.key:active{transform:translateY(2px)}
+.key[disabled]{opacity:.45;pointer-events:none}
+#top{position:absolute;left:8px;right:8px;top:calc(6px + env(safe-area-inset-top));height:52px;display:flex;align-items:center;gap:8px}
+#top .key{flex:none;padding:0 2px}
+#st{flex:1;display:flex;gap:7px;justify-content:center;align-items:center;font-size:17px;color:#fff3dc;text-shadow:0 2px 0 #4b2a12,0 0 6px #3a1f0c}
+#st i{width:11px;height:11px;border:2px solid #7a3d1a;background:#fff0cf;transform:rotate(45deg)}#st i.on{background:#ff8cc6}
+#bot{position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));display:flex;gap:6px;justify-content:center;align-items:flex-end;flex-wrap:wrap}
+.shp{width:calc((100% - 30px)/6);max-width:74px;min-width:46px;display:flex;flex-direction:column;align-items:center}
+.shp canvas{position:static;width:34px;height:34px}
+.shp span{display:flex;gap:2px;margin-top:1px;height:5px}.shp span b{width:5px;height:5px;background:#e45fa5}
+#home{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:space-between}
+#home.on{display:flex}
+#awn{width:100%;height:calc(74px + env(safe-area-inset-top));background:repeating-linear-gradient(90deg,#fff6e4 0 34px,#ef8fb9 34px 68px);box-shadow:0 6px 0 rgba(70,34,14,.25);-webkit-mask:radial-gradient(circle at 17px calc(100% - 17px),#000 17px,transparent 17.5px) 0 0/34px 100%,linear-gradient(#000,#000) 0 0/100% calc(100% - 17px) no-repeat;mask:radial-gradient(circle at 17px calc(100% - 17px),#000 17px,transparent 17.5px) 0 0/34px 100%,linear-gradient(#000,#000) 0 0/100% calc(100% - 17px) no-repeat}
+#ttl{position:absolute;top:calc(84px + env(safe-area-inset-top));font-size:46px;letter-spacing:6px;color:#ffe9b8;-webkit-text-stroke:0;text-shadow:-3px 0 #7c3d12,3px 0 #7c3d12,0 -3px #7c3d12,0 3px #7c3d12,-2px -2px #7c3d12,2px 2px #7c3d12,2px -2px #7c3d12,-2px 2px #7c3d12,0 7px 0 #4a2208}
+#hm{display:flex;gap:12px;margin-bottom:calc(16px + env(safe-area-inset-bottom));padding:0 12px;width:100%;justify-content:center}
+#hm .key{flex:1;max-width:170px;min-height:74px;font-size:19px;white-space:nowrap}#hm{gap:6px!important}#hm .key small{display:block;font-size:12px;opacity:.9;margin-top:2px}#st span{display:inline-block}
+#ttl.long{font-size:33px;letter-spacing:3px;white-space:nowrap}
+#snd2{position:absolute;right:8px;top:calc(82px + env(safe-area-inset-top))}#out{position:absolute;left:8px;top:calc(82px + env(safe-area-inset-top))}
+#dlg{position:absolute;inset:0;display:none;place-items:center;background:rgba(60,30,10,.32);pointer-events:auto}
+#dlg.on{display:grid}
+#dlg.on.mid{place-items:center!important;background:rgba(60,30,10,.4)!important;padding:10px!important}
+.lvw{width:min(340px,calc(100% - 20px))!important}.lvg{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:100%}
+.lvb{height:46px;border:3px solid #ae387e;background:#fff;color:#7a1f55;font:700 16px Galmuri11,system-ui,sans-serif;box-shadow:0 3px 0 #d79abb}.lvb:active{transform:translateY(2px);box-shadow:0 1px 0 #d79abb}.lvb.c{background:#ffe7a0}.lvb.n{background:#ff9fd0;color:#fff;text-shadow:0 1px 0 #a32c6c}.lvb[disabled]{opacity:.32;pointer-events:none}
+@media (orientation:landscape) and (max-height:559px){.lvb{height:34px}.lvg{grid-template-columns:repeat(10,1fr)}.lvw{width:min(560px,calc(100% - 20px))!important}}
+#dlg.on{place-items:end center;padding:0 10px calc(24px + env(safe-area-inset-bottom));background:linear-gradient(rgba(60,30,10,0) 55%,rgba(60,30,10,.34))}
+@media (orientation:landscape) and (max-height:559px){#dlg.on{place-items:end end}}
+.win{width:min(320px,calc(100% - 40px));background:#fff6fb;border:3px solid #ae387e;box-shadow:6px 6px 0 rgba(120,40,84,.45)}
+.win .bar{display:flex;align-items:center;gap:6px;background:#f48cc4;color:#fff;padding:8px 10px;border-bottom:3px solid #ae387e;text-shadow:0 1px 0 #b0306f}
+.win .bar u{margin-left:auto;display:flex;gap:4px}.win .bar u b{width:12px;height:12px;background:#fff6fb;border:2px solid #ae387e}
+.win .in{padding:14px;display:grid;gap:12px;justify-items:center}
+.stars{font-size:44px;letter-spacing:6px;color:#f3cfe2;text-shadow:0 2px 0 #c98fb1}.stars b{color:#ffc93e;text-shadow:0 2px 0 #b8791c,0 0 10px #fff2b0}
+.num{font-size:24px;display:flex;gap:14px;align-items:baseline}.num small{font-size:14px;color:#b7578c}
+.win .row{display:flex;gap:8px;width:100%}.win .row .key{flex:1;padding:0}
+.pop{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}@keyframes pop{from{transform:scale(.6);opacity:0}}
+@media (orientation:landscape) and (max-height:560px){
+ #bot{left:auto;right:calc(8px + env(safe-area-inset-right));top:calc(62px + env(safe-area-inset-top));bottom:calc(6px + env(safe-area-inset-bottom));width:150px;flex-direction:row;align-content:center}
+ #bot .key{min-height:48px}#bot .shp{width:68px}
+ #bot .w{width:138px}
+ #awn{height:44px}#ttl{top:54px;left:34px;font-size:40px}#ttl.long{font-size:28px}#snd2{top:52px}#out{top:auto;bottom:calc(10px + env(safe-area-inset-bottom));left:calc(10px + env(safe-area-inset-left))}
+ #hm{position:absolute;right:20px;bottom:0;width:170px;flex-direction:column;margin-bottom:40px}#hm .key{flex:none;min-height:70px}
+}
+@media (max-width:350px){.key{min-width:44px}.shp{min-width:42px}.shp canvas{width:28px;height:28px}#hm .key{font-size:16px}}
+@media (prefers-reduced-motion:reduce){.pop{animation:none}}
+.key.wait{opacity:.6}.key.ready{animation:sodaGlow 1s ease-in-out infinite}@keyframes sodaGlow{50%{filter:drop-shadow(0 0 8px #fff3a0) brightness(1.1)}}.key.nope{animation:keyNope .4s}@keyframes keyNope{25%{translate:-5px 0}50%{translate:5px 0}75%{translate:-3px 0}}</style></head><body>
+<canvas id="gl"></canvas><canvas id="fx"></canvas>
+<div id="ui">
+ <div id="top"><button class="key" id="back" aria-label="처음">◀</button><div id="st"></div><button class="key" id="snd" aria-label="소리">♪</button></div>
+ <div id="bot"></div>
+ <div id="home"><div id="awn"></div><div id="ttl">달고나</div><button class="key" id="out" aria-label="홈">⌂</button><button class="key" id="snd2" aria-label="소리">♪</button><div id="hm"><button class="key p" id="goL">레벨업</button><button class="key" id="goP">처음부터</button><button class="key" id="goG" style="display:none">레벨</button><button class="key" id="goC">깨기</button></div></div>
+ <div id="dlg"></div>
+</div>
+<script>window.DALGONA_GAME='level'</script><script src="snd.js"></script><script src="gl.js"></script><script src="shapes-gpt.js"></script><script src="candy.js"></script><script src="game.js"></script>
+</body></html>

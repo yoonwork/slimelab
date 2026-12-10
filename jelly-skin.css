@@ -1,0 +1,84 @@
+/* 홈·시작 화면 옷 입히기(11/14 정리본). pixel-ui.css·premium.css 뒤에 읽어서 덮어써요.
+   지금 모습: 시작 = 분홍 단색 + 블록 도트 'SLIME LAB♥'(img/mk/ps-logo2.png, tools/ps-logo.py) + 하얀 도트 키캡 '시작'
+             홈   = 연분홍 단색, 같은 로고, 분홍 도트 키캡 3개(만들기·장난감·게임), 바탕화면 아이콘 4개(img/desk) + 소문자 이름표, 움직임 없음
+   그 밖의 앱 화면(꾸미기 등) 뒤에는 도트 구름 하늘(img/mk/home-sky.webp)이 깔려요. */
+
+/* ── 배경 ── */
+body:not(.play-mode){background:#e9d9fb url(img/mk/home-sky.webp) 50% 50%/cover no-repeat!important}
+html body .native-pixel-home{background:#f6b9d5!important}
+html body .native-pixel-intro{background:#f084b1!important}
+.native-pixel-home .native-home-scene,.native-pixel-intro .native-start-scene{background:none!important}
+.native-ornaments,.brand-corner-heart{display:none!important}
+
+/* ── 로고: 블록 도트 SLIME LAB♥ ── */
+.native-brand-window{border:0!important;background:none!important;box-shadow:none!important;margin:0 auto}
+.native-brand-window:before,.native-brand-window:after,.native-brand-window .pixel-window-bar{display:none!important}
+.native-brand-window .native-brand-body{background:url(img/mk/ps-logo2.png) 50% 50%/contain no-repeat!important;padding:0!important}
+.native-brand-window .native-brand-body>*{visibility:hidden}
+
+/* ── 큰 버튼: 도트 키캡(누르면 옆면이 얇아지며 쑥) ── */
+.native-button-plinth{display:none!important}
+.native-button-face{inset:0!important;clip-path:none!important;background:none!important;box-shadow:none!important;padding:0!important;transition:none!important;justify-content:center;image-rendering:pixelated;
+ border-style:solid!important;border-width:8px 13px 22px 13px!important;border-image:url(img/mk/kc-pink.png) 40 60 95 60 fill / 8px 13px 22px 13px stretch!important}
+.native-button-face:before,.native-button-face:after{display:none!important;content:none!important}
+.native-game-button.premium-home .native-button-face{border-image-source:url(img/mk/kc-lav.png)!important}
+button.native-game-button:active .native-button-face{transform:none!important;top:12px!important;border-width:8px 13px 10px 13px!important;border-image:url(img/mk/kc-pink-dn.png) 40 60 45 60 fill / 8px 13px 10px 13px stretch!important}
+.native-game-button.premium-home:active .native-button-face{border-image-source:url(img/mk/kc-lav-dn.png)!important}
+.native-button-label{padding:0!important}
+.native-button-label .pixel-text{color:#fff!important;filter:drop-shadow(0 2px #d0559a)!important}
+
+/* ── 홈 배치: 화면 가운데로 ── */
+html body .native-pixel-home .native-home-scene{padding-top:calc(env(safe-area-inset-top) + 2dvh)!important;padding-bottom:calc(env(safe-area-inset-bottom) + 2dvh)!important;justify-content:center!important;gap:clamp(8px,1.6dvh,16px)!important;min-height:100dvh}
+html body .native-pixel-home .native-brand-window{width:78%!important}
+html body .native-pixel-home .native-brand-window,html body .native-pixel-home .native-brand-window .native-brand-body{min-height:clamp(96px,14dvh,150px)!important}
+html body .native-pixel-home .native-home-buttons{gap:clamp(8px,1.4dvh,14px)!important}
+html body .native-pixel-home .native-home-buttons button.native-game-button{height:clamp(56px,7.6dvh,76px)!important}
+html body .native-pixel-home .premium-crown{margin:0!important}
+html body .native-pixel-home .app-privacy-link{margin-top:clamp(6px,1.5dvh,14px)!important}
+.today-tag,.chal-tag{border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;transform:none!important;overflow:visible;
+ border-style:solid!important;border-width:4px 7px 11px 7px!important;border-image:url(img/mk/kc-white.png) 40 60 85 60 fill / 4px 7px 11px 7px stretch!important;image-rendering:pixelated;
+ padding:1px 4px 0 2px!important;gap:4px!important;right:-6px!important;bottom:auto!important;top:-14px!important;max-width:none!important}
+.today-tag:active,.chal-tag:active{transform:translateY(2px)!important}
+.today-tag img{width:18px!important;height:18px!important;border:0!important;background:none!important;image-rendering:auto}
+.today-tag span{flex-direction:row!important;align-items:baseline;gap:4px!important}
+.today-tag small{font-size:9px!important;color:#e0348c!important}
+.today-tag b{font-size:11px!important;color:#7a1f55!important;max-width:110px!important}
+
+/* ── 작은 칸(rank·radio·jelly·premium): 액자 없는 바탕화면 아이콘 + 아래 소문자 이름표 ── */
+button.mini-tile{position:relative!important;border:0!important;box-shadow:none!important;background:none!important;color:#a3245f!important;height:auto!important;padding:0!important;gap:3px!important;justify-content:flex-start!important}
+button.mini-tile:active{transform:translateY(2px)!important;box-shadow:none!important}
+button.mini-tile svg{visibility:hidden}
+button.mini-tile:after{content:"";display:block;width:clamp(48px,7dvh,62px);height:clamp(48px,7dvh,62px);margin:0 auto;background:center/contain no-repeat;image-rendering:pixelated;pointer-events:none;filter:drop-shadow(0 2px 0 rgba(255,255,255,.7))}
+button.mini-tile[data-go="rank"]:after{background-image:url(img/desk/rank.png)}
+button.mini-tile[data-go="radio"]:after{background-image:url(img/desk/radio.png)}
+button.mini-tile.mini-jelly:after{background-image:url(img/desk/jelly.png)}
+button.mini-tile.mini-pm:after{background-image:url(img/desk/premium.png)}
+button.mini-tile .mt{order:2;font-family:"Courier New",ui-monospace,monospace!important;font-weight:700;font-size:12px!important;letter-spacing:.5px;text-transform:lowercase;white-space:nowrap;color:#7a1f55!important;background:rgba(255,255,255,.75);padding:1px 6px;margin-top:2px}
+button.mini-tile .mdot{top:2px!important;right:calc(50% - 30px)!important;bottom:auto!important;left:auto!important;transform:none!important}
+.home-mini{gap:10px!important}
+
+/* ── 시작 화면 ── */
+.native-pixel-intro .native-start-scene{justify-content:center!important;padding-top:0!important;gap:clamp(18px,4dvh,40px)!important;width:min(100%,560px)}
+.native-pixel-intro .native-brand-window{width:86%!important}
+.native-pixel-intro .native-brand-window,.native-pixel-intro .native-brand-window .native-brand-body{min-height:clamp(150px,22dvh,240px)!important}
+.native-start-window{border:0!important;background:none!important;box-shadow:none!important;overflow:hidden;width:64%!important;margin:0 auto}
+.native-start-window:before,.native-start-window:after,.native-start-window .pixel-window-bar{display:none!important}
+.native-pixel-intro .start-question{display:none!important}
+.native-pixel-intro .native-start-content{background:none!important;padding-top:4px!important}
+.native-pixel-intro .native-start-button .native-button-face{border-image:url(img/mk/kc-white.png) 40 60 85 60 fill / 8px 13px 22px 13px stretch!important;border-width:8px 13px 22px 13px!important}
+.native-pixel-intro .native-start-button:active .native-button-face{border-image:url(img/mk/kc-white-dn.png) 40 60 40 60 fill / 8px 13px 10px 13px stretch!important}
+.native-pixel-intro .start-word .pixel-text,.native-pixel-intro .native-start-button{color:#c2266f!important}
+.native-pixel-intro .native-start-button .pixel-heart{color:#ff8fc8!important}
+.native-pixel-intro .native-boot-track{border-color:#fff!important}
+.native-pixel-intro .boot-status{color:#fff!important;text-shadow:none!important}
+/* 이름표는 버튼 위쪽 모서리에 작게 걸쳐요(버튼 글자를 안 가리게) */
+.today-tag,.chal-tag{top:-12px!important;right:-4px!important;border-width:3px 6px 8px 6px!important;border-image-width:3px 6px 8px 6px!important;padding:0 3px 0 1px!important}
+.today-tag img{width:14px!important;height:14px!important}
+.today-tag small{font-size:8px!important}.today-tag b{font-size:10px!important}
+/* 이름표가 버튼을 가린다(11/14) → 버튼 사이를 벌리고, 이름표는 버튼 바로 위 빈틈에만 */
+.today-tag,.chal-tag{top:auto!important;bottom:100%!important;margin-bottom:1px!important}
+html body .native-pixel-home .native-home-buttons{gap:24px!important}
+html body .native-pixel-home .native-home-buttons button.native-game-button{height:clamp(54px,7dvh,70px)!important}
+
+/* 11/15 사용자 "선을 오버했어": 도트 키캡 틀을 작게 줄일 때 가까운 점만 골라 그리면 테두리 선이 끊기거나 삐져나와요 → 부드럽게 줄여서 선이 고르게 */
+button,.native-button-face,.today-tag,.chal-tag,.px,.kc{image-rendering:auto!important}

@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
+<title>SLIME LAB</title>
+<!-- 12/06 사용자 "책꽂이 3D로 하고 싶어" → 진짜 3D 책꽂이 정리(2D books.html과 따로).
+     따뜻한 방, 나무 책장, 바닥에 와르르 쏟아진 책 더미(판마다 15권 → 100권). 책 = 두께·키·색이 다른 3D 상자 + 아스트라 표지·책등 그림(books3d/atlas.webp).
+     손맛: 더미에서 집으면 살짝 들림·그림자, 칸에 대면 옆 책이 밀리며 틈이 열리고 놓으면 '착'. 칸이 빈틈 없이 차면 딸깍.
+     판마다 숨은 규칙(키순 / 두께순 / 무지개순, 어느 쪽 방향이든) — 맞게 꽂힌 칸만 따뜻하게 빛나요(글자 없이 스스로 알아채게, 유튜브 공부 ⑧).
+     진행은 '완성된 칸' 단위. 책을 꾹 누르면 같은 색띠 책(무지개 판은 색마다 한 권씩)이 손에 모여 한 번에 옮겨져요(100번 끌기 X).
+     기울어진 책은 톡 쳐서 바로 세워요. 빈 곳 끌기·두 손가락 = 카메라 살짝 돌리기·확대.
+     그림은 전부 아스트라(~/Documents/Codex/3D책꽂이_1206). 코드는 배치·빛·반짝 효과만.
+     ?mute 소리 끔, ?lv=N 판 바로 열기(시험용). 게임 목록 연결은 메인 세션이 해요. -->
+<style>
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;font-family:ui-monospace,"Noto Sans KR",monospace;color:#85255f;background:#f1dccd}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;font-weight:700;color:#85255f;border:3px solid #ae387e;background:#fff3f8;box-shadow:inset 3px 3px #fff,inset -3px -3px #f6c7dc,0 4px 0 #c795cb;border-radius:0;min-width:48px;min-height:48px;padding:4px;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation;cursor:pointer}
+button:active{transform:translateY(2px);box-shadow:inset 3px 3px #fff,inset -3px -3px #f6c7dc,0 2px 0 #c795cb}
+button img{image-rendering:pixelated;pointer-events:none;width:24px;height:24px}
+.bar{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));pointer-events:none;z-index:5}
+.bar>*{pointer-events:auto}
+.bar .pixel-icon{width:22px;height:22px}
+#prog{flex:1;height:22px;border:3px solid #ae387e;background:#fff7fb;box-shadow:inset 2px 2px #f6c7dc;position:relative;pointer-events:none;display:flex;gap:2px;padding:2px}
+#prog i{flex:1;background:#f8dbe9;transition:background .25s steps(4)}
+#prog i.on{background:#ff8fc0;box-shadow:inset 0 3px #ffc0dd}
+#next{position:fixed;z-index:6;left:50%;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 8px);transform:translateX(-50%);min-width:76px;min-height:64px;background:#ff9fd0;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 5px 0 #c795cb;animation:bob 1s steps(6) infinite}
+#next img{width:34px;height:34px}
+#next:active{transform:translateX(-50%) translateY(2px)}
+@keyframes bob{0%,100%{translate:0 0}50%{translate:0 -6px}}
+@media (orientation:landscape){
+ .bar{right:auto;bottom:0;flex-direction:column;align-items:flex-start;width:auto;padding:max(10px,env(safe-area-inset-top)) 0 max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+ #prog{flex:1;width:22px;height:auto;flex-direction:column-reverse}
+}
+#photos{position:fixed;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;gap:14px;background:rgba(255,236,245,.5)}
+#photos .pol{background:#fffaf6;padding:6px 6px 22px;border:3px solid #ae387e;box-shadow:inset 0 0 0 3px #fff,0 5px 0 #c795cb;animation:polin .45s steps(6) both}
+#photos .pol.a{rotate:-5deg}#photos .pol.b{rotate:4deg;animation-delay:.5s}
+#photos .pol img{display:block;border:2px solid #e9b7cc}
+#photos .arw{width:34px;height:34px;image-rendering:pixelated;animation:polin .3s .35s steps(4) both}
+@keyframes polin{0%{transform:scale(.3) translateY(40px);opacity:0}100%{transform:none;opacity:1}}
+[hidden]{display:none!important}
+</style>
+<script src="sound-setting.js"></script><script src="audio-unmute.js"></script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="bar"><button id="home" aria-label="홈으로"></button><button id="pickBack" aria-label="판 고르기로" hidden></button><div id="prog"></div><button id="snd" aria-label="소리">♫</button></div>
+<button id="next" aria-label="다음 책꽂이" hidden></button>
+<div id="photos" hidden></div>
+<script src="pixel-icons.js"></script>
+<script type="module">
+import * as THREE from './three.module.min.js';
+const $ = (id) => document.getElementById(id);
+const QS = new URLSearchParams(location.search), MUTE = QS.has('mute'), KEY = 'slime-books3d';
+const cv = $('c');
+let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); } catch (e) { try { if (parent !== window && parent.slimeToyFail) parent.slimeToyFail('장난감을 열지 못했어요'); } catch (_) {} throw e; } /* 12/07 점검: 3D를 못 만들면 빈 화면에 갇히지 않게(다른 3D 장난감과 같은 방식) */
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.04;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xf1dccd);
+const camera = new THREE.PerspectiveCamera(34, 1, .5, 220);
+const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0), ZAX = V3(0, 0, 1);
+const rnd = (a = 1, b) => b == null ? Math.random() * a : a + Math.random() * (b - a), irnd = (n) => (Math.random() * n) | 0;
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = irnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+/* ---- 빛: 따뜻한 방(그림자 지도 X, 바닥 얼룩으로 가짜 그림자) ---- */
+scene.add(new THREE.HemisphereLight(0xfff2e4, 0x9a7259, 1.45));
+const sun = new THREE.DirectionalLight(0xffe4c4, 1.75); sun.position.set(-7, 15, 13); scene.add(sun);
+const fill = new THREE.DirectionalLight(0xffd9e8, .4); fill.position.set(9, 6, 10); scene.add(fill);
+
+/* ---- 그림 ---- */
+const TL = new THREE.TextureLoader(), ANI = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+const loadTex = (f, rep) => new Promise((ok) => TL.load(f, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANI; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; ok(t); }, undefined, () => ok(null)));
+// 반짝이·빛 번짐·얼룩은 효과라 코드로(그림 X)
+function gradTex(fn, s = 128) { const c = document.createElement('canvas'); c.width = c.height = s; const g = c.getContext('2d'); fn(g, s); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+const glowTex = gradTex((g, s) => { const r = g.createRadialGradient(s / 2, s * .62, 0, s / 2, s * .62, s * .62); r.addColorStop(0, 'rgba(255,236,190,1)'); r.addColorStop(.55, 'rgba(255,200,170,.5)'); r.addColorStop(1, 'rgba(255,180,200,0)'); g.fillStyle = r; g.fillRect(0, 0, s, s); });
+const frameTex = gradTex((g, s) => { g.clearRect(0, 0, s, s); g.strokeStyle = 'rgba(255,255,255,1)'; for (let k = 0; k < 6; k++) { g.globalAlpha = 1 - k / 6; g.lineWidth = 2; g.strokeRect(2 + k * 2, 2 + k * 2, s - 4 - k * 4, s - 4 - k * 4); } });
+const shadeTex = gradTex((g, s) => { const l = g.createLinearGradient(0, 0, 0, s); l.addColorStop(0, 'rgb(120,95,85)'); l.addColorStop(.45, 'rgb(215,200,190)'); l.addColorStop(1, 'rgb(250,245,240)'); g.fillStyle = l; g.fillRect(0, 0, s, s);
+  const sd = g.createLinearGradient(0, 0, s, 0); sd.addColorStop(0, 'rgba(120,95,85,.55)'); sd.addColorStop(.18, 'rgba(255,255,255,0)'); sd.addColorStop(.82, 'rgba(255,255,255,0)'); sd.addColorStop(1, 'rgba(120,95,85,.55)'); g.fillStyle = sd; g.fillRect(0, 0, s, s); });
+
+/* ---- 책 시리즈: 01~08 색(무지개 판에 씀), 09~14 체리·초코·그림책·만화·사전·공책 ---- */
+const NS = 14, RAINBOW = [1, 2, 3, 4, 5, 6, 7, 0]; // 무지개 순서(산호·노랑·연두·민트·하늘·파랑·보라·분홍) = 시리즈 번호
+let ATL = null;
+
+/* ---- 책 모양: 표지 두 장 + 책등 + 속지. 단위 상자(1×1×1)를 책마다 늘려요. 책등은 +z, 앞표지는 +x ---- */
+function bookGeometry() {
+  const P = [], N = [], U = [], F = [];
+  const quad = (a, b, c, d, n, f) => { for (const v of [a, b, c, a, c, d]) { P.push(...v); N.push(...n); } U.push(0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1); for (let i = 0; i < 6; i++) F.push(f); };
+  const box = (x0, x1, y0, y1, z0, z1, fx) => { // fx(면) → 면 종류(0 책등, 1 표지, 2 표지 가장자리, 3 속지)
+    quad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0], fx('+x'));
+    quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0], fx('-x'));
+    quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], fx('+z'));
+    quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1], fx('-z'));
+    quad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0], fx('+y'));
+    quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0], fx('-y')); };
+  const b = .085, s = .05, e = .028;
+  box(.5 - b, .5, -.5, .5, -.5, .5 - s * .5, (f) => f === '+x' ? 1 : 2);          // 앞표지
+  box(-.5, -.5 + b, -.5, .5, -.5, .5 - s * .5, (f) => f === '-x' ? 1 : 2);        // 뒤표지
+  box(-.5, .5, -.5, .5, .5 - s, .5, (f) => f === '+z' ? 0 : 2);                    // 책등
+  box(-.5 + b * .7, .5 - b * .7, -.5 + e, .5 - e, -.5 + e * .7, .5 - s, () => 3); // 속지
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('aFace', new THREE.Float32BufferAttribute(F, 1));
+  return g;
+}
+const MAXB = 128;
+const bookGeo = bookGeometry();
+const aSpine = new THREE.InstancedBufferAttribute(new Float32Array(MAXB * 4), 4), aCover = new THREE.InstancedBufferAttribute(new Float32Array(MAXB * 4), 4), aAsp = new THREE.InstancedBufferAttribute(new Float32Array(MAXB), 1);
+bookGeo.setAttribute('aSpine', aSpine); bookGeo.setAttribute('aCover', aCover); bookGeo.setAttribute('aAsp', aAsp);
+const bookMat = new THREE.MeshStandardMaterial({ roughness: .72, metalness: 0 });
+const SPU = { uPages: { value: new THREE.Vector4(0, 0, 1, 1) }, uHt: { value: 6.4 }, uCap: { value: .95 }, uMot: { value: 1.7 } };
+bookMat.onBeforeCompile = (sh) => {
+  Object.assign(sh.uniforms, SPU);
+  sh.vertexShader = 'attribute float aFace; attribute vec4 aSpine; attribute vec4 aCover; attribute float aAsp; uniform vec4 uPages;\nvarying float vFace; varying vec4 vRect; varying vec2 vUv0; varying float vAsp;\n' + sh.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
+    vFace = aFace; vUv0 = uv; vAsp = aAsp;
+    vRect = aFace < .5 ? aSpine : aFace < 1.5 ? aCover : aFace < 2.5 ? vec4(aCover.x + aCover.z * .008, aCover.y + aCover.w * .42, aCover.z * .02, aCover.w * .16) : uPages;`);
+  sh.fragmentShader = 'uniform float uHt; uniform float uCap; uniform float uMot;\nvarying float vFace; varying vec4 vRect; varying vec2 vUv0; varying float vAsp;\n' +
+    `float spineV(float v, float A) { // 책등: 위·아래 띠와 가운데 그림은 비율 그대로, 사이 민무늬만 늘었다 줄었다
+      float c = uCap, m = uMot, Ht = uHt, k = min(1., A / (2. * c + m + .4)), cb = c * k, mb = m * k, pb = max(.001, (A - 2. * cb - mb) * .5), pt = (Ht - 2. * c - m) * .5, y = v * A, t;
+      if (y < cb) t = y / cb * c; else if (y < cb + pb) t = c + (y - cb) / pb * pt; else if (y < cb + pb + mb) t = c + pt + (y - cb - pb) / mb * m;
+      else if (y < A - cb) t = c + pt + m + (y - cb - pb - mb) / pb * pt; else t = Ht - (A - y) / cb * c; return t / Ht; }\n` +
+    sh.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
+      vec2 q = vUv0; if (vFace > 2.5) q = q.yx; else if (vFace < .5) q.y = spineV(q.y, vAsp);
+      vec4 sampledDiffuseColor = texture2D(map, vRect.xy + clamp(q, .003, .997) * vRect.zw);
+      diffuseColor *= sampledDiffuseColor;
+    #endif`);
+};
+const bookMesh = new THREE.InstancedMesh(bookGeo, bookMat, MAXB); bookMesh.count = 0; bookMesh.frustumCulled = false; scene.add(bookMesh);
+bookMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAXB * 3).fill(1), 3);
+
+/* ---- 가짜 그림자(바닥·선반 얼룩): 한 번에 그려요 ---- */
+const blobGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), aStr = new THREE.InstancedBufferAttribute(new Float32Array(MAXB), 1);
+blobGeo.setAttribute('aStr', aStr);
+const blobMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.MultiplyBlending, premultipliedAlpha: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  vertexShader: 'attribute float aStr; varying float vS; varying vec2 vUv; void main(){ vUv = uv; vS = aStr; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }',
+  fragmentShader: 'varying float vS; varying vec2 vUv; void main(){ vec2 q = abs(vUv * 2. - 1.); float a = (1. - smoothstep(.35, 1., q.x)) * (1. - smoothstep(.35, 1., q.y)); gl_FragColor = vec4(mix(vec3(1.), vec3(.46, .34, .32), a * vS), 1.); }' });
+const blobMesh = new THREE.InstancedMesh(blobGeo, blobMat, MAXB); blobMesh.count = 0; blobMesh.frustumCulled = false; blobMesh.renderOrder = 1; scene.add(blobMesh);
+
+/* ---- 반짝이(그림: books/sparkle.webp) ---- */
+const NSP = 160, spPos = new Float32Array(NSP * 3), spCol = new Float32Array(NSP * 3), SPK = [];
+const spGeo = new THREE.BufferGeometry(); spGeo.setAttribute('position', new THREE.BufferAttribute(spPos, 3)); spGeo.setAttribute('color', new THREE.BufferAttribute(spCol, 3));
+const spMat = new THREE.PointsMaterial({ size: 1.1, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true });
+const sparks = new THREE.Points(spGeo, spMat); sparks.frustumCulled = false; sparks.renderOrder = 5; scene.add(sparks);
+for (let i = 0; i < NSP; i++) SPK.push({ life: 0, max: 1, p: V3(), v: V3(), c: new THREE.Color() });
+function sparkle(p, n = 10, spread = .6, color = 0xfff0c8, up = 1.4) { let k = 0; for (const s of SPK) { if (s.life > 0) continue; if (k++ >= n) break;
+  s.p.set(p.x + rnd(-spread, spread), p.y + rnd(-spread, spread) * .7, p.z + rnd(-.2, .4)); s.v.set(rnd(-.5, .5), rnd(.3, up), rnd(-.1, .3)); s.max = s.life = rnd(.6, 1.1); s.c.set(color); } wake(); }
+
+/* ---- 소리·진동(books.html과 같은 방식: 처음 누를 때 읽기, ?mute) ---- */
+const SND = { pick: [1, 2, 3].map((n) => `fidget/sfx/paper_0${n}.m4a`), click: [1, 2, 3, 4, 5, 6].map((n) => `fidget/sfx/charm-click-${n}.wav`), thud: ['fidget/sfx/board_01.wav', 'fidget/sfx/board_02.wav'], nope: [1, 2, 3].map((n) => `fidget/sfx/pop_0${n}.wav`), ting: ['fidget/sfx/star_ting_01.m4a', 'fidget/sfx/star_ting_02.m4a'], tok: [1, 2, 3, 4].map((n) => `fidget/sfx/wax-click-${n}.wav`) };
+let ac = null, out = null, muted = MUTE; const bufs = {}, got = {};
+function audio() { if (ac) return ac; try { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = .9; out.connect(ac.destination); } catch (e) { ac = null; } return ac; }
+function want(k) { if (got[k] || !ac || !SND[k]) return; got[k] = 1; bufs[k] = []; for (const f of SND[k]) fetch(f).then((r) => r.arrayBuffer()).then((b) => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then((x) => bufs[k].push(x)).catch(() => {}); }
+const sndOn = () => !muted && !(window.SlimeSound && !SlimeSound.on()) && !(window.slimeAudioActive && !slimeAudioActive());
+addEventListener('click', (e) => { if (e.target && e.target.closest && e.target.closest('#snd')) muted = false; }, true);
+addEventListener('pointerdown', () => { if (sndOn() && audio()) for (const k in SND) want(k); }, { capture: true, passive: true });
+const lastPlay = {};
+function play(k, vol = 1, rate = 1) { if (!sndOn() || !audio()) return; want(k); const L = bufs[k]; if (!L || !L.length) return; const now = performance.now(); if (now - (lastPlay[k] || 0) < 30) return; lastPlay[k] = now;
+  try { if (ac.state !== 'running') ac.resume(); const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = L[irnd(L.length)]; s.playbackRate.value = rate * (.95 + Math.random() * .1); g.gain.value = vol; s.connect(g).connect(out); s.start(); } catch (e) {} }
+let noiseBuf = null;
+function slide(len = .16, vol = .12, f0 = 2200) { if (!sndOn() || !audio()) return; try { if (!noiseBuf) { noiseBuf = ac.createBuffer(1, ac.sampleRate * .4, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime; s.buffer = noiseBuf; f.type = 'bandpass'; f.Q.value = 1.6; f.frequency.setValueAtTime(f0, t); f.frequency.linearRampToValueAtTime(f0 * .45, t + len);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .02); g.gain.linearRampToValueAtTime(0, t + len); s.connect(f).connect(g).connect(out); s.start(t); s.stop(t + len + .02); } catch (e) {} }
+const Hap = (() => { let H = null, lt = -1e9; try { H = parent.Capacitor?.isNativePlatform?.() ? parent.Capacitor.Plugins?.Haptics : null; } catch (e) {}
+  return { hit(style = 'LIGHT', gap = 45) { const n = performance.now(); if (!H || n - lt < gap) return; lt = n; try { H.impact({ style }).catch(() => {}); } catch (e) {} } }; })();
+
+/* ---- 방: 마루·벽·러그·걸레받이 ---- */
+const room = new THREE.Group(); scene.add(room);
+let woodMat = new THREE.MeshStandardMaterial({ color: 0xe2b98a, roughness: .62 }), backMat = new THREE.MeshStandardMaterial({ color: 0xb98d66, roughness: .75 });
+const floorMat = new THREE.MeshStandardMaterial({ color: 0xd9a57a, roughness: .55 }), wallMat = new THREE.MeshStandardMaterial({ color: 0xf6e2d2, roughness: .95 });
+const floorM = new THREE.Mesh(new THREE.PlaneGeometry(120, 120).rotateX(-Math.PI / 2), floorMat); floorM.position.set(0, 0, 40); room.add(floorM);
+const wallM = new THREE.Mesh(new THREE.PlaneGeometry(120, 60), wallMat); wallM.position.set(0, 30, -.05); room.add(wallM);
+const baseM = new THREE.Mesh(new THREE.BoxGeometry(120, .55, .16), new THREE.MeshStandardMaterial({ color: 0xfff6ec, roughness: .6 })); baseM.position.set(0, .275, .03); room.add(baseM);
+const rugMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
+const rugM = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), rugMat); rugM.position.y = .004; rugM.renderOrder = 0; room.add(rugM);
+// 창문에서 들어오는 듯한 따뜻한 빛 번짐(효과)
+const wallGlow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .28 })); room.add(wallGlow);
+
+/* ---- 책장 ---- */
+const D = 2.5, RH = 3.6, BT = .24, SIDE = .34, DIV = .18, PL = 1.25, TOPH = .38; // PL: 아래 받침(더미에 가리지 않게 높게)
+let shelf = null; // { W, Htot, IW, comps:[...], meshes:[] }
+function boxGeoArr(arr, x0, x1, y0, y1, z0, z1, vert) { // 나뭇결은 세계 좌표로 이어 붙여요(늘어나지 않게)
+  const S = .22, P = arr.P, N = arr.N, U = arr.U;
+  const q = (a, b, c, d, n, uvf) => { for (const v of [a, b, c, a, c, d]) { P.push(...v); N.push(...n); const [u, w] = uvf(v); U.push(vert ? w * S : u * S, vert ? u * S : w * S); } };
+  q([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0], (v) => [v[2], v[1]]);
+  q([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0], (v) => [v[2], v[1]]);
+  q([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], (v) => [v[0], v[1]]);
+  q([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1], (v) => [v[0], v[1]]);
+  q([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0], (v) => [v[0], v[2]]);
+  q([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0], (v) => [v[0], v[2]]); }
+const toGeo = (a) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(a.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(a.N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(a.U, 2)); return g; };
+function buildShelf(rows, IW) {
+  if (shelf) for (const m of shelf.meshes) { scene.remove(m); m.geometry.dispose(); if (m.userData.own) m.material.dispose(); }
+  const nR = rows.length, Htot = PL + nR * RH + (nR - 1) * BT + TOPH, W = IW + 2 * SIDE, A = { P: [], N: [], U: [] }, B = { P: [], N: [], U: [] };
+  boxGeoArr(A, -W / 2, -W / 2 + SIDE, 0, Htot, 0, D + .08, true); boxGeoArr(A, W / 2 - SIDE, W / 2, 0, Htot, 0, D + .08, true);
+  boxGeoArr(A, -W / 2 - .12, W / 2 + .12, Htot - TOPH, Htot, -.02, D + .2); boxGeoArr(A, -IW / 2, IW / 2, 0, PL, .1, D + .02);
+  boxGeoArr(A, -W / 2 + .05, W / 2 - .05, 0, .12, .02, D + .12); // 아래 굽
+  boxGeoArr(B, -IW / 2, IW / 2, PL, Htot - TOPH, 0, .12);
+  const comps = [];
+  rows.forEach((n, r) => { const rb = nR - 1 - r, fy = PL + rb * (RH + BT); // r=0이 맨 위 칸
+    if (rb > 0) boxGeoArr(A, -IW / 2, IW / 2, fy - BT, fy, .1, D + .02);
+    const cw = (IW - (n - 1) * DIV) / n;
+    for (let i = 0; i < n; i++) { const x0 = -IW / 2 + i * (cw + DIV); if (i > 0) boxGeoArr(A, x0 - DIV, x0, fy, fy + RH, .12, D - .04, true);
+      comps.push({ r, i, x0, x1: x0 + cw, cw, y0: fy, y1: fy + RH, books: [], n: 0, done: false, full: false, glow: 0, glowT: 0, line: 0, lineT: 0, hot: 0, hotT: 0 }); } });
+  const sm = new THREE.Mesh(toGeo(A), woodMat), bm = new THREE.Mesh(toGeo(B), backMat); scene.add(sm, bm);
+  const meshes = [sm, bm];
+  for (const c of comps) { // 칸 안쪽 어둠(효과) · 맞으면 빛 · 틀린 칸 테두리 힌트
+    const w = c.cw, h = RH, cx = (c.x0 + c.x1) / 2, cy = c.y0 + h / 2;
+    const shade = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: shadeTex, blending: THREE.MultiplyBlending, premultipliedAlpha: true, transparent: true, depthWrite: false })); shade.position.set(cx, cy, .125); shade.userData.own = true;
+    const gl = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.02, h), new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, color: 0xffd9a0 })); gl.position.set(cx, cy, .14); gl.visible = false; gl.renderOrder = 3; gl.userData.own = true;
+    const ln = new THREE.Mesh(new THREE.PlaneGeometry(w + .14, h + .14), new THREE.MeshBasicMaterial({ map: frameTex, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, opacity: 0, color: 0xff9fd0 })); ln.position.set(cx, cy, D + .1); ln.visible = false; ln.renderOrder = 6; ln.userData.own = true;
+    scene.add(shade, gl, ln); meshes.push(shade, gl, ln); c.gl = gl; c.ln = ln; }
+  shelf = { W, Htot, IW, comps, meshes, rows };
+}
+
+/* ---- 판: 칸 배치(위→아래 줄마다 칸 수), 숨은 규칙, 처음부터 맞게 꽂힌 '본보기 칸' ---- */
+const LEVELS = [
+  { rows: [1, 1, 1], IW: 4.2, rule: 'height', counts: [5, 7, 8], ex: 0 },              // 15권 + 본보기
+  { rows: [2, 2], IW: 7.4, rule: 'thick', counts: [6, 8, 8, 8], ex: 0 },                // 24권 + 본보기
+  { rows: [2, 2, 2], IW: 7.4, rule: 'rainbow', counts: [8, 8, 8, 8, 8, 8], ex: 0 },     // 40권 + 본보기
+  { rows: [3, 3], IW: 10.4, rule: 'height', counts: N(6, 7) },                           // 42권
+  { rows: [3, 3, 3], IW: 10.4, rule: 'thick', counts: N(9, 6) },                         // 54권
+  { rows: [3, 3, 3], IW: 10.4, rule: 'rainbow', counts: N(9, 8) },                       // 72권
+  { rows: [4, 3, 4], IW: 12, rule: 'height', counts: [7, 7, 7, 7, 8, 8, 8, 7, 7, 7, 7] }, // 80권
+  { rows: [4, 3, 4, 3], IW: 12, rule: 'thick', counts: [7, 7, 7, 7, 7, 8, 7, 7, 7, 7, 7, 7, 8, 7] }, // 100권
+];
+function N(n, v) { return Array(n).fill(v); }
+function levelSpec(n) { if (n < LEVELS.length) return LEVELS[n]; const rule = ['height', 'thick', 'rainbow'][irnd(3)], base = rule === 'rainbow' ? LEVELS[[2, 5][irnd(2)]] : LEVELS[3 + ((n - LEVELS.length) % 5)]; // 무지개는 칸 폭이 다 같은 책장만
+  return { ...base, rule, counts: rule === 'rainbow' ? N(base.counts.length, 8) : base.counts.map((c) => c), ex: undefined }; }
+
+/* ---- 책 ---- */
+let BK = [], pile = [], lv = 0, spec = null, done = false, heapR = null, landNow = null;
+const tq = new THREE.Quaternion(), tq2 = new THREE.Quaternion(), tm = new THREE.Matrix4(), tv = V3(), tsc = V3();
+function makeBooks(sp) {
+  BK = []; const comps = shelf.comps, ser = [...shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 13]), ...shuffle([9, 12])]; // 어두운 초코·사전은 큰 판에서만
+  comps.forEach((c, ci) => { const n = sp.counts[ci] || 6; c.n = n;
+    let t = [], h = [];
+    if (sp.rule === 'thick') { // 두께가 또렷이 다르고 키는 비슷하게
+      const base = shuffle([.55, .75, 1, 1.3, 1.6, 1.95, 2.3, 2.7].slice(0, n)); t = base; const hh = rnd(2.3, 3.1); h = t.map(() => hh + rnd(-.06, .06)); }
+    else if (sp.rule === 'height') { const hs = []; for (let k = 0; k < n; k++) hs.push(1.75 + (1.3 * k) / Math.max(1, n - 1)); h = shuffle(hs.map((x) => x + rnd(-.04, .04))); t = h.map(() => rnd(.85, 1.15)); }
+    else { h = Array.from({ length: n }, () => rnd(2.2, 3.15)); t = h.map(() => 1); }
+    const sum = t.reduce((a, b) => a + b, 0); t = t.map((x) => x * c.cw / sum - .0005); // 칸 폭에 빈틈 없이
+    for (let k = 0; k < n; k++) { const s = sp.rule === 'rainbow' ? RAINBOW[k % 8] : ser[ci % NS];
+      const b = { id: BK.length, s, col: sp.rule === 'rainbow' ? k % 8 : -1, t: t[k], h: h[k], d: clamp(h[k] * rnd(.66, .74), 1.2, 2.3), home: ci, where: 'floor', comp: -1, lean: 0,
+        p: V3(), q: new THREE.Quaternion(), tp: V3(), tq: new THREE.Quaternion(), mode: 'rest', vy: 0, delay: 0, flip: Math.random() < .5, yaw: 0, rx: 0, rz: 0, ry: 0, gx: 0, gz: 0, sup: null, tint: 1, tintT: 1, bump: 0 };
+      BK.push(b); } });
+  if (sp.rule !== 'rainbow') { comps.forEach((c, i) => { c.s = ser[i % NS]; }); BK.forEach((b) => { b.s = comps[b.home].s; }); }
+  bookMesh.count = BK.length; blobMesh.count = BK.length;
+  for (const b of BK) { const sp0 = ATL.series[b.s], cv0 = ATL.uv(sp0.spine), co = ATL.uv(sp0.cover);
+    aSpine.setXYZW(b.id, ...cv0); aCover.setXYZW(b.id, ...co); aAsp.setX(b.id, b.h / b.t); }
+  aSpine.needsUpdate = aCover.needsUpdate = aAsp.needsUpdate = true;
+}
+const accepts = (c, b) => (spec.rule === 'rainbow' ? b.col >= 0 : b.s === c.s) && b.h < RH - .15;
+const used = (c, skip) => c.books.reduce((a, x) => a + (skip && skip.includes(x) ? 0 : x.t), 0);
+// 규칙 맞았는지(올라가든 내려가든 하나로 쭉)
+function ruleOk(c) { const L = c.books; if (L.length !== c.n || L.some((b) => b.lean)) return false;
+  const v = spec.rule === 'height' ? L.map((b) => b.h) : spec.rule === 'thick' ? L.map((b) => b.t) : L.map((b) => b.col);
+  if (spec.rule === 'rainbow' && new Set(v).size !== v.length) return false;
+  let up = true, dn = true; for (let i = 1; i < v.length; i++) { if (v[i] < v[i - 1] - 1e-4) up = false; if (v[i] > v[i - 1] + 1e-4) dn = false; } return up || dn; }
+
+/* ---- 더미: 책을 하나씩 떨어뜨려 쌓아요(먼저 떨어진 책 위에 기대고, 가파르면 미끄러져요) ---- */
+function heapRegion() { const land = innerWidth > innerHeight * 1.05, n = BK.length, W = shelf.W;
+  if (!land) { const hw = Math.max(W / 2 - .3, 3), hd = clamp(Math.sqrt(n) * 1.15, 4.5, 11.5); /* 세로 화면: 좁고 깊게(남는 세로 공간을 써요) */ return { land, x0: -hw, x1: hw, z0: D + 3.2, z1: D + 3.2 + hd }; }
+  const hw = clamp(Math.sqrt(n) * 1.25, 6, 13), hd = clamp(Math.sqrt(n) * .8, 5, 9); return { land, x0: W / 2 + 1.2, x1: W / 2 + 1.2 + hw, z0: 1.2, z1: 1.2 + hd }; }
+const axes = (yaw) => [Math.cos(yaw), -Math.sin(yaw), Math.sin(yaw), Math.cos(yaw)]; // X'=(c,0,-s) Z'=(s,0,c)
+function inFoot(o, px, pz) { const dx = px - o.rx, dz = pz - o.rz, c = Math.cos(o.yaw), s = Math.sin(o.yaw), lx = dx * c - dz * s, lz = dx * s + dz * c; return Math.abs(lx) <= o.h / 2 && Math.abs(lz) <= o.d / 2; }
+const topAt = (o, px, pz) => o.ry + o.t / 2 + o.gx * (px - o.rx) + o.gz * (pz - o.rz);
+function plank(a, m, b, L) { const mid = (a + b) / 2; if (m <= mid + 1e-3) return [mid, (b - a) / (2 * L)]; return a >= b ? [m, (m - a) / L] : [m, (b - m) / L]; }
+function restOn(b, others) { // b.rx/rz/yaw를 받아 ry/gx/gz/sup을 정해요
+  const fl = floorLim();
+  for (let it = 0; it < 4; it++) {
+    b.rx = clamp(b.rx, fl.x0, fl.x1); b.rz = clamp(b.rz, fl.z0, fl.z1);
+    const c = Math.cos(b.yaw), s = Math.sin(b.yaw), ex = b.h * .42, ez = b.d * .4, R = Math.hypot(b.h, b.d) / 2;
+    const near = others.filter((o) => o !== b && Math.hypot(o.rx - b.rx, o.rz - b.rz) < R + Math.hypot(o.h, o.d) / 2);
+    const S = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], W = [[null, null, null], [null, null, null], [null, null, null]];
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const lx = (i - 1) * ex, lz = (j - 1) * ez, px = b.rx + lx * c + lz * s, pz = b.rz - lx * s + lz * c; let m = 0, w = null;
+      for (const o of near) if (inFoot(o, px, pz)) { const y = topAt(o, px, pz); if (y > m) { m = y; w = o; } } S[i][j] = m; W[i][j] = w; }
+    const col = [0, 1, 2].map((i) => Math.max(...S[i])), row = [0, 1, 2].map((j) => Math.max(S[0][j], S[1][j], S[2][j]));
+    let [bx, sx] = plank(col[0], col[1], col[2], ex), [bz, sz] = plank(row[0], row[1], row[2], ez);
+    const MX = .5; sx = clamp(sx, -MX, MX); sz = clamp(sz, -MX, MX);
+    let base = Math.max(bx, bz), def = 0;
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) def = Math.max(def, S[i][j] - (base + sx * (i - 1) * ex + sz * (j - 1) * ez));
+    base += def;
+    b.sup = new Set(); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) if (W[i][j] && S[i][j] > base + sx * (i - 1) * ex + sz * (j - 1) * ez - .06) b.sup.add(W[i][j]);
+    b.gx = sx * c + sz * s; b.gz = -sx * s + sz * c; b.ry = base + b.t / 2;
+    const steep = Math.hypot(sx, sz); if (steep < .36 || it === 3) break;
+    const k = Math.min(.55, (steep - .3) * 1.6); b.rx -= (b.gx / steep) * k; b.rz -= (b.gz / steep) * k; // 가파르면 아래로 미끄러져요
+  }
+}
+function lyingQuat(b, out) { tq.setFromAxisAngle(ZAX, b.flip ? -Math.PI / 2 : Math.PI / 2); tq2.setFromAxisAngle(UP, b.yaw); out.copy(tq2).multiply(tq);
+  const n = V3(-b.gx, 1, -b.gz).normalize(); tq.setFromUnitVectors(UP, n); return out.premultiply(tq); }
+function floorLim() { const h = heapR; return { x0: Math.min(h.x0, -shelf.W / 2) - 1.5, x1: Math.max(h.x1, shelf.W / 2) + 1.5, z0: D + .9, z1: Math.max(h.z1, D + 6) + 1 }; }
+// 위에 올라간 책 수(위 책부터 집게)
+const onTop = (b) => pile.filter((o) => o.sup && o.sup.has(b)).length;
+function resettle(from = 0, snap = false) { // 바닥 책을 쌓인 순서대로 다시 앉혀요 → 받침이 빠진 책은 떨어져요
+  for (let i = from; i < pile.length; i++) { const b = pile[i], oy = b.ry; restOn(b, pile.slice(0, i)); b.tp.set(b.rx, b.ry, b.rz); lyingQuat(b, b.tq);
+    if (snap) { b.p.copy(b.tp); b.q.copy(b.tq); b.mode = 'rest'; writeBook(b); }
+    else if (b.mode !== 'held' && (Math.abs(oy - b.ry) > .01 || b.p.distanceTo(b.tp) > .01)) { if (b.mode !== 'fall') { b.mode = b.ry < oy - .05 ? 'fall' : 'ease'; b.vy = 0; b.bounced = false; } act(b); } } }
+function scatterHeap() { // 더미 1~3개 산 모양(가운데 높고 가장자리 낮게), 몇 권은 멀리 흩어져요
+  const h = heapR, n = BK.length, np = n < 30 ? 1 : n < 70 ? 2 : 3, g = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5, HX = h.x1 - h.x0, HZ = h.z1 - h.z0;
+  const piles = Array.from({ length: np }, (_, i) => [h.x0 + HX * ((i + .5) / np + rnd(-.04, .04)), h.z0 + HZ * rnd(.42, .55)]), RX = HX / np * .62, RZ = HZ * .46, HMAX = n < 30 ? 1.3 : n < 70 ? 1.9 : 2.4;
+  pile = [];
+  shuffle(BK.filter((b) => b.where === 'floor')).forEach((b, i) => { let best = null, bh = 1e9; const loose = i % 8 === 7;
+    for (let k = 0; k < 8; k++) { const p = piles[irnd(np)]; b.yaw = rnd(Math.PI * 2);
+      b.rx = clamp(loose ? rnd(h.x0, h.x1) : p[0] + g() * RX, h.x0, h.x1); b.rz = clamp(loose ? rnd(h.z0, h.z1) : p[1] + g() * RZ, h.z0, h.z1); restOn(b, pile);
+      const r = Math.min(1, Math.hypot((b.rx - p[0]) / RX, (b.rz - p[1]) / RZ)), lim = HMAX * (1 - r * .8) + .2;
+      if (b.ry < lim) { best = null; break; } if (b.ry < bh) { bh = b.ry; best = [b.rx, b.rz, b.yaw]; } }
+    if (best) [b.rx, b.rz, b.yaw] = best; pile.push(b); });
+  resettle(0, true);
+}
+function remapHeap() { // 화면을 돌리면 더미 자리를 새 자리로 옮겨요
+  const o = heapR; heapR = heapRegion(); if (!o || o.land === heapR.land) return;
+  for (const b of pile) { const u = (b.rx - o.x0) / (o.x1 - o.x0), w = (b.rz - o.z0) / (o.z1 - o.z0); b.rx = heapR.x0 + u * (heapR.x1 - heapR.x0); b.rz = heapR.z0 + w * (heapR.z1 - heapR.z0); }
+  resettle(0, true); placeRug(); }
+function placeRug() { const h = heapR, w = (h.x1 - h.x0) * 1.15, d = (h.z1 - h.z0) * 1.2, s = Math.max(w, d); rugM.scale.set(s, 1, s * .78); rugM.position.set((h.x0 + h.x1) / 2, .004, (h.z0 + h.z1) / 2); }
+
+/* ---- 책장 안 자리: 왼쪽부터 빈틈 없이, 들고 있는 책 자리는 벌어져요 ---- */
+const shelfZ = (b) => D - .06 - b.d / 2;
+function layoutComp(c, gapAt = -1, gapW = 0, fast = false) {
+  let x = c.x0; c.books.forEach((b, i) => { if (i === gapAt) x += gapW; b.tp.set(x + b.t / 2, c.y0 + b.h / 2, shelfZ(b)); b.tq.identity();
+    if (b.lean) { const a = b.lean, pv = V3(x + b.t, c.y0, 0); tq.setFromAxisAngle(ZAX, -a); const off = V3(-b.t / 2, b.h / 2, 0).applyQuaternion(tq); b.tp.set(pv.x + off.x, pv.y + off.y, shelfZ(b)); b.tq.copy(tq); }
+    x += b.t; if (b.mode !== 'held') { if (b.mode !== 'fall') b.mode = 'ease'; b.k = fast ? 26 : 16; act(b); } });
+  return x; }
+function leanGap(c) { return c.x1 - c.x0 - used(c); }
+
+/* ---- 움직임: 움직이는 책만 계산 ---- */
+const ACT = new Set(); let G = 70;
+const act = (b) => { ACT.add(b); wake(); };
+function writeBook(b) { tsc.set(b.t, b.h, b.d); if (b.bump) { tsc.multiplyScalar(1 + b.bump * .06); } tm.compose(b.p, b.q, tsc); bookMesh.setMatrixAt(b.id, tm); bookMesh.instanceMatrix.needsUpdate = true; writeBlob(b);
+  const k = b.tint; bookMesh.instanceColor.setXYZ(b.id, k, k * (k > 1 ? .97 : 1), k * (k > 1 ? .9 : 1)); bookMesh.instanceColor.needsUpdate = true; }
+function writeBlob(b) { let sx, sz, y, str, yaw;
+  if (b.where === 'shelf' || (b.mode === 'held' && b.stand)) { sx = b.t + .25; sz = b.d * .9; y = b.where === 'shelf' ? shelf.comps[b.comp].y0 + .012 : supportAt(b.p.x, b.p.z) + .015; str = b.where === 'shelf' ? .5 : .35; yaw = 0; }
+  else { const lift = b.p.y - b.t / 2; y = b.mode === 'held' || b.mode === 'fall' ? supportAt(b.p.x, b.p.z, b) + .015 : .012; const hgt = Math.max(0, b.p.y - b.t / 2 - y);
+    sx = b.h * (1.08 + hgt * .08); sz = b.d * (1.1 + hgt * .08); str = (b.mode === 'held' ? .42 : .55) * clamp(1 - hgt * .12, .25, 1); if (b.mode !== 'held' && b.mode !== 'fall' && lift > .6) str *= .4; yaw = b.yaw; if (b.mode === 'held') yaw = b.hyaw || 0; }
+  tq.setFromAxisAngle(UP, yaw); tsc.set(sx, 1, sz); tv.set(b.p.x, y, b.p.z); tm.compose(tv, tq, tsc); blobMesh.setMatrixAt(b.id, tm); blobMesh.instanceMatrix.needsUpdate = true; aStr.setX(b.id, str); aStr.needsUpdate = true; }
+function supportAt(px, pz, skip) { let m = 0; for (const o of pile) if (o !== skip && o.mode !== 'held' && inFoot(o, px, pz)) m = Math.max(m, topAt(o, px, pz)); return m; }
+function stepBooks(dt) {
+  for (const b of ACT) {
+    if (b.delay > 0) { b.delay -= dt; continue; }
+    let fin = false;
+    if (b.mode === 'fall') { b.vy -= G * dt; b.p.y += b.vy * dt; const f = 1 - Math.exp(-dt * 9); b.p.x += (b.tp.x - b.p.x) * f; b.p.z += (b.tp.z - b.p.z) * f; b.q.slerp(b.tq, 1 - Math.exp(-dt * 7));
+      if (b.p.y <= b.tp.y) { b.p.y = b.tp.y; if (b.vy < -8 && !b.bounced) { b.vy = -b.vy * .22; b.bounced = true; landSound(b, -b.vy / .22); } else { b.vy = 0; b.mode = 'ease'; b.k = 12; if (!b.bounced) landSound(b, 6); } } }
+    else if (b.mode === 'ease' || b.mode === 'held') { const f = 1 - Math.exp(-dt * (b.k || 14)); b.p.lerp(b.tp, f); b.q.slerp(b.tq, f);
+      if (b.mode === 'ease' && b.p.distanceToSquared(b.tp) < 1e-6 && Math.abs(b.q.dot(b.tq)) > .999999) { b.p.copy(b.tp); b.q.copy(b.tq); fin = true; } }
+    else fin = true;
+    if (b.bump > 0) { b.bump = Math.max(0, b.bump - dt * 5); fin = false; }
+    if (Math.abs(b.tint - b.tintT) > .002) { b.tint += (b.tintT - b.tint) * (1 - Math.exp(-dt * 8)); fin = false; } else b.tint = b.tintT;
+    writeBook(b);
+    if (fin && b.mode !== 'held') { b.mode = 'rest'; ACT.delete(b); }
+  }
+}
+let lastLand = 0;
+function landSound(b, v) { const n = performance.now(); if (n - lastLand < 40) return; lastLand = n; play('thud', clamp(v / 30, .12, .55), 1.15 + Math.random() * .35); if (v > 14) Hap.hit('LIGHT', 60); }
+
+/* ---- 카메라: 책장 정면 근처에서 살짝 돌리기·확대·옮기기 ---- */
+const cam = { yaw: 0, pitch: .36, zoom: 1, pan: V3(), fit: 30, tgt: V3(), sweep: null };
+function bounds() { const h = heapR, W = shelf.W; return { x0: Math.min(-W / 2, h.x0) - .3, x1: Math.max(W / 2, h.x1) + .3, y0: 0, y1: shelf.Htot + .2, z0: 0, z1: h.z1 + .6 }; }
+function fitCam() {
+  const B = bounds(), land = innerWidth > innerHeight * 1.05; cam.basePitch = land ? .36 : .54;
+  cam.tgt.set((B.x0 + B.x1) / 2, (B.y1) * .42, (B.z0 + B.z1) / 2 * .6);
+  const top = $('home').getBoundingClientRect().bottom, sideL = land ? $('home').getBoundingClientRect().right : 0;
+  const yTop = 1 - 2 * ((land ? 0 : top) + 8) / innerHeight, yBot = -1 + 2 * 22 / innerHeight, xL = -1 + 2 * (sideL + 8) / innerWidth, xR = 1 - 2 * 10 / innerWidth;
+  const pts = [], H = heapR, W2 = shelf.W / 2; for (const x of [-W2, W2]) for (const y of [0, shelf.Htot]) for (const z of [0, D]) pts.push(V3(x, y, z)); // 책장 + 더미 바닥(낮게)
+  for (const x of [H.x0 - 1, H.x1 + 1]) for (const z of [H.z0, H.z1 + 1.4]) for (const y of [0, 1]) pts.push(V3(x, y, z));
+  // 거리와 가운데를 같이 맞춰요: 몇 번 고쳐 가며
+  let dist = 30; for (let it = 0; it < 4; it++) { let lo = 5, hi = 200;
+    for (let k = 0; k < 26; k++) { const m = (lo + hi) / 2; setCam(cam.basePitch, 0, m, cam.tgt); let ok = true; for (const p of pts) { const q = p.clone().project(camera); if (q.x < xL || q.x > xR || q.y < yBot || q.y > yTop || q.z > 1) { ok = false; break; } } if (ok) hi = m; else lo = m; }
+    dist = hi; setCam(cam.basePitch, 0, dist, cam.tgt); let mnx = 9, mxx = -9, mny = 9, mxy = -9; for (const p of pts) { const q = p.clone().project(camera); mnx = Math.min(mnx, q.x); mxx = Math.max(mxx, q.x); mny = Math.min(mny, q.y); mxy = Math.max(mxy, q.y); }
+    const dx = ((mnx + mxx) - (xL + xR)) / 2, dy = ((mny + mxy) - (yBot + yTop)) / 2; // 화면 단위 어긋남 → 세계 단위로
+    const hgt = 2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); const right = V3().setFromMatrixColumn(camera.matrixWorld, 0), upv = V3().setFromMatrixColumn(camera.matrixWorld, 1);
+    cam.tgt.addScaledVector(right, dx * hgt * camera.aspect / 2).addScaledVector(upv, dy * hgt / 2); }
+  cam.fit = dist; cam.dbg = { pts: pts.map((p) => { const q = p.clone().project(camera); return [+q.x.toFixed(2), +q.y.toFixed(2)]; }), lim: [xL, xR, yBot, yTop].map((v) => +v.toFixed(2)) }; }
+function setCam(pitch, yaw, dist, tgt) { camera.position.set(tgt.x + Math.sin(yaw) * Math.cos(pitch) * dist, tgt.y + Math.sin(pitch) * dist, tgt.z + Math.cos(yaw) * Math.cos(pitch) * dist); camera.lookAt(tgt); camera.updateMatrixWorld(); }
+function applyCam() { const p = cam.basePitch + cam.pitch - .36; const t = cam.tgt.clone().add(cam.pan); setCam(clamp(p, .12, .7), cam.yaw, cam.fit * cam.zoom, t); }
+function clampPan() { const B = bounds(), k = 1 - cam.zoom; const ex = (B.x1 - B.x0) * .5 * k, ey = (B.y1 - B.y0) * .5 * k; cam.pan.x = clamp(cam.pan.x, -ex, ex); cam.pan.y = clamp(cam.pan.y, -ey, ey); cam.pan.z = clamp(cam.pan.z, -ey * .6, ey * .6); }
+
+/* ---- 화면 크기 ---- */
+function resize() { const w = innerWidth || 1, h = innerHeight || 1; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 36 : 30; camera.updateProjectionMatrix();
+  if (!shelf) return; remapHeap(); fitCam(); clampPan(); wake(); }
+addEventListener('resize', resize);
+
+/* ---- 집기 ---- */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function rayAt(x, y) { ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera); return ray.ray; }
+function hitBook(x, y) { bookMesh.boundingSphere = null; bookMesh.computeBoundingSphere();
+  const tryAt = (px, py) => { rayAt(px, py); const h = ray.intersectObject(bookMesh, false).filter((i) => BK[i.instanceId] && BK[i.instanceId].mode !== 'held'); return h[0] || null; };
+  let h = tryAt(x, y); if (h) return BK[h.instanceId];
+  let best = null, bd = 1e9; for (let a = 0; a < 8; a++) for (const r of [9, 16]) { const hh = tryAt(x + Math.cos(a * Math.PI / 4) * r, y + Math.sin(a * Math.PI / 4) * r); if (hh && hh.distance < bd) { bd = hh.distance; best = hh; } }
+  return best ? BK[best.instanceId] : null; }
+const plY = new THREE.Plane(UP, 0), plZ = new THREE.Plane(ZAX, 0), hitP = V3();
+function rayPlaneY(r, y) { plY.constant = -y; return r.intersectPlane(plY, V3()); }
+let held = null, ptrs = new Map(), camDrag = null, lastInput = performance.now(), pending = null, longT = 0;
+// 손 위치 → 바닥 모드(누운 채 들고) / 책장 모드(세워서 칸 앞)
+function dragTarget(x, y) { const r = rayAt(x, y); plZ.constant = -(D + .35); const hz = r.intersectPlane(plZ, V3());
+  if (hz && hz.y > PL * .5 && hz.y < shelf.Htot + 1 && Math.abs(hz.x) < shelf.W / 2 + .6) return { mode: 'shelf', p: hz };
+  const hp = rayPlaneY(r, held ? held.liftY : 1.5); if (!hp) return { mode: 'none' }; return { mode: 'floor', p: hp }; }
+function compAt(p) { for (const c of shelf.comps) if (p.x > c.x0 - DIV / 2 - .05 && p.x < c.x1 + DIV / 2 + .05 && p.y > c.y0 - BT / 2 - .2 && p.y < c.y1 + BT / 2) return c; return null; }
+function startHold(list, x, y, from) { held = { list, from, x, y, liftY: 0, mode: 'floor', comp: null, gap: -1, fit: 0, hyaw: list[0].yaw, sx: x, sy: y, t0: performance.now() };
+  let top = 0; for (const b of list) top = Math.max(top, b.p.y + b.t); held.liftY = Math.max(top, supportAt(list[0].p.x, list[0].p.z, list[0])) + 1.3;
+  for (const b of list) { b.mode = 'held'; b.k = 16; b.hyaw = b.yaw; act(b); }
+  play('pick', .55); slide(.12, .08, 2600); Hap.hit('LIGHT'); updateHeld(); glowTargets(); }
+function takeFromFloor(b) { const i = pile.indexOf(b); if (i < 0) return; pile.splice(i, 1); b.where = 'held'; resettle(i); }
+function takeFromShelf(b) { if (done) { done = false; finId++; cam.sweep = null; $('next').hidden = true; hidePhotos(); } const c = shelf.comps[b.comp], i = c.books.indexOf(b); c.books.splice(i, 1); b.where = 'held'; b.comp = -1; b.lean = 0; for (const o of c.books) if (o.lean && c.books.indexOf(o) === c.books.length - 1 && leanGap(c) < .02) o.lean = 0; layoutComp(c); compState(c, true); }
+function updateHeld() { if (!held) return; const T = dragTarget(held.x, held.y), L = held.list; let comp = null, gap = -1, fitN = 0;
+  if (T.mode === 'shelf') { comp = compAt(T.p); if (comp) { const room = comp.x1 - comp.x0 - used(comp); let w = 0; for (const b of L) { if (!accepts(comp, b) || w + b.t > room + 1e-3) break; w += b.t; fitN++; }
+      if (fitN) { let x = comp.x0; gap = 0; for (const o of comp.books) { if (x + o.t / 2 < T.p.x) gap++; x += o.t; } } } } // 벌어지기 전 자리로 세요(흔들리지 않게)
+  if (held.comp && (held.comp !== comp || held.gap !== gap)) layoutComp(held.comp);
+  if (comp && fitN && (held.comp !== comp || held.gap !== gap || held.fit !== fitN)) { layoutComp(comp, gap, L.slice(0, fitN).reduce((a, b) => a + b.t, 0), true); slide(.09, .06, 3000); Hap.hit('LIGHT', 80); }
+  held.mode = T.mode; held.comp = fitN ? comp : null; held.gap = gap; held.fit = fitN; held.p = T.p;
+  if (T.mode === 'shelf' && fitN) { let x = comp.x0 + comp.books.slice(0, gap).reduce((a, b) => a + b.t, 0);
+    L.forEach((b, i) => { if (i < fitN) { b.stand = true; b.tp.set(x + b.t / 2, comp.y0 + b.h / 2 + .04, shelfZ(b) + b.d * .58); b.tq.identity(); x += b.t; } else floatLying(b, T.p, i - fitN, true); }); }
+  else if (T.mode === 'shelf') { let x = T.p.x - L.reduce((a, b) => a + b.t, 0) / 2; L.forEach((b) => { b.stand = true; b.tp.set(x + b.t / 2, Math.max(T.p.y, b.h / 2 + .1), D + .3 + b.d / 2); tq.setFromAxisAngle(ZAX, .06); b.tq.copy(tq); x += b.t; }); }
+  else if (T.mode === 'floor') { let y = held.liftY; const fl = floorLim(); T.p.x = clamp(T.p.x, fl.x0, fl.x1); T.p.z = clamp(T.p.z, fl.z0 - .4, fl.z1);
+    L.forEach((b, i) => { b.stand = false; floatLying(b, T.p, i, false); }); }
+  for (const b of L) act(b); }
+function floatLying(b, p, i, above) { const L = held.list; let y = held.liftY + (above ? 2.2 : 0); for (let k = 0; k < i; k++) y += L[k].t; const yaw = held.hyaw + (i % 2 ? .12 : -.08) * Math.min(i, 1);
+  b.tp.set(p.x, y + b.t / 2, p.z - .5); tq.setFromAxisAngle(ZAX, b.flip ? -Math.PI / 2 : Math.PI / 2); tq2.setFromAxisAngle(UP, yaw); b.tq.copy(tq2).multiply(tq);
+  const vx = (held.x - (held.px ?? held.x)), vz = (held.y - (held.py ?? held.y)); tq.setFromAxisAngle(V3(vz, 0, -vx).normalize(), clamp(Math.hypot(vx, vz) * .006, 0, .14)); if (Math.hypot(vx, vz) > .5) b.tq.premultiply(tq); }
+function glowTargets() { for (const c of shelf.comps) { const ok = held && !c.done && held.list.some((b) => accepts(c, b)) && used(c) < c.cw - .01; c.hotT = ok ? 1 : 0; } wake(); }
+function dropHeld(cancel) { const h = held; if (!h) return; held = null; glowTargets(); const L = h.list;
+  if (!cancel && h.mode === 'shelf' && h.comp && h.fit) { const c = h.comp, ins = L.slice(0, h.fit);
+    c.books.splice(h.gap, 0, ...ins); ins.forEach((b, i) => { b.where = 'shelf'; b.comp = shelf.comps.indexOf(c); b.mode = 'ease'; b.stand = false; b.delay = i * .07; });
+    // 오른쪽 끝에 남는 틈이 있으면 맨 끝 책이 가끔 비스듬히 기대요(톡 쳐서 세워요)
+    for (const o of c.books) o.lean = 0; const g = leanGap(c), last = c.books[c.books.length - 1];
+    if (g > .25 && ins.includes(last) && Math.random() < .55 && g < last.h * .72) last.lean = Math.asin(g / last.h); // 위 끝이 옆 벽에 닿게
+    layoutComp(c, -1, 0, false); ins.forEach((b, i) => setTimeout(() => { play('click', .75, 1 + i * .06); slide(.08, .1, 1800); b.bump = 1; act(b); Hap.hit('MEDIUM', 40); }, 90 + i * 70));
+    setTimeout(() => compState(c), 120 + ins.length * 70); dropRest(L.slice(h.fit), h, true); return; }
+  if (!cancel && h.mode !== 'none') { dropRest(L, h, h.mode === 'shelf'); if (h.mode === 'shelf') play('nope', .3, .9); return; }
+  // 취소: 원래 자리로
+  L.forEach((b) => { const f = h.from.get(b); if (f.where === 'shelf' && f.comp >= 0) { const c = shelf.comps[f.comp]; c.books.splice(Math.min(f.idx, c.books.length), 0, b); b.where = 'shelf'; b.comp = f.comp; b.stand = false; b.mode = 'ease'; layoutComp(c); compState(c, true); }
+    else { b.rx = f.rx; b.rz = f.rz; b.yaw = f.yaw; toFloor(b); } }); }
+function dropRest(list, h, front) { const fl = floorLim(); list.forEach((b, i) => { b.stand = false; const p = h.p || b.p; b.rx = clamp(front ? p.x + (i - list.length / 2) * .5 : b.tp.x + rnd(-.15, .15), fl.x0, fl.x1); b.rz = front ? D + 1.4 + rnd(.6) + i * .2 : clamp(b.tp.z + rnd(-.1, .1), fl.z0, fl.z1);
+  b.yaw = front ? rnd(-.6, .6) + Math.PI / 2 : b.hyaw + rnd(-.25, .25); toFloor(b); }); if (list.length) setTimeout(updateProg, 0); }
+function toFloor(b) { b.where = 'floor'; b.comp = -1; b.lean = 0; pile.push(b); restOn(b, pile.slice(0, -1)); b.tp.set(b.rx, b.ry, b.rz); lyingQuat(b, b.tq); b.mode = 'fall'; b.vy = 0; b.bounced = false; act(b); }
+
+/* ---- 칸 상태: 빈틈 없이 차면 딸깍, 숨은 규칙이 맞으면 빛 ---- */
+function compState(c, quiet) { const wasDone = c.done, full = c.books.length === c.n && !c.books.some((b) => b.lean);
+  c.full = full; c.done = full && ruleOk(c); c.glowT = c.done ? 1 : 0;
+  if (!quiet && full && !wasDone) { play('click', 1, .8); const last = c.books[c.books.length - 1]; sparkle(V3(last.tp.x, c.y0 + last.h * .9, D), 6, .25); }
+  if (c.done && !wasDone && !quiet) { // 파도처럼 '도도도' 반짝
+    setTimeout(() => { play('ting', .7, 1.1 + shelf.comps.filter((x) => x.done).length * .03); Hap.hit('MEDIUM', 0); }, 120);
+    c.books.forEach((b, i) => setTimeout(() => { if (!c.done) return; b.tintT = 1.45; b.bump = .7; act(b); sparkle(V3(b.p.x, c.y0 + b.h * rnd(.4, .9), D + .1), 2, .15, 0xfff3c0, .8); setTimeout(() => { b.tintT = 1; act(b); }, 220); if (i % 2 === 0) play('tok', .25, 1.3 + i * .08); }, 160 + i * 60)); }
+  updateProg(); if (!quiet) checkWin(); wake(); }
+function updateProg() { const P = $('prog'); if (P.children.length !== shelf.comps.length) { P.innerHTML = ''; for (const _ of shelf.comps) P.append(document.createElement('i')); }
+  shelf.comps.forEach((c, i) => P.children[i].classList.toggle('on', c.done)); }
+
+/* ---- 끝 ---- */
+let finId = 0, beforeImg = null;
+function checkWin() { if (done || !shelf.comps.every((c) => c.done)) return; done = true; const id = ++finId;
+  setTimeout(() => { if (id !== finId) return; play('ting', 1, .9); play('click', 1, .7); Hap.hit('HEAVY', 0); sweep(id); }, 650); }
+function sweep(id) { // 꽉 찬 책장을 카메라가 쓱 훑어요
+  const C = shelf.comps, first = C[0], last = C[C.length - 1];
+  const a = V3((first.x0 + first.x1) / 2, (first.y0 + first.y1) / 2, D), b = V3((last.x0 + last.x1) / 2, (last.y0 + last.y1) / 2, D);
+  cam.sweep = { t: 0, dur: 2.6, a, b, id, start: { yaw: cam.yaw, pitch: cam.pitch, zoom: cam.zoom, pan: cam.pan.clone() } }; wake(); }
+function endSweep(id) { cam.sweep = null; cam.yaw = 0; cam.pitch = .36; cam.zoom = 1; cam.pan.set(0, 0, 0); applyCam();
+  for (const c of shelf.comps) for (let k = 0; k < 3; k++) sparkle(V3(rnd(c.x0, c.x1), rnd(c.y0, c.y1), D + .2), 1, .1);
+  setTimeout(() => { if (id !== finId || !done) return; const after = snapshot(); showPhotos(beforeImg, after); $('next').hidden = false; save(); }, 450); }
+function snapshot() { const s = { yaw: cam.yaw, pitch: cam.pitch, zoom: cam.zoom, pan: cam.pan.clone() }; cam.yaw = 0; cam.pitch = .36; cam.zoom = 1; cam.pan.set(0, 0, 0); applyCam();
+  const vis = shelf.comps.map((c) => [c.gl.visible, c.ln.visible]); sparks.visible = false; renderer.render(scene, camera);
+  const k = Math.min(1, 420 / innerWidth), c = document.createElement('canvas'); c.width = Math.round(innerWidth * k); c.height = Math.round(innerHeight * k); c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height);
+  sparks.visible = true; Object.assign(cam, { yaw: s.yaw, pitch: s.pitch, zoom: s.zoom }); cam.pan.copy(s.pan); applyCam(); wake(); return c.toDataURL('image/jpeg', .85); }
+let ARW = '';
+function showPhotos(a, b) { const ph = $('photos'); if (!a || !b) return; ph.innerHTML = ''; const land = innerWidth > innerHeight * 1.05, padL = land ? $('home').getBoundingClientRect().right + 8 : 0;
+  const pw = Math.min((innerWidth - padL - 140) / 2, innerWidth * .34, (innerHeight - (land ? 150 : 260)) * innerWidth / innerHeight), ratio = innerHeight / innerWidth;
+  const fr = (src, cl) => { const f = document.createElement('div'), im = new Image(); f.className = 'pol ' + cl; im.src = src; im.style.width = pw + 'px'; im.style.height = pw * ratio + 'px'; f.append(im); return f; };
+  const arw = Object.assign(new Image(), { src: ARW, alt: '', className: 'arw' }); ph.style.paddingLeft = padL + 'px'; ph.style.paddingBottom = land ? '70px' : '60px';
+  ph.append(fr(a, 'a'), arw, fr(b, 'b')); ph.hidden = false; play('pick', .5, 1.2); setTimeout(() => done && !ph.hidden && play('ting', .5, 1.4), 520); }
+function hidePhotos() { const ph = $('photos'); if (!ph.hidden) { ph.hidden = true; ph.innerHTML = ''; } }
+$('photos').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); hidePhotos(); });
+
+/* ---- 판 만들기 ---- */
+function save() { try { localStorage.setItem(KEY, JSON.stringify({ lv: done ? lv + 1 : lv })); } catch (e) {} }
+function buildLevel(n) { lv = n; done = false; finId++; hidePhotos(); $('next').hidden = true; held = null; ACT.clear(); beforeImg = null; cam.sweep = null;
+  spec = levelSpec(n); buildShelf(spec.rows, spec.IW); makeBooks(spec); heapR = heapRegion(); placeRug();
+  // 본보기 칸: 처음부터 규칙대로 꽂혀서 빛나요(새 규칙이 처음 나오는 판)
+  if (spec.ex != null) { const c = shelf.comps[spec.ex], L = BK.filter((b) => b.home === spec.ex), key = spec.rule === 'height' ? 'h' : spec.rule === 'thick' ? 't' : 'col'; L.sort((a, b) => b[key] - a[key]);
+    if (spec.rule === 'rainbow') L.reverse(); c.books = L; L.forEach((b) => { b.where = 'shelf'; b.comp = spec.ex; }); layoutComp(c); L.forEach((b) => { b.p.copy(b.tp); b.q.copy(b.tq); b.mode = 'rest'; writeBook(b); }); c.full = c.done = true; c.glowT = c.glow = 1; }
+  scatterHeap(); fitCam(); cam.yaw = 0; cam.pitch = .36; cam.zoom = 1; cam.pan.set(0, 0, 0); applyCam();
+  for (const b of BK) writeBook(b); updateProg(); save(); wallGlow.scale.set(shelf.W * 1.6, shelf.Htot * 1.1, 1); wallGlow.position.set(shelf.W * .25, shelf.Htot * .6, -.03); wake(); }
+function tumble() { // 처음: 책이 위에서 와르르 쏟아져 쌓여요(쌓인 순서대로)
+  const step = Math.min(.03, 1.6 / pile.length);
+  pile.forEach((b, i) => { b.p.set(b.tp.x + rnd(-.4, .4), b.tp.y + 7 + rnd(3) + i * .02, b.tp.z - rnd(1.5)); b.q.setFromEuler(new THREE.Euler(rnd(6), rnd(6), rnd(6))); b.mode = 'fall'; b.vy = -rnd(4); b.bounced = false; b.delay = .15 + i * step; writeBook(b); act(b); });
+  intro = performance.now() + (0.15 + pile.length * step) * 1000 + 900; }
+let intro = 0;
+
+/* ---- 손가락 ---- */
+cv.addEventListener('pointerdown', (e) => { lastInput = performance.now(); hidePhotos(); if (!shelf || cam.sweep) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ptrs.size >= 2) { if (pending) pending = null; if (held) return; const [p, q] = [...ptrs.values()]; camDrag = { two: true, d: Math.hypot(p.x - q.x, p.y - q.y), mx: (p.x + q.x) / 2, my: (p.y + q.y) / 2, zoom: cam.zoom, pan: cam.pan.clone() }; return; }
+  if (held) return;
+  const b = hitBook(e.clientX, e.clientY);
+  if (!b) { camDrag = { two: false, x: e.clientX, y: e.clientY, yaw: cam.yaw, pitch: cam.pitch }; return; }
+  if (b.where === 'shelf') { pending = { b, x: e.clientX, y: e.clientY, pid: e.pointerId, t: performance.now() }; b.bump = .5; act(b); play('tok', .3, 1.4); return; }
+  if (b.where === 'floor') { if (onTop(b) >= 2) { b.bump = 1; act(b); for (const o of pile) if (o.sup && o.sup.has(b)) { o.bump = .8; act(o); } play('nope', .35, .9); Hap.hit('LIGHT', 0); return; }
+    const from = new Map([[b, { where: 'floor', rx: b.rx, rz: b.rz, yaw: b.yaw }]]); takeFromFloor(b); startHold([b], e.clientX, e.clientY, from); held.pid = e.pointerId;
+    clearTimeout(longT); longT = setTimeout(() => gather(b), 380); } });
+cv.addEventListener('pointermove', (e) => { if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); lastInput = performance.now();
+  if (camDrag && camDrag.two && ptrs.size >= 2) { const [p, q] = [...ptrs.values()], d = Math.hypot(p.x - q.x, p.y - q.y), mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2;
+    cam.zoom = clamp(camDrag.zoom * camDrag.d / Math.max(20, d), .45, 1.05); const upv = V3().setFromMatrixColumn(camera.matrixWorld, 1), right = V3().setFromMatrixColumn(camera.matrixWorld, 0), s = cam.fit * cam.zoom * .0028;
+    cam.pan.copy(camDrag.pan).addScaledVector(right, -(mx - camDrag.mx) * s).addScaledVector(upv, (my - camDrag.my) * s); clampPan(); applyCam(); wake(); return; }
+  if (camDrag && !camDrag.two) { cam.yaw = clamp(camDrag.yaw - (e.clientX - camDrag.x) * .004, -.38, .38); cam.pitch = clamp(camDrag.pitch + (e.clientY - camDrag.y) * .003, .2, .62); applyCam(); wake(); return; }
+  if (pending && e.pointerId === pending.pid && Math.hypot(e.clientX - pending.x, e.clientY - pending.y) > 8) { const b = pending.b; pending = null; const c = shelf.comps[b.comp];
+    const from = new Map([[b, { where: 'shelf', comp: b.comp, idx: c.books.indexOf(b) }]]); takeFromShelf(b); startHold([b], e.clientX, e.clientY, from); held.pid = e.pointerId; return; }
+  if (held && e.pointerId === held.pid) { if (Math.hypot(e.clientX - held.sx, e.clientY - held.sy) > 10) clearTimeout(longT); held.px = held.x; held.py = held.y; held.x = e.clientX; held.y = e.clientY; updateHeld(); } });
+function up(e, cancel) { ptrs.delete(e.pointerId); lastInput = performance.now();
+  if (camDrag) { if (ptrs.size === 0) camDrag = null; else if (camDrag.two && ptrs.size === 1) { const [p] = [...ptrs.values()]; camDrag = { two: false, x: p.x, y: p.y, yaw: cam.yaw, pitch: cam.pitch }; } return; }
+  if (pending && e.pointerId === pending.pid) { const b = pending.b; pending = null; if (b.lean && !cancel) { b.lean = 0; const c = shelf.comps[b.comp]; layoutComp(c); b.k = 20; play('tok', .7, 1); slide(.06, .08, 2400); Hap.hit('LIGHT', 0); setTimeout(() => compState(c), 120); } return; }
+  if (held && e.pointerId === held.pid) { clearTimeout(longT); const quick = performance.now() - held.t0 < 260 && Math.hypot(e.clientX - held.sx, e.clientY - held.sy) < 10; dropHeld(cancel || quick); } }
+cv.addEventListener('pointerup', (e) => up(e, false));
+cv.addEventListener('pointercancel', (e) => up(e, true));
+cv.addEventListener('wheel', (e) => { e.preventDefault(); cam.zoom = clamp(cam.zoom * (1 + e.deltaY * .001), .45, 1.05); clampPan(); applyCam(); wake(); }, { passive: false });
+// 꾹: 같은 색띠 책(무지개 판은 색마다 한 권씩)이 손으로 모여요
+function gather(b0) { if (!held || held.list.length !== 1 || held.list[0] !== b0) return;
+  let more; if (spec.rule === 'rainbow') { const have = new Set([b0.col]); more = [];
+    for (const o of [...pile].sort((a, b) => Math.hypot(a.rx - b0.p.x, a.rz - b0.p.z) - Math.hypot(b.rx - b0.p.x, b.rz - b0.p.z))) if (!have.has(o.col)) { have.add(o.col); more.push(o); } }
+  else more = pile.filter((o) => o.s === b0.s);
+  if (!more.length) return; more.sort((a, b) => pile.indexOf(b) - pile.indexOf(a)); // 위에 있는 책부터
+  more.forEach((o, i) => { held.from.set(o, { where: 'floor', rx: o.rx, rz: o.rz, yaw: o.yaw }); });
+  for (const o of more) { const i = pile.indexOf(o); pile.splice(i, 1); o.where = 'held'; } resettle(0);
+  more.forEach((o, i) => { o.mode = 'held'; o.k = 9; o.delay = i * .05; o.hyaw = o.yaw; held.list.push(o); setTimeout(() => { play('pick', .3, 1.2 + i * .05); }, i * 50); });
+  Hap.hit('MEDIUM', 0); updateHeld(); glowTargets(); for (const o of held.list) act(o); }
+
+/* ---- 힌트: 가만히 있으면 남은 책이 반짝, 다 찼는데 틀린 칸은 테두리만 잠깐 ---- */
+let hintAt = 0;
+function hint(now) { if (done || held || camDrag || ACT.size || now - lastInput < 7000 || now - hintAt < 6000) return; hintAt = now;
+  const wrong = shelf.comps.find((c) => c.full && !c.done); if (wrong) { wrong.lineT = 1; setTimeout(() => { wrong.lineT = 0; wake(); }, 1400); wake(); return; }
+  const lean = BK.find((b) => b.lean); if (lean) { sparkle(V3(lean.p.x, lean.p.y + lean.h * .3, D), 8, .3); lean.bump = 1; act(lean); return; }
+  const free = pile.filter((b) => onTop(b) === 0), few = pile.length <= 3;
+  for (const b of few ? pile : free.slice(-1)) { b.tintT = 1.7; b.bump = 1.4; act(b); sparkle(V3(b.p.x, b.p.y + .4, b.p.z), 14, .7); setTimeout(() => { b.tintT = 1; act(b); }, 1300); }
+  if (free.length) { const b = free[free.length - 1], c = shelf.comps.find((x) => !x.done && accepts(x, b) && used(x) < x.cw - .01); if (c) { c.hotT = 1; setTimeout(() => { if (!held) { c.hotT = 0; wake(); } }, 1600); } } }
+
+/* ---- 그리기(rAF 한 줄) ---- */
+let rafId = 0, last = 0, alive = true;
+function wake() { if (!rafId && alive) rafId = requestAnimationFrame(frame); }
+const PERF = { n: 0, ms: 0, max: 0, list: [] };
+function frame(now) { rafId = 0; if (!alive) return; const t0 = performance.now(); const dt = Math.min(.033, (now - (last || now - 16)) / 1000) || .016; last = now;
+  stepBooks(dt); let moving = ACT.size > 0;
+  // 반짝이
+  let sp = false; for (let i = 0; i < NSP; i++) { const s = SPK[i]; if (s.life > 0) { s.life -= dt; s.v.y -= dt * .9; s.p.addScaledVector(s.v, dt); const a = Math.max(0, s.life / s.max), tw = a * (.6 + .4 * Math.sin(now * .03 + i)); spPos[i * 3] = s.p.x; spPos[i * 3 + 1] = s.p.y; spPos[i * 3 + 2] = s.p.z; spCol[i * 3] = s.c.r * tw; spCol[i * 3 + 1] = s.c.g * tw; spCol[i * 3 + 2] = s.c.b * tw; sp = true; } else if (spCol[i * 3] || spCol[i * 3 + 1]) { spCol[i * 3] = spCol[i * 3 + 1] = spCol[i * 3 + 2] = 0; sp = true; } }
+  if (sp) { spGeo.attributes.position.needsUpdate = spGeo.attributes.color.needsUpdate = true; moving = true; }
+  // 칸 빛
+  for (const c of shelf ? shelf.comps : []) { const f = 1 - Math.exp(-dt * 5); const g = c.glow + (c.glowT - c.glow) * f, hh = c.hot + (c.hotT - c.hot) * f, l = c.line + (c.lineT - c.line) * f * 1.6;
+    if (Math.abs(g - c.glow) > .001 || Math.abs(hh - c.hot) > .001 || Math.abs(l - c.line) > .001 || c.hot > .01) moving = true; c.glow = g; c.hot = hh; c.line = l;
+    const pulse = c.hot > .01 ? .55 + .45 * Math.sin(now * .007) : 0, o = Math.max(c.glow * .75, c.hot * .5 * pulse);
+    c.gl.material.opacity = o; c.gl.visible = o > .01; c.gl.material.color.setHex(c.glow > c.hot * pulse ? 0xffd9a0 : 0xffc0de);
+    c.ln.material.opacity = Math.max(c.line * (.6 + .4 * Math.sin(now * .02)), c.hot * pulse * .5); c.ln.visible = c.ln.material.opacity > .01; c.ln.material.color.setHex(c.line > .05 ? 0xff7fb8 : 0xfff0c0); }
+  // 카메라 훑기
+  if (cam.sweep) { const S = cam.sweep; S.t += dt; const u = clamp(S.t / S.dur, 0, 1), e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+    const k = Math.sin(u * Math.PI); cam.zoom = 1 - .42 * k; const along = V3().lerpVectors(S.a, S.b, e); const base = cam.tgt; cam.pan.set((along.x - base.x) * k, (along.y - base.y) * k, (D - base.z) * k * .5); cam.yaw = (.22 - e * .44) * k; applyCam(); moving = true;
+    if (u >= 1) endSweep(S.id); }
+  if (intro && now > intro) { intro = 0; if (!beforeImg) beforeImg = snapshot(); }
+  renderer.render(scene, camera);
+  const ms = performance.now() - t0; PERF.n++; PERF.ms += ms; PERF.max = Math.max(PERF.max, ms); if (PERF.list.length < 600) PERF.list.push(ms);
+  hint(now);
+  if (moving || held || camDrag || intro || cam.sweep) wake(); else setTimeout(() => { if (!done) hint(performance.now()); if (ACT.size) wake(); }, 1000); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) { alive = false; if (rafId) cancelAnimationFrame(rafId); rafId = 0; } else { alive = true; last = 0; wake(); } });
+setInterval(() => { if (alive && !done && !held && !rafId) { const n = performance.now(); if (n - lastInput > 7000 && n - hintAt > 6000) wake(); } }, 1500);
+
+/* ---- 단추·앱 규약 ---- */
+let going = false;
+$('next').onclick = () => { if (!done || going) return; going = true; try { parent !== window && parent.slimeAdBreak && parent.slimeAdBreak('next'); } catch (e) {} if (/[?&]from=clean/.test(location.search)) return void location.replace('clean.html?relay' + (/[?&]mute/.test(location.search) || (window.SlimeSound && !SlimeSound.on()) ? '&mute' : '')); /* 12/07 랜덤 릴레이: 청소에서 왔으면 다 끝낸 뒤 '다음'은 청소의 다음 랜덤 판으로 */ // 한 판 다 끝내고 '다음'을 누를 때만 광고 자리
+  play('thud', .5); Hap.hit('MEDIUM', 0); buildLevel(lv + 1); tumble(); going = false; };
+window.slimeBackSoft = () => { if (held) { clearTimeout(longT); dropHeld(true); return true; } if (!$('photos').hidden) { hidePhotos(); return true; } return false; };
+$('home').onclick = () => { try { const P = parent; if (P !== window && typeof P.closeBall === 'function') { P.closeBall('home'); try { if (P.__toyGalOpen && P.__toyGalOpen()) P.__toyBack && P.__toyBack(); } catch (e) {} return; } } catch (e) {} history.back(); };
+if (QS.get('from') === 'clean') { const pb = $('pickBack'); pb.hidden = false; if (window.PixelIcons) PixelIcons.apply(pb, 'back');
+  pb.onclick = () => location.replace('clean.html?pick' + (muted || (window.SlimeSound && !SlimeSound.on()) ? '&mute' : ''));
+  window.slimeBack = () => { if (window.slimeBackSoft && window.slimeBackSoft()) return true; pb.onclick(); return true; }; /* 12/07 점검: 앱 뒤로가기도 청소 판 고르기로(없으면 청소 게임이 통째로 닫혔음) */ }
+cv.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+['contextmenu', 'selectstart', 'gesturestart'].forEach((n) => document.addEventListener(n, (e) => { if (!e.target.closest?.('input,textarea')) e.preventDefault(); }));
+
+/* ---- 시작 ---- */
+(async () => {
+  const I = window.PixelIcons; if (I) I.apply($('home'), 'home'); if (window.SlimeSound) SlimeSound.button($('snd'));
+  const pix = (rows, fill) => { let r = ''; rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === 'k') r += `<rect x="${x}" y="${y}" width="1" height="1"/>`; })); return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><g fill="${fill}">${r}</g></svg>`); };
+  const AR = ['................', '................', '.......k........', '.......kk.......', '.......kkk......', '.kkkkkkkkkk.....', '.kkkkkkkkkkk....', '.kkkkkkkkkkkk...', '.kkkkkkkkkkk....', '.kkkkkkkkkk.....', '.......kkk......', '.......kk.......', '.......k........', '................', '................', '................'];
+  $('next').append(Object.assign(new Image(), { src: pix(AR, '#fff'), alt: '' })); ARW = pix(AR, '#ae387e');
+  const [json, atlas, wood, floor, wall, rug, spk] = await Promise.all([fetch('books3d/atlas.json').then((r) => r.json()), loadTex('books3d/atlas.webp'), loadTex('books3d/wood.webp', true), loadTex('books3d/floor.webp', true), loadTex('books3d/wall.webp', true), loadTex('books3d/rug.webp'), loadTex('books/sparkle.webp')]);
+  ATL = json; ATL.uv = (r) => [r[0] / json.W, 1 - (r[1] + r[3]) / json.H, r[2] / json.W, r[3] / json.H];
+  atlas.generateMipmaps = true; atlas.minFilter = THREE.LinearMipmapLinearFilter; bookMat.map = atlas; bookMat.needsUpdate = true;
+  SPU.uPages.value.set(...ATL.uv(json.pages)); const s0 = json.series[0].spine; SPU.uHt.value = 1024 / 160;
+  if (wood) { woodMat.map = wood; woodMat.color.set(0xffffff); backMat.map = wood; backMat.color.set(0xc4a080); woodMat.needsUpdate = backMat.needsUpdate = true; }
+  if (floor) { floor.repeat.set(120 / 9, 120 / 9); floorMat.map = floor; floorMat.color.set(0xffffff); floorMat.needsUpdate = true; }
+  if (wall) { wall.repeat.set(120 / 7, 60 / 7); wallMat.map = wall; wallMat.color.set(0xffffff); wallMat.needsUpdate = true; }
+  if (rug) { rugMat.map = rug; rugMat.needsUpdate = true; } else rugM.visible = false;
+  if (spk) { spMat.map = spk; spMat.needsUpdate = true; }
+  resize();
+  let n0 = 0; const wantLv = QS.get('lv'); if (wantLv != null) n0 = Math.max(0, (+wantLv || 1) - 1); else { try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && Number.isInteger(o.lv)) n0 = o.lv; } catch (e) {} }
+  buildLevel(n0); tumble();
+  window.__b3d = { get lv() { return lv; }, get done() { return done; }, get held() { return held ? held.list.length : 0; }, books: () => BK.length, floor: () => pile.length, comps: () => shelf.comps.map((c) => ({ n: c.n, have: c.books.length, full: c.full, done: c.done })),
+    get busy() { return ACT.size + (intro ? 1 : 0) + (cam.sweep ? 1 : 0); }, perf: PERF, photos: () => !$('photos').hidden && $('photos').querySelectorAll('.pol').length,
+    scr(v) { const q = v.clone().project(camera); return { x: (q.x + 1) / 2 * innerWidth, y: (1 - q.y) / 2 * innerHeight }; },
+    bookScr(id) { const b = BK[id]; return this.scr(b.where === 'floor' ? V3(b.p.x, b.p.y + b.t * .5, b.p.z) : V3(b.p.x, b.p.y + b.h * .2, b.p.z + b.d / 2)); },
+    // 시험용: 바닥에서 집을 수 있는(위에 아무것도 없는) 책 하나와 그 책이 갈 칸·순서 자리 화면 좌표
+    nextMove() { const free = pile.filter((b) => onTop(b) === 0 && hitBook(this.bookScr(b.id).x, this.bookScr(b.id).y) === b); const b = free[free.length - 1] || null; if (!b) return null;
+      const c = shelf.comps.find((x) => accepts(x, b) && used(x) + b.t <= x.cw + 1e-3 && (spec.rule !== 'rainbow' || !x.books.some((o) => o.col === b.col))) || shelf.comps[0]; const key = spec.rule === 'height' ? 'h' : spec.rule === 'thick' ? 't' : 'col';
+      const i = c.books.filter((o) => o[key] > b[key]).length; let x = c.x0 + c.books.slice(0, i).reduce((a, o) => a + o.t, 0) + (i < c.books.length ? .02 : b.t * .5);
+      return { id: b.id, from: this.bookScr(b.id), to: this.scr(V3(x, c.y0 + RH * .5, D + .35)), comp: shelf.comps.indexOf(c) }; },
+    solveAllButOne() { const key = spec.rule === 'height' ? 'h' : spec.rule === 'thick' ? 't' : 'col'; let lastB = null;
+      for (const c of shelf.comps) { if (c.done) continue; const L = BK.filter((b) => b.where !== 'shelf' && accepts(c, b) && (spec.rule !== 'rainbow' || true));
+        let want = spec.rule === 'rainbow' ? [...new Map(BK.filter((b) => b.where !== 'shelf').map((b) => [b.col, b])).values()].slice(0, c.n - c.books.length) : BK.filter((b) => b.where !== 'shelf' && b.s === c.s);
+        for (const b of want) { const i = pile.indexOf(b); if (i >= 0) pile.splice(i, 1); b.where = 'shelf'; b.comp = shelf.comps.indexOf(c); c.books.push(b); }
+        c.books.sort((a, b) => b[key] - a[key]); layoutComp(c); compState(c, true); }
+      // 마지막 칸에서 한 권 빼 더미 위로
+      const c = shelf.comps[shelf.comps.length - 1], b = c.books.pop(); b.where = 'floor'; b.comp = -1; pile.length = 0; for (const o of BK) if (o.where === 'floor' && o !== b) pile.push(o); b.yaw = .3; b.rx = (heapR.x0 + heapR.x1) / 2; b.rz = (heapR.z0 + heapR.z1) / 2; pile.push(b); layoutComp(c); compState(c, true); resettle(0, true);
+      for (const o of BK) { o.p.copy(o.tp); o.q.copy(o.tq); writeBook(o); } wake(); return b.id; },
+    endScr(ci) { const c = shelf.comps[ci]; return this.scr(V3(Math.min(c.x1 - .1, c.x0 + used(c) + .3), c.y0 + RH * .5, D + .35)); },
+    calls: () => [renderer.info.render.calls, renderer.info.render.triangles],
+    fit: () => ({ fit: cam.fit, zoom: cam.zoom, dbg: cam.dbg, heapR, W: shelf.W, cam: camera.position.toArray().map((v) => +v.toFixed(2)), tgt: cam.tgt.toArray().map((v) => +v.toFixed(2)), fov: camera.fov, asp: camera.aspect, ext: (() => { let a = [9, -9, 9, -9]; for (const b of BK) { const q = b.p.clone().project(camera); a = [Math.min(a[0], q.x), Math.max(a[1], q.x), Math.min(a[2], q.y), Math.max(a[3], q.y)]; } return a.map((v) => +v.toFixed(2)); })() }), setCam(o) { Object.assign(cam, o); applyCam(); wake(); }, lean: () => BK.filter((b) => b.lean).map((b) => b.id), hint() { lastInput = -1e9; hintAt = -1e9; wake(); } };
+})();
+</script>
+</body>
+</html>

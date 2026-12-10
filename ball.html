@@ -1,0 +1,2044 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>SLIME LAB</title>
+  <script src="i18n-strings.js"></script>
+  <script src="i18n.js"></script>
+  <script>window.CRAFT_LAZY = true;
+    // 앱 안에 띄워졌을 때: 광고·진동은 앱(부모 화면)의 네이티브 연결을 빌려 써요
+    if (!window.Capacitor && window.parent !== window) { try { window.Capacitor = window.parent.Capacitor; } catch (e) {} }</script>
+  <script src="craft-catalog.js"></script>
+  <script src="ko-confirm.js"></script>
+  <script src="pixel-icons.js"></script>
+  <script src="pixel-text.js"></script>
+  <script src="ball-shelf.js"></script>
+  <style>
+    /* 길게 눌러도 글자 선택·돋보기·복사 메뉴가 뜨지 않게 (왁뿌볼은 꾹 누르는 게 기본 동작) */
+    html,body,.stage,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+    .stage,canvas{touch-action:none}
+    /* 한국어 폰: 영어 도트 글씨 대신 한글 도트 글꼴(갈무리 11, fonts/Galmuri-LICENSE.txt). 낱말 중간에서 끊지 않아요 */
+    @font-face{font-family:'Galmuri11';font-weight:700;font-display:swap;src:url('fonts/Galmuri11-Bold.woff2') format('woff2')}
+    html[lang="ko"] body{font-family:'Galmuri11',ui-monospace,monospace;word-break:keep-all}
+    input,textarea{-webkit-user-select:text;user-select:text}
+    /* SLIME LAB 1.1(www/pixel-ui.css)과 같은 분홍 픽셀 스타일 */
+    :root{--edge:#ae387e;--ink:#85255f;--muted:#b777bc;--face:#fff2fa;--panel:#fff0f9;--line:#d475b1;font-family:ui-monospace,Consolas,"Noto Sans KR",monospace}
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);background:radial-gradient(ellipse at 50% 40%,#fff 30%,#fff0f8 100%)}
+    button{font:inherit;cursor:pointer;border-radius:0;border:3px solid var(--edge);color:var(--ink);background:var(--face);box-shadow:inset 3px 3px #fff9,inset -3px -3px #ed9ccd,0 4px 0 #c795cb,0 7px 0 #853779;font-weight:800;transition:transform .1s,filter .1s}
+    button:active{transform:translateY(4px)}
+    .app{height:100%;height:100dvh;max-width:520px;margin:auto;display:flex;flex-direction:column;gap:12px;padding:max(14px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+    header{display:grid;grid-template-columns:46px 1fr 46px;align-items:center;gap:10px}
+    .sq{width:46px;height:44px;font-size:20px;padding:0;display:grid;place-items:center}
+    .sq[aria-pressed=false]{filter:grayscale(1);opacity:.6}
+    .titles{text-align:center}.titles small{display:block;font-size:10px;letter-spacing:.3em;color:var(--muted)}
+    h1{margin:2px 0 0;font-size:24px;letter-spacing:.06em;color:#c02d7f;filter:drop-shadow(0 3px #ffe0f1);white-space:nowrap}
+    .stage{position:relative;flex:1;min-height:0;border:3px solid var(--line);background:radial-gradient(ellipse at 50% 45%,#fff 0,#fbf6f9 70%,#f4ecf1 100%);box-shadow:inset 3px 3px #fff,inset -3px -3px #ffe0f1,0 5px 0 #f3c3df}
+    canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+    #gl{inset:-3px;width:calc(100% + 6px);height:calc(100% + 6px);z-index:1}.stage .pill,.stage .hint{z-index:2} /* 반죽이 무대 테두리 선까지 닿아요 */
+    #bg{inset:-3px;width:calc(100% + 6px);height:calc(100% + 6px);pointer-events:none} /* 떨어진 왁스 더미가 쌓이는 판 */
+    #fx{inset:-3px;width:calc(100% + 6px);height:calc(100% + 6px);z-index:1;pointer-events:none}
+    .pill.left{left:10px;right:auto}
+    .pill{position:absolute;top:10px;right:10px;padding:5px 9px;border:2px solid var(--line);background:var(--panel);font-size:12px;font-weight:800;box-shadow:none}
+    .hint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);padding:6px 10px;border:2px solid var(--edge);background:#fff;font-size:12px;font-weight:800;white-space:nowrap;pointer-events:none;transition:.3s;max-width:calc(100% - 24px)}.hint.flash,.hint:not(:empty){white-space:normal;text-align:center;width:max-content}
+    .hint.hide{opacity:0;transform:translate(-50%,6px)}
+    .box{border:3px solid var(--line);background:var(--panel);padding:8px 8px 6px}
+    .box h3{margin:0 0 6px;text-align:center;font-size:11px;letter-spacing:.2em;color:#a64185}
+    .row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 8px}
+    .tints{display:flex;gap:5px;justify-content:center;padding:2px 0 4px}.tints[hidden]{display:none}.tint{flex:none;width:26px;height:26px;padding:0;border:2px solid #fff;outline:2px solid #e3a3cb;border-radius:50%;box-shadow:inset 3px 3px 6px #fff8,0 2px 0 #c795cb}.tint.on{outline:3px solid var(--edge);transform:translateY(-2px)}
+    .chip.locked i{filter:grayscale(.55) brightness(1.05);opacity:.75}.chip .lock{position:absolute;top:-7px;left:-7px;width:20px;height:20px;display:grid;place-items:center;border:2px solid #fff;background:#a33b82;color:#fff;font-size:11px;box-shadow:0 2px 0 #6e2457}
+    .unlock{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#5a1f4766;padding:24px}.unlock[hidden]{display:none}
+    .unlock .card{width:min(300px,100%);background:var(--panel);border:3px solid var(--edge);box-shadow:0 6px 0 #853779;padding:16px;display:grid;justify-items:center;gap:10px;text-align:center}
+    .unlock .pic{width:72px;height:72px;border:3px solid #fff;outline:2px solid #e3a3cb;border-radius:50%}.unlock b{font-size:15px}.unlock p{margin:0;font-size:12px;line-height:1.5;color:var(--muted)}
+    .unlock .row2{display:flex;gap:8px;width:100%}.unlock .row2 button{flex:1;padding:10px 6px;font-size:13px}.unlock .watch{background:linear-gradient(120deg,#ffb1db,#f573bf);color:#fff;border-color:#a52770}
+    .chip{position:relative}.chip .cnt{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;padding:0 4px;display:grid;place-items:center;border:2px solid #fff;background:#f04fa7;color:#fff;font-size:10px;font-weight:900;box-shadow:0 2px 0 #a52770}
+    .chip{flex:none;min-width:58px;padding:5px 3px 4px;display:grid;justify-items:center;gap:3px;font-size:10px;box-shadow:inset 2px 2px #fff9,0 3px 0 #c795cb}
+    .chip i{width:28px;height:28px;border:2px solid #fff;outline:2px solid #e3a3cb;border-radius:50%;display:block}
+    .chip.on{background:linear-gradient(120deg,#ffb1db,#f573bf);color:#fff;border-color:#a52770}
+    .actions{display:flex;gap:10px;padding-bottom:7px}
+    .btn{flex:1;min-height:48px;white-space:nowrap;font-size:14px}
+    .btn.main{background:linear-gradient(120deg,#ffb1db,#f573bf);color:#fff;border-color:#a52770}
+    /* ---- 도트 스타일: 앱 홈 화면처럼 도트 글씨, 픽셀 창, 계단 모서리 ---- */
+    html,body{background:#fff7fc;background-image:linear-gradient(#ffe9f4 2px,transparent 2px),linear-gradient(90deg,#ffe9f4 2px,transparent 2px);background-size:22px 22px} /* 모눈종이 무늬 */
+    .pixel-text,.pixel-bmp,.pixel-heart,.pixel-spark{display:block;height:var(--pxh,9px);width:auto;shape-rendering:crispEdges;flex:none}
+    .px{display:grid;place-items:center}
+    .titles{position:relative}.titles small{--pxh:6px;display:grid;place-items:center;margin-bottom:5px}
+    h1{--pxh:22px;display:grid;place-items:center;filter:drop-shadow(0 3px #ffc4e2)}
+    .deco{position:absolute;pointer-events:none;animation:decoTwinkle 1.6s steps(2) infinite}
+    .deco.h{--pxh:13px;color:#ff9dcf}.deco.s{--pxh:10px;color:#d9b8ff}
+    .deco.d1{left:0;top:0}.deco.d2{right:2px;top:-2px;animation-delay:.5s}.deco.d3{left:2%;bottom:-8px;animation-delay:.9s;color:#ffb3da}.deco.d4{right:0;bottom:-8px;animation-delay:.3s}
+    @keyframes decoTwinkle{50%{opacity:.25;transform:translateY(2px)}}
+    .pill{--pxh:9px;padding:7px 9px;display:grid;place-items:center}
+    .count{--pxh:9px;display:flex!important;align-items:center;gap:5px;padding:6px 9px!important}.count .pixel-bmp{color:#f04fa7;--pxh:11px}
+    .box{padding:0 0 4px}
+    .box h3{--pxh:9px;margin:0 0 8px;height:26px;display:flex;align-items:center;gap:4px;padding:0 8px;background:#f39ac6;color:#fff;letter-spacing:0}
+    .box h3 .pixel-heart{--pxh:11px;color:#ffd9ec}.box h3 .pixel-text{margin:0 auto}.box h3 .pixel-spark{--pxh:11px;color:#fff}
+    .row{padding:2px 8px 8px}.tints{padding:2px 8px 6px}
+    .chip{--pxh:7px;gap:5px;padding:6px 4px 6px}
+    .chip i,.tint,.unlock .pic{--st:4px;position:relative;border-radius:0!important;outline:0!important;border:0!important;background:#e08fc0;clip-path:polygon(0 var(--st),var(--st) var(--st),var(--st) 0,calc(100% - var(--st)) 0,calc(100% - var(--st)) var(--st),100% var(--st),100% calc(100% - var(--st)),calc(100% - var(--st)) calc(100% - var(--st)),calc(100% - var(--st)) 100%,var(--st) 100%,var(--st) calc(100% - var(--st)),0 calc(100% - var(--st)))}
+    .chip i:after,.tint:after,.unlock .pic:after{content:"";position:absolute;inset:2px;background:var(--sw,#fff);clip-path:inherit}
+    .tint.on{background:var(--edge)}
+    .chip i{width:30px;height:30px}.tint{box-shadow:none}.tint.on{border-color:var(--edge);transform:translateY(-3px)}
+    .chip .cnt{--pxh:7px}.chip .lock{--pxh:10px}.shelfpill b{--pxh:7px}
+    .btn{--pxh:12px;display:grid;place-items:center}.actions .btn{padding:0 4px}
+    .shapes button{--pxh:20px}.shapes .pixel-bmp{width:auto;height:20px;fill:currentColor}
+    .cheer b{--pxh:34px;filter:drop-shadow(0 4px #a52770) drop-shadow(2px 0 #fff) drop-shadow(-2px 0 #fff) drop-shadow(0 -2px #fff);text-shadow:none}
+    .cheer span{--pxh:9px;padding:6px 9px}
+    .spark{--pxh:18px;display:block}
+    @media(prefers-reduced-motion:reduce){.deco{animation:none}}
+    /* 보관함 */
+    .actions .btn{font-size:13px;padding:0 4px}
+    .waxrow{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 12px;padding:2px 8px 6px}.lays,.wcols{display:flex;gap:5px;flex:none}
+    .lay{--pxh:7px;flex:none;height:28px;padding:0 7px;display:grid;place-items:center;border:2px solid var(--line);background:#fff;box-shadow:0 2px 0 #c795cb}.lay.on{background:linear-gradient(120deg,#ffb1db,#f573bf);color:#fff;border-color:#a52770}
+    .pill.shelfpill{left:50%;right:auto;top:auto;bottom:10px;transform:translateX(-50%);display:flex;align-items:center;gap:5px}
+    .shelfpill b{min-width:18px;height:18px;padding:0 4px;display:grid;place-items:center;background:#f04fa7;color:#fff;font-size:10px}.shelfpill b:empty{display:none}
+    .stage .hint{bottom:48px}.gauge{width:min(54%,200px)!important}
+    .shelf{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#5a1f4766;padding:18px}.shelf[hidden]{display:none}
+    .shelf .card{width:min(420px,100%);max-height:86dvh;display:flex;flex-direction:column;background:var(--panel);border:3px solid var(--edge);box-shadow:0 6px 0 #853779}
+    .shelf .bar{display:flex;align-items:center;gap:8px;padding:10px 10px 10px 14px;border-bottom:3px solid var(--line);font-size:15px}.shelf .bar span{margin-left:auto;font-size:12px;color:var(--muted);font-weight:800}
+    .shelf .x{width:34px;height:32px;padding:0;font-size:18px;border-width:2px;box-shadow:0 2px 0 #c795cb}
+    .shelf .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px;overflow-y:auto}
+    .shelf .empty{margin:0;padding:34px 16px 40px;text-align:center;font-size:13px;color:var(--muted)}.shelf .empty[hidden]{display:none}
+    .ballcard{position:relative}
+    .ballcard .open{width:100%;padding:4px 4px 5px;display:grid;gap:3px;justify-items:center;border-width:2px;background:#fff;box-shadow:0 3px 0 #c795cb}
+    .ballcard img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#fff6fb}
+    .ballcard small{font-size:10px;color:var(--muted);font-weight:800}
+    .ballcard .del{position:absolute;top:-7px;right:-7px;width:24px;height:24px;padding:0;font-size:14px;line-height:1;border:2px solid #fff;background:#a33b82;color:#fff;box-shadow:0 2px 0 #6e2457}
+    /* 게임: 모양 버튼, 깬 개수, 왁스 게이지, 축하 */
+    .shapes{position:absolute;left:10px;top:46px;z-index:2;display:grid;gap:5px}
+    .shapes button{width:44px;height:44px;padding:0;display:grid;place-items:center;border-width:2px;background:var(--panel);box-shadow:0 2px 0 #c795cb}
+    .shapes button.pend{animation:pend .5s steps(2) infinite}@keyframes pend{50%{background:#ffd1ea;border-color:#f573bf}}
+    .shapes button.on{background:linear-gradient(120deg,#ffb1db,#f573bf);color:#fff;border-color:#a52770}
+    .shapes svg{width:22px;height:22px;fill:currentColor;display:block} /* 모양 단추: 아이 손가락에 맞게 44x44(예전 30x30) */
+    .count{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:2;padding:5px 9px;border:2px solid var(--line);background:var(--panel);font-size:12px;font-weight:800;white-space:nowrap}
+    .count.pop{animation:countpop .6s}
+    @keyframes countpop{0%{transform:translateX(-50%) scale(1)}35%{transform:translateX(-50%) scale(1.6)}100%{transform:translateX(-50%) scale(1)}}
+    .gauge{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:min(62%,230px);height:22px;border:2px solid var(--edge);background:#fff;z-index:2;box-shadow:0 3px 0 #c795cb}
+    .gauge[hidden],.cheer[hidden]{display:none}
+    .gauge i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#ffb1db,#f573bf);transition:width .15s}
+    .gauge{display:none!important} /* 진행 막대·숫자는 안 보여 줘요: 다 깨면 PERFECT만 떠요(계산은 그대로) */
+    .stage.waxing .hint{bottom:40px}
+    /* 별(깬 개수)은 안 보여요 */
+    .count{display:none!important}
+    /* 왁스 집중 모드: 왁스를 씌우면 둘레 메뉴가 다 사라지고 공만 크게(오른쪽 위 × 로 돌아와요) */
+    .app.focus>header,.app.focus>.box,.app.focus>.actions{display:none!important}
+    /* 줌에서 버튼 숨기기: 공만 남고 숨김/보이기 버튼 하나만 */
+    .app.focus.clean .stage .pill:not(.cleanpill),.app.focus.clean .shapes{display:none!important}
+    /* 도트 글씨: 화면 배율이 딱 안 맞을 때 점을 반올림하면 X 같은 대각선 글자가 뭉개져요 → 부드럽게 그려요 */
+    .pixel-text{shape-rendering:geometricPrecision}
+    html[lang="ko"] h1{font-size:22px;letter-spacing:0}
+    html[lang="ko"] .pill,html[lang="ko"] .hint{font-size:11px}
+    html[lang="ko"] .chip{font-size:11px;line-height:1.15;width:62px;text-align:center}
+    html[lang="ko"] .btn{font-size:13px}
+    html[lang="ko"] .lay{font-size:11px}
+    html[lang="ko"] .decorTabs button{font-size:12px}
+    html[lang="ko"] .box h3{font-size:11px}.box h3>span{margin:0 auto}
+    html[lang="ko"] .app.focus .pill.zoompill{right:112px}html[lang="ko"] .app.focus .pill.shelfpill{left:10px;transform:none} /* 한글 버튼은 넓어서 줌 화면에선 보관함을 왼쪽으로 */
+    /* 줌 화면 안의 왁스 겹 고르기 */
+    .stagelays{display:none;position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:2;gap:4px}.app.focus .stagelays{display:flex}.app.focus.clean .stagelays{display:none}
+    .stagelays .lay{height:30px}.stagelays .lay:not(.on){background:var(--panel)}
+    .pill.cleanpill{display:none;top:auto;bottom:10px;right:10px}.app.focus .pill.cleanpill{display:grid!important}
+    .app.focus .pill.zoompill{right:76px}.app.focus .pill.zoompill{background:linear-gradient(120deg,#ffb1db,#f573bf);color:#fff;border-color:#a52770}
+    .focusx{display:none;position:absolute;top:10px;right:10px;z-index:3;width:34px;height:34px;padding:0;place-items:center;border:2px solid var(--line);background:var(--panel);color:var(--edge);font:900 18px/1 ui-monospace,Consolas,monospace;box-shadow:0 2px 0 #c795cb}
+    .app.focus .focusx{display:none}
+    .pill.zoompill{top:auto;bottom:10px;right:10px}
+    .cheer{position:absolute;inset:0;z-index:3;display:grid;place-content:center;justify-items:center;gap:6px;pointer-events:none;text-align:center}
+    .cheer b{font-size:36px;letter-spacing:.04em;color:#f04fa7;text-shadow:-2px -2px 0 #fff,2px -2px 0 #fff,-2px 2px 0 #fff,2px 2px 0 #fff,0 5px 0 #a52770;animation:cheer 1.9s both}
+    .cheer span{font-size:13px;font-weight:800;background:#fff;border:2px solid var(--edge);padding:3px 9px;animation:cheer 1.9s .08s both}
+    @keyframes cheer{0%{transform:scale(.2);opacity:0}14%{transform:scale(1.2);opacity:1}24%{transform:scale(1)}80%{transform:scale(1);opacity:1}100%{transform:scale(1.06);opacity:0}}
+    .spark{position:absolute;left:50%;top:48%;font-size:20px;color:#ffd84a;text-shadow:0 0 4px #fff,0 0 2px #f573bf;animation:spark .95s ease-out both}
+    @keyframes spark{0%{transform:translate(-50%,-50%) scale(.3);opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.25) rotate(120deg);opacity:0}}
+    /* 공이 주인공: 꾸미기(맛·왁스·토핑)는 탭을 눌러야 아래에서 펼쳐져요. 접혀 있을 땐 공이 화면을 크게 차지해요 */
+    .decorTabs{display:flex;gap:8px}
+    .decorTabs button{flex:1;min-height:42px;padding:0 4px;display:grid;place-items:center;border-width:2px;background:var(--panel);box-shadow:inset 2px 2px #fff9,0 3px 0 #c795cb;--pxh:9px}
+    .decorTabs button[aria-expanded=true]{background:linear-gradient(120deg,#ffb1db,#f573bf);color:#fff;border-color:#a52770}
+    .decorTabs .pixel-text{margin:0 auto}
+    .app>.box{display:none}
+    .app[data-tab=flavor]>.box.b-flavor,.app[data-tab=wax]>.box.b-wax,.app[data-tab=topping]>.box.b-topping{display:block}
+    .app.focus>.decorTabs{display:none!important}
+    .pill.nudge{animation:nudge 1.3s infinite}
+    @keyframes nudge{0%,100%{transform:none;box-shadow:none}50%{transform:translateY(-2px) scale(1.06);box-shadow:0 0 0 3px #ffb1db}}
+  </style>
+<script src="sound-setting.js"></script><script src="audio-unmute.js"></script>
+  <link rel="stylesheet" href="keycap-btn.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <button class="sq" id="back" aria-label="홈으로">⌂</button>
+    <div class="titles"><small>SLIME LAB</small><h1>왁뿌볼</h1><i class="deco h d1"></i><i class="deco s d2"></i><i class="deco s d3"></i><i class="deco h d4"></i></div>
+    <button class="sq" id="sound" aria-pressed="true" aria-label="소리"></button>
+  </header>
+  <div class="stage" id="stage">
+    <canvas id="bg"></canvas>
+    <canvas id="gl"></canvas>
+    <canvas id="fx" aria-hidden="true"></canvas>
+    <button class="pill left" id="wax">왁스 씌우기</button>
+    <button class="pill" id="mark">자국: 돌아와요</button>
+    <div class="hint" id="hint">공 바깥을 밀면 빙글빙글 돌아가요</div>
+    <div class="shapes" id="shapes" role="group" aria-label="모양"></div>
+    <div class="count" id="count" aria-label="깬 왁뿌볼">★ 0</div>
+    <div class="gauge" id="gauge" hidden><i></i><b>0%</b></div>
+    <button class="focusx" id="focusExit" aria-label="닫기">×</button>
+    <div class="stagelays" id="stageLays" role="group" aria-label="왁스 겹"></div>
+    <button class="pill zoompill" id="zoomIn" aria-pressed="false">크게 보기</button>
+    <button class="pill cleanpill" id="cleanBtn">버튼 숨기기</button>
+    <button class="pill shelfpill" id="shelfOpen"><span>보관함</span><b id="shelfBadge"></b></button>
+    <div class="cheer" id="cheer" hidden><b>PERFECT!</b><span></span></div>
+  </div>
+  <div class="decorTabs" id="decorTabs" role="group" aria-label="꾸미기">
+    <button type="button" data-tab="flavor" aria-expanded="false" aria-controls="boxFlavor">맛</button>
+    <button type="button" data-tab="wax" aria-expanded="false" aria-controls="boxWax">왁스</button>
+    <button type="button" data-tab="topping" aria-expanded="false" aria-controls="boxTopping">토핑</button>
+  </div>
+  <div class="box b-flavor" id="boxFlavor"><h3>맛</h3><div class="row" id="flavors"></div><div class="tints" id="tints" hidden></div></div>
+  <div class="box b-wax" id="boxWax"><h3>왁스</h3><div class="waxrow"><div class="lays" id="lays" role="group" aria-label="왁스 겹"></div><div class="wcols" id="wcols" role="group" aria-label="왁스 색"></div></div></div>
+  <div class="box b-topping" id="boxTopping"><h3>토핑</h3><div class="row" id="toppings"></div><div class="waxrow lays" id="psize" role="group" aria-label="파츠 크기"></div></div>
+  <div class="unlock" id="unlock" hidden role="dialog" aria-modal="true"><div class="card"><i class="pic" id="unlockPic"></i><b id="unlockName"></b><p>광고를 한 번 보면 이 패키지를 계속 쓸 수 있어요</p><div class="row2"><button class="btn" id="unlockClose">닫기</button><button class="btn watch" id="unlockWatch">광고 보고 열기</button></div></div></div>
+  <div class="shelf" id="shelf" hidden role="dialog" aria-modal="true" aria-label="왁뿌볼 보관함"><div class="card">
+    <div class="bar"><b>왁뿌볼 보관함</b><span id="shelfN"></span><button class="x" id="shelfClose" aria-label="닫기">×</button></div>
+    <div class="grid" id="shelfGrid"></div>
+    <p class="empty" id="shelfEmpty">아직 담아 둔 왁뿌볼이 없어요</p>
+  </div></div>
+  <div class="actions">
+    <button class="btn" id="smooth">동글동글 펴기</button>
+    <button class="btn" id="keep">보관하기</button>
+    <button class="btn main" id="fresh">새로 담기</button>
+  </div>
+</div>
+<script>
+// ===== 진동: 네이티브면 Capacitor Haptics, 아니면 navigator.vibrate =====
+// 아이폰 앱에서 진동이 나려면 Mac에서 @capacitor/haptics 설치가 필요해요
+const Hap = (() => {
+  const cap = window.Capacitor, H = cap && cap.isNativePlatform && cap.isNativePlatform() ? cap.Plugins && cap.Plugins.Haptics : null;
+  const V = !H && typeof navigator.vibrate === 'function', ANDROID = !!(H && cap.getPlatform && cap.getPlatform() === 'android');
+  let lastTex = -1e9, last = -1e9, sel = false;
+  const q = p => { try { p && p.catch && p.catch(() => {}); } catch (e) {} };
+  return {
+    begin() { if (H && !sel) { sel = true; q(H.selectionStart()); } },
+    end() { if (H && sel) { sel = false; q(H.selectionEnd()); } },
+    texture() { const n = performance.now(); if (n - lastTex < 220) return; lastTex = n; if (ANDROID) q(H.vibrate({ duration: 8 })); /* 안드로이드 플러그인의 selectionChanged는 0.1초나 떨어요 */ else if (H) { if (sel) q(H.selectionChanged()); } else if (V) try { navigator.vibrate(4); } catch (e) {} },
+    press() { const n = performance.now(); if (n - last < 80) return; last = n; if (H) q(H.impact({ style: 'LIGHT' })); else if (V) try { navigator.vibrate(8); } catch (e) {} },
+    thud(heavy) { const n = performance.now(); if (n - last < 60) return; last = n; if (H) q(H.impact({ style: heavy ? 'MEDIUM' : 'LIGHT' })); else if (V) try { navigator.vibrate(heavy ? 14 : 9); } catch (e) {} }, // 판이 톡 떨어질 때(두꺼운 왁스는 더 묵직하게)
+  };
+})();
+
+(() => {
+  // 왁뿌볼(예전 이름 쫀득볼): 말랑한 슬라임 공 + 왁스 껍질 + 파츠
+  // 진짜 3D 공이라 손가락으로 빙글빙글 돌려서 뒤쪽까지 볼 수 있어요.
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  // ---------- 도트 글씨 ----------
+  // 다른 언어 폰은 버튼·제목을 영어 도트 글씨로 그려요(화면 읽어 주는 이름은 번역돼요). 한국어 폰은 한글 그대로(갈무리 글꼴).
+  const PIX = { '왁뿌볼': 'WAX BALL', '왁스 씌우기': 'WAX', '한 겹': '1 COAT', '크게 보기': 'ZOOM', '버튼 숨기기': 'HIDE', '버튼 보이기': 'SHOW', '작게': 'SMALL', '보통': 'NORMAL', '크게': 'BIG', '두 겹': '2 COATS', '세 겹': '3 COATS', '보관함': 'SHELF', '동글동글 펴기': 'ROUND', '보관하기': 'SAVE', '새로 담기': 'NEW', '맛': 'FLAVOR', '왁스': 'WAX', '토핑': 'TOPPING', '크렘 브륄레': 'BRULEE',
+    '돌아와요': 'BOUNCE', '빨리': 'FAST', '그대로': 'STAY', '없음': 'NONE', '내 슬라임': 'MY SLIME', '내 파츠': 'MY CHARMS',
+    '바닐라': 'VANILLA', '클리어': 'CLEAR', '딸기': 'BERRY', '민트초코': 'MINT', '초코': 'CHOCO', '소다': 'SODA', '메론': 'MELON', '블루': 'BLUE', '우유': 'MILK',
+    '캔디': 'CANDY', '보석': 'GEMS', '과일': 'FRUIT', '핑크 보석': 'PINK GEMS', '파란 보석': 'BLUE GEMS', '알록달록 보석': 'RAINBOW', '조약돌': 'PEBBLES', '단추': 'BUTTONS', '젤리 과일': 'JELLY', '도넛': 'DONUT', '핑크 우주볼': 'SPACE', '반짝 보석': 'SPARKLE', '모양 보석': 'SHAPES', '리본·하트': 'RIBBONS', '동물': 'ANIMALS', '디저트': 'DESSERT', '바다': 'OCEAN', '봄꽃': 'FLOWERS' };
+  const PT = window.PixelText;
+  const KO = !window.I18N || window.I18N.lang === 'ko', HANGUL = /[가-힣]/;
+  const pxOf = text => { if (KO && HANGUL.test(text)) return null; const en = PIX[text] || text; return PT && PT.can(en) ? PT.svg(en) : null; };
+  // el 안을 도트 글씨로(짝이 없는 새 이름은 그냥 글자로). label을 주면 화면 읽기용 이름으로 달아요
+  function px(el, text, label) { if (!el) return; const g = pxOf(text); if (g) el.innerHTML = g; else el.textContent = text; if (label !== null) el.setAttribute('aria-label', label || text); }
+  const HEART = '<svg class="pixel-heart" viewBox="0 0 16 15" aria-hidden="true" focusable="false"><path fill="#b62a79" d="M2 0h4v1h1v1h2V1h1V0h4v1h1v1h1v5h-1v2h-2v2h-2v2H9v2H7v-2H5v-2H3V9H1V7H0V2h1V1h1z"/><path fill="currentColor" d="M2 2h4v1h1v1h2V3h1V2h4v1h1v4h-2v2h-2v2H9v2H7v-2H5V9H3V7H1V3h1z"/><path fill="#fff7fc" d="M3 2h3v1H4v2H2V3h1z"/></svg>';
+  const SPARK = '<svg class="pixel-spark" viewBox="0 0 13 13" aria-hidden="true" focusable="false"><path fill="currentColor" d="M5 0h3v4h1v1h4v3H9v1H8v4H5V9H4V8H0V5h4V4h1z"/></svg>';
+  const BMP = { // 직접 그린 작은 도트 그림
+    star: ['00000100000', '00001110000', '00001110000', '11111111111', '01111111110', '00111111100', '00111111100', '01111011110', '01100000110'],
+    lock: ['0011100', '0100010', '0100010', '1111111', '1110111', '1110111', '1111111'],
+    circle: ['001111100', '011111110', '111111111', '111111111', '111111111', '111111111', '111111111', '011111110', '001111100'],
+    heart: ['011000110', '111101111', '111111111', '111111111', '011111110', '001111100', '000111000', '000010000'],
+    donut: ['001111100', '011111110', '111111111', '111101111', '111000111', '111101111', '111111111', '011111110', '001111100'],
+    square: ['011111110', '111111111', '111111111', '111111111', '111111111', '111111111', '111111111', '111111111', '011111110'] };
+  const bmp = name => PT ? PT.bmp(BMP[name]) : '';
+  const hex = c => '#' + c.map(v => (v | 0).toString(16).padStart(2, '0')).join('');
+
+  // ---------- 맛 ----------
+  const FLAVORS = [
+    { name: '바닐라', a: [255, 244, 218], b: [255, 236, 196], swirl: .25 },
+    { name: '클리어', a: [228, 244, 255], b: [214, 236, 252], swirl: 0, clear: true }, // 투명: 파츠가 안에 떠 보여요
+    { name: '딸기', a: [255, 196, 212], b: [255, 120, 160], swirl: .7 },
+    { name: '민트초코', a: [168, 238, 214], b: [140, 224, 196], swirl: .2, chips: true },
+    { name: '초코', a: [126, 78, 54], b: [150, 98, 70], swirl: .35 },
+    { name: '소다', a: [150, 210, 255], b: [210, 236, 255], swirl: .6 },
+    { name: '메론', a: [190, 236, 150], b: [226, 248, 196], swirl: .4 },
+    { name: '블루', a: [30, 110, 235], b: [60, 140, 250], swirl: .3 },
+    { name: '우유', a: [250, 250, 252], b: [236, 238, 244], swirl: .2 },
+    { name: '크렘 브륄레', a: [255, 232, 142], b: [248, 208, 108], swirl: .14, brulee: true }, // 바닐라 커스터드 속 + 캐러멜 유리 껍질
+  ];
+  const TOPPINGS = [{ name: '없음', id: 'none' }, ...(window.CRAFT_PACKS || []).map(p => ({ name: p.name.replace(/ 패키지$/, ''), id: 'pack', pack: p }))]; // 칩에는 '도넛'처럼 짧게
+  const MINE = (() => { if (!new URLSearchParams(location.search).has('mine')) return null; try { const r = JSON.parse(localStorage.getItem('clear-slime-draft') || 'null'); return r && Array.isArray(r.parts) ? r : null; } catch (e) { return null; } })();
+  if (MINE) {
+    // 앱(index.html buildMaterial)과 같은 색 계산: 물감 13가지(7~12 파스텔)와 '내 색'(#rrggbb), 클리어는 색 그대로, 밀키는 진하기만큼 흰색과 섞어요
+    const PIG = ['#ef4561', '#ff963c', '#f5d842', '#56bd79', '#46a7ee', '#6663ce', '#b579e3', '#ffb3c6', '#ffcba4', '#c9b6f0', '#b5ecd4', '#fff1b8', '#bfe3ff'];
+    const rgbOf = c => { const h = typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c : PIG[c]; return h ? [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)) : null; };
+    const rgbs = (MINE.colors || []).map(rgbOf).filter(Boolean), clear = MINE.finish === 'clear' && MINE.material !== 'putty';
+    const avg = rgbs.length ? [0, 1, 2].map(c => rgbs.reduce((s, v) => s + v[c], 0) / rgbs.length) : null;
+    const k = (MINE.colorStrength || 35) / 100, tone = c => c.map(v => Math.round(250 * (1 - k) + v * k));
+    const mine = clear ? { name: '내 슬라임', mine: true, clear: true, a: [228, 244, 255], b: [214, 236, 252], swirl: 0, tint: avg }
+      : { name: '내 슬라임', mine: true, a: rgbs.length ? tone(rgbs[0]) : [247, 253, 255], b: rgbs.length ? tone(rgbs[rgbs.length - 1]) : [223, 238, 242], swirl: rgbs.length > 1 ? .7 : .15 };
+    FLAVORS.unshift(mine);
+    const ids = MINE.parts.filter(id => typeof id === 'string');
+    if (ids.length) TOPPINGS.splice(1, 0, { name: '내 파츠', id: 'pack', pack: { name: '내 파츠', mine: ids, ids: [...new Set(ids)], fromSlime: true }, size: MINE.partSize || 3 });
+  }
+  const RAINBOW = [[240, 60, 70], [255, 150, 40], [255, 214, 50], [60, 190, 90], [50, 130, 240], [150, 80, 220], [250, 250, 250], [30, 30, 36]];
+  let flavor = FLAVORS[0], topping = TOPPINGS[1] || TOPPINGS[0]; // 처음엔 내 슬라임·내 파츠(없으면 첫 파츠 패키지)
+
+  // ---------- 캔버스 ----------
+  const stage = document.getElementById('stage'), bg = document.getElementById('bg'), bgx = bg.getContext('2d'), glc = document.getElementById('gl'), fxc = document.getElementById('fx'), fxg = fxc.getContext('2d');
+  let W = 0, H = 0, dpr = 1, gdpr = 1, R = 100, cx = 0, cy = 0, rectCache = null, needDraw = true;
+  let popUntil = 0, bounce = { t: -1e9, a: 0 };
+  const kick = a => { bounce = { t: performance.now(), a }; needDraw = true; };
+  const DC = 5; // 살짝 원근감 있는 카메라
+
+  // ---------- 진짜 3D 공 ----------
+  // 공 겉면을 촘촘한 삼각형 그물(점 약 4만 개)로 만들어요. 점마다 원래 자리(P0)와 밀린 만큼(D)을 기억해요.
+  // 손가락 둘레만 부드러운 곡선으로 밀어서 겉면은 늘 매끈하고, 놓으면 D가 천천히 0으로 줄어 다시 동글동글해져요.
+  // 공 전체를 돌릴 수 있어요(공 바깥을 밀면 빙글): 뒤쪽 왁스도 깨고, 뒤쪽 파츠도 볼 수 있어요.
+  const SHAPES = [{ id: 'circle', name: '동그라미' }, { id: 'heart', name: '하트' }, { id: 'star', name: '별' }, { id: 'donut', name: '도넛' }, { id: 'square', name: '네모' }];
+  let shape = SHAPES[0];
+  try { shape = SHAPES.find(x => x.id === localStorage.getItem('waxball-shape')) || SHAPES[0]; } catch (e) {}
+  const DG = 240, DR = 1.25, CZ = .78; let domeTab = null; // 쿠션 모양 표, 앞뒤 두께
+  // 테두리까지 거리(안쪽이 음수), 쿠션 높이, 둥글게 솟는 폭
+  function shapeDef(id, u, v) {
+    if (id === 'heart') {
+      const sc = 1.3, x = Math.abs(u) / sc, y = (v + .7) / sc; let d; // 작게 그린 뒤 넉넉히 둥글려서 아래 끝도 동글동글
+      if (x + y > 1) d = Math.hypot(x - .25, y - .75) - Math.SQRT2 / 4;
+      else { const m = .5 * Math.max(x + y, 0); d = Math.min(Math.hypot(x, y - 1), Math.hypot(x - m, y - m)) * Math.sign(x - y); }
+      return [d * sc - .21, 1.05, .58];
+    }
+    if (id === 'star') { // 다섯 꼭지 별(끝은 둥글게)
+      const kx = .809016994375, ky = -.587785252292, R0 = .74, rf = .56; // 꼭지를 동글동글하게
+      let x = Math.abs(u), y = v, m = 2 * Math.max(kx * x + ky * y, 0); x -= m * kx; y -= m * ky;
+      m = 2 * Math.max(-kx * x + ky * y, 0); x += m * kx; y -= m * ky;
+      x = Math.abs(x); y -= R0;
+      const bax = rf * -ky, bay = rf * kx - 1, h = clamp((x * bax + y * bay) / (bax * bax + bay * bay), 0, R0);
+      return [Math.hypot(x - bax * h, y - bay * h) * Math.sign(y * bax - x * bay) - .2, 1, .46];
+    }
+    const qx = Math.abs(u) - .5, qy = Math.abs(v) - .5; // 네모(모서리 더 둥글게)
+    return [Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - .4, 1.05, .56];
+  }
+  // 테두리까지 거리를 표로 만들어 두고(살짝 번지게 해서 하트 골·별 안쪽 모서리를 둥글게), 높이는 그 거리로 바로 계산해요.
+  // 높이를 표로 두면 가장자리(높이가 갑자기 솟는 곳)가 계단처럼 보여서 거리를 써요
+  let domeH = 1, domeW = .5;
+  function buildDome(id) {
+    const t = new Float32Array(DG * DG), tmp = new Float32Array(DG * DG);
+    for (let j = 0; j < DG; j++) for (let i = 0; i < DG; i++) { const r = shapeDef(id, -DR + 2 * DR * i / (DG - 1), -DR + 2 * DR * j / (DG - 1)); t[j * DG + i] = r[0]; domeH = r[1]; domeW = r[2]; }
+    for (let pass = 0; pass < 3; pass++) {
+      for (let j = 0; j < DG; j++) for (let i = 0; i < DG; i++) tmp[j * DG + i] = (t[j * DG + Math.max(0, i - 1)] + 2 * t[j * DG + i] + t[j * DG + Math.min(DG - 1, i + 1)]) / 4;
+      for (let j = 0; j < DG; j++) for (let i = 0; i < DG; i++) t[j * DG + i] = (tmp[Math.max(0, j - 1) * DG + i] + 2 * tmp[j * DG + i] + tmp[Math.min(DG - 1, j + 1) * DG + i]) / 4;
+    }
+    domeTab = t;
+  }
+  const dome = (u, v) => {
+    const fx = (u + DR) / (2 * DR) * (DG - 1), fy = (v + DR) / (2 * DR) * (DG - 1);
+    if (fx < 0 || fy < 0 || fx >= DG - 1 || fy >= DG - 1) return 0;
+    const i = fx | 0, j = fy | 0, a = fx - i, b = fy - j, k = j * DG + i;
+    const d = (domeTab[k] * (1 - a) + domeTab[k + 1] * a) * (1 - b) + (domeTab[k + DG] * (1 - a) + domeTab[k + DG + 1] * a) * b;
+    if (d >= 0) return 0;
+    const q = 1 - Math.min(1, -d / domeW); return domeH * Math.sqrt(1 - q * q);
+  };
+  // 20면체를 5번 쪼갠 공(점 10242개). 모든 모양의 바탕이에요(태블릿에서도 부드럽게 돌아가는 만큼만)
+  let ICO = null;
+  function icosphere() {
+    if (ICO) return ICO;
+    const t = (1 + Math.sqrt(5)) / 2, v = [];
+    const add = (x, y, z) => { const l = Math.hypot(x, y, z); v.push(x / l, y / l, z / l); return v.length / 3 - 1; };
+    [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].forEach(p => add(p[0], p[1], p[2]));
+    let f = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+    for (let l = 0; l < 5; l++) {
+      const cache = new Map();
+      const mid = (a, b) => { const k = a < b ? a * 65536 + b : b * 65536 + a; let m = cache.get(k); if (m === undefined) { m = add(v[a * 3] + v[b * 3], v[a * 3 + 1] + v[b * 3 + 1], v[a * 3 + 2] + v[b * 3 + 2]); cache.set(k, m); } return m; };
+      const nf = []; for (const [a, b, c] of f) { const ab = mid(a, b), bc = mid(b, c), ca = mid(c, a); nf.push([a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]); }
+      f = nf;
+    }
+    const idx = new Uint16Array(f.length * 3); f.forEach((q, i) => { idx[i * 3] = q[0]; idx[i * 3 + 1] = q[1]; idx[i * 3 + 2] = q[2]; });
+    return (ICO = { pos: new Float32Array(v), idx });
+  }
+  // 하트·별·네모: 공의 점을 가운데에서 바깥으로 쏘아 앞뒤가 볼록한 쿠션 겉면에 붙여요
+  function cushionMesh(id) {
+    buildDome(id);
+    const base = icosphere(), n = base.pos.length / 3, pos = new Float32Array(n * 3);
+    const inside = (x, y, z) => Math.abs(z) < CZ * dome(x, y);
+    for (let i = 0; i < n; i++) {
+      const dx = base.pos[i * 3], dy = base.pos[i * 3 + 1], dz = base.pos[i * 3 + 2];
+      let lo = 0, hi = 1.7;
+      for (let t = .02; t <= 1.7; t += .02) { if (!inside(dx * t, dy * t, dz * t)) { hi = t; break; } lo = t; }
+      for (let k = 0; k < 10; k++) { const m = (lo + hi) / 2; if (inside(dx * m, dy * m, dz * m)) lo = m; else hi = m; }
+      pos[i * 3] = dx * lo; pos[i * 3 + 1] = dy * lo; pos[i * 3 + 2] = dz * lo;
+    }
+    return { pos, idx: base.idx };
+  }
+  // 도넛: 고리 모양 그물(가운데 구멍으로 무대가 보여요)
+  function torusMesh() {
+    const NU = 150, NW = 56, RR = .64, TA = .4, TB = .46, pos = new Float32Array(NU * NW * 3), idx = new Uint16Array(NU * NW * 6);
+    for (let i = 0; i < NU; i++) for (let j = 0; j < NW; j++) {
+      const th = i / NU * Math.PI * 2, ph = j / NW * Math.PI * 2, r = RR + TA * Math.cos(ph), k = (i * NW + j) * 3;
+      pos[k] = r * Math.cos(th); pos[k + 1] = r * Math.sin(th); pos[k + 2] = TB * Math.sin(ph);
+    }
+    let o = 0;
+    for (let i = 0; i < NU; i++) for (let j = 0; j < NW; j++) {
+      const a = i * NW + j, b = ((i + 1) % NU) * NW + j, c = ((i + 1) % NU) * NW + (j + 1) % NW, d = i * NW + (j + 1) % NW;
+      idx[o++] = a; idx[o++] = b; idx[o++] = c; idx[o++] = a; idx[o++] = c; idx[o++] = d;
+    }
+    return { pos, idx };
+  }
+  // 점마다 이웃 점 목록(닫힌 그물이라 이웃이 두 번씩 들어가요: 평균엔 상관없어요)
+  function finishMesh(m) {
+    const n = m.pos.length / 3, idx = m.idx, cnt = new Uint32Array(n + 1);
+    for (let f = 0; f < idx.length; f++) cnt[idx[f] + 1] += 2;
+    for (let i = 0; i < n; i++) cnt[i + 1] += cnt[i];
+    const nb = new Uint32Array(cnt[n]), fill = cnt.slice(0, n);
+    for (let f = 0; f < idx.length; f += 3) {
+      const a = idx[f], b = idx[f + 1], c = idx[f + 2];
+      nb[fill[a]++] = b; nb[fill[a]++] = c; nb[fill[b]++] = c; nb[fill[b]++] = a; nb[fill[c]++] = a; nb[fill[c]++] = b;
+    }
+    // 겹친 이웃은 한 번만(고르기·그늘 계산이 두 배 빨라요)
+    const off = new Uint32Array(n + 1), uq = new Uint32Array(cnt[n]); let w = 0;
+    for (let i = 0; i < n; i++) { off[i] = w; for (let t = cnt[i]; t < cnt[i + 1]; t++) { const v = nb[t]; let dup = false; for (let u = off[i]; u < w; u++) if (uq[u] === v) { dup = true; break; } if (!dup) uq[w++] = v; } }
+    off[n] = w;
+    m.nbOff = off; m.nbIdx = uq.slice(0, w); m.nrm = new Float32Array(n * 3); faceNormals(m.pos, m.nrm, idx, n);
+    let area = 0;
+    for (let f = 0; f < idx.length; f += 3) {
+      const a = idx[f] * 3, b = idx[f + 1] * 3, c = idx[f + 2] * 3, P = m.pos;
+      const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+      area += Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2;
+    }
+    let mr = 1e-3; for (let i = 0; i < n * 3; i += 3) mr = Math.max(mr, Math.hypot(m.pos[i], m.pos[i + 1], m.pos[i + 2]));
+    m.area = area; m.maxR = mr; return m;
+  }
+  function faceNormals(P, Nout, idx, n) {
+    Nout.fill(0);
+    for (let f = 0; f < idx.length; f += 3) {
+      const a = idx[f] * 3, b = idx[f + 1] * 3, c = idx[f + 2] * 3;
+      const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      Nout[a] += nx; Nout[a + 1] += ny; Nout[a + 2] += nz; Nout[b] += nx; Nout[b + 1] += ny; Nout[b + 2] += nz; Nout[c] += nx; Nout[c + 1] += ny; Nout[c + 2] += nz;
+    }
+    for (let i = 0; i < n * 3; i += 3) { const l = Math.hypot(Nout[i], Nout[i + 1], Nout[i + 2]) || 1; Nout[i] /= l; Nout[i + 1] /= l; Nout[i + 2] /= l; }
+  }
+  const MESHES = new Map();
+  let NV = 0, P0, N0, idxBuf, nbOff, nbIdx, meshArea = 1, meshMax = 1, statMesh = 0, statUp = 0, statDraw = 0;
+  let D, Cp, CN, Xp, Rr, S1, S2, Tmp, Tmp3, bodyBuf, waxAO, crK, prX, prY, prZ, prDirty = true, gridDirty = true, cand = new Int32Array(0), candN = 0, dAny = false;
+  function buildMesh() {
+    let m = MESHES.get(shape.id);
+    if (!m) { m = finishMesh(shape.id === 'circle' ? (() => { const b = icosphere(); return { pos: b.pos.slice(), idx: b.idx }; })() : shape.id === 'donut' ? torusMesh() : cushionMesh(shape.id)); MESHES.set(shape.id, m); }
+    NV = m.pos.length / 3; P0 = m.pos; N0 = m.nrm; idxBuf = m.idx; nbOff = m.nbOff; nbIdx = m.nbIdx; meshArea = m.area; meshMax = m.maxR;
+    if (!D || D.length !== NV * 3) {
+      D = new Float32Array(NV * 3); Cp = new Float32Array(NV * 3); CN = new Float32Array(NV * 3); Xp = new Float32Array(NV * 3); Tmp3 = new Float32Array(NV * 3);
+      Rr = new Float32Array(NV); S1 = new Float32Array(NV); S2 = new Float32Array(NV); Tmp = new Float32Array(NV); waxAO = new Float32Array(NV);
+      waxIdA = new Uint8Array(NV); waxIdB = new Uint8Array(NV); waxE = new Float32Array(NV); crK = new Float32Array(NV);
+      prX = new Float32Array(NV); prY = new Float32Array(NV); prZ = new Float32Array(NV); bodyBuf = new Float32Array(NV * 8); cand = new Int32Array(NV);
+    }
+    D.fill(0); dAny = false; gridDirty = true; meshDirty = true; prDirty = true;
+  }
+  function resetShape() { D.fill(0); dAny = false; meshDirty = true; prDirty = true; }
+
+  // ---------- 돌리기 ----------
+  // rot: 공 → 화면(행 우선 3x3). 처음엔 살짝 위·옆에서 본 모습이라 모양의 두께가 보여요
+  let rot = [1, 0, 0, 0, 1, 0, 0, 0, 1], rotDirty = true, spinV = [0, 0];
+  function rotateBy(ax, ay, ang, az = 0) { // 화면 위의 축(ax, ay, az)을 중심으로 ang만큼(az: 두 손가락 비틀기)
+    const l = Math.hypot(ax, ay, az); if (l < 1e-9 || !ang) return;
+    const x = ax / l, y = ay / l, z = az / l, c = Math.cos(ang), s = Math.sin(ang), C = 1 - c;
+    const M = [c + x * x * C, x * y * C - z * s, x * z * C + y * s, x * y * C + z * s, c + y * y * C, y * z * C - x * s, x * z * C - y * s, y * z * C + x * s, c + z * z * C], r = rot, o = [];
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) o[i * 3 + j] = M[i * 3] * r[j] + M[i * 3 + 1] * r[3 + j] + M[i * 3 + 2] * r[6 + j];
+    // 오차가 쌓여 찌그러지지 않게 다시 반듯하게
+    let a = o.slice(0, 3), b = o.slice(3, 6); const la = Math.hypot(a[0], a[1], a[2]); a = a.map(q => q / la);
+    const d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; b = [b[0] - a[0] * d, b[1] - a[1] * d, b[2] - a[2] * d]; const lb = Math.hypot(b[0], b[1], b[2]); b = b.map(q => q / lb);
+    rot = [a[0], a[1], a[2], b[0], b[1], b[2], a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    rotDirty = true; prDirty = true; needDraw = true;
+  }
+  rotateBy(0, 1, -.2); rotateBy(1, 0, -.24);
+  const viewZ = i => rot[6] * Cp[i] + rot[7] * Cp[i + 1] + rot[8] * Cp[i + 2];
+  // 화면에서 손가락이 (dx, dy)만큼 움직이면 공 좌표로는 얼마나? (그 깊이의 원근만큼)
+  function screenToObj(dx, dy, h) {
+    const vz = rot[6] * h[0] + rot[7] * h[1] + rot[8] * h[2], k = (DC - vz) / DC, x = dx * k, y = dy * k;
+    return [rot[0] * x + rot[3] * y, rot[1] * x + rot[4] * y, rot[2] * x + rot[5] * y];
+  }
+  // 화면에 비친 점 자리(손가락 아래 점 찾기용). 손가락이 움직일 때마다 공 전체(법선·그늘)를 다시 계산하지 않게,
+  // 방금 밀린 자리(P0 + D)에 지난번 왁스 두께만 더해서 빠르게 구해요
+  function project() {
+    const r = rot, fresh = !meshDirty;
+    for (let i = 0, k = 0; i < NV; i++, k += 3) {
+      const x = fresh ? Xp[k] : P0[k] + D[k] + Xp[k] - Cp[k], y = fresh ? Xp[k + 1] : P0[k + 1] + D[k + 1] + Xp[k + 1] - Cp[k + 1], z = fresh ? Xp[k + 2] : P0[k + 2] + D[k + 2] + Xp[k + 2] - Cp[k + 2], vz = r[6] * x + r[7] * y + r[8] * z, s = DC / (DC - vz);
+      prX[i] = (r[0] * x + r[1] * y + r[2] * z) * s; prY[i] = (r[3] * x + r[4] * y + r[5] * z) * s; prZ[i] = vz;
+    }
+    prDirty = false;
+  }
+  // 손가락 아래 겉면 점: 화면에서 가까운 점들 중 가장 앞쪽(없으면 -1 = 공 바깥)
+  function pick(fx, fy) {
+    if (prDirty || meshDirty) project();
+    for (const T of [.05, .09]) {
+      let best = -1, bz = -1e9; const T2 = T * T;
+      for (let i = 0; i < NV; i++) { const dx = prX[i] - fx; if (dx > T || dx < -T) continue; const dy = prY[i] - fy; if (dx * dx + dy * dy < T2 && prZ[i] > bz) { bz = prZ[i]; best = i; } }
+      if (best >= 0) return best;
+    }
+    return -1;
+  }
+  const clayAt = i => [P0[i * 3] + D[i * 3], P0[i * 3 + 1] + D[i * 3 + 1], P0[i * 3 + 2] + D[i * 3 + 2]];
+  const restAt = i => [P0[i * 3], P0[i * 3 + 1], P0[i * 3 + 2]];
+  // 손가락 둘레(반지름 rad) 점만 골라 두기: 매 동작마다 4만 개를 다 보지 않게
+  function gather(h, rad) {
+    const R2 = rad * rad; candN = 0;
+    for (let i = 0, k = 0; i < NV; i++, k += 3) { const dx = P0[k] + D[k] - h[0], dy = P0[k + 1] + D[k + 1] - h[1], dz = P0[k + 2] + D[k + 2] - h[2]; if (dx * dx + dy * dy + dz * dz < R2) cand[candN++] = i; }
+  }
+
+  const wy = (r2, R2) => { if (r2 >= R2) return 0; const t = 1 - r2 / R2; return t * t * t; }; // 가운데·끝 기울기 0인 부드러운 곡선
+  const RD = .3; // 꾹 누르는 손 크기
+  // 손가락 바닥 전체(가운데 둥근 판)가 같이 끌어요 → 늘어난 끝이 뾰족하지 않고 둥글고 뭉툭하게
+  const RG = .18, RF = .3, RSP = 1, SPREAD = .32, STRETCH = .85; let GRIP = .6, RFc = RF, EDGE = 0; // 끄는 판, 펴지는 범위·세기, 늘어나는 한계
+  const grip = r => GRIP * (r <= RG ? 1 : wy((r - RG) ** 2, RFc * RFc));
+  const CAP = .42; // 아무리 눌러도 이만큼까지만 들어가요(반대편으로 뚫리지 않게)
+  // 끌기: 손가락 둘레를 고무판처럼 손가락 쪽으로 늘려요
+  function warp(h, d, edge, hold) {
+    const L = Math.hypot(d[0], d[1], d[2]); if (L < 1e-7) return;
+    dAny = true;
+    EDGE = edge;
+    // 두꺼운 가운데에선 살짝 밀리며 펴지고, 가장자리·바깥으로 끌면 꽉 잡혀 쭈욱 늘어나요(늘어날수록 손가락에서 미끄러져요)
+    GRIP = .35 + .65 * edge * hold * hold;
+    RFc = RF + .5 * edge; // 가장자리를 끌면 넓은 밑동부터 같이 늘어나 물방울 모양으로
+    // 밀대처럼: 가운데를 문지르면 둘레로 살짝 밀려 퍼져요
+    const c = L * SPREAD * (1 - edge) / RSP, S2r = RSP * RSP;
+    let nx = 0, ny = 0, nz = 0, nl = 0;
+    for (let q = 0; q < candN; q++) { const k = cand[q] * 3, w = wy((P0[k] + D[k] - h[0]) ** 2 + (P0[k + 1] + D[k + 1] - h[1]) ** 2 + (P0[k + 2] + D[k + 2] - h[2]) ** 2, .01); nx += N0[k] * w; ny += N0[k + 1] * w; nz += N0[k + 2] * w; }
+    nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+    for (let q = 0; q < candN; q++) {
+      const k = cand[q] * 3, ex = P0[k] + D[k] - h[0], ey = P0[k + 1] + D[k + 1] - h[1], ez = P0[k + 2] + D[k + 2] - h[2], r2 = ex * ex + ey * ey + ez * ez;
+      const w = grip(Math.sqrt(r2));
+      D[k] += d[0] * w; D[k + 1] += d[1] * w; D[k + 2] += d[2] * w;
+      if (c > 0 && r2 < S2r) { const t = 1 - r2 / S2r, ws = c * t * t * t, en = ex * nx + ey * ny + ez * nz; D[k] += ws * (ex - nx * en); D[k + 1] += ws * (ey - ny * en); D[k + 2] += ws * (ez - nz * en); }
+    }
+    meshDirty = true;
+  }
+  // 홈 파기·꾹 누르기: 부드러운 붓으로 쏙 들어가요(손가락 끝이 아니라 손가락 바닥만큼 넓고 완만하게)
+  const RGV = .3;
+  function carve(h, amt, rad) {
+    if (amt <= 0) return;
+    dAny = true;
+    const R2 = rad * rad;
+    for (let q = 0; q < candN; q++) {
+      const k = cand[q] * 3, w = wy((P0[k] + D[k] - h[0]) ** 2 + (P0[k + 1] + D[k + 1] - h[1]) ** 2 + (P0[k + 2] + D[k + 2] - h[2]) ** 2, R2); if (w <= 0) continue;
+      const din = -(D[k] * N0[k] + D[k + 1] * N0[k + 1] + D[k + 2] * N0[k + 2]), cap = CAP * Math.min(1, Math.hypot(P0[k], P0[k + 1], P0[k + 2]) * 1.2), to = Math.min(cap, din + w * amt);
+      if (to > din) { const m = to - din; D[k] -= N0[k] * m; D[k + 1] -= N0[k + 1] * m; D[k + 2] -= N0[k + 2] * m; }
+    }
+    meshDirty = true;
+  }
+  // 손댄 곳만 살짝 고르게(뾰족한 점·잔물결이 안 생기게)
+  // 주무르는 동안 매 프레임 겉면 전체를 살짝 고르게, 한 점이 너무 멀리 밀리지 않게(접혀서 톱니 같은 주름·그늘이 안 생기게)
+  const DMAX = .62;
+  function smoothAll(lam) {
+    for (let i = 0; i < NV; i++) cand[i] = i;
+    candN = NV; smoothCand(lam);
+    for (let k = 0; k < NV * 3; k += 3) { const l = Math.hypot(D[k], D[k + 1], D[k + 2]); if (l > DMAX) { const f = DMAX / l; D[k] *= f; D[k + 1] *= f; D[k + 2] *= f; } }
+    meshDirty = true;
+  }
+  function smoothCand(lam) {
+    for (let q = 0; q < candN; q++) {
+      const i = cand[q], a = nbOff[i], b = nbOff[i + 1]; let sx = 0, sy = 0, sz = 0;
+      for (let t = a; t < b; t++) { const j = nbIdx[t] * 3; sx += D[j]; sy += D[j + 1]; sz += D[j + 2]; }
+      const n = b - a, k = i * 3; Tmp3[k] = D[k] + lam * (sx / n - D[k]); Tmp3[k + 1] = D[k + 1] + lam * (sy / n - D[k + 1]); Tmp3[k + 2] = D[k + 2] + lam * (sz / n - D[k + 2]);
+    }
+    for (let q = 0; q < candN; q++) { const k = cand[q] * 3; D[k] = Tmp3[k]; D[k + 1] = Tmp3[k + 1]; D[k + 2] = Tmp3[k + 2]; }
+  }
+
+  // ---------- 왁스 씌우기(왁뿌볼처럼) ----------
+  // 왁스는 딱딱한 판 여러 장(공 겉면의 보로노이)이에요. 눌러도 판은 휘지 않고 먼저 금이 가요(1). 금 간 판은 한 장 그대로 기울고 가라앉아요.
+  // 더 하면 톡 떨어져 바닥에 쌓여요(2). 판이 떨어진 곳부터 말랑한 속을 만질 수 있어요. 뒤쪽은 공을 돌려서 깨요.
+  const WN = 64, CURE_MS = 3 * 3600e3, CUREN = 30; // 판 수, 다 굳는 시간, 다 굳었을 때 판 수(그만큼 크게 깨져요)
+  let waxN = WN, waxAt = 0, cure = 0; // 지금 쓰는 판 수, 씌운 시각, 굳은 정도(0~1)
+  const waxSeed = new Float32Array(WN * 3), waxSt = new Float32Array(WN), waxDmg = new Float32Array(WN);
+  const pressBuf = new Float32Array(32), crackAt = new Float32Array(8); // 누른 자리 8곳(xyz, 세기)
+  function addPress(p, amt) {
+    if (!waxOn || waxCoat < 1 || amt <= 0) return;
+    let best = -1, bd = .12 * .12, weak = 0;
+    for (let j = 0; j < 8; j++) { const o = j * 4, d = (pressBuf[o] - p[0]) ** 2 + (pressBuf[o + 1] - p[1]) ** 2 + (pressBuf[o + 2] - p[2]) ** 2; if (pressBuf[o + 3] > 0 && d < bd) { bd = d; best = j; } if (pressBuf[o + 3] < pressBuf[weak * 4 + 3]) weak = j; }
+    if (best < 0) { best = weak; pressBuf.set([p[0], p[1], p[2], 0], best * 4); crackAt[best] = 0; }
+    const w0 = pressBuf[best * 4 + 3]; pressBuf[best * 4 + 3] = Math.min(2, w0 + amt);
+    if (pressBuf[best * 4 + 3] - crackAt[best] > .04 || (w0 <= .1 && pressBuf[best * 4 + 3] > .1)) { crackAt[best] = pressBuf[best * 4 + 3]; applyCrack(best); } // 조금씩 쌓이면 모아서 한 번에
+    needDraw = true;
+  }
+  function applyCrack(j) { // 누른 둘레의 판 경계를 따라 금이 번져요(한 번 간 금은 그대로 남아요). 굳은 왁스일수록 금이 멀리 달려요
+    const o = j * 4, w = pressBuf[o + 3]; if (w <= 0) return;
+    const px = pressBuf[o], py = pressBuf[o + 1], pz = pressBuf[o + 2], r0 = (.3 + .32 * Math.min(w, 1.6)) * (1 + .4 * cure), r2 = r0 * r0; // 누른 자리 둘레 판 두어 장까지만(공 전체가 한꺼번에 금 가면 달걀 껍질 같아요)
+    for (let i = 0, k = 0; i < NV; i++, k += 3) {
+      const dx = P0[k] - px; if (dx > r0 || dx < -r0) continue;
+      const dy = P0[k + 1] - py; if (dy > r0 || dy < -r0) continue;
+      const dz = P0[k + 2] - pz, d2 = dx * dx + dy * dy + dz * dz; if (d2 >= r2) continue;
+      const t = Math.min(1, Math.max(0, (Math.sqrt(d2) - r0 * .45) / (r0 * .55))), v = w * (1 - t * t * (3 - 2 * t));
+      if (v > crK[i]) crK[i] = v;
+    }
+    crDirty = true;
+  }
+  let waxOn = false, waxCoat = 0, coatHold = false, waxIdA, waxIdB, waxE, waxGeom = false;
+  // 왁스 집중 모드: 공만 남기고 메뉴를 숨겨요(무대가 커지니 다시 맞춰 그려요)
+  function setFocus(on) {
+    const app = document.querySelector('.app'); if (app.classList.contains('focus') === on) return;
+    app.classList.toggle('focus', on); if (!on) app.classList.remove('clean');
+    const z = document.getElementById('zoomIn'); if (z) z.setAttribute('aria-pressed', on);
+    if (typeof showClean === 'function') showClean();
+    requestAnimationFrame(() => { resize(); needDraw = true; });
+  }
+  document.getElementById('focusExit').onclick = () => setFocus(false);
+  // ZOOM: 누르면 크게, 다시 누르면 원래대로(왁스 없이도). 크게 볼 땐 '버튼 숨기기'로 공만 남길 수 있어요
+  const zoomBtn = document.getElementById('zoomIn'), cleanBtn = document.getElementById('cleanBtn');
+  const showClean = () => { const on = document.querySelector('.app').classList.contains('clean'); px(cleanBtn, on ? '버튼 보이기' : '버튼 숨기기'); cleanBtn.setAttribute('aria-pressed', on); };
+  zoomBtn.onclick = () => { const on = !document.querySelector('.app').classList.contains('focus'); setFocus(on); hintEl.classList.add('hide'); Hap.press(); };
+  cleanBtn.onclick = () => { document.querySelector('.app').classList.toggle('clean'); showClean(); Hap.press(); };
+  // at: 왁스를 씌운 시각(보관함·굳히는 공을 꺼낼 때). 없으면 방금 씌운 왁스예요
+  function coatWax(at) {
+    // 씌울 때 화면을 자동으로 확대하지 않아요(크게 보고 싶으면 ZOOM)
+    waxAt = Number.isFinite(at) && at <= Date.now() ? at : Date.now(); cure = cureOf(waxAt); WaxFx.setCure();
+    { const n0 = [64, 58, 52][layerIdx]; waxN = Math.round(n0 - (n0 - CUREN) * cure); } // 굳을수록·두꺼울수록 판이 큼직해요
+    // 판 씨앗: 겉면에 골고루(서로 너무 붙지 않게). 판 크기는 제각각이에요
+    let dmin = Math.sqrt(meshArea / waxN) * .95; const pts = [];
+    for (let round = 0; round < 6 && pts.length < waxN; round++, dmin *= .88) {
+      for (let tries = 0; tries < 4000 && pts.length < waxN; tries++) {
+        const p = restAt(Math.random() * NV | 0), r = dmin * (.55 + .5 * Math.random());
+        if (pts.every(q => (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 + (q[2] - p[2]) ** 2 > r * r)) pts.push(p);
+      }
+    }
+    while (pts.length < waxN) pts.push(restAt(Math.random() * NV | 0));
+    waxSeed.fill(9); waxSt.fill(0); waxDmg.fill(0); chainQ.length = 0; lastPr = null;
+    for (let i = 0; i < waxN; i++) waxSeed.set(pts[i], i * 3);
+    resetShape();
+    pressBuf.fill(0); crK.fill(0); crackAt.fill(0); buildWaxId(); buildPlates(); refreshPlates();
+    waxOn = true; waxCoat = 0; meshDirty = true; active = true; WaxFx.load(); WaxFx.reset(); clearPile();
+    startGame(); fitBall(true);
+    hintEl.classList.add('hide'); // 왁스 위에는 안내 글씨를 띄우지 않아요
+  }
+  // 왁스 겹 수: 한 겹은 얇고 잘 깨지고, 세 겹은 두툼하고 단단해요 (이름, 두께, 깨지는 정도)
+  const LAYERS = [['한 겹', .22, 1.5, 1.1], ['두 겹', .34, 1, 1], ['세 겹', .48, .65, .91]]; // 두툼하게
+  let layerIdx = 1;
+  try { const v = localStorage.getItem('waxball-layers'); if (v !== null && +v >= 0 && +v < 3) layerIdx = +v; } catch (e) {}
+  let WAXT = LAYERS[layerIdx][1];
+  // 왁스 색(파스텔). 고르면 씌운 왁스 색이 바로 바뀌어요
+  const WAXC = [{ name: '하양', c: [246, 243, 236] }, { name: '핑크', c: [255, 196, 222] }, { name: '노랑', c: [255, 236, 160] }, { name: '민트', c: [188, 238, 214] }, { name: '파랑', c: [192, 222, 255] }, { name: '보라', c: [218, 204, 255] }, { name: '초코', c: [150, 104, 78] }, { name: '캐러멜', c: [214, 128, 40], glass: true }]; // 캐러멜은 맨 끝: 저장된 색 번호가 그대로 맞아요
+  const CARAMEL = WAXC[WAXC.length - 1];
+  const seeWax = () => !waxColor.glass; // 12/06 사용자 '반투명이 좋을 것 같아': 캐러멜 유리 말고 모든 왁스가 반투명
+  let waxColor = WAXC[0], preBrulee = null; // 브륄레를 열기 전의 색(캐러멜은 그 화면에서만 써요)
+  // 예전에는 브륄레를 한 번 열기만 해도 캐러멜이 저장됐어요: 직접 고른 표시가 없는 캐러멜은 한 번만 되돌려요
+  try { const v = localStorage.getItem('waxball-waxc'); if (v !== null && WAXC[+v]) { if (WAXC[+v] !== CARAMEL || localStorage.getItem('waxball-caramel-picked')) waxColor = WAXC[+v]; else localStorage.removeItem('waxball-waxc'); } } catch (e) {}
+  // 왁스 두께(공 반지름 기준). 캐러멜 유리는 얇고, 도넛은 구멍이 안 막히게, 별은 꼭지가 안 뭉개지게 얇게
+  const waxThick = () => WAXT * (waxColor.glass ? .55 : 1) * (shape.id === 'donut' ? .32 : shape.id === 'star' ? .8 : 1);
+  const waxW = () => waxThick() * clamp(waxCoat, 0, 1), BODYFILL = .72; // 왁스 밑 속살이 차오른 높이: 판이 떨어지면 그 차이만큼의 두께가 옆면으로 보여요
+  function buildWaxId() { // 점마다 가장 가까운 두 판과 경계까지 거리
+    for (let i = 0, k = 0; i < NV; i++, k += 3) {
+      let a = 0, b = 0, da = 1e9, db = 1e9;
+      for (let n = 0; n < waxN; n++) { const d = (waxSeed[n * 3] - P0[k]) ** 2 + (waxSeed[n * 3 + 1] - P0[k + 1]) ** 2 + (waxSeed[n * 3 + 2] - P0[k + 2]) ** 2; if (d < da) { db = da; b = a; da = d; a = n; } else if (d < db) { db = d; b = n; } }
+      waxIdA[i] = a; waxIdB[i] = b; waxE[i] = Math.sqrt(db) - Math.sqrt(da);
+    }
+  }
+  // 판마다 따로 그릴 그물(윗면 + 옆면)이에요. 윗면은 경계 너머까지 만들고 경계까지 거리(e)로 화면 점마다 잘라서, 금 선이 그물을 타지 않고 곧아요.
+  // 한 판은 한 벌의 회전·이동으로만 움직여요: 그래서 절대 휘지 않아요(매 프레임 점을 다시 계산해 보낼 일도 없어요)
+  const plC = new Float32Array(WN * 3), plN = new Float32Array(WN * 3), plX = new Float32Array(WN * 3), plY = new Float32Array(WN * 3), plT = new Float32Array(WN * 3), plI = new Float32Array(WN * 9), plRm = new Float32Array(WN * 9), plCone = new Float32Array(WN), plTop = new Int32Array(WN * 2), plWall = new Int32Array(WN * 2), plOff = new Int32Array(WN + 1), plOpen = new Uint8Array(WN), plS = new Float32Array(WN); // plS: 판이 눌려 잠긴 정도(0~1) → 둘레 틈으로 속살이 올라와요
+  const SHELLF = 11; // 점 하나: 자리 3, 법선 3, 경계까지 거리 1, 경계 쪽 방향 3, 높이(1 윗면, 0 옆면 바닥) 1
+  let plV = new Int32Array(0), plNb = [], plNbL = [], plEdge = [], shellV = null, shellI = null, wallV = null, wallI = null, shellSrc = null, shellPl = null, shellCr = null, shellDirty = false, crDirty = false, waxInfl = 0;
+  function buildPlates() {
+    plOff.fill(0);
+    for (let i = 0; i < NV; i++) plOff[waxIdA[i] + 1]++;
+    for (let p = 0; p < WN; p++) plOff[p + 1] += plOff[p];
+    if (plV.length !== NV) plV = new Int32Array(NV);
+    const fp = plOff.slice(); for (let i = 0; i < NV; i++) plV[fp[waxIdA[i]]++] = i;
+    for (let p = 0; p < waxN; p++) { // 무게중심, 평균 법선, 관성(기울기를 구할 때 써요)
+      const a = plOff[p], b = plOff[p + 1], n = Math.max(1, b - a); let cx0 = 0, cy0 = 0, cz0 = 0, nx = 0, ny = 0, nz = 0;
+      for (let q = a; q < b; q++) { const k = plV[q] * 3; cx0 += P0[k]; cy0 += P0[k + 1]; cz0 += P0[k + 2]; nx += N0[k]; ny += N0[k + 1]; nz += N0[k + 2]; }
+      cx0 /= n; cy0 /= n; cz0 /= n; const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+      let xx = .002 * n, yy = xx, zz = xx, xy = 0, xz = 0, yz = 0, cone = 1;
+      for (let q = a; q < b; q++) { const k = plV[q] * 3, rx = P0[k] - cx0, ry = P0[k + 1] - cy0, rz = P0[k + 2] - cz0; xx += ry * ry + rz * rz; yy += rx * rx + rz * rz; zz += rx * rx + ry * ry; xy -= rx * ry; xz -= rx * rz; yz -= ry * rz; cone = Math.min(cone, N0[k] * nx + N0[k + 1] * ny + N0[k + 2] * nz); }
+      const c00 = yy * zz - yz * yz, c01 = xz * yz - xy * zz, c02 = xy * yz - xz * yy, det = xx * c00 + xy * c01 + xz * c02 || 1;
+      plI.set([c00 / det, c01 / det, c02 / det, c01 / det, (xx * zz - xz * xz) / det, (xy * xz - xx * yz) / det, c02 / det, (xy * xz - xx * yz) / det, (xx * yy - xy * xy) / det], p * 9);
+      plC.set([cx0, cy0, cz0], p * 3); plN.set([nx, ny, nz], p * 3); plCone[p] = cone; plT.fill(0, p * 3, p * 3 + 3); plRm.set([1, 0, 0, 0, 1, 0, 0, 0, 1], p * 9);
+      const ax = Math.abs(ny) < .9 ? [0, 1, 0] : [1, 0, 0]; let tx = ny * ax[2] - nz * ax[1], ty = nz * ax[0] - nx * ax[2], tz = nx * ax[1] - ny * ax[0]; const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
+      plX.set([tx, ty, tz], p * 3); plY.set([ny * tz - nz * ty, nz * tx - nx * tz, nx * ty - ny * tx], p * 3);
+    }
+    const tris = Array.from({ length: waxN }, () => []); plNb = Array.from({ length: waxN }, () => new Set());
+    for (let f = 0; f < idxBuf.length; f += 3) {
+      const a = waxIdA[idxBuf[f]], b = waxIdA[idxBuf[f + 1]], c = waxIdA[idxBuf[f + 2]];
+      tris[a].push(f); if (b !== a) tris[b].push(f); if (c !== a && c !== b) tris[c].push(f);
+      if (a !== b) { plNb[a].add(b); plNb[b].add(a); } if (a !== c) { plNb[a].add(c); plNb[c].add(a); } if (b !== c) { plNb[b].add(c); plNb[c].add(b); }
+    }
+    plNbL = plNb.map(q => [...q]);
+    const V = [], I = [], WV = [], WI = [], src = [], pls = [], map = new Int32Array(NV); plEdge = [];
+    for (let p = 0; p < waxN; p++) {
+      map.fill(-1);
+      const sx = waxSeed[p * 3], sy = waxSeed[p * 3 + 1], sz = waxSeed[p * 3 + 2], t0 = I.length, w0 = WI.length, edge = [];
+      const vert = i => {
+        if (map[i] >= 0) return map[i];
+        const k = i * 3, x = P0[k], y = P0[k + 1], z = P0[k + 2], dp = (x - sx) ** 2 + (y - sy) ** 2 + (z - sz) ** 2; let e = 9, ox = 0, oy = 0, oz = 1;
+        for (let n = 0; n < waxN; n++) { if (n === p) continue; const qx = waxSeed[n * 3] - sx, qy = waxSeed[n * 3 + 1] - sy, qz = waxSeed[n * 3 + 2] - sz, l = Math.hypot(qx, qy, qz); if (l < 1e-5) continue; const d = ((x - waxSeed[n * 3]) ** 2 + (y - waxSeed[n * 3 + 1]) ** 2 + (z - waxSeed[n * 3 + 2]) ** 2 - dp) / (2 * l); if (d < e) { e = d; ox = qx / l; oy = qy / l; oz = qz / l; } }
+        map[i] = V.length / SHELLF; V.push(x, y, z, N0[k], N0[k + 1], N0[k + 2], e, ox, oy, oz, 1); src.push(i); pls.push(p); return map[i];
+      };
+      for (const f of tris[p]) {
+        const tv = [vert(idxBuf[f]), vert(idxBuf[f + 1]), vert(idxBuf[f + 2])]; I.push(tv[0], tv[1], tv[2]);
+        const cross = []; // e가 0인 곳을 지나는 선분 = 판의 옆면
+        for (let j = 0; j < 3; j++) {
+          const u = tv[j] * SHELLF, v = tv[(j + 1) % 3] * SHELLF, eu = V[u + 6], ev = V[v + 6]; if ((eu >= 0) === (ev >= 0)) continue;
+          const t = eu / (eu - ev), m = o => V[u + o] + (V[v + o] - V[u + o]) * t;
+          cross.push([m(0), m(1), m(2), m(3), m(4), m(5), m(7), m(8), m(9)]); // 법선을 일부러 안 늘려요: 그래야 옆면 윗모서리가 윗면과 딱 맞아요
+        }
+        if (cross.length !== 2) continue;
+        let [A, Bp] = cross; const ax = Bp[0] - A[0], ay = Bp[1] - A[1], az = Bp[2] - A[2], o = (-(ay * A[5] - az * A[4])) * A[6] + (-(az * A[3] - ax * A[5])) * A[7] + (-(ax * A[4] - ay * A[3])) * A[8];
+        if (o < 0) { const s = A; A = Bp; Bp = s; }
+        const w = WV.length / SHELLF, pv = (q, th) => WV.push(q[0], q[1], q[2], q[3], q[4], q[5], 1, q[6], q[7], q[8], th);
+        pv(A, 1); pv(Bp, 1); pv(Bp, 0); pv(A, 0); WI.push(w, w + 1, w + 2, w, w + 2, w + 3);
+        edge.push(A[0], A[1], A[2], A[3], A[4], A[5]);
+      }
+      plTop[p * 2] = t0; plTop[p * 2 + 1] = I.length - t0; plWall[p * 2] = w0; plWall[p * 2 + 1] = WI.length - w0; plEdge[p] = new Float32Array(edge);
+    }
+    shellV = new Float32Array(V); shellI = new Uint16Array(I); wallV = new Float32Array(WV); wallI = new Uint16Array(WI); shellSrc = new Int32Array(src); shellPl = new Uint8Array(pls); shellCr = new Float32Array(src.length); shellDirty = crDirty = true;
+  }
+  // 판을 한 장의 딱딱한 몸으로: 밑의 반죽이 밀린 만큼에 가장 잘 맞는 이동·기울기 한 벌만 남겨요.
+  // 금 가기 전엔 아주 조금 눌릴 뿐 안 기울어요(먼저 깨져요). 금이 가면 한쪽을 누를 때 반대쪽이 들려요
+  function rigidPlates() {
+    for (let p = 0; p < waxN; p++) {
+      const dmg = waxDmg[p]; if (dmg >= 2) continue;
+      const a = plOff[p], b = plOff[p + 1], n = b - a; if (!n) continue;
+      const o3 = p * 3, cx0 = plC[o3], cy0 = plC[o3 + 1], cz0 = plC[o3 + 2], o9 = p * 9; let tx = 0, ty = 0, tz = 0, bx = 0, by = 0, bz = 0;
+      for (let q = a; q < b; q++) { const k = plV[q] * 3, dx = D[k], dy = D[k + 1], dz = D[k + 2], rx = P0[k] - cx0, ry = P0[k + 1] - cy0, rz = P0[k + 2] - cz0; tx += dx; ty += dy; tz += dz; bx += ry * dz - rz * dy; by += rz * dx - rx * dz; bz += rx * dy - ry * dx; }
+      const free = clamp((dmg - .85) / .35, 0, 1), tk = (.6 + .4 * free) / n, tmax = .012 + .13 * free; tx *= tk; ty *= tk; tz *= tk;
+      const tl = Math.hypot(tx, ty, tz); if (tl > tmax) { const f = tmax / tl; tx *= f; ty *= f; tz *= f; }
+      const tn = tx * plN[o3] + ty * plN[o3 + 1] + tz * plN[o3 + 2], sink = waxThick() * (1 - BODYFILL) * .72; if (tn < -sink) { const f = -sink - tn; tx += plN[o3] * f; ty += plN[o3 + 1] * f; tz += plN[o3 + 2] * f; } // 속살보다 깊이 잠기지 않아요(속살이 판 위로 삐져나오지 않게)
+      plS[p] = sink > 0 ? clamp(-tn / sink, 0, 1) : 0;
+      let wx = (plI[o9] * bx + plI[o9 + 1] * by + plI[o9 + 2] * bz) * free, wy2 = (plI[o9 + 3] * bx + plI[o9 + 4] * by + plI[o9 + 5] * bz) * free, wz = (plI[o9 + 6] * bx + plI[o9 + 7] * by + plI[o9 + 8] * bz) * free;
+      const wl = Math.hypot(wx, wy2, wz), wmax = .2 * free; if (wl > wmax) { const f = wl ? wmax / wl : 0; wx *= f; wy2 *= f; wz *= f; }
+      for (let q = a; q < b; q++) { const k = plV[q] * 3, rx = P0[k] - cx0, ry = P0[k + 1] - cy0, rz = P0[k + 2] - cz0; D[k] = tx + wy2 * rz - wz * ry; D[k + 1] = ty + wz * rx - wx * rz; D[k + 2] = tz + wx * ry - wy2 * rx; }
+      // 그릴 때만(속살 D에는 안 더해요: 더하면 매 프레임 쌓여요): 금 간 판은 살짝 들려 한쪽으로 기울어 어긋나 보여요
+      if (free > 0) { const ra = p * 2.399963, ca = Math.cos(ra) * .04 * free, sa = Math.sin(ra) * .04 * free, lift = .006 * free; wx += plX[o3] * ca + plY[o3] * sa; wy2 += plX[o3 + 1] * ca + plY[o3 + 1] * sa; wz += plX[o3 + 2] * ca + plY[o3 + 2] * sa; tx += plN[o3] * lift; ty += plN[o3 + 1] * lift; tz += plN[o3 + 2] * lift; }
+      plT[o3] = tx; plT[o3 + 1] = ty; plT[o3 + 2] = tz;
+      const th = Math.hypot(wx, wy2, wz), ct = Math.cos(th), st = Math.sin(th), ax = th > 1e-6 ? wx / th : 0, ay = th > 1e-6 ? wy2 / th : 0, az = th > 1e-6 ? wz / th : 0, C = 1 - ct;
+      plRm[o9] = ct + ax * ax * C; plRm[o9 + 1] = ax * ay * C - az * st; plRm[o9 + 2] = ax * az * C + ay * st; plRm[o9 + 3] = ay * ax * C + az * st; plRm[o9 + 4] = ct + ay * ay * C; plRm[o9 + 5] = ay * az * C - ax * st; plRm[o9 + 6] = az * ax * C - ay * st; plRm[o9 + 7] = az * ay * C + ax * st; plRm[o9 + 8] = ct + az * az * C;
+    }
+  }
+  function refreshPlates() { // 판 상태가 바뀔 때만: 금 간 판 둘레는 다 벌어지고, 왁스 밑·판 가장자리 둘레의 속살은 그늘져요
+    for (let i = 0, k = 0; i < NV; i++, k += 3) {
+      const a = waxIdA[i], sa = waxSt[a], sb = waxSt[waxIdB[i]]; let m = sa;
+      for (const q of plNbL[a]) { // 이웃 판과의 경계 가까이만(셋이 만나는 모서리까지 빠짐없이)
+        const sq = waxSt[q]; if (sq <= m) continue;
+        const qx = waxSeed[q * 3], qy = waxSeed[q * 3 + 1], qz = waxSeed[q * 3 + 2], ax = waxSeed[a * 3], ay = waxSeed[a * 3 + 1], az = waxSeed[a * 3 + 2], x = P0[k], y = P0[k + 1], z = P0[k + 2], l = Math.hypot(qx - ax, qy - ay, qz - az) || 1;
+        if (((x - qx) ** 2 + (y - qy) ** 2 + (z - qz) ** 2 - (x - ax) ** 2 - (y - ay) ** 2 - (z - az) ** 2) / (2 * l) < .08) m = sq;
+      }
+      if (m >= 1) { const v = Math.min(m, 2); if (v > crK[i]) crK[i] = v; }
+      waxAO[i] = sa < 2 ? .5 : sb < 2 ? .5 * Math.max(0, 1 - waxE[i] / .16) ** 2 : 0; // 판 밑 틈새는 어둑하게(먹물처럼 새까맣지는 않게)
+    }
+    crDirty = true;
+  }
+  function waxPieceAt(p) { let b = 0, bd = 1e9; for (let i = 0; i < waxN; i++) { const d = (waxSeed[i * 3] - p[0]) ** 2 + (waxSeed[i * 3 + 1] - p[1]) ** 2 + (waxSeed[i * 3 + 2] - p[2]) ** 2; if (d < bd) { bd = d; b = i; } } return b; }
+  const waxAtV = i => waxOn && i >= 0 ? waxSt[waxIdA[i]] : -1;
+  const waxHard = i => waxOn && i >= 0 && waxSt[waxIdA[i]] < 1.5; // 금이 충분히 가기 전엔 딱딱해요
+  // 한 번 누르기(11/25 '너무 빨리 깨진다·360도 돌려 깨고 싶다'): 손가락 밑 판 하나에 한 단계, 옆 판은 금만 번져요. 떨어지는 건 직접 누른 판 하나뿐(한 번에 우수수 X)
+  // 한 겹 2번 · 두 겹 3번 · 세 겹 4번에 한 조각(다 굳은 왁스는 판이 큰 만큼 한 번 더). 1을 넘으면 금, 2를 넘으면 톡 (p = 원래 자리 좌표)
+  const PRESSES = [2, 3, 4], needPress = () => PRESSES[layerIdx] + (cure > .6 ? 1 : 0), stepAmt = () => 2 / needPress() + 1e-3, SPRD = [1.5, 1.75, 2.1];
+  function plateUnder(p, reach) { // 손가락 밑 판. 이미 떨어진 자리면 reach 안에서 가장 가까운 붙은 판(금 간 쪽 먼저)
+    const i = waxPieceAt(p); if (waxDmg[i] < 2) return i; let b = -1, bd = reach;
+    for (let q = 0; q < waxN; q++) { if (waxDmg[q] >= 2) continue; let d = Math.hypot(waxSeed[q * 3] - p[0], waxSeed[q * 3 + 1] - p[1], waxSeed[q * 3 + 2] - p[2]); if (waxDmg[q] >= 1) d *= .8; if (d < bd) { bd = d; b = q; } }
+    return b;
+  }
+  let lastPr = null;
+  function pressWax(p, reach = .34) {
+    if (!waxOn) return false; let i = plateUnder(p, reach); if (i < 0) return false;
+    if (lastPr && lastPr.n === waxN && waxDmg[lastPr.i] < 2 && Math.hypot(lastPr.p[0] - p[0], lastPr.p[1] - p[1], lastPr.p[2] - p[2]) < .17) i = lastPr.i; lastPr = { p, i, n: waxN }; // 같은 자리를 또 누르면 같은 판(경계에서 옆 판으로 새지 않게)
+    WaxFx.load(); WaxFx.tick(); addPress(p, .5); const st = stepAmt(), cap = Math.max(0, 2 - st), R = Math.sqrt(meshArea / waxN) * 1.75;
+    plNb[i].forEach(q => { if (waxDmg[q] >= cap) return; const d = Math.hypot(waxSeed[q * 3] - p[0], waxSeed[q * 3 + 1] - p[1], waxSeed[q * 3 + 2] - p[2]), amt = st * SPRD[layerIdx] * (1 - d / R) * (.6 + .6 * Math.random()); if (amt > .02) hitPlate(q, Math.min(amt, cap - waxDmg[q]), 9); });
+    hitPlate(i, st, 0); if (performance.now() - bounce.t > 140) kick(.006); gameProgress(); active = true; return true;
+  }
+  function hitPlate(i, amt, gen) {
+    const before = waxDmg[i], after = Math.min(4, before + amt); waxDmg[i] = after; waxSt[i] = after < 1 ? 0 : after; needDraw = true;
+    if (before < 1 && after >= 1) { WaxFx.crack(); Hap.texture(); dropCuring(); waxGeom = true; meshDirty = true; if (gen < 1) chain(i, .22 * cure, gen); } // 쩍: 금(옆으로는 조금만)
+    if (before < 2 && after >= 2) { WaxFx.pop(); Hap.thud(layerIdx > 0 || cure > .5); fxBurst(i); if (performance.now() - bounce.t > 140) kick(.012 + .008 * layerIdx); waxGeom = true; meshDirty = true; if (gen < 1) chain(i, .12 * cure, gen); } // 바삭: 판이 떨어져요(한 번에 우수수 X, 한 조각씩)
+  }
+  // 굳은 왁스는 금이 옆 판으로 타다닥 번져요(갓 씌운 왁스는 안 번져요)
+  const chainQ = [];
+  function chain(i, amt, gen) { if (amt < .02) return; const now = performance.now(); plNb[i].forEach(q => { if (Math.random() < .2 + .25 * cure) chainQ.push({ i: q, amt: amt * (.6 + .6 * Math.random()), at: now + 25 + Math.random() * 120, gen: gen + 1 }); }); }
+  function runChain(now) { for (let j = chainQ.length - 1; j >= 0; j--) if (now >= chainQ[j].at) { const c = chainQ.splice(j, 1)[0]; if (!waxOn || waxDmg[c.i] >= 2) continue; if (c.last) hitPlate(c.i, 4, 9); else { const a = Math.min(c.amt, 2 - stepAmt() - waxDmg[c.i]); if (a > 0) hitPlate(c.i, a, c.gen); } /* 번진 금으로는 안 떨어져요 */ gameProgress(); } }
+  // ---------- 떨어진 왁스: 뚝 떨어져 튕기고 바닥에 수북이 쌓여요(2D) ----------
+  // 판이 떨어지면 그 판 모양 그대로 한 장이 뚝 떨어져 바닥에 부딪혀 쪼개져요. 쌓인 조각은 공 뒤 판(#bg)에 찍어 두니 쌓여도 느려지지 않아요
+  const shards = [], pile = [], PCOL = 4; let fxRaf = 0, fxLast = 0, pileCol = new Float32Array(0);
+  const floorY = () => H - 9, pileAt = x => pileCol[clamp(x / PCOL | 0, 0, pileCol.length - 1)] || 0;
+  const shade3 = (c, k) => `rgb(${Math.min(255, c[0] * k) | 0},${Math.min(255, c[1] * k) | 0},${Math.min(255, c[2] * k) | 0})`;
+  function waxScreen(i) { // 판 씨앗의 화면 자리(앞쪽에 있을 때만)
+    const x = waxSeed[i * 3], y = waxSeed[i * 3 + 1], z = waxSeed[i * 3 + 2], vz = rot[6] * x + rot[7] * y + rot[8] * z; if (vz < -.1) return null;
+    const s = DC / (DC - vz); return [cx + R * (rot[0] * x + rot[1] * y + rot[2] * z) * s, cy - R * (rot[3] * x + rot[4] * y + rot[5] * z) * s];
+  }
+  // 떨어지는 판의 화면 윤곽(실제 금 모양 그대로): 둘레 점을 방향별로 하나씩 골라요
+  function plateOutline(i) {
+    const E = plEdge[i], o3 = i * 3, o9 = i * 9, W0 = waxW(), r = rot, m = plRm; if (!E || E.length < 18) return null;
+    const nz = r[6] * plN[o3] + r[7] * plN[o3 + 1] + r[8] * plN[o3 + 2]; if (nz < .12) return null;
+    const sx = [], sy = []; let mx = 0, my = 0;
+    for (let k = 0; k < E.length; k += 6) {
+      const qx = E[k] + E[k + 3] * W0 - plC[o3], qy = E[k + 1] + E[k + 4] * W0 - plC[o3 + 1], qz = E[k + 2] + E[k + 5] * W0 - plC[o3 + 2];
+      const x = plC[o3] + plT[o3] + m[o9] * qx + m[o9 + 1] * qy + m[o9 + 2] * qz, y = plC[o3 + 1] + plT[o3 + 1] + m[o9 + 3] * qx + m[o9 + 4] * qy + m[o9 + 5] * qz, z = plC[o3 + 2] + plT[o3 + 2] + m[o9 + 6] * qx + m[o9 + 7] * qy + m[o9 + 8] * qz;
+      const vz = r[6] * x + r[7] * y + r[8] * z, s = DC / (DC - vz), px0 = cx + R * (r[0] * x + r[1] * y + r[2] * z) * s, py0 = cy - R * (r[3] * x + r[4] * y + r[5] * z) * s;
+      sx.push(px0); sy.push(py0); mx += px0; my += py0;
+    }
+    mx /= sx.length; my /= sx.length;
+    // 조각 테두리: 둘레 점을 감싸는 매끈한 볼록 다각형으로(방향별로 한 점씩 고르면 톱니처럼 들쭉날쭉했어요, 사용자 11/11)
+    const P = sx.map((x, k) => [x - mx, sy[k] - my]).sort((u, v) => u[0] - v[0] || u[1] - v[1]), crs = (o, u, v) => (u[0] - o[0]) * (v[1] - o[1]) - (u[1] - o[1]) * (v[0] - o[0]), lo = [], up = [];
+    for (const q of P) { while (lo.length >= 2 && crs(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+    for (let k = P.length - 1; k >= 0; k--) { const q = P[k]; while (up.length >= 2 && crs(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+    const hull = lo.slice(0, -1).concat(up.slice(0, -1)), pts = []; for (const q of hull) pts.push(q[0], q[1]);
+    return pts.length >= 8 ? { x: mx, y: my, pts, nz } : null;
+  }
+  function makeShard(x, y, pts, th, vx, vy, big, c) {
+    let r = 1; for (let j = 0; j < pts.length; j += 2) r = Math.max(r, Math.hypot(pts[j], pts[j + 1]));
+    const sh = .97 + Math.random() * .09, glass = !!waxColor.glass, see = !glass;
+    return { x, y, ox: x, oy: y, pts, th, vx, vy, big, r, hits: 0, rot: 0, vr: (Math.random() - .5) * (big ? 3.2 : 15), flip: big ? 0 : Math.random() * 6.3, vf: (big ? 2.2 + Math.random() * 3 : 6 + Math.random() * 10) * (Math.random() < .5 ? -1 : 1), fy: .5 + Math.random() * .36,
+      top: shade3(c, sh), und: shade3(c, glass ? sh * 1.18 : sh * .9), side: shade3([c[0], c[1] * .96, c[2] * .88], glass ? .6 : .6), sideLit: shade3([c[0], c[1] * .98, c[2] * .93], glass ? 1.1 : .8), glass, see }; // 부러진 옆면은 윗면보다 어둡게(종이 조각처럼 하얗지 않게)
+  }
+  function crumbPts(sz) { const m = 4 + (Math.random() * 3 | 0), o = []; let a0 = Math.random() * 6.3; for (let j = 0; j < m; j++) { const a = a0 + j / m * 6.283 + Math.random() * .7, r = sz * (.5 + Math.random() * .7); o.push(Math.cos(a) * r, Math.sin(a) * r * .86); } return o; }
+  function fxBurst(i) {
+    const at = waxScreen(i); if (!at) return;
+    const o = plateOutline(i), c = waxColor.glass ? [196, 112, 34] : [waxColor.c[0], waxColor.c[1] * .985, waxColor.c[2] * .96], th0 = clamp(waxThick() * R * .34, 2, 9);
+    if (o) {
+      const wrap = clamp(((-.55 * (rot[0] * plN[i * 3] + rot[1] * plN[i * 3 + 1] + rot[2] * plN[i * 3 + 2]) + .62 * (rot[3] * plN[i * 3] + rot[4] * plN[i * 3 + 1] + rot[5] * plN[i * 3 + 2]) + .55 * o.nz) / 0.98 + .35) / 1.35, 0, 1), k = .86 + .18 * wrap;
+      shards.push(makeShard(o.x, o.y, o.pts, th0, (o.x - cx) * .25 + (Math.random() - .5) * 26, -22 - Math.random() * 46, true, [c[0] * k, c[1] * k, c[2] * k]));
+    }
+    const n = (o ? 3 : 6) + layerIdx * 2 + (Math.random() * 3 | 0);
+    for (let k = 0; k < n && shards.length < 90; k++) {
+      const ang = Math.atan2(at[1] - cy, at[0] - cx) + (Math.random() - .5) * 2.2, sp = 50 + Math.random() * 130, sz = 1.6 + Math.random() * Math.random() * 7 + layerIdx * .6;
+      shards.push(makeShard(at[0] + (Math.random() - .5) * 26, at[1] + (Math.random() - .5) * 26, crumbPts(sz), Math.min(th0, sz * .6), Math.cos(ang) * sp, Math.sin(ang) * sp - 60 - Math.random() * 90, false, c));
+    }
+    if (!fxRaf) { fxLast = performance.now(); fxRaf = requestAnimationFrame(fxStep); }
+  }
+  // 조각 한 개: 윗면 다각형 + 아래로 두께만큼 내린 옆면 띠(왼쪽을 보는 면은 밝고 오른쪽은 어두워요). 돌고 뒤집히는 건 점을 직접 계산해요
+  function drawShard(g, s, flat) {
+    const cs = Math.cos(s.flip), fl = flat ? s.fy : Math.max(.16, Math.abs(cs)), tk = s.th * (flat ? .95 : .35 + .65 * (1 - fl)), c = Math.cos(s.rot), n = Math.sin(s.rot), P = s.pts, m = P.length, X = new Array(m);
+    for (let j = 0; j < m; j += 2) { X[j] = s.x + P[j] * c - P[j + 1] * n; X[j + 1] = s.y + (P[j] * n + P[j + 1] * c) * fl; }
+    const poly = () => { g.beginPath(); g.moveTo(X[0], X[1]); for (let j = 2; j < m; j += 2) g.lineTo(X[j], X[j + 1]); g.closePath(); };
+    if (flat) { g.globalAlpha = .12; g.save(); g.translate(1.5, tk + 1.4); poly(); g.fillStyle = '#5a1f47'; g.fill(); g.restore(); g.globalAlpha = 1; } // 닿은 자리 그늘
+    for (let side = 0; side < 2; side++) {
+      g.beginPath();
+      for (let j = 0; j < m; j += 2) { const a = X[j], b = X[j + 1], d = X[(j + 2) % m], e = X[(j + 3) % m]; if ((b + e) / 2 < s.y - s.r * fl * .1 || (e - b < 0) !== (side === 0)) continue; g.moveTo(a, b); g.lineTo(d, e); g.lineTo(d, e + tk); g.lineTo(a, b + tk); g.closePath(); }
+      g.fillStyle = side ? s.side : s.sideLit; g.fill();
+    }
+    poly(); if (s.glass) g.globalAlpha = .94; else if (s.see) g.globalAlpha = .8; g.fillStyle = !flat && cs < 0 ? s.und : s.top; g.fill(); g.globalAlpha = 1;
+    g.lineWidth = .7; g.strokeStyle = s.glass ? 'rgba(255,236,190,.65)' : 'rgba(110,88,62,.2)'; g.stroke(); // 가장자리는 옅은 그늘선(흰 테두리는 오려 붙인 종이 같아요)
+  }
+  function splitPoly(pts) { // 곧은 금 하나로 다각형을 둘로
+    let mx = 0, my = 0; const n = pts.length / 2; for (let j = 0; j < pts.length; j += 2) { mx += pts[j]; my += pts[j + 1]; } mx /= n; my /= n;
+    const a = Math.random() * Math.PI, nx = Math.cos(a), ny = Math.sin(a), ox = mx + (Math.random() - .5) * 6, oy = my + (Math.random() - .5) * 6, A = [], B = [];
+    for (let j = 0; j < n; j++) {
+      const x0 = pts[j * 2], y0 = pts[j * 2 + 1], x1 = pts[(j + 1) % n * 2], y1 = pts[(j + 1) % n * 2 + 1], d0 = (x0 - ox) * nx + (y0 - oy) * ny, d1 = (x1 - ox) * nx + (y1 - oy) * ny;
+      (d0 >= 0 ? A : B).push(x0, y0);
+      if ((d0 >= 0) !== (d1 >= 0)) { const t = d0 / (d0 - d1), xc = x0 + (x1 - x0) * t, yc = y0 + (y1 - y0) * t; A.push(xc, yc); B.push(xc, yc); }
+    }
+    return [A, B].filter(q => q.length >= 6);
+  }
+  // 큰 조각이 바닥에 부딪히면 쪼개져요. 굳은 왁스는 더 크게 남아요
+  function shatter(s, hit) {
+    const cr = Math.cos(s.rot), sr = Math.sin(s.rot), fl = Math.max(.3, Math.abs(Math.cos(s.flip))); let parts = [[]];
+    for (let j = 0; j < s.pts.length; j += 2) parts[0].push(s.pts[j] * cr - s.pts[j + 1] * sr, (s.pts[j] * sr + s.pts[j + 1] * cr) * fl);
+    const cuts = Math.max(1, Math.round((s.r > 30 ? 3 : 2) - cure));
+    for (let c = 0; c < cuts; c++) parts = parts.flatMap(q => splitPoly(q));
+    parts.forEach(q => {
+      let mx = 0, my = 0; const n = q.length / 2; for (let j = 0; j < q.length; j += 2) { mx += q[j]; my += q[j + 1]; } mx /= n; my /= n;
+      const pts = q.map((v, j) => v - (j % 2 ? my : mx));
+      const d = makeShard(s.x + mx, s.y + my * .4, pts, s.th, s.vx * .4 + mx * (1.2 + Math.random() * 1.6), -hit * (.1 + Math.random() * .22), false, [0, 0, 0]);
+      d.ox = s.ox + mx * .5; d.oy = s.oy + my * .5; d.top = s.top; d.und = s.und; d.side = s.side; d.sideLit = s.sideLit; d.glass = s.glass; d.see = s.see; d.flip = 0; d.vf = (Math.random() - .5) * 9; d.vr = (Math.random() - .5) * 6; shards.push(d);
+    });
+    for (let k = 0; k < 4; k++) { const d = makeShard(s.x + (Math.random() - .5) * s.r, s.y, crumbPts(1.5 + Math.random() * 3.5), 2, (Math.random() - .5) * 170, -hit * (.15 + Math.random() * .3), false, [0, 0, 0]); d.ox = s.ox + (Math.random() - .5) * s.r * .5; d.oy = s.oy + (Math.random() - .5) * s.r * .5; d.top = s.top; d.und = s.und; d.side = s.side; d.sideLit = s.sideLit; d.glass = s.glass; d.see = s.see; shards.push(d); }
+  }
+  function raisePile(x, r, amt) {
+    const c0 = x / PCOL | 0, w = Math.max(1, r * .9 / PCOL | 0), n = pileCol.length;
+    for (let c = Math.max(0, c0 - w); c <= Math.min(n - 1, c0 + w); c++) { const t = (c - c0) / w; pileCol[c] += amt * (1 - t * t); }
+    for (let pass = 0; pass < 3; pass++) for (let c = Math.max(1, c0 - w - 8); c < Math.min(n, c0 + w + 8); c++) { const dh = pileCol[c] - pileCol[c - 1]; if (Math.abs(dh) > 2.2) { const m = dh * .28; pileCol[c] -= m; pileCol[c - 1] += m; } } // 너무 뾰족하면 옆으로 흘러내려요
+  }
+  const pileRise = s => s.th * .28 + s.r * .045;
+  function restShard(s) {
+    // 납작하게 누워요: 긴 쪽이 바닥을 따라가게. 너무 높이 쌓이면 옆으로 흘러내려요
+    let ang = 0, far = 0; for (let j = 0; j < s.pts.length; j += 2) { const d = s.pts[j] ** 2 + s.pts[j + 1] ** 2; if (d > far) { far = d; ang = Math.atan2(s.pts[j + 1], s.pts[j]); } }
+    const lean = Math.random() < .25; s.rot = -ang + (Math.random() - .5) * (lean ? 1.5 : .45); s.fy = .4 + Math.random() * .34;
+    const cap = H * .15; if (pileAt(s.x) > cap) { let found = false; for (let d = PCOL; d < W * .5 && !found; d += PCOL) for (const x of [s.x - d, s.x + d]) if (x > 6 && x < W - 6 && pileAt(x) < cap) { s.x = x; found = true; break; } if (!found) return; s.y = floorY() - pileAt(s.x) - s.r * .22; }
+    const fy0 = floorY(); s.up = fy0 - s.y; s.dx = s.x - W / 2; if (pile.length > 480) pile.shift();
+    pile.push(s); bgx.setTransform(dpr, 0, 0, dpr, 0, 0); drawShard(bgx, s, true); raisePile(s.x, s.r, pileRise(s));
+  }
+  function fxStep(now) {
+    const dt = Math.min(.033, (now - fxLast) / 1000); fxLast = now; stepShards(dt);
+    fxg.setTransform(1, 0, 0, 1, 0, 0); fxg.clearRect(0, 0, fxc.width, fxc.height); fxg.setTransform(dpr, 0, 0, dpr, 0, 0);
+    for (const s of shards) drawShard(fxg, s, false);
+    fxRaf = shards.length ? requestAnimationFrame(fxStep) : 0;
+  }
+  function stepShards(dt) {
+    const fy0 = floorY();
+    for (let i = shards.length - 1; i >= 0; i--) {
+      const s = shards[i]; s.vy += 1500 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.rot += s.vr * dt; s.flip += s.vf * dt;
+      if (s.x < 4) { s.x = 4; s.vx = Math.abs(s.vx) * .4; } else if (s.x > W - 4) { s.x = W - 4; s.vx = -Math.abs(s.vx) * .4; }
+      const lie = s.r * .22 + s.th * .4, gy = fy0 - pileAt(s.x);
+      if (s.y + lie < gy || s.vy <= 0) continue;
+      const hit = s.vy; s.y = gy - lie; s.hits++;
+      if (hit > 90) WaxFx.tak(s.r, hit);
+      if (s.big) { Hap.thud(false); shards.splice(i, 1); shatter(s, hit); continue; }
+      if (hit < 130 || s.hits > 3) { shards.splice(i, 1); restShard(s); continue; }
+      s.vy = -hit * (.2 + Math.random() * .16); s.vx = s.vx * .55 + (Math.random() - .5) * 46; s.vr *= .55; s.vf *= .55;
+    }
+  }
+  function bakePile() { // 무대 크기가 바뀌면 캔버스가 비니까 다시 찍어요
+    pileCol = new Float32Array(Math.ceil(W / PCOL) + 1); bgx.setTransform(1, 0, 0, 1, 0, 0); bgx.clearRect(0, 0, bg.width, bg.height); bgx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const fy0 = floorY(); for (const s of pile) { s.x = clamp(W / 2 + s.dx, 4, W - 4); s.y = fy0 - s.up; drawShard(bgx, s, true); raisePile(s.x, s.r, pileRise(s)); }
+  }
+  // 12/06 다시 하기 되감기(말랑이 앱 조사: 리뷰 반응 1위): 바닥 조각이 잠깐 멈췄다가 깨진 자리로 거꾸로 날아 돌아가고, 다 들어가면 왁스가 다시 감싸요
+  let rewinding = 0;
+  function rewindPile(done) {
+    const all = pile.concat(shards); if (!all.length || matchMedia('(prefers-reduced-motion: reduce)').matches) { done(); return; }
+    const list = all.length > 160 ? all.filter((_, k) => k % Math.ceil(all.length / 160) === 0) : all;
+    if (fxRaf) { cancelAnimationFrame(fxRaf); fxRaf = 0; }
+    pile.length = 0; shards.length = 0; pileCol.fill(0); bgx.setTransform(1, 0, 0, 1, 0, 0); bgx.clearRect(0, 0, bg.width, bg.height);
+    const far = list.reduce((m, s) => Math.max(m, s.y), 0) || 1;
+    for (const s of list) { s.sx = s.x; s.sy = s.y; s.sr = s.rot; s.sf = s.flip; s.dl = .12 + (1 - s.y / far) * .05 + Math.random() * .22; s.arc = 30 + Math.random() * 50; if (s.ox == null) { s.ox = cx + (Math.random() - .5) * R; s.oy = cy + (Math.random() - .5) * R; } }
+    const T0 = performance.now(), DUR = .62; rewinding = T0; WaxFx.tak?.(8, 140);
+    const step = now => {
+      const t = (now - T0) / 1000; let left = 0;
+      fxg.setTransform(1, 0, 0, 1, 0, 0); fxg.clearRect(0, 0, fxc.width, fxc.height); fxg.setTransform(dpr, 0, 0, dpr, 0, 0);
+      for (const s of list) {
+        const k = clamp((t - s.dl) / DUR, 0, 1); if (k >= 1) continue; left++;
+        const e = k * k * (3 - 2 * k), lift = t < s.dl ? Math.min(1, t / s.dl) * 4 : 4; // 처음엔 살짝 들썩(슬로 모션처럼), 그다음 빨려 올라가요
+        s.x = s.sx + (s.ox - s.sx) * e; s.y = s.sy - lift + (s.oy - s.sy + lift) * e - Math.sin(Math.PI * e) * s.arc; s.rot = s.sr * (1 - e); s.flip = s.sf * (1 - e);
+        drawShard(fxg, s, k === 0);
+      }
+      if (left) { requestAnimationFrame(step); return; }
+      fxg.setTransform(1, 0, 0, 1, 0, 0); fxg.clearRect(0, 0, fxc.width, fxc.height); rewinding = 0; Hap.press(); done();
+    };
+    requestAnimationFrame(step);
+  }
+  function clearPile() { pile.length = 0; shards.length = 0; pileCol.fill(0); bgx.setTransform(1, 0, 0, 1, 0, 0); bgx.clearRect(0, 0, bg.width, bg.height); fxg.setTransform(1, 0, 0, 1, 0, 0); fxg.clearRect(0, 0, fxc.width, fxc.height); }
+  // 소리: 왁뿌볼과 같은 실제 녹음(CC0)
+  const WaxFx = (() => {
+    const N = { click: 24, crackle: 6 }, bank = { click: [], crackle: [], crack: [], squish: [] }; // 진짜 왁뿌처럼 짧고 맑은 '딱'과 저절로 몰려 난 '딱딱딱'
+    let loaded = false, out = null, first = true, hp = null, lastTak = 0;
+    function load() {
+      if (loaded || !ac) return; loaded = true;
+      out = ac.createGain(); out.gain.value = .9; // 바삭한 딱 소리가 또렷하게: 공용 하이패스 + 가벼운 컴프레서(소리마다 새로 만들지 않아요)
+      hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 380 + 620 * cure; const cp = ac.createDynamicsCompressor(); cp.threshold.value = -16; cp.ratio.value = 3; cp.attack.value = .003; cp.release.value = .12;
+      out.connect(hp); hp.connect(cp); cp.connect(ac.destination);
+      Object.entries(N).forEach(([k, n]) => { for (let i = 1; i <= n; i++) fetch(`wax-${k}-${i}.wav`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => bank[k].push(buf)).catch(() => {}); });
+      // 크렘 브륄레·다 굳은 왁스: 진짜 얇은 얼음·설탕 막이 깨지는 녹음과 말랑하게 눌리는 녹음(CC0, sfx/real/LICENSE.txt)
+      [['crack', 5], ['squish', 1]].forEach(([k, n]) => { for (let i = 1; i <= n; i++) fetch(`sfx/real/${k}_0${i}.m4a`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => bank[k].push(buf)).catch(() => {}); });
+    }
+    function play(k, amp, rate, delay) {
+      if (!soundOn || !ac || ac.state !== 'running' || !out || !bank[k].length) return;
+      const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = bank[k][Math.random() * bank[k].length | 0];
+      s.playbackRate.value = rate || (.94 + Math.random() * .12); g.gain.value = amp; s.connect(g).connect(out); s.start(ac.currentTime + (delay || 0));
+    }
+    // 진짜 왁뿌 소리(영상 분석): 묵직한 툭이나 계속되는 사각사각이 아니라, 짧고 맑은 '딱' 클릭이 2~6개씩 띄엄띄엄 몰려 나요
+    function cluster(n, amp, gapMax) { let t = 0; for (let i = 0; i < n; i++) { play('click', amp * (.4 + Math.random() * .6), (.95 + Math.random() * .12) * (1 + .14 * cure), t); t += .015 + Math.random() * (gapMax || .06); } }
+    // 캐러멜 유리: 짧고 날카로운 '톡'(높은 대역, 빨리 사라져요) / 드러난 커스터드: 낮게 푹 꺼지는 소리
+    const glass = () => !!waxColor.glass;
+    // 진짜 녹음만: 얇은 막이 깨지는 소리와 말랑하게 눌리는 소리. 아직 못 불렀으면 그 순간은 조용해요(코드로 만든 대신 소리는 없어요)
+    function glassTok(amp, delay) { play('crack', Math.min(1, amp * 1.4), 1.25 + Math.random() * .35, delay); }
+    function dough(amp, delay) { play('squish', Math.min(1, amp * 2), .85 + Math.random() * .1, delay); }
+    return {
+      load, reset: () => { first = true; }, setCure: () => { if (hp) hp.frequency.value = 380 + 620 * cure; }, // 굳을수록 낮은 소리가 빠지고 바삭해요
+      tick: () => { if (glass()) glassTok(.28); else cluster(1, .4); },
+      crack: () => { if (glass()) { glassTok(.55); glassTok(.35, .02 + Math.random() * .03); return; } play('crackle', (.55 + .06 * layerIdx) * (1 + .35 * cure), LAYERS[layerIdx][3] * (.97 + Math.random() * .06) * (1 + .16 * cure)); if (cure > .3) cluster(1 + Math.round(3 * cure), .35 * cure, .035); },                                  // 쩍: 딱딱딱(녹음 그대로)
+      pop: () => { if (glass()) { const k = 3 + layerIdx + (Math.random() * 2 | 0); for (let i = 0; i < k; i++) glassTok((i ? .3 : .75) * (.7 + Math.random() * .3), i * (.012 + Math.random() * .03)); dough(.32, .03); first = false; return; } const r = LAYERS[layerIdx][3] * (.97 + Math.random() * .06) * (1 + .16 * cure), v = (.9 + .1 * layerIdx) * (1 + .25 * cure); play('crackle', (first ? .85 : .7) * v, r); cluster(1 + layerIdx + (Math.random() * 2 | 0) + Math.round(3 * cure), .5 * v, .05 - .02 * cure); if (cure > .4) play('crack', .6 * cure, 1 + Math.random() * .25); first = false; }, // 판이 떨어질 때
+      // 떨어진 조각이 바닥에 닿는 '타닥': 큰 조각은 낮게, 부스러기는 높고 작게
+      tak: (size, speed) => { if (!ac) return; const n = ac.currentTime; if (n - lastTak < .026) return; lastTak = n; const amp = clamp(.05 + speed / 2600 + size / 90, 0, .5); if (glass()) glassTok(amp * .6); else play('click', amp, clamp(1.4 - size / 50, .72, 1.5) * (.94 + Math.random() * .12) * (1 + .1 * cure)); },
+      // 주무르는 동안: 빠르기·남은 왁스만큼 이따금 딱딱 몰려 나요
+      knead: (speed, amt, dt) => { if (glass()) { if (Math.random() < (1.2 + 7 * speed) * amt * dt) glassTok(.12 + .22 * amt); if (amt < .6 && Math.random() < (.8 + 3 * speed) * dt) dough(.1 + .1 * speed); return; } if (Math.random() < (1.5 + 9 * speed) * amt * dt) cluster(1 + (Math.random() * 3 | 0), .22 + .3 * amt); },
+    };
+  })();
+  const waxBroken = () => { let n = 0; for (let i = 0; i < waxN; i++) if (waxSt[i] >= 2) n++; return n / waxN; }; // 떨어진 판 비율
+
+  // ---------- 토핑 ----------
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  let tops = [];
+  // ---------- 파츠 패키지: 잘라 둔 칸(cells/번호.webp)을 텍스처 한 장(8x8칸)에 모아요 ----------
+  // 시트 원본(풀면 한 장에 십몇 MB)은 안 읽어요. 텍스처에 올린 뒤 캔버스도 바로 버려요
+  let pendingTops = null;
+  let partTex = null, partCells = [], partReady = false, partToken = 0, partSlot = null, mineSeq = 0;
+  function atlasOf(pack) {
+    let off = 0;
+    for (const a of window.CRAFT_ATLASES || []) { const n = (a.rows.length - 1) ** 2; if (a.src === pack.cover) return { atlas: a, off, n }; off += n; }
+    return null;
+  }
+  const packCells = pack => { const info = atlasOf(pack), ids = new Set(pack.ids); return !info ? [] : (window.CRAFT_PARTS || []).filter(p => ids.has(p.id) && p.cell >= info.off && p.cell < info.off + info.n).map(p => p.cell).sort((a, b) => a - b); }; // 칸 번호 순서 = 보관함에 저장된 칸 자리
+  const cellUrl = cell => `cells/${cell}.webp`;
+  const STARTER = ['shell', 'pearl', 'star', 'glitter', 'starfish']; // 기본 파츠 5종: slime-parts.png 한 줄
+  const loadImg = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+  // 칸 그림을 8장씩 읽어 캔버스에 그려요(한꺼번에 풀어 메모리가 치솟지 않게)
+  async function fillCells(g, jobs) { for (let i = 0; i < jobs.length; i += 8) await Promise.all(jobs.slice(i, i + 8).map(([slot, url]) => loadImg(url).then(im => { if (im) g.drawImage(im, (slot % 8) * 128, (slot / 8 | 0) * 128, 128, 128); }))); }
+  async function loadPack(pack) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 1024; const g = cv.getContext('2d');
+    if (!pack.mine) { const cells = packCells(pack).slice(0, 64); await fillCells(g, cells.map((c, k) => [k, cellUrl(c)])); return { canvas: cv, n: cells.length }; }
+    const byId = new Map((window.CRAFT_PARTS || []).map(p => [p.id, p])), uniq = pack.ids.filter(id => byId.has(id) || STARTER.includes(id)).slice(0, 64), starter = [], jobs = [];
+    uniq.forEach((id, slot) => { if (STARTER.includes(id)) starter.push([slot, STARTER.indexOf(id)]); else jobs.push([slot, cellUrl(byId.get(id).cell)]); });
+    await fillCells(g, jobs);
+    if (starter.length) { const sheet = await loadImg('slime-parts.png'); if (sheet) starter.forEach(([slot, i]) => g.drawImage(sheet, i * sheet.width / 5, (sheet.height - sheet.width / 5) / 2, sheet.width / 5, sheet.width / 5, (slot % 8) * 128 + 8, (slot / 8 | 0) * 128 + 8, 112, 112)); }
+    return { canvas: cv, n: uniq.length, slotOf: new Map(uniq.map((id, i) => [id, i])), swatch: jobs.length ? jobs[0][1] : null };
+  }
+  // keep: 화면을 잃었다가 돌아왔을 때처럼 그림만 다시 올리고 파츠 자리는 그대로 둬요
+  function usePack(pack, keep) {
+    const my = ++partToken; if (!keep) partReady = false;
+    loadPack(pack).catch(() => null).then(r => {
+      if (my !== partToken || !r || !gl) return;
+      if (!partTex) partTex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, partTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, r.canvas);
+      gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      r.canvas.width = r.canvas.height = 0; // 올렸으니 캔버스 메모리는 바로 돌려줘요
+      partCells = r.n; partSlot = r.slotOf || null; partReady = true; needDraw = true;
+      if (keep) return;
+      if (pendingTops) { tops = pendingTops; pendingTops = null; topIdxDirty = true; meshDirty = true; showCount(); } else buildToppings(); // 보관함에서 꺼낸 공은 파츠 자리까지 그대로
+      if (pack.mine && topping.el && r.swatch) { const i = topping.el.querySelector('i'); if (i) i.style.setProperty('--sw', `#fff url(${r.swatch}) center / contain no-repeat`); } // 칩에 내 첫 파츠
+    });
+  }
+  // 토핑 더하기: 공 겉면 아무 데나(더 넣을 땐 지금 보이는 쪽에). 붙은 점을 기억해서 늘이고 돌릴 때 함께 움직여요
+  // 파츠 크기: 작게·보통·크게(이미 붙은 파츠도 바로 바뀌어요)
+  const PSIZE = [['작게', .7], ['보통', 1], ['크게', 1.5]];
+  let psizeIdx = 1;
+  try { const v = localStorage.getItem('waxball-partsize'); if (v !== null && PSIZE[+v]) psizeIdx = +v; } catch (e) {}
+  const topKind = () => flavor.chips && topping.id === 'none' ? 'chip' : topping.id;
+  const FIRST = { pack: 24, sprinkle: 300, chip: 200 }, MORE = { pack: 12, sprinkle: 80, chip: 60 }, MAXTOP = { pack: 200, sprinkle: 900, chip: 500 };
+  function spawnVert(front) {
+    for (let k = 0; k < 120; k++) {
+      const i = Math.random() * NV | 0;
+      if (front) { const f = rot[6] * N0[i * 3] + rot[7] * N0[i * 3 + 1] + rot[8] * N0[i * 3 + 2]; if (f < .45) continue; }
+      return i;
+    }
+    return Math.random() * NV | 0;
+  }
+  // 파츠의 옆 방향(원래 겉면 기준, 각도 s만큼 돌린 것)
+  function restTangent(i, s) {
+    const n = [N0[i * 3], N0[i * 3 + 1], N0[i * 3 + 2]], a = Math.abs(n[1]) < .9 ? [0, 1, 0] : [1, 0, 0], d = a[0] * n[0] + a[1] * n[1] + a[2] * n[2];
+    let t = [a[0] - n[0] * d, a[1] - n[1] * d, a[2] - n[2] * d]; const l = Math.hypot(t[0], t[1], t[2]); t = t.map(q => q / l);
+    const b = [n[1] * t[2] - n[2] * t[1], n[2] * t[0] - n[0] * t[2], n[0] * t[1] - n[1] * t[0]], c = Math.cos(s), sn = Math.sin(s);
+    return [t[0] * c + b[0] * sn, t[1] * c + b[1] * sn, t[2] * c + b[2] * sn];
+  }
+  // 저장해 둔 자리(원래 좌표)에서 가장 가까운 점
+  function nearestVert(p) {
+    let b = 0, bd = 1e9;
+    for (let i = 0, k = 0; i < NV; i++, k += 3) { const d = (P0[k] - p[0]) ** 2 + (P0[k + 1] - p[1]) ** 2 + (P0[k + 2] - p[2]) ** 2; if (d < bd) { bd = d; b = i; } }
+    return b;
+  }
+  // 예전(앞에서만 보던) 보관함 기록: 앞면에서 같은 x, y 자리
+  function frontVert(x, y) {
+    let b = 0, bd = 1e9;
+    for (let i = 0, k = 0; i < NV; i++, k += 3) { if (N0[k + 2] < .2) continue; const d = (P0[k] - x) ** 2 + (P0[k + 1] - y) ** 2 - P0[k + 2] * .001; if (d < bd) { bd = d; b = i; } }
+    return b;
+  }
+  function addTops(n, front) {
+    const id = topKind(); if (!n || (id === 'pack' && !partReady)) return 0;
+    let added = 0;
+    for (let tries = 0; added < n && tries < n * 40 && tops.length < MAXTOP[id]; tries++) {
+      const vi = spawnVert(front), s = rnd(0, Math.PI * 2), p = restAt(vi);
+      if (id === 'pack') {
+        const mp = topping.pack && topping.pack.mine, half = mp ? (.05 + (topping.size || 3) * .012) * rnd(.9, 1.1) : rnd(.075, .1); // 처음엔 서로 덜 겹치게, 많아지면 겹쳐도 OK
+        if (tries < n * 25 && tops.some(t => { const q = restAt(t.vi); return (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 + (q[2] - p[2]) ** 2 < ((t.half + half) * .8) ** 2; })) continue;
+        const cell = mp && partSlot ? (partSlot.get(mp[mineSeq++ % mp.length]) ?? 0) : Math.random() * partCells | 0;
+        tops.push({ vi, s, tg: restTangent(vi, s), half, cell, part: true, born: performance.now() + added * 18 });
+      } else if (id === 'sprinkle') tops.push({ vi, s, tg: restTangent(vi, s), sz: [rnd(.05, .068), .018, .018], c: RAINBOW[Math.random() * RAINBOW.length | 0], lift: .55 });
+      else tops.push({ vi, s, tg: restTangent(vi, s), sz: [rnd(.03, .044), rnd(.024, .036), .014], c: Math.random() < .5 ? [70, 40, 26] : [96, 58, 38], lift: .3 });
+      added++;
+    }
+    if (added) popUntil = performance.now() + added * 18 + 320;
+    topIdxDirty = true; meshDirty = true; showCount(); return added;
+  }
+  function buildToppings() {
+    tops = []; mineSeq = 0; const mp = topping.pack && topping.pack.mine;
+    if (mp && topping.pack.fromSlime && partReady) { tops = slimeTops(); popUntil = performance.now() + 600; topIdxDirty = true; meshDirty = true; showCount(); return; }
+    addTops(mp ? Math.min(mp.length, 80) : FIRST[topKind()] || 0, false); showCount();
+  }
+  // 놀이 화면에서 만든 슬라임의 파츠를 그대로: 같은 파츠를 같은 개수·크기·방향으로, 공 전체에 골고루(한쪽에 몰리지 않게)
+  function dirVert(d) { let b = 0, bd = -2; for (let i = 0, k = 0; i < NV; i++, k += 3) { const l = Math.hypot(P0[k], P0[k + 1], P0[k + 2]) || 1, dot = (P0[k] * d[0] + P0[k + 1] * d[1] + P0[k + 2] * d[2]) / l; if (dot > bd) { bd = dot; b = i; } } return b; }
+  function slimeTops() {
+    const out = [], lay = MINE && Array.isArray(MINE.layout) ? MINE.layout : [], now = performance.now(), spin0 = Math.random() * 6.28;
+    const total = Math.max(1, Math.min(400, (MINE ? MINE.parts : []).filter(id => typeof id === 'string').length));
+    (MINE ? MINE.parts : []).forEach((id, i) => {
+      if (typeof id !== 'string' || out.length >= 400) return;
+      const L = lay[i], m = out.length, v = 1 - 2 * (m + .5) / total, c = Math.sqrt(1 - v * v), lon = m * 2.399963 + spin0; // 해바라기 씨처럼 고르게
+      const vi = dirVert([c * Math.cos(lon), v, c * Math.sin(lon)]);
+      const s = L && Number.isFinite(L.rot) ? L.rot : rnd(0, Math.PI * 2);
+      const half = L && L.scale > 0 ? clamp(L.scale * .9, .035, .2) : (.05 + (topping.size || 3) * .012) * rnd(.9, 1.1);
+      out.push({ vi, s, tg: restTangent(vi, s), half, cell: partSlot ? (partSlot.get(id) ?? 0) : 0, part: true, born: now + out.length * 4 });
+    });
+    return out;
+  }
+  // 같은 토핑을 또 누르면: 퐁! 하고 지금 보이는 쪽에 더 쏟아져요
+  function moreTops() { if (addTops(MORE[topKind()] || 0, false)) { plop(); Hap.press(); active = true; } } // 한쪽에 몰리지 않게 공 전체에 골고루
+  function showCount() {
+    document.querySelectorAll('#toppings .cnt').forEach(e => e.remove());
+    if (!topping.el || topping.id === 'none' || !tops.length) return;
+    const c = document.createElement('span'); c.className = 'cnt'; c.innerHTML = pxOf(String(tops.length)) || tops.length; topping.el.appendChild(c);
+  }
+  // 토핑 모양: 작은 공(20면체를 한 번 쪼갠 것)을 늘려 스프링클·알·칩으로
+  const TPL = (() => {
+    const t = (1 + Math.sqrt(5)) / 2, norm = p => { const l = Math.hypot(p[0], p[1], p[2]); return [p[0] / l, p[1] / l, p[2] / l]; };
+    const v = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(norm);
+    let f = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+    const cache = new Map(), mid = (a, b) => { const k = a < b ? a * 999 + b : b * 999 + a; if (cache.has(k)) return cache.get(k); v.push(norm([(v[a][0] + v[b][0]) / 2, (v[a][1] + v[b][1]) / 2, (v[a][2] + v[b][2]) / 2])); cache.set(k, v.length - 1); return v.length - 1; };
+    const nf = []; f.forEach(([a, b, c]) => { const ab = mid(a, b), bc = mid(b, c), ca = mid(c, a); nf.push([a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]); });
+    return { v, f: nf };
+  })();
+  const TPN = TPL.v.length, TPF = TPL.f.length;
+  let topBuf = new Float32Array(0), topIdx = new Uint16Array(0), topIdxDirty = true;
+  // 파츠가 붙은 자리의 반죽 겉면(왁스 밑): 자리·법선·옆 방향
+  function frameAt(t) {
+    const k = t.vi * 3, n = [CN[k], CN[k + 1], CN[k + 2]], d = t.tg[0] * n[0] + t.tg[1] * n[1] + t.tg[2] * n[2];
+    let tg = [t.tg[0] - n[0] * d, t.tg[1] - n[1] * d, t.tg[2] - n[2] * d]; const l = Math.hypot(tg[0], tg[1], tg[2]) || 1; tg = tg.map(q => q / l);
+    const bt = [n[1] * tg[2] - n[2] * tg[1], n[2] * tg[0] - n[0] * tg[2], n[0] * tg[1] - n[1] * tg[0]];
+    // 얼마나 카메라 쪽을 보는지: 원근 카메라라 공 가장자리는 화면 정면보다 더 안쪽에서 꺾여요(그걸 넣어야 가장자리 파츠가 공 밖으로 안 떠요)
+    const r = rot, px = r[0] * Cp[k] + r[1] * Cp[k + 1] + r[2] * Cp[k + 2], py = r[3] * Cp[k] + r[4] * Cp[k + 1] + r[5] * Cp[k + 2], pz = r[6] * Cp[k] + r[7] * Cp[k + 1] + r[8] * Cp[k + 2];
+    const vx = -px, vy = -py, vz = DC - pz, vl = Math.hypot(vx, vy, vz) || 1;
+    const facing = ((r[0] * n[0] + r[1] * n[1] + r[2] * n[2]) * vx + (r[3] * n[0] + r[4] * n[1] + r[5] * n[2]) * vy + (r[6] * n[0] + r[7] * n[1] + r[8] * n[2]) * vz) / vl;
+    return { c: [Cp[k], Cp[k + 1], Cp[k + 2]], n, tg, bt, facing };
+  }
+  let partBuf = new Float32Array(0), partIdx = new Uint16Array(0);
+  // 파츠 한 개 = 그림자 1장 + 옆면(두께) 2장 + 윗면 1장. 빛이 왼쪽 위에서 와서 두께·그림자는 화면 오른쪽 아래로 보여요
+  const PART_LAYERS = 4, SIDE = [.55, -.62], SL = Math.hypot(SIDE[0], SIDE[1]);
+  function placeParts(vis) {
+    const K = PSIZE[psizeIdx][1]; // 고른 파츠 크기
+    const n = vis.length;
+    if (partBuf.length !== n * 32 * PART_LAYERS) {
+      partBuf = new Float32Array(n * 32 * PART_LAYERS); partIdx = new Uint16Array(n * 6 * PART_LAYERS);
+      for (let q = 0; q < n * PART_LAYERS; q++) partIdx.set([q * 4, q * 4 + 1, q * 4 + 2, q * 4, q * 4 + 2, q * 4 + 3], q * 6);
+    }
+    const sx0 = SIDE[0] / SL, sy0 = SIDE[1] / SL, sv = [rot[0] * sx0 + rot[3] * sy0, rot[1] * sx0 + rot[4] * sy0, rot[2] * sx0 + rot[5] * sy0]; // 화면 오른쪽 아래 → 공 좌표
+    const now = performance.now();
+    vis.forEach((t, k) => {
+      const f = frameAt(t), { tg } = f; let c = f.c, nn = f.n, bt = f.bt;
+      if (flavor.clear) c = [c[0] - nn[0] * .12, c[1] - nn[1] * .12, c[2] - nn[2] * .12]; // 클리어: 속에 떠 있게
+      // 클리어로 비쳐 보이는 뒤쪽 파츠는 앞(화면 쪽)으로 쌓아요: 윗면 그림이 보이게(옆면이 거꾸로 덮지 않게)
+      if (flavor.clear && f.facing < 0) { nn = nn.map(q => -q); bt = bt.map(q => -q); }
+      // 공 가장자리(옆으로 누운 곳)에선 작아져요: 공 밖으로 삐져나와 보이지 않게
+      let fit = clamp(((flavor.clear ? Math.abs(f.facing) : f.facing) - .2) / .3, 0, 1);
+      const age = (now - (t.born || 0)) / 260, e1 = age - 1, grow = age >= 1 ? 1 : age <= 0 ? 0 : 1 + 2.70158 * e1 * e1 * e1 + 1.70158 * e1 * e1; // 톡! 하고 살짝 커졌다 제자리
+      const sideK = clamp((fit - .45) / .3, 0, 1); // 가장자리에서 아주 작아진 파츠는 윗면 그림만(옆면·그림자만 남아 까만 점처럼 보이지 않게)
+      fit *= grow; t.out = fit === 0;
+      const dn = sv[0] * nn[0] + sv[1] * nn[1] + sv[2] * nn[2], sp = [sv[0] - nn[0] * dn, sv[1] - nn[1] * dn, sv[2] - nn[2] * dn];
+      const thick = t.half * K * .32 * fit;
+      // (구역, 법선 방향 높이, 오른쪽 아래로 밀기, 크기)
+      const quad = (sec, up, push, scale) => {
+        let o = ((sec * n) + k) * 32; const lift = up + (k % 12) * .0004; // 겹친 파츠끼리 순서만 정할 만큼 아주 살짝(번호가 커도 공에서 안 뜨게)
+        const cc = [c[0] + nn[0] * lift + sp[0] * push, c[1] + nn[1] * lift + sp[1] * push, c[2] + nn[2] * lift + sp[2] * push], u0 = (t.cell % 8) / 8, v0 = (t.cell / 8 | 0) / 8;
+        [[-1, -1, 0, 1], [1, -1, 1, 1], [1, 1, 1, 0], [-1, 1, 0, 0]].forEach(([a, b, u, v]) => {
+          const hs = t.half * K * scale * fit * (sec < 3 ? sideK : 1); // fit=0이면 크기 0(안 보여요)
+          partBuf[o++] = cc[0] + (tg[0] * a + bt[0] * b) * hs; partBuf[o++] = cc[1] + (tg[1] * a + bt[1] * b) * hs; partBuf[o++] = cc[2] + (tg[2] * a + bt[2] * b) * hs;
+          partBuf[o++] = nn[0]; partBuf[o++] = nn[1]; partBuf[o++] = nn[2]; partBuf[o++] = u0 + (u * 126 + 1) / 1024; partBuf[o++] = v0 + (v * 126 + 1) / 1024;
+        });
+      };
+      // 반죽에 딱 붙어 있게: 떠 보이지 않도록 겉면 바로 위에 얇게 쌓아요
+      quad(0, .003, t.half * K * .3 * fit, 1.04);             // 그림자: 슬라임 위로 오른쪽 아래
+      quad(1, .005, thick * .55, 1);                      // 옆면(아래층)
+      quad(2, .005 + thick * .5, thick * .27, 1);         // 옆면(가운데)
+      quad(3, .005 + thick, 0, 1);                        // 윗면: 보내 준 그림 그대로
+    });
+  }
+  function placeToppings() {
+    // 파츠는 속살에 박혀 있어요. 왁스 판을 먼저 그려 두니 판 밑은 깊이로 가려지고, 판이 떨어진 틈으로만 보여요(판 가장자리에 반쯤 걸친 것까지)
+    const over = waxOn ? waxW() * (1 - BODYFILL) : 0, K0 = PSIZE[psizeIdx][1]; // 왁스가 파츠 두께보다 얇으면(도넛·유리) 판 밑 파츠가 뚫고 나오니 안 그려요
+    const vis = waxOn && !flavor.clear && topping.id === 'pack' ? tops.filter(t => waxSt[waxIdA[t.vi]] >= 2 || t.half * K0 * .32 + .008 < over) : tops;
+    if (topping.id === 'pack') { placeParts(vis); if (topBuf.length) { topBuf = new Float32Array(0); topIdx = new Uint16Array(0); topIdxDirty = true; } return; }
+    if (partBuf.length) { partBuf = new Float32Array(0); partIdx = new Uint16Array(0); }
+    if (topBuf.length !== vis.length * TPN * 9) { topBuf = new Float32Array(vis.length * TPN * 9); topIdx = new Uint16Array(vis.length * TPF * 3); vis.forEach((t, k) => TPL.f.forEach((f, j) => topIdx.set([f[0] + k * TPN, f[1] + k * TPN, f[2] + k * TPN], (k * TPF + j) * 3))); topIdxDirty = true; }
+    let o = 0;
+    vis.forEach(t => {
+      const { c, n: nv, tg, bt } = frameAt(t), [nx, ny, nz] = nv, [tx, ty, tz] = tg, [bx, by, bz] = bt;
+      const c0 = [c[0] + nx * t.sz[2] * t.lift, c[1] + ny * t.sz[2] * t.lift, c[2] + nz * t.sz[2] * t.lift];
+      for (let i = 0; i < TPN; i++) {
+        const u = TPL.v[i], lx = u[0] * t.sz[0], ly = u[1] * t.sz[1], lz = u[2] * t.sz[2];
+        topBuf[o] = c0[0] + tx * lx + bx * ly + nx * lz; topBuf[o + 1] = c0[1] + ty * lx + by * ly + ny * lz; topBuf[o + 2] = c0[2] + tz * lx + bz * ly + nz * lz;
+        let mx = tx * u[0] / t.sz[0] + bx * u[1] / t.sz[1] + nx * u[2] / t.sz[2], my = ty * u[0] / t.sz[0] + by * u[1] / t.sz[1] + ny * u[2] / t.sz[2], mz = tz * u[0] / t.sz[0] + bz * u[1] / t.sz[1] + nz * u[2] / t.sz[2];
+        const ml = Math.hypot(mx, my, mz) || 1;
+        topBuf[o + 3] = mx / ml; topBuf[o + 4] = my / ml; topBuf[o + 5] = mz / ml;
+        topBuf[o + 6] = t.c[0] / 255; topBuf[o + 7] = t.c[1] / 255; topBuf[o + 8] = t.c[2] / 255; o += 9;
+      }
+    });
+  }
+
+  // ---------- 메쉬 버퍼(밀린 만큼 → 위치·법선) ----------
+  const avgPass = (src, dst) => { for (let i = 0; i < NV; i++) { let s = 0; const a = nbOff[i], b = nbOff[i + 1]; for (let t = a; t < b; t++) s += src[nbIdx[t]]; dst[i] = s / (b - a); } };
+  function computeMesh() {
+    if (waxOn) rigidPlates();
+    // 1) 반죽 겉면 = 원래 자리 + 밀린 만큼. 꾹 눌러 들어간 만큼 전체가 살짝 부풀어요(통통하게). 왁스 밑 속살은 껍질 가까이까지 차올라 있어요
+    let sum = 0;
+    for (let i = 0, k = 0; i < NV; i++, k += 3) { const r = D[k] * N0[k] + D[k + 1] * N0[k + 1] + D[k + 2] * N0[k + 2]; Rr[i] = r; sum += r; }
+    const infl = Math.max(0, -sum / NV) * .7, W0 = waxOn ? waxW() : 0, bodyT = W0 * BODYFILL, up = infl + bodyT, over = W0 - bodyT; waxInfl = infl;
+    for (let k = 0; k < NV * 3; k++) Cp[k] = P0[k] + D[k] + N0[k] * up;
+    faceNormals(Cp, CN, idxBuf, NV);
+    // 2) 손가락 아래 점 찾기용 겉면: 판이 남아 있는 곳은 왁스 윗면, 떨어진 곳은 속살
+    if (waxOn) for (let i = 0, k = 0; i < NV; i++, k += 3) { const o = waxSt[waxIdA[i]] < 2 ? over : 0; Xp[k] = Cp[k] + N0[k] * o; Xp[k + 1] = Cp[k + 1] + N0[k + 1] * o; Xp[k + 2] = Cp[k + 2] + N0[k + 2] * o; }
+    else Xp.set(Cp);
+    // 3) 홈·골짜기 그늘(버츄얼 슬라임처럼 홈 안이 또렷하게 어둑)
+    avgPass(Rr, S1); S2.set(S1); for (let p = 0; p < 3; p++) { avgPass(S2, Tmp); S2.set(Tmp); }
+    // 홈 그늘도 한 번 더 고르게 번지게(삼각형 모서리를 따라 톱니처럼 끊기지 않게)
+    for (let i = 0; i < NV; i++) S1[i] = Math.max(0, S1[i] - Rr[i]) * 3 + Math.max(0, S2[i] - Rr[i]) * 1.1;
+    avgPass(S1, Tmp); for (let i = 0; i < NV; i++) Tmp[i] = (Tmp[i] + S1[i]) * .5;
+    for (let i = 0, k = 0, o = 0; i < NV; i++, k += 3, o += 8) {
+      bodyBuf[o] = Cp[k]; bodyBuf[o + 1] = Cp[k + 1]; bodyBuf[o + 2] = Cp[k + 2]; bodyBuf[o + 3] = CN[k]; bodyBuf[o + 4] = CN[k + 1]; bodyBuf[o + 5] = CN[k + 2];
+      bodyBuf[o + 6] = Tmp[i]; bodyBuf[o + 7] = waxOn ? waxAO[i] : 0;
+    }
+    prDirty = true; ballDirty = true; statMesh++;
+  }
+
+  // ---------- WebGL ----------
+  const GL_PREC = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+`, GL_NOISE = `float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
+`, GL_NOISE3 = `float hash3(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float vnoise3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); // 공간 무늬: 어느 쪽에서 봐도 고르게(세 방향 무늬를 겹치면 축 쪽에서 모눈처럼 네모나게 뭉쳐요)
+  return mix(mix(mix(hash3(i), hash3(i + vec3(1.0, 0.0, 0.0)), f.x), mix(hash3(i + vec3(0.0, 1.0, 0.0)), hash3(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
+             mix(mix(hash3(i + vec3(0.0, 0.0, 1.0)), hash3(i + vec3(1.0, 0.0, 1.0)), f.x), mix(hash3(i + vec3(0.0, 1.0, 1.0)), hash3(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z); }
+`;
+  const VS = `
+attribute vec3 aPos; attribute vec3 aNrm; attribute vec3 aRest; attribute float aIn; attribute vec3 aCol; attribute vec2 aUV; attribute float aAO;
+uniform vec2 uScale, uOff; uniform float uDc, uLift, uAOk; uniform mat3 uRot;
+varying vec3 vN, vRest, vCol; varying float vIn, vAO; varying vec2 vUV;
+void main(){
+  vec3 p = uRot * aPos;
+  float s = uDc / (uDc - p.z);
+  gl_Position = vec4(uOff + p.xy * s * uScale, -p.z * 0.15 - uLift, 1.0);
+  vN = uRot * aNrm; vRest = aRest; vCol = aCol; vIn = aIn; vAO = aAO * uAOk; vUV = aUV; // 반투명 왁스 밑은 판 그늘을 안 깔아요(비쳐 보이는 속살에 판 무늬가 생기지 않게)
+}`;
+  const FS = GL_PREC + `
+uniform sampler2D uTex; uniform float uDim, uClear, uClearPass, uPx, uCanvasH, uTintOn; uniform vec3 uTint; uniform vec2 uStage; uniform float uKind, uSwirl, uSpeck, uDark, uWarm, uGloss; uniform vec3 uA, uB;
+varying vec3 vN, vRest, vCol; varying float vIn, vAO; varying vec2 vUV;
+` + GL_NOISE + `
+void main(){
+  // 바닥 그늘(uKind 4): 공 아래 부드러운 타원 한 장. 가운데가 짙고 가장자리는 스르르 사라져요
+  if (uKind > 3.5) { float sd = 1.0 - smoothstep(0.0, 1.0, length(vUV)); sd *= sd * uDim; gl_FragColor = vec4(vec3(0.36, 0.13, 0.28) * sd, sd); return; }
+  // 파츠 그림자: 흐리게, 칸 가장자리는 지워서 네모 자국 없이
+  if (uKind > 2.5) { float sa = texture2D(uTex, vUV, 1.5).a * (1.0 - smoothstep(0.28, 0.47, length(fract(vUV * 8.0) - 0.5))); if (sa < 0.02) discard; gl_FragColor = vec4(0.0, 0.0, 0.0, sa * 0.32); return; }
+  vec3 N = normalize(vN);
+  if (uKind < 0.5 && uGloss > 0.0) N = normalize(N + (vec3(vnoise(vRest.xy * 26.0 + vRest.z * 9.0), vnoise(vRest.yz * 26.0 + vRest.x * 9.0), 0.0) - 0.5) * 0.045 * uGloss); // 왁스 밑 속살: 끈적하게 젖은 잔물결(고무판처럼 매끈하지 않게)
+  vec3 alb; float alpha = 1.0;
+  if (uKind < 0.5) {
+    // 마블·바닐라 씨는 원래 자리 좌표라 밀면 같이 밀리고 늘어나고, 돌리면 같이 돌아요
+    vec3 q = vRest;
+    float sw = 0.5 + 0.5 * sin(q.x * 3.1 + q.z * 1.7 + sin(q.y * 3.7 + q.x * 1.3 + q.z * 2.3) * 1.9);
+    alb = mix(uA, uB, smoothstep(0.35, 0.75, sw) * uSwirl);
+    if (uSpeck > 0.5 && hash(floor(q.xy * 70.0) + floor(q.z * 70.0) * 17.0) > 0.975) alb *= vec3(0.62, 0.5, 0.4);
+  } else if (uKind < 1.5) alb = vCol;
+  else { vec4 tx = texture2D(uTex, vUV); if (tx.a < 0.1) discard; alb = tx.rgb; alpha = tx.a; } // 파츠: 보내 준 그림 그대로
+  vec3 L = normalize(vec3(-0.55, 0.62, 0.55)), V = vec3(0.0, 0.0, 1.0);
+  float ndl = dot(N, L);
+  float wrap = clamp((ndl + 0.35) / 1.35, 0.0, 1.0);
+  vec3 shade = uKind < 0.5 ? mix(alb * 0.58, alb * alb, 0.3) * mix(vec3(1.04, 0.975, 0.955), vec3(1.14, 0.95, 0.72), uWarm) : alb * alb * 0.8; // 그늘은 살짝 따뜻하게(바닐라가 카키색으로 죽지 않게). uWarm: 커스터드 그늘은 올리브색이 아니라 따뜻하게
+  vec3 col = mix(shade, alb, wrap) * (1.0 - clamp(vIn, 0.0, 0.4)) * (1.0 - 0.12 * uDark * (1.0 - wrap)) * (1.0 - vAO) * mix(vec3(1.0), vec3(1.0, 0.9, 0.78), vAO); // vAO: 왁스 판 밑·가장자리 그늘(따뜻한 그늘)
+  // 바닥에서 되비친 빛: 그늘진 아랫면이 은은하게 밝아지고 그 위로 짙은 그늘 띠가 남아서 공이 둥글어 보여요(한쪽으로만 어두워지는 그림 같은 공이 안 되게)
+  float bnc = clamp(dot(N, vec3(0.16, -0.92, 0.36)), 0.0, 1.0);
+  if (uKind < 0.5) col += alb * vec3(1.0, 0.96, 0.97) * (bnc * bnc * (1.0 - 0.85 * clamp(N.z, 0.0, 1.0)) * 0.24 * (1.0 - wrap) * (1.0 - vAO) * (1.0 - clamp(vIn, 0.0, 0.4)));
+  vec3 Hh = normalize(L + V); float nh = max(dot(N, Hh), 0.0);
+  col += uKind < 0.5 ? (pow(nh, 22.0) * 0.14 + pow(nh, 6.0) * 0.04 + pow(nh, 100.0) * 0.16 * (1.0 - uGloss) + (pow(nh, 110.0) * 0.4 + pow(nh, 30.0) * 0.08) * uGloss) * (1.0 - vAO) : pow(nh, 60.0) * 0.55 + pow(nh, 12.0) * 0.05; // 마른 공은 보드라운 윤기 가운데에 또렷한 심이 하나, uGloss: 왁스가 벗겨진 속살은 물기 있게 또렷이 반짝여요
+  float F = 0.04 + 0.96 * pow(1.0 - max(N.z, 0.0), 5.0);
+  vec3 Rv = reflect(vec3(0.0, 0.0, -1.0), N);
+  float box = smoothstep(0.95, 0.99, dot(Rv, normalize(vec3(-0.5, 0.62, 0.6))));
+  col = uKind < 0.5 ? mix(col, vec3(1.0), F * 0.12) + box * 0.05 : mix(col, vec3(1.0), F * 0.3) + box * 0.3;
+  if (uKind > 1.5) col = alb * (0.86 + 0.2 * wrap) * uDim;
+  else if (uKind < 0.5) col = mix(col, 0.88 + 0.12 * (1.0 - exp((0.88 - col) / 0.12)), step(0.88, col)); // 반사가 하얗게 날아가지 않게(슬라임 색이 남아요)
+  if (uKind < 0.5 && uClear > 0.5) { // 클리어: 투명 슬라임(왁스 판은 따로 먼저 그려서 깊이로 가려져요)
+    if (uClearPass < 1.5) {
+      // 1단계: 공 너머 무대 배경(가운데 밝고 가장자리 어둑한 그러데이션)이 돋보기처럼 굴절돼 비쳐요
+      vec2 css = vec2(gl_FragCoord.x, uCanvasH - gl_FragCoord.y) / uPx;
+      vec2 rp = css - vec2(N.x, -N.y) * (60.0 + 108.0 * clamp(N.z, 0.0, 1.0));
+      float gd = length((rp - uStage * vec2(0.5, 0.45)) / (uStage * 0.5));
+      vec3 bgc = mix(mix(vec3(1.0), vec3(0.984, 0.965, 0.976), smoothstep(0.0, 0.7, gd)), vec3(0.957, 0.925, 0.945), smoothstep(0.7, 1.0, gd));
+      vec3 tintC = mix(vec3(0.86, 0.93, 1.0), uTint, uTintOn);
+      vec3 inside = bgc * mix(vec3(1.0), tintC, mix(0.12, 0.32, uTintOn) + 0.5 * smoothstep(0.0, 0.6, F)) * (0.95 + 0.05 * wrap) * (1.0 - vAO * 0.5);
+      gl_FragColor = vec4(clamp(inside, 0.0, 1.0) * alpha, alpha);
+      return;
+    }
+    // 2단계(파츠 위에 덮어요): 유리 겉면의 반짝임과 가장자리 굴절 테두리만
+    float spec = pow(nh, 90.0) * 1.2 + pow(nh, 18.0) * 0.1 + box * 0.7;
+    float a = alpha * (smoothstep(0.08, 0.7, F) * 0.75 + 0.05);
+    gl_FragColor = vec4(mix(vec3(0.45, 0.58, 0.74), uTint * 0.62, uTintOn) * a + vec3(spec) * alpha, clamp(a + spec * 0.5 * alpha, 0.0, 1.0));
+    return;
+  }
+  gl_FragColor = vec4(clamp(col, 0.0, 1.0) * alpha, alpha);
+}`;
+  // 왁스 판 전용: 한 판 = 윗면 + 옆면. 회전(uPR)·이동(uPT)은 판마다 하나라 절대 휘지 않아요
+  const SVS = `
+attribute vec3 aPos; attribute vec3 aNrm; attribute vec3 aOut; attribute float aE; attribute float aTh; attribute float aCrK;
+uniform vec2 uScale, uOff; uniform float uDc, uW, uWb, uWall; uniform mat3 uRot, uPR; uniform vec3 uPC, uPT, uPX, uPY;
+varying vec3 vN, vRest, vOut; varying float vE, vCrK, vTh; varying vec2 vPL;
+void main(){
+  vec3 x0 = aPos + aNrm * mix(uWb, uW, aTh), p = uRot * (uPC + uPT + uPR * (x0 - uPC));
+  float s = uDc / (uDc - p.z);
+  gl_Position = vec4(uOff + p.xy * s * uScale, -p.z * 0.15, 1.0);
+  vec3 rr = aPos - uPC; rr -= aNrm * dot(rr, aNrm); vec3 ot = uWall > 0.5 ? normalize(normalize(rr + vec3(1e-4)) * 0.75 + aOut * 0.35) : aOut; // 옆면은 판 가운데에서 바깥을 보는 방향으로 빛을 받아요(모서리마다 방향이 튀어 톱니처럼 번쩍이지 않게)
+  vOut = uRot * (uPR * ot); vN = uWall > 0.5 ? vOut : uRot * (uPR * aNrm);
+  vRest = aPos; vE = aE; vCrK = aCrK; vTh = aTh;
+  vec3 r = aPos - uPC; vPL = vec2(dot(r, uPX), dot(r, uPY));
+}`;
+  const SFS = GL_PREC + `
+uniform float uGlass, uWaxT, uSt, uCure, uWall, uOoze, uSee; uniform vec3 uA, uWaxC;
+varying vec3 vN, vRest, vOut; varying float vE, vCrK, vTh; varying vec2 vPL;
+` + GL_NOISE + GL_NOISE3 + `
+// 판 안쪽 금: 판 자리 2D 보로노이의 경계까지 거리
+float cellEdge(vec2 q, float sc){
+  vec2 cp = q * sc, ci = floor(cp); float f1 = 9.0, f2 = 9.0;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 c = ci + vec2(float(x), float(y)), o = vec2(hash(c), hash(c + 19.7));
+    float d = length(c + o - cp);
+    if (d < f1) { f2 = f1; f1 = d; } else if (d < f2) f2 = d;
+  }
+  return (f2 - f1) / sc;
+}
+void main(){
+  vec3 p = vRest, N = normalize(vN), L = normalize(vec3(-0.55, 0.62, 0.55)), V = vec3(0.0, 0.0, 1.0);
+  float gthin = clamp((0.46 - uWaxT) / 0.26, 0.0, 1.0);
+  if (uWall > 0.5) { // 판의 옆면: 부러진 면이라 거칠고 광이 없어요
+    N = normalize(N + (vec3(vnoise(p.xy * 42.0 + p.z * 19.0), vnoise(p.yz * 42.0 + p.x * 19.0), vnoise(p.zx * 42.0 + p.y * 19.0)) - 0.5) * 0.3);
+    float w = clamp((dot(N, L) + 0.5) / 1.5, 0.0, 1.0);
+    vec3 c = uGlass > 0.5 ? mix(vec3(0.62, 0.3, 0.07), vec3(1.0, 0.72, 0.32), w) : uWaxC * mix(vec3(0.6, 0.5, 0.42), vec3(0.92, 0.88, 0.81), w) * (0.97 + 0.08 * vnoise(p.xy * 90.0 + p.z * 40.0)); // 부러진 면은 윗면보다 어둡고 아래로 갈수록 그늘져요(잿빛이 아니라 따뜻한 그늘)
+    gl_FragColor = vec4(clamp(c * (uGlass > 0.5 ? 0.6 + 0.4 * vTh : 0.7 + 0.3 * vTh), 0.0, 1.0), 1.0);
+    return;
+  }
+  // 금: 갈라진 정도만큼 경계가 벌어지고, 끝으로 갈수록 가늘어져요. 아직 안 갈라진 경계는 이어져 있어요
+  float cr = vCrK, opened = clamp((cr - 0.1) / 1.1, 0.0, 1.0), g = cr < 0.1 ? -9.0 : 0.0009 + 0.0111 * opened, rim = 0.0, white = 0.0;
+  if (vE < g) {
+    // 눌린 판 둘레의 벌어진 틈으로 말랑한 속살이 밀려 올라와요(금 가운데부터 차올라 틈을 메워요). 안 눌린 틈은 그냥 뚫려 있어요
+    float fill = smoothstep(0.02, 0.3, uOoze) * g; if (fill < 0.0015 || abs(vE) > fill) discard;
+    float u = clamp(vE / fill, -1.0, 1.0); vec3 o = vOut - N * dot(vOut, N); o /= length(o) + 0.001;
+    N = normalize(N + o * u * 0.8 + (vec3(vnoise(p.xy * 40.0 + p.z * 15.0), vnoise(p.yz * 40.0 + p.x * 15.0), 0.0) - 0.5) * 0.08);
+    float ndl = dot(N, L), wrap = clamp((ndl + 0.35) / 1.35, 0.0, 1.0); vec3 Hh = normalize(L + V); float nh = max(dot(N, Hh), 0.0);
+    vec3 c = mix(uA * vec3(0.5, 0.46, 0.4), uA, wrap) * (0.7 + 0.3 * (1.0 - u * u)) + pow(nh, 90.0) * 0.5 + pow(nh, 18.0) * 0.08; // 젖은 속살: 또렷한 반짝임
+    gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); return;
+  }
+  if (cr >= 0.1) {
+    float t = clamp((vE - g) / (0.012 + 0.014 * opened), 0.0, 1.0); rim = (1.0 - t) * (1.0 - t);
+    vec3 o = vOut - N * dot(vOut, N); N = normalize(N + o / (length(o) + 0.001) * rim * 0.4); // 깨진 모서리가 빛을 살짝 받아요(선처럼 번쩍이지 않게)
+    white = (1.0 - smoothstep(0.0, 0.03, vE - g)) * smoothstep(0.1, 0.5, cr);                  // 금 둘레는 눌려서 넓게 뽀얘져요(진짜 왁스처럼)
+  }
+  // 금 간 판 안쪽으로 번지는 실금
+  float hair = 0.0;
+  if (uSt >= 1.0) {
+    float k = clamp(uSt - 1.0, 0.0, 1.0), ce = cellEdge(vPL + vec2(3.7), 4.6), w0 = 0.001 + 0.0024 * k;
+    if (ce < w0 * 0.5 && k > 0.6 && uGlass > 0.5) discard; // 유리(캐러멜)만 실금이 틈으로 벌어져요. 불투명 왁스의 실금은 하얗게 눌린 자국이라 틈이 안 보여요
+    hair = (1.0 - smoothstep(w0, w0 + 0.014, ce)) * smoothstep(0.1, 0.7, k); // 많이 상한 판일수록 실금이 또렷해요(처음부터 그물처럼 덮이지 않게)
+  }
+  // 손으로 빚은 왁스: 큰 울렁임 + 잔결이 법선을 살짝 흔들어요
+  vec2 g1 = vec2(vnoise(p.xy * 5.5 + p.z * 4.0), vnoise(p.yz * 5.5 + p.x * 4.0 + 5.0)) - 0.5;
+  vec2 g2 = vec2(vnoise(p.xy * 34.0 + p.z * 13.0 + 2.0), vnoise(p.yz * 34.0 + p.x * 13.0 + 9.0)) - 0.5;
+  N = normalize(N + vec3(g1 * 0.016 + g2 * 0.012, 0.0) * (1.0 - 0.6 * uGlass)); // 유리는 거의 매끈해요
+  float ndl = dot(N, L), wrap = clamp((ndl + 0.35) / 1.35, 0.0, 1.0);
+  vec3 Hh = normalize(L + V); float nh = max(dot(N, Hh), 0.0);
+  float F = 0.04 + 0.96 * pow(1.0 - max(N.z, 0.0), 5.0);
+  vec3 col;
+  float bnc = clamp(dot(N, vec3(0.16, -0.92, 0.36)), 0.0, 1.0), nz = clamp(N.z, 0.0, 1.0); bnc *= bnc * (1.0 - 0.85 * nz); // 바닥에서 되비친 빛(속살과 같은 빛)
+  if (uGlass > 0.5) { // 캐러멜 유리: 얇으면 호박색으로 비치고 두꺼우면 짙은 갈색. 토치로 그은 얼룩과 유리 광택 위주(기포·등고선 없이)
+    // 넓고 은은한 호박색 얼룩 + 토치가 머문 자리의 그은 얼룩(가운데가 짙고 가장자리는 잔 얼룩으로 너덜너덜). 공간 무늬라 옆면에서도 길게 늘어나지 않아요
+    vec3 pb = p * 6.5 + 7.0;
+    float burn = vnoise3(p * 2.3 + 11.0), fine = vnoise3(pb) * 0.82 + vnoise3(pb * 2.3 + 3.1) * 0.18, gate = smoothstep(0.4, 0.6, burn);
+    float cm = smoothstep(0.3, 0.78, burn + 0.2 * (fine - 0.5)), halo = smoothstep(0.5, 0.68, fine) * gate, sc = smoothstep(0.6, 0.76, fine) * gate, core = smoothstep(0.72, 0.88, fine) * gate; // 그은 얼룩은 드문드문(표범 무늬처럼 고르게 깔리지 않게), 둘레는 갈색으로 번지고 가운데만 짙어요
+    vec3 gc = mix(vec3(0.88, 0.53, 0.14), vec3(0.72, 0.38, 0.09), clamp(cm + (1.0 - gthin) * 0.1, 0.0, 1.0));
+    gc = mix(mix(mix(gc, vec3(0.6, 0.29, 0.075), halo * 0.7), vec3(0.4, 0.17, 0.05), sc * 0.8), vec3(0.22, 0.085, 0.03), core * 0.6);
+    float see = (0.14 + 0.24 * gthin) * (1.0 - cm * 0.6) * (1.0 - halo) * (0.6 + 0.55 * nz); // 정면일수록 속 커스터드가 더 비쳐요
+    vec3 alb = mix(gc, uA * vec3(1.0, 0.72, 0.34), see) * mix(vec3(0.76, 0.58, 0.42), vec3(1.0), smoothstep(0.05, 0.8, nz)); // 가장자리는 유리가 겹쳐 보여 짙은 호박색(들여다보이는 깊이)
+    col = mix(alb * vec3(0.58, 0.48, 0.4), alb, wrap) + alb * vec3(1.0, 0.9, 0.78) * (bnc * 0.24 * (1.0 - wrap));
+    col += vec3(0.9, 0.42, 0.08) * ((1.0 - wrap) * (1.0 - wrap) * nz * 0.07 * (1.0 - halo));              // 그늘 쪽도 속에서 빛이 배어 나와 탁하지 않아요
+    col += pow(nh, 300.0) * 0.85 * vec3(1.0, 0.96, 0.9) + pow(nh, 48.0) * 0.06 * vec3(1.0, 0.8, 0.55);  // 유리처럼 또렷한 반짝임
+    vec3 Rv = reflect(vec3(0.0, 0.0, -1.0), N); vec2 wq = abs(Rv.xy - vec2(-0.5, 0.62)) - vec2(0.1, 0.15);
+    col += (1.0 - smoothstep(0.0, 0.012, max(wq.x, wq.y))) * 0.22 * vec3(1.0, 0.94, 0.82);            // 창이 비친 네모난 반사(판마다 끊겨서 유리 같아요)
+    col = mix(col, vec3(1.0, 0.88, 0.66), F * 0.34);
+    col += vec3(1.0, 0.82, 0.5) * (rim * 0.12 + white * 0.05);                                        // 깨진 모서리로 빛이 살짝 새요
+    col = mix(col, vec3(1.0, 0.88, 0.66), hair * 0.4);
+  } else {
+    // 왁스: 불투명하고 뽀얗게. 빛이 스며 그늘도 탁하지 않아요. 반사는 넓고 은은하게(하얗게 날아가지 않게)
+    vec3 alb = mix(uWaxC * 0.98 + uA * 0.02, mix(uA, uWaxC, 0.55), 0.03 + 0.1 * gthin + 0.14 * rim);
+    alb = mix(alb, uWaxC, uCure * 0.5);                                                           // 다 굳으면 더 뽀얗게
+    col = mix(alb * (0.4 + 0.4 * alb) * vec3(1.0, 0.95, 0.9), alb, wrap) * (0.985 + 0.03 * vnoise(p.xy * 11.0 + p.z * 7.0 + 4.0)); // 그늘은 회색이 아니라 제 색이 더 짙게(빛이 왁스 속으로 스며요)
+    col = col * vec3(1.02, 1.0, 0.96) + uWaxC * 0.04 * (1.0 - wrap);
+    col += alb * vec3(1.0, 0.96, 0.97) * (bnc * 0.14 * (1.0 - wrap));
+    col += (pow(nh, 30.0) * 0.12 + pow(nh, 9.0) * 0.045 + pow(nh, 150.0) * 0.2) * (1.0 - 0.45 * uCure); // 갓 씌운 왁스는 양초처럼 촉촉한 윤기(가운데 심이 또렷해요), 굳으면 보송하게
+    col = mix(col, vec3(1.0), F * 0.04);
+    col = mix(col, uWaxC * 1.04, white * 0.22);
+    col += vec3(0.05) * rim;
+    col = mix(col, uWaxC * 1.05, hair * 0.22);
+    col = mix(col, 0.86 + 0.14 * (1.0 - exp((0.86 - col) / 0.14)), step(0.86, col));              // 아주 밝은 곳은 눌러서 하얗게 날아가지 않게(왁스 색이 남아요)
+  }
+  if (uSee > 0.5) { // 12/06 반투명 왁스(사용자 선택): 속살·파츠 위에 나중에 덮어서 은은하게 비쳐요. 가장자리·눌린 금은 두꺼워 보여 더 뽀얘요
+    float a = clamp(0.62 + 0.3 * F + 0.3 * white + 0.25 * hair + 0.3 * rim + 0.25 * (1.0 - nz), 0.0, 0.97);
+    gl_FragColor = vec4(clamp(col, 0.0, 1.0) * a, a); return;
+  }
+  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}`;
+  let gl = null, U = {}, SU = {}, prog = null, sprog = null, B = {};
+  // 두 프로그램이 같은 번호를 써요(한 번호를 이름만 다르게)
+  const A = { aPos: 0, aNrm: 1, aRest: 2, aOut: 2, aIn: 3, aE: 3, aCol: 4, aTh: 4, aUV: 5, aCrK: 5, aAO: 6 };
+  function initGL() {
+    try { gl = glc.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true, stencil: true }); } catch (e) { gl = null; }
+    if (!gl) return false;
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(s)); return null; } return s; };
+    const link = (vsrc, fsrc) => { const vs = sh(gl.VERTEX_SHADER, vsrc), fs = sh(gl.FRAGMENT_SHADER, fsrc); if (!vs || !fs) return null; const pg = gl.createProgram(); gl.attachShader(pg, vs); gl.attachShader(pg, fs); Object.keys(A).forEach(n => gl.bindAttribLocation(pg, A[n], n)); gl.linkProgram(pg); if (!gl.getProgramParameter(pg, gl.LINK_STATUS)) { console.error(gl.getProgramInfoLog(pg)); return null; } return pg; };
+    prog = link(VS, FS); sprog = link(SVS, SFS); if (!prog || !sprog) { gl = null; return false; }
+    U = {}; SU = {}; ['uScale', 'uOff', 'uDc', 'uLift', 'uRot', 'uKind', 'uSwirl', 'uSpeck', 'uDark', 'uWarm', 'uGloss', 'uA', 'uB', 'uTex', 'uDim', 'uClear', 'uClearPass', 'uPx', 'uCanvasH', 'uTintOn', 'uTint', 'uStage', 'uAOk'].forEach(n => U[n] = gl.getUniformLocation(prog, n));
+    ['uScale', 'uOff', 'uDc', 'uRot', 'uW', 'uWb', 'uWall', 'uPR', 'uPC', 'uPT', 'uPX', 'uPY', 'uGlass', 'uSee', 'uWaxT', 'uSt', 'uCure', 'uOoze', 'uA', 'uWaxC'].forEach(n => SU[n] = gl.getUniformLocation(sprog, n));
+    B = {}; ['ball', 'rest', 'idx', 'top', 'topIdx', 'part', 'partIdx', 'shellV', 'shellI', 'shellCr', 'wallV', 'wallI', 'shade'].forEach(n => B[n] = gl.createBuffer());
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.cullFace(gl.BACK);
+    const restored = partTex !== null || partReady; partTex = null; if (topping.id === 'pack') usePack(topping.pack, restored);
+    gridDirty = topIdxDirty = meshDirty = shellDirty = crDirty = true; ballDirty = true; shDirty = true;
+    return true;
+  }
+  function attrib(buf, name, size, stride, off) { gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(A[name]); gl.vertexAttribPointer(A[name], size, gl.FLOAT, false, stride, off); }
+  const fixed = (name, ...v) => { if (A[name] < 0) return; gl.disableVertexAttribArray(A[name]); gl['vertexAttrib' + v.length + 'f'](A[name], ...v); };
+  function bindBall() {
+    attrib(B.ball, 'aPos', 3, 32, 0); attrib(B.ball, 'aNrm', 3, 32, 12); attrib(B.ball, 'aIn', 1, 32, 24); attrib(B.ball, 'aAO', 1, 32, 28); attrib(B.rest, 'aRest', 3, 12, 0);
+    fixed('aCol', 1, 1, 1); fixed('aUV', 0, 0);
+  }
+  function setCommon(u, bb) {
+    gl.uniform2f(u.uScale, R * 2 / W * (1 + bb * .5), R * 2 / H * (1 - bb)); gl.uniform2f(u.uOff, cx * 2 / W - 1, 1 - cy * 2 / H); gl.uniform1f(u.uDc, DC);
+    gl.uniformMatrix3fv(u.uRot, false, [rot[0], rot[3], rot[6], rot[1], rot[4], rot[7], rot[2], rot[5], rot[8]]);
+    gl.uniform3f(u.uA, flavor.a[0] / 255, flavor.a[1] / 255, flavor.a[2] / 255);
+  }
+  // 바닥 그늘: 공이 허공에 붙여 놓은 그림처럼 보이지 않게, 공 바로 아래에 부드러운 그늘 한 장을 맨 먼저 깔아요(그리기 1번, 깊이는 안 남겨요).
+  // 모양·돌린 방향이 바뀔 때만 화면에서 맨 아래 자리와 좌우 폭을 다시 찾아요(점 8개에 하나만 봐요)
+  const shBuf = new Float32Array(20), IDENT3 = [1, 0, 0, 0, 1, 0, 0, 0, 1]; let shDirty = true, shadowOff = false;
+  function fitShadow() {
+    const r = rot; let yb = 1e9, x0 = 1e9, x1 = -1e9;
+    for (let k = 0; k < NV * 3; k += 24) { const x = Xp[k], y = Xp[k + 1], z = Xp[k + 2], s = DC / (DC - (r[6] * x + r[7] * y + r[8] * z)), px = (r[0] * x + r[1] * y + r[2] * z) * s, py = (r[3] * x + r[4] * y + r[5] * z) * s; if (py < yb) yb = py; if (px < x0) x0 = px; if (px > x1) x1 = px; }
+    const hx = (x1 - x0) * .5, hy = hx * .2, sx = (x0 + x1) / 2 + .05, sy = yb - hy * .2; // 빛이 왼쪽 위에서 와서 그늘은 살짝 오른쪽
+    shBuf.set([sx - hx, sy - hy, 0, -1, -1, sx + hx, sy - hy, 0, 1, -1, sx + hx, sy + hy, 0, 1, 1, sx - hx, sy + hy, 0, -1, 1]); shDirty = true;
+  }
+  function drawShadow(bb) {
+    gl.useProgram(prog); setCommon(U, bb); gl.uniformMatrix3fv(U.uRot, false, IDENT3);
+    gl.bindBuffer(gl.ARRAY_BUFFER, B.shade); if (shDirty) { gl.bufferData(gl.ARRAY_BUFFER, shBuf, gl.DYNAMIC_DRAW); shDirty = false; }
+    attrib(B.shade, 'aPos', 3, 20, 0); attrib(B.shade, 'aUV', 2, 20, 12); fixed('aNrm', 0, 0, 1); fixed('aRest', 0, 0, 1); fixed('aIn', 0); fixed('aCol', 1, 1, 1); fixed('aAO', 0);
+    gl.uniform1f(U.uKind, 4); gl.uniform1f(U.uLift, 0); gl.uniform1f(U.uDim, flavor.clear ? .2 : .27); // 투명한 공은 그늘도 옅어요
+    gl.depthMask(false); gl.drawArrays(gl.TRIANGLE_FAN, 0, 4); gl.depthMask(true);
+  }
+  // 왁스 판을 먼저 그려요(깊이를 남겨서 그 밑의 속살·파츠가 가려져요). 뒤쪽을 보는 판은 건너뛰어요
+  function drawShell(bb) {
+    gl.useProgram(sprog); setCommon(SU, bb);
+    const W0 = waxW(), bodyT = W0 * BODYFILL;
+    gl.uniform1f(SU.uW, W0); gl.uniform1f(SU.uWb, bodyT - .06); gl.uniform1f(SU.uGlass, waxColor.glass ? 1 : 0); gl.uniform1f(SU.uSee, seeWax() ? 1 : 0); gl.uniform1f(SU.uWaxT, WAXT); gl.uniform1f(SU.uCure, cure);
+    gl.uniform3f(SU.uWaxC, waxColor.c[0] / 255, waxColor.c[1] / 255, waxColor.c[2] / 255);
+    if (shellDirty) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, B.shellV); gl.bufferData(gl.ARRAY_BUFFER, shellV, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, B.shellI); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, shellI, gl.STATIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, B.wallV); gl.bufferData(gl.ARRAY_BUFFER, wallV, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, B.wallI); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, wallI, gl.STATIC_DRAW);
+      shellDirty = false;
+    }
+    if (crDirty) { plOpen.fill(0); for (let i = 0; i < shellCr.length; i++) { const v = crK[shellSrc[i]]; shellCr[i] = v; if (v >= .1) plOpen[shellPl[i]] = 1; } gl.bindBuffer(gl.ARRAY_BUFFER, B.shellCr); gl.bufferData(gl.ARRAY_BUFFER, shellCr, gl.DYNAMIC_DRAW); crDirty = false; }
+    const st = SHELLF * 4, pass = (wall, vb, ib, rg) => {
+      attrib(vb, 'aPos', 3, st, 0); attrib(vb, 'aNrm', 3, st, 12); attrib(vb, 'aE', 1, st, 24); attrib(vb, 'aOut', 3, st, 28); attrib(vb, 'aTh', 1, st, 40);
+      if (wall) fixed('aCrK', 0); else attrib(B.shellCr, 'aCrK', 1, 4, 0);
+      gl.uniform1f(SU.uWall, wall); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+      for (let p = 0; p < waxN; p++) {
+        if (waxSt[p] >= 2 || !rg[p * 2 + 1] || (wall && !plOpen[p])) continue; // 금이 없는 판은 옆면이 안 보여요
+        const o3 = p * 3, nz = rot[6] * plN[o3] + rot[7] * plN[o3 + 1] + rot[8] * plN[o3 + 2]; if (nz < -Math.sqrt(Math.max(0, 1 - plCone[p] * plCone[p])) - .35) continue;
+        const o9 = p * 9, m = plRm; gl.uniformMatrix3fv(SU.uPR, false, [m[o9], m[o9 + 3], m[o9 + 6], m[o9 + 1], m[o9 + 4], m[o9 + 7], m[o9 + 2], m[o9 + 5], m[o9 + 8]]);
+        gl.uniform3f(SU.uPC, plC[o3], plC[o3 + 1], plC[o3 + 2]); gl.uniform3f(SU.uPT, plT[o3] + plN[o3] * waxInfl, plT[o3 + 1] + plN[o3 + 1] * waxInfl, plT[o3 + 2] + plN[o3 + 2] * waxInfl);
+        if (!wall) { gl.uniform3f(SU.uPX, plX[o3], plX[o3 + 1], plX[o3 + 2]); gl.uniform3f(SU.uPY, plY[o3], plY[o3 + 1], plY[o3 + 2]); gl.uniform1f(SU.uSt, waxSt[p]); gl.uniform1f(SU.uOoze, plS[p]); }
+        gl.drawElements(gl.TRIANGLES, rg[p * 2 + 1], gl.UNSIGNED_SHORT, rg[p * 2] * 2);
+      }
+    };
+    gl.enable(gl.CULL_FACE); pass(0, B.shellV, B.shellI, plTop); pass(1, B.wallV, B.wallI, plWall); gl.disable(gl.CULL_FACE);
+    gl.useProgram(prog);
+  }
+  function draw() {
+    if (!gl) return;
+    gl.viewport(0, 0, glc.width, glc.height); gl.clearColor(0, 0, 0, 0); gl.clearStencil(0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
+    const bt = (performance.now() - bounce.t) / 1000, bb = bt < 1.4 ? bounce.a * Math.exp(-5 * bt) * Math.cos(15 * bt) : 0; // 납작→길쭉→제자리
+    if (!shadowOff) drawShadow(bb);
+    const see = waxOn && seeWax();
+    if (waxOn && !see) drawShell(bb);
+    gl.useProgram(prog); setCommon(U, bb); gl.uniform1f(U.uAOk, see ? 0 : 1);
+    gl.uniform1f(U.uSwirl, flavor.swirl); gl.uniform1f(U.uSpeck, flavor.speck ? 1 : 0); gl.uniform1f(U.uDark, flavor.a[0] + flavor.a[1] + flavor.a[2] < 400 ? 1 : 0);
+    gl.uniform1f(U.uWarm, flavor.brulee ? 1 : 0); gl.uniform1f(U.uGloss, waxOn ? 1 : 0); gl.uniform1f(U.uClear, flavor.clear ? 1 : 0); gl.uniform3f(U.uB, flavor.b[0] / 255, flavor.b[1] / 255, flavor.b[2] / 255);
+    gl.uniform1f(U.uPx, gdpr); gl.uniform1f(U.uCanvasH, glc.height); gl.uniform2f(U.uStage, W, H); const tc = flavor.mine ? flavor.tint : clearTint.c; gl.uniform1f(U.uTintOn, tc ? 1 : 0); if (tc) gl.uniform3f(U.uTint, tc[0] / 255, tc[1] / 255, tc[2] / 255); gl.uniform1f(U.uClearPass, 1);
+    if (flavor.clear) gl.depthMask(false); // 투명할 땐 덩어리가 깊이를 안 남겨서 속(뒤쪽까지)의 파츠가 보여요
+    // 덩어리(공 겉면): 뒤쪽 면은 안 그려요. 바뀐 만큼만 보내요
+    if (gridDirty) { gl.bindBuffer(gl.ARRAY_BUFFER, B.rest); gl.bufferData(gl.ARRAY_BUFFER, P0, gl.STATIC_DRAW); gl.bindBuffer(gl.ARRAY_BUFFER, B.ball); gl.bufferData(gl.ARRAY_BUFFER, bodyBuf, gl.DYNAMIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, B.idx); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idxBuf, gl.STATIC_DRAW); gridDirty = false; statUp++; }
+    else if (ballDirty) { gl.bindBuffer(gl.ARRAY_BUFFER, B.ball); gl.bufferSubData(gl.ARRAY_BUFFER, 0, bodyBuf); statUp++; }
+    ballDirty = false;
+    bindBall(); gl.enable(gl.CULL_FACE);
+    gl.uniform1f(U.uKind, 0); gl.uniform1f(U.uLift, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, B.idx);
+    gl.drawElements(gl.TRIANGLES, idxBuf.length, gl.UNSIGNED_SHORT, 0);
+    gl.disable(gl.CULL_FACE);
+    if (flavor.clear) {
+      drawParts(); // 슬라임 속 파츠
+      bindBall(); gl.enable(gl.CULL_FACE);
+      gl.uniform1f(U.uKind, 0); gl.uniform1f(U.uLift, 0); gl.uniform1f(U.uClearPass, 2);
+      // 유리 겉면 반짝임은 판 뒤로는 안 보이게(깊이만 시험)
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, B.idx); gl.drawElements(gl.TRIANGLES, idxBuf.length, gl.UNSIGNED_SHORT, 0);
+      gl.disable(gl.CULL_FACE); gl.depthMask(true);
+    }
+    // 토핑
+    if (topIdx.length) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, B.top); gl.bufferData(gl.ARRAY_BUFFER, topBuf, gl.DYNAMIC_DRAW);
+      if (topIdxDirty) { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, B.topIdx); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, topIdx, gl.DYNAMIC_DRAW); topIdxDirty = false; }
+      attrib(B.top, 'aPos', 3, 36, 0); attrib(B.top, 'aNrm', 3, 36, 12); attrib(B.top, 'aCol', 3, 36, 24);
+      fixed('aIn', 0); fixed('aAO', 0); fixed('aRest', 0, 0, 1); fixed('aUV', 0, 0);
+      gl.uniform1f(U.uKind, 1); gl.uniform1f(U.uLift, .0008);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, B.topIdx); gl.drawElements(gl.TRIANGLES, topIdx.length, gl.UNSIGNED_SHORT, 0);
+    }
+    if (!flavor.clear) drawParts();
+    if (see) { gl.colorMask(false, false, false, false); drawShell(bb); gl.colorMask(true, true, true, true); gl.depthMask(false); gl.depthFunc(gl.EQUAL); gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); drawShell(bb); gl.disable(gl.STENCIL_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.useProgram(prog); } // 반투명 왁스: 깊이를 먼저 찍고 맨 바깥 겉면만 한 번 덮어요(판 안쪽 면·겹친 이음새가 비치지 않게)
+  }
+  let ballDirty = true;
+  function drawParts() {
+    if (!partIdx.length || !partTex) return;
+    gl.bindBuffer(gl.ARRAY_BUFFER, B.part); gl.bufferData(gl.ARRAY_BUFFER, partBuf, gl.DYNAMIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, B.partIdx); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, partIdx, gl.DYNAMIC_DRAW);
+    attrib(B.part, 'aPos', 3, 32, 0); attrib(B.part, 'aNrm', 3, 32, 12); attrib(B.part, 'aUV', 2, 32, 24);
+    fixed('aIn', 0); fixed('aAO', 0); fixed('aRest', 0, 0, 1); fixed('aCol', 1, 1, 1);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, partTex); gl.uniform1i(U.uTex, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, B.partIdx);
+    const per = partIdx.length / PART_LAYERS; // 한 구역의 인덱스 수
+    gl.uniform1f(U.uKind, 3); gl.uniform1f(U.uLift, .0003); gl.depthMask(false); gl.drawElements(gl.TRIANGLES, per, gl.UNSIGNED_SHORT, 0); gl.depthMask(true); // 그림자
+    gl.uniform1f(U.uKind, 2); gl.uniform1f(U.uLift, .0008); // 겉면 바로 위라 살짝만 앞으로(왁스를 뚫고 보이지 않게)
+    gl.uniform1f(U.uDim, .5); gl.drawElements(gl.TRIANGLES, per, gl.UNSIGNED_SHORT, per * 2);       // 옆면(어둡게)
+    gl.uniform1f(U.uDim, .68); gl.drawElements(gl.TRIANGLES, per, gl.UNSIGNED_SHORT, per * 4);
+    gl.uniform1f(U.uDim, 1); gl.drawElements(gl.TRIANGLES, per, gl.UNSIGNED_SHORT, per * 6);         // 윗면
+    fixed('aUV', 0, 0);
+  }
+  // 태블릿처럼 넓은 화면: 폰 화면 그대로 통째로 키워서 화면을 꽉 채워요(좁고 작게 가운데만 쓰지 않게).
+  // 세로는 폰만큼(860) 남겨야 무대 왼쪽 모양 버튼들이 무대 밖으로 넘치지 않아요(아이패드).
+  let UI = 1;
+  function fitUI() {
+    const app = document.querySelector('.app'), vw = window.innerWidth, vh = window.innerHeight;
+    UI = vw > 560 ? Math.max(1, Math.min(vw / 520, vh / 860, 2.4)) : 1;
+    if (vh < 800 && UI <= 1) UI = Math.max(.72, Math.min(1, vh / 860, (vw + 40) / 402)); // 키가 낮은 화면(아이폰 듀오 바깥 화면·SE)은 통째로 살짝 줄여서 공 자리를 넉넉히
+    const big = Math.abs(UI - 1) > .01; if (!big) UI = 1;
+    app.style.transformOrigin = '0 0'; app.style.transform = big ? 'scale(' + UI + ')' : '';
+    app.style.width = big ? (vw / UI) + 'px' : ''; app.style.height = big ? (vh / UI) + 'px' : ''; app.style.maxWidth = big ? 'none' : ''; app.style.margin = big ? '0' : '';
+  }
+  // 그리는 해상도를 기기에 맞춰요: 한 장 그리는 데 오래 걸리면 조금 낮추고, 여유 있으면 다시 올려요
+  let qCap = 2.5, qT = 0, qN = 0, qLast = 0, qBad = 0;
+  function applyRes() {
+    const g = Math.min(dpr * UI, 2.5, qCap); if (Math.abs(g - gdpr) < .02) return;
+    gdpr = g; glc.width = Math.round(W * gdpr); glc.height = Math.round(H * gdpr); needDraw = true;
+  }
+  function adaptQuality(now) {
+    if (qLast && now - qLast < 150) { qT += now - qLast; qN++; } // 이어서 그린 장만 세요(가만히 있을 땐 빼요)
+    qLast = now;
+    if (qN < 30) return;
+    const avg = qT / qN; qT = 0; qN = 0;
+    // 저전력 모드는 늘 33ms(30fps)라 느린 폰이 아니에요: 25fps보다 느린 게 두 번 이어질 때만 낮추고, 잠깐 버벅여도 여유가 돌아오면 다시 올려요
+    if (avg > 40) { if (++qBad >= 2 && gdpr > 1.05) { qBad = 0; qCap = Math.max(1, gdpr * .8); applyRes(); } }
+    else { qBad = 0; if (avg < 19 && qCap < 2.5) { qCap = Math.min(2.5, qCap * 1.12); applyRes(); } }
+  }
+  function resize() {
+    fitUI();
+    dpr = Math.min(window.devicePixelRatio || 1, 2.5); gdpr = Math.min(dpr * UI, 2.5, qCap); // 키운 만큼 더 또렷하게 그려요
+    W = stage.clientWidth + 6; H = stage.clientHeight + 6; rectCache = null; // 테두리까지
+    bg.width = Math.round(W * dpr); bg.height = Math.round(H * dpr); fxc.width = bg.width; fxc.height = bg.height;
+    glc.width = Math.round(W * gdpr); glc.height = Math.round(H * gdpr);
+    fitBall(false); bakePile();
+    prDirty = true; needDraw = true;
+  }
+  // 공 크기: 왁스 두께까지 더한 바깥이 칸 안에 들어오게(좌우가 잘리거나 모양 버튼에 겹치지 않게) 안쪽 공을 줄여요
+  let Rt = 100;
+  function fitBall(tween) {
+    const app = document.querySelector('.app'), focus = app.classList.contains('focus'), tabOpen = !!app.dataset.tab; // 집중 모드면 공을 더 크게, 꾸미기가 접혀 있으면 크게(왼쪽 모양 버튼은 안 가리게)
+    cx = W / 2; cy = 3 + (H - 6) * (focus ? .48 : tabOpen ? .42 : .46);
+    const hw = (W - 6) / 2 - (focus ? 8 : 10), top = cy - 3 - (focus ? 42 : 6), bot = H - 3 - cy - (tabOpen ? 6 : 44), room = Math.min(hw, top, bot); // 위: 줌의 겹 버튼, 아래: 보관함·줌 버튼
+    let r = focus ? room / (meshMax * 1.03) : Math.max(70, Math.min((W - 6) * (tabOpen ? .3 : .4), (H - 6) * (tabOpen ? .26 : .34), tabOpen ? 1e4 : (W - 6) / 2 - 28));
+    if (shape.id === 'heart' && !focus) r *= .9; // 하트는 위아래로 길어서 조금 작게
+    if (waxOn) r = (focus ? room : Math.min(r * meshMax * 1.05, room)) / ((meshMax + waxThick()) * 1.03); // 씌워도 바깥 크기는 안 씌운 공과 거의 같아요: 왁스가 떨어지면 속살이 그만큼 차 있어요
+    Rt = r; if (!tween) R = r; else needDraw = true;
+  }
+
+  // ---------- 놓은 뒤: 자국 모드 ----------
+  // 돌아와요 = 놓으면 천천히 다시 동그랗게(기본), 빨리 = 금방 동그랗게, 그대로 = 만진 모양 그대로(클레이)
+  const MARK = [['돌아와요', .18], ['빨리', 1.2], ['그대로', 0]]; // 놓으면 잠깐 그 모양을 보여 주고 천천히 스르륵 동그랗게
+  let markIdx = 0, upT = 9, smoothing = 0, meshDirty = true, active = true, slumpT = 0;
+  try { const v = localStorage.getItem('zzondeuk-mark5'); if (v !== null && +v >= 0 && +v < 3) markIdx = +v; } catch (e) {}
+  function settle(dt) { // 아직 움직일 게 남았으면 true: 다 돌아오면 계산을 멈춰요(켜 두기만 해도 뜨거워지지 않게)
+    upT += dt;
+    if (!dAny) return false;
+    const sq = squeezing(), keep = MARK[markIdx][1] > 0 || smoothing > 0, k = smoothing > 0 ? 3 : sq ? 0 : MARK[markIdx][1] * clamp((upT - .6) / 1.5, 0, 1); // 놓은 직후 잠깐 멈췄다가 천천히 속도를 내요
+    if (k <= 0) return sq || keep; // 그대로 모드는 놓으면 끝
+    const f = 1 - Math.exp(-dt * k); let mx = 0;
+    for (let i = 0; i < NV * 3; i++) { D[i] -= D[i] * f; const a = Math.abs(D[i]); if (a > mx) mx = a; }
+    meshDirty = true;
+    if (mx < 1e-3 && !sq) { D.fill(0); dAny = false; return false; }
+    return true;
+  }
+
+  // ---------- 소리: SLIME LAB의 실제 녹음(CC0) ----------
+  let ac = null, loopSrc = null, loopGain = null, loopLp = null, squishBufs = [], plopBufs = [], soundOn = SlimeSound.on(), lastSquish = 0;
+  function ensureAudio() {
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    if (ac) { if (ac.state !== 'running' && ac.state !== 'closed') { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); } return; }
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = 'playback';
+      ac = new C();
+      fetch('slime-asmr.m4a').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => {
+        loopGain = ac.createGain(); loopGain.gain.value = 0; loopLp = ac.createBiquadFilter(); loopLp.type = 'lowpass'; loopLp.frequency.value = 3000;
+        loopSrc = ac.createBufferSource(); loopSrc.buffer = buf; loopSrc.loop = true; loopSrc.connect(loopLp).connect(loopGain).connect(ac.destination); loopSrc.start();
+      }).catch(() => {});
+      [1, 2, 3].forEach(n => fetch(`slime-squish-${n}.wav`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => { buf._skip = lead(buf); squishBufs.push(buf); }).catch(() => {}));
+      ['sfx/real/plop_01.m4a', 'sfx/real/plop_02.m4a'].forEach(f => fetch(f).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => plopBufs.push(buf)).catch(() => {})); // 앱의 파츠 '퐁당'과 같은 녹음(앞 무음을 잘라 바로 나요)
+      [1, 2, 3, 4, 5, 6].forEach(n => fetch(`charm-click-${n}.wav`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => { beadBufs[n - 1] = buf; }).catch(() => {}));
+    } catch (e) { ac = null; }
+  }
+  const beadBufs = [];
+  function sparkle() { // 구슬 소리를 점점 높게: 또로로롱
+    if (!soundOn || !ac || ac.state !== 'running') return;
+    [1, 1.19, 1.41, 1.68, 2, 2.38, 2.83].forEach((rate, i) => { const buf = beadBufs[i % 6] || beadBufs.find(Boolean); if (!buf) return; const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = buf; src.playbackRate.value = rate; g.gain.value = 1.6; src.connect(g).connect(ac.destination); src.start(ac.currentTime + i * .07); });
+  }
+  function plop() {
+    if (!soundOn || !ac || ac.state !== 'running' || !plopBufs.length) return;
+    const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = plopBufs[Math.random() * plopBufs.length | 0];
+    src.playbackRate.value = .95 + Math.random() * .1; g.gain.value = .9; src.connect(g).connect(ac.destination); src.start();
+  }
+  // slime-squish는 앞 60~100ms가 비어 있어서 진동보다 늦게 들렸어요. 소리는 그대로, 빈 앞부분만 건너뛰어요
+  function lead(b) { const d = b.getChannelData(0), n = Math.min(d.length, b.sampleRate * .2 | 0); let m = 0, i; for (i = 0; i < d.length; i += 8) { const v = Math.abs(d[i]); if (v > m) m = v; } for (i = 0; i < n; i++) if (Math.abs(d[i]) > m * .04) break; return i < n ? Math.max(0, i / b.sampleRate - .002) : 0; }
+  function squish(vol, low) { // jelly.html과 같은 소리: 누를 땐 제 음높이로, 뗄 땐 조금 낮게
+    if (!soundOn || !ac || ac.state === 'closed' || !squishBufs.length) return;
+    const now = performance.now(); if (now - lastSquish < 160) return; lastSquish = now;
+    const b = squishBufs[Math.random() * squishBufs.length | 0], go = () => { const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = b; src.playbackRate.value = (low ? .8 : .95) + Math.random() * .1; g.gain.value = vol; src.connect(g).connect(ac.destination); src.start(0, b._skip || 0); };
+    if (ac.state === 'running') { go(); return; } // 첫 터치: 아이폰이 소리를 막 깨우는 중이면 깨어난 뒤 .3초 안일 때만 내요(늦은 소리는 안 내요)
+    try { const p = ac.resume(); if (p && p.then) p.then(() => { if (performance.now() - now < 300) go(); }).catch(() => {}); } catch (e) {}
+  }
+  function kneadSound(speed, press) {
+    if (!loopGain || !ac) return;
+    const t = ac.currentTime, s = soundOn ? clamp((speed - .05) / 2.2, 0, 1) : 0, target = s > 0 ? 1.2 * (.25 + .75 * Math.sqrt(s)) * (waxOn ? .35 + .5 * waxBroken() : 1) : 0; // 왁스가 있으면 촉촉한 소리는 줄이고 딱딱 소리가 들리게
+    loopGain.gain.setTargetAtTime(target, t, target > loopGain.gain.value ? .035 : .07);
+    loopSrc.playbackRate.setTargetAtTime(.92 + .2 * s, t, .12);
+    loopLp.frequency.setTargetAtTime(900 + 5100 * s, t, .06);
+  }
+  ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(n => document.addEventListener(n, ensureAudio, { capture: true, passive: true }));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && ac) ensureAudio(); });
+  ensureAudio(); if (waxOn) WaxFx.load(); // 화면이 열리자마자 녹음을 불러 둬서 첫 꾹부터 소리가 나요(보관함에서 꺼낸 왁스 공도)
+  // ---------- 터치 ----------
+  // 공 위를 만지면 주무르기, 공 바깥(빈 곳)을 밀면 공이 빙글 돌아요. 놓으면 조금 더 돌다가 멈춰요
+  // 왁스가 붙은 자리(11/25): 톡·꾹 = 깨기, 휙 끌기 = 돌리기(사방 360도). 두 손가락(왁스·바깥)도 돌리기. 왁스가 떨어진 속살은 예전처럼 주물러요
+  const pointers = new Map();
+  const squeezing = () => { for (const p of pointers.values()) if (!p.spin && !p.pend) return true; return false; };
+  const TAP_PX = 10, HOLD_S = .18, AGAIN_S = .7, calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const SPINK = 1.6; // 공 지름만큼 밀면 반 바퀴쯤
+  const toBall = (x, y) => [(x / UI - cx) / R, -(y / UI - cy) / R]; // 화면을 키웠으면 그만큼 나눠요
+  const glcRect = () => rectCache || (rectCache = glc.getBoundingClientRect());
+  // 아이폰에서 꾹 눌러도 돋보기·메뉴가 뜨지 않게(포인터 이벤트는 그대로 와요)
+  glc.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+  ['contextmenu', 'selectstart', 'gesturestart'].forEach(n => document.addEventListener(n, e => { if (!e.target.closest || !e.target.closest('input,textarea')) e.preventDefault(); }));
+  glc.addEventListener('pointerdown', e => {
+    ensureAudio();
+    if (pointers.size >= 2) return;
+    const r = glcRect(), [fx, fy] = toBall(e.clientX - r.left, e.clientY - r.top), vi = pick(fx, fy);
+    try { glc.setPointerCapture(e.pointerId); } catch (err) {}
+    const p = { fx, fy, fx0: fx, fy0: fy, hold: 0, v: 0, vx: 0, vy: 0, t: e.timeStamp, tMove: performance.now(), acc: 0, vi, spin: vi < 0, st: 0, x0: e.clientX, y0: e.clientY, pend: false, wax: false, next: 0, scr: 0, kn: 0, tp: 0 };
+    pointers.set(e.pointerId, p); active = true;
+    spinV = [0, 0];
+    p.wax = vi >= 0 && waxOn && waxAtV(vi) < 2; // 왁스가 붙은 자리에서 시작
+    if (pointers.size === 2 && waxOn && [...pointers.values()].every(q => q.spin || q.wax)) { pointers.forEach(q => { q.spin = q.two = true; q.pend = false; }); Hap.begin(); return; } // 두 손가락으로 돌리기
+    if (p.spin) { Hap.begin(); return; }
+    p.h = clayAt(vi); p.rp = restAt(vi);
+    if (p.wax) { p.pend = true; WaxFx.load(); Hap.begin(); return; } // 톡(떼는 순간)인지 꾹인지 돌리기인지 조금 지켜봐요
+    squish(.9); Hap.begin(); if (!waxOn) Hap.press();
+    if (waxOn) pressWax(p.rp); else hintEl.classList.add('hide'); // 떨어진 자리 바로 옆 판은 눌려요
+  });
+  glc.addEventListener('pointermove', e => {
+    const p = pointers.get(e.pointerId); if (!p) return;
+    const r = glcRect(), ce = e.getCoalescedEvents ? e.getCoalescedEvents() : null, evs = ce && ce.length ? ce : [e];
+    evs.forEach(ev => {
+      const [fx, fy] = toBall(ev.clientX - r.left, ev.clientY - r.top), dx = fx - p.fx, dy = fy - p.fy, dist = Math.hypot(dx, dy);
+      let dt = (ev.timeStamp - p.t) / 1000; if (!(dt > 0 && dt < .1)) dt = .016; p.t = ev.timeStamp;
+      const a = 1 - Math.exp(-dt / .035); p.vx += (dx / dt - p.vx) * a; p.vy += (dy / dt - p.vy) * a; p.v = Math.hypot(p.vx, p.vy);
+      if (p.pend) { if (Math.hypot(ev.clientX - p.x0, ev.clientY - p.y0) <= TAP_PX) return; p.pend = false; p.spin = true; } // 왁스 위에서 휙 끌면 돌려요
+      if (p.two) { const o = [...pointers.values()].find(q => q !== p); if (o) { const a0 = Math.atan2(p.fy - o.fy, p.fx - o.fx), a1 = Math.atan2(fy - o.fy, fx - o.fx), da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)); rotateBy(-dy, dx, dist * SPINK * .5); if (da) rotateBy(0, 0, da, 1); p.fx = fx; p.fy = fy; hintEl.classList.add('hide'); return; } }
+      if (p.spin) { rotateBy(-dy, dx, dist * SPINK); p.fx = fx; p.fy = fy; hintEl.classList.add('hide'); return; }
+      p.acc += dist; if (p.acc > .06) { p.acc = 0; Hap.texture(); }
+      if (dist < 1e-5) return;
+      // 새 손가락 자리 아래의 겉면. 공 밖으로 끌고 나가면(늘이기) 손가락을 따라 허공으로 계속 끌어요
+      const h0 = p.h, rp0 = p.rp, dObj = screenToObj(dx, dy, h0), vi = pick(fx, fy);
+      const h1 = vi >= 0 ? clayAt(vi) : [h0[0] + dObj[0], h0[1] + dObj[1], h0[2] + dObj[2]], rp1 = vi >= 0 ? restAt(vi) : rp0;
+      if (vi >= 0) p.st = Math.hypot(D[vi * 3], D[vi * 3 + 1], D[vi * 3 + 2]);
+      const hold = clamp(1 - p.st / STRETCH, 0, 1); // 고무줄처럼: 이미 많이 늘어난 곳일수록 손가락에서 미끄러져요
+      const edge = (vi >= 0 ? 1 - clamp((rot[6] * CN[vi * 3] + rot[7] * CN[vi * 3 + 1] + rot[8] * CN[vi * 3 + 2] - .25) / .55, 0, 1) : 1) * (waxOn ? .3 : 1); // 왁스 밑 속살은 가장자리를 끌어도 물방울처럼 안 늘어나요
+      const span = Math.hypot(h1[0] - h0[0], h1[1] - h0[1], h1[2] - h0[2]);
+      gather([(h0[0] + h1[0]) / 2, (h0[1] + h1[1]) / 2, (h0[2] + h1[2]) / 2], Math.max(RG + RF + .5, RSP) + span / 2 + .05);
+      // 잘게 나눠서: 지나간 길은 파이면서 펴지고, 가장자리에선 쭈욱 늘어나요
+      const n = Math.max(1, Math.ceil(dist / (RF * .25)));
+      for (let j = 1; j <= n; j++) {
+        const f = j / n, h = [h0[0] + (h1[0] - h0[0]) * f, h0[1] + (h1[1] - h0[1]) * f, h0[2] + (h1[2] - h0[2]) * f], rp = [rp0[0] + (rp1[0] - rp0[0]) * f, rp0[1] + (rp1[1] - rp0[1]) * f, rp0[2] + (rp1[2] - rp0[2]) * f];
+        const ws = waxOn ? waxSt[waxPieceAt(rp)] : -1;
+        if (ws >= 0 && ws < 2) { p.scr += dist / n; if (p.scr > .42 && performance.now() - p.tp > 320) { p.scr = 0; p.tp = performance.now(); p.next = p.hold + AGAIN_S; pressWax(rp); } } // 꾹 누른 채 끌면 끈 길을 따라 한 조각씩
+        if (ws >= 0 && ws < 1.5) continue;
+        const wk = (waxOn ? .45 : 1) / n; warp(h, [dObj[0] * wk, dObj[1] * wk, dObj[2] * wk], edge, hold); // 왁스 밑 속살은 되직해서(판을 받치니까) 고무판처럼 쭉 끌려가지 않아요
+        carve(h, Math.min(.3, dist / n * 1.8) * (1 - EDGE), RGV); // 가장자리를 끌 땐 안 파요(끝이 뾰족해지지 않게)
+        if (waxOn && ws >= 2) { p.kn += dist / n; if (p.kn > 1.5 && performance.now() - p.tp > 500) { p.kn = 0; p.tp = performance.now(); pressWax(rp, .5); } } // 속살을 주무르면 바로 옆 판도 천천히 금이 가요
+      }
+      smoothCand(.25);
+      p.h = h1; p.rp = rp1; p.vi = vi; p.fx = fx; p.fy = fy;
+    });
+    p.tMove = performance.now(); active = true;
+  });
+  const release = e => {
+    const p = pointers.get(e.pointerId); if (!p) return;
+    pointers.delete(e.pointerId); active = true;
+    if (p.two) pointers.forEach(q => { q.two = false; });
+    if (p.pend) { if (e.type === 'pointerup') { pressWax(p.rp); gather(p.h, RD + .02); carve(p.h, .015, RD); smoothCand(.15); slumpT = .6; upT = 0; } if (!pointers.size) Hap.end(); return; } // 톡: 떼는 순간 깨져요
+    if (p.spin) { if (performance.now() - p.tMove < 80 && !calm.matches && !pointers.size) { const v = Math.hypot(p.vx, p.vy), f = v > 3 ? 3 / v : 1; spinV = [p.vx * f, p.vy * f]; } if (!pointers.size) Hap.end(); return; } // 휙 밀고 놓으면 조금 더 돌아요
+    slumpT = .6; upT = 0;
+    if (!squeezing()) { kneadSound(0, 0); Hap.end(); }
+    if (p.hold > .25) { squish(.5, true); Hap.press(); }
+  };
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => glc.addEventListener(n, release));
+
+  // ---------- UI ----------
+  const hintEl = document.getElementById('hint');
+  const markBtn = document.getElementById('mark'), showMark = () => { px(markBtn, MARK[markIdx][0], '자국: ' + MARK[markIdx][0]); };
+  showMark();
+  markBtn.onclick = () => { markIdx = (markIdx + 1) % 3; showMark(); active = true; try { localStorage.setItem('zzondeuk-mark5', markIdx); } catch (e) {} };
+  SlimeSound.button(document.getElementById('sound'));
+  SlimeSound.onChange(v => { soundOn = v; if (!v) kneadSound(0, 0); });
+  // 홈으로: 시작 화면을 건너뛰고 앱의 홈 화면으로 바로 가요
+  if (window.PixelIcons) window.PixelIcons.apply(document.getElementById('back'), 'home');
+  // 저장 안 한 작업: 공을 만지거나 버튼(모양·맛·파츠·왁스…)을 누르면 표시, 보관하기·불러오기 하면 지워요
+  let unsaved = false;
+  const QUIET = new Set(['back', 'sound', 'keep', 'shelfOpen', 'shelfClose', 'zoomIn', 'cleanBtn', 'mark', 'focusExit', 'unlockClose', 'unlockWatch', 'fresh']);
+  document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !QUIET.has(b.id) && !b.closest('#shelf') && !b.closest('.ko-confirm')) unsaved = true; }, true);
+  glc.addEventListener('pointerdown', () => { unsaved = true; });
+  const okToDrop = async () => !(unsaved && (waxOn || tops.some(t => t.part))) || await window.koConfirm('보관하지 않은 왁뿌볼이 있어요. 그래도 바꿀까요?', '바꾸기', '계속 만들기'); // 새로 담기·보관함 열기 전에
+  document.getElementById('back').onclick = async () => {
+    if (curing) saveCuring(); // 안 깬 왁스 공은 적어 두니까 묻지 않고 나가요(다시 열면 그대로 굳어 있어요)
+    if (unsaved && !curing && (waxOn || tops.some(t => t.part)) && !(await window.koConfirm('보관하지 않은 왁뿌볼이 있어요. 그냥 나갈까요?', '나가기', '계속 만들기'))) return;
+    try { if (window.parent !== window && window.parent.closeBall) { window.parent.closeBall('home'); return; } } catch (e) {} // 앱 위에 떠 있으면 닫기만(다시 로딩 없이)
+    try { sessionStorage.setItem('slime-return', 'home'); } catch (e) {} location.href = 'index.html';
+  };
+  document.getElementById('smooth').onclick = () => { smoothing = 1.5; active = true; };
+  document.getElementById('wax').onclick = () => { if (rewinding && performance.now() - rewinding < 3000) return; ensureAudio(); rewindPile(() => { coatWax(); saveCuring(true); firstCoatTip(); try { (window.parent !== window ? window.parent : window).slimeWaxCoated?.(); } catch (e) {} }); }; // 10번마다 광고(앱이 세요)
+  document.getElementById('fresh').onclick = async () => { if (!(await okToDrop())) return; unsaved = false; endGame(); dropCuring(); waxOn = false; clearPile(); fitBall(true); hintEl.classList.add('hide'); resetShape(); buildToppings(); kick(.12); squish(.5); active = true; meshDirty = true; };
+
+  function firstCoatTip() { if (store('waxball-cure-tip')) return; store('waxball-cure-tip', '1'); flash('그대로 두면 몇 시간 뒤 단단하게 굳어요'); }
+  // ---------- 게임: 왁스를 다 깨면 PERFECT! ----------
+  const gaugeEl = document.getElementById('gauge'), countEl = document.getElementById('count'), cheerEl = document.getElementById('cheer'), waxBtn = document.getElementById('wax');
+  const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; };
+  let game = null, cheerTimer = 0;
+  const showStars = n => { countEl.innerHTML = bmp('star') + (pxOf(String(n)) || n); };
+  showStars(+store('waxball-count') || 0);
+  waxBtn.classList.add('nudge');
+  function setGauge(p) { gaugeEl.firstElementChild.style.width = (p * 100).toFixed(1) + '%'; gaugeEl.lastElementChild.textContent = Math.floor(p * 100 + .001) + '%'; }
+  function startGame() {
+    clearTimeout(cheerTimer); cheerEl.hidden = true;
+    game = { t0: 0, done: false }; setGauge(0); gaugeEl.hidden = false; stage.classList.add('waxing'); waxBtn.classList.remove('nudge'); kick(.05);
+  }
+  function endGame() { clearTimeout(cheerTimer); game = null; gaugeEl.hidden = true; cheerEl.hidden = true; stage.classList.remove('waxing'); }
+  const GOAL = .94;
+  function gameProgress() {
+    if (!game || game.done) return;
+    let n = 0, sum = 0;
+    for (let i = 0; i < waxN; i++) { n++; sum += waxDmg[i] >= 2 ? 1 : waxDmg[i] * .12; }
+    // 전부 다 깰 필요는 없어요: 왁스의 94%쯤 떨어지면 게이지가 100%가 되고, 남은 조각은 하나씩 툭툭 떨어져요(구석에 남은 조각 때문에 안 끝나는 일이 없게. 11/25: 80% → 94%)
+    const p = n ? Math.min(1, sum / n / GOAL) : 0;
+    if (p > 0 && !game.t0) { game.t0 = performance.now(); hintEl.classList.add('hide'); }
+    setGauge(p);
+    if (n && p >= .9999) gameDone();
+  }
+  function gameDone() {
+    game.done = true; { const left = []; for (let i = 0; i < waxN; i++) if (waxDmg[i] < 2) left.push(i); const t = performance.now(); left.forEach((i, k) => chainQ.push({ i, last: true, at: t + 320 + k * 200 })); } // 마지막 조각은 차례로 try { parent.slimeHappy && parent.slimeHappy(); } catch (e) {} // 별점 창: 다 깬 기분 좋은 순간 뒤에 물어봐요
+    const sec = Math.max(.1, (performance.now() - game.t0) / 1000), count = (+store('waxball-count') || 0) + 1, best = +store('waxball-best') || 0, isBest = !best || sec < best;
+    store('waxball-count', count); if (isBest) store('waxball-best', sec.toFixed(2));
+    showStars(count); countEl.classList.remove('pop'); void countEl.offsetWidth; countEl.classList.add('pop');
+    cheerEl.querySelectorAll('.spark').forEach(e => e.remove());
+    px(cheerEl.firstElementChild, 'PERFECT!', null); px(cheerEl.lastElementChild, sec.toFixed(1) + 'S  ' + (isBest ? 'NEW BEST!' : 'BEST ' + best.toFixed(1) + 'S'), null);
+    for (let i = 0; i < 14; i++) { const sp = document.createElement('i'), a = i / 14 * Math.PI * 2 + Math.random() * .4, d = 90 + Math.random() * 70; sp.className = 'spark'; sp.innerHTML = i % 2 ? SPARK : bmp('star'); sp.style.setProperty('--dx', Math.cos(a) * d + 'px'); sp.style.setProperty('--dy', Math.sin(a) * d + 'px'); sp.style.animationDelay = (Math.random() * .15) + 's'; cheerEl.appendChild(sp); }
+    // 다 깨도 큰 글자(PERFECT!)는 안 띄워요: 별 개수만 톡 올라가고 반짝 소리만
+    sparkle(); kick(.1); Hap.press(); setTimeout(() => Hap.press(), 130); setTimeout(() => Hap.press(), 260);
+    cheerTimer = setTimeout(() => { cheerEl.hidden = true; gaugeEl.hidden = true; stage.classList.remove('waxing'); waxBtn.classList.add('nudge'); }, 1950);
+  }
+
+  // ---------- 왁뿌볼 보관함 ----------
+  // 만든 공(모양·맛·색·파츠 자리)을 사진과 함께 이 기기에 보관해요. 꺼내면 그대로 다시 놀 수 있어요.
+  const SHELF_KEY = 'waxball-shelf', shelfEl = document.getElementById('shelf'), shelfGrid = document.getElementById('shelfGrid');
+  // 저장된 글자가 깨졌으면(JSON 손상) 덮어쓰기 전에 원본을 'waxball-shelf-damaged' 키로 옮겨 둬요(ball-shelf.js).
+  const ballShelf = (() => { try { return window.BallShelf.create(localStorage, SHELF_KEY); } catch (e) { return null; } })();
+  const shelfRead = () => ballShelf ? ballShelf.read() : [];
+  const shelfWrite = a => ballShelf ? ballShelf.write(a) : false;
+  const shelfLimit = () => paidOn() ? 50 : 12; /* 금만두 날(하루)은 칸 수를 늘리지 않아요(다음 날 넘친 채로 남아요) */ // 앱의 슬라임 보관함과 같은 개수
+  const syncShelfPill = () => { const n = shelfRead().length; document.getElementById('shelfBadge').innerHTML = n ? (pxOf(String(n)) || n) : ''; };
+  function snapshot() { // 지금 화면의 공을 작은 사진으로
+    if (!gl) return null;
+    try {
+      computeMesh(); placeToppings(); shadowOff = true; try { draw(); } finally { shadowOff = false; needDraw = true; } // 보관함 사진은 공만(바닥 그늘 없이). 화면은 다음 장에 다시 그려요
+      const size = 168, cv = document.createElement('canvas'); cv.width = cv.height = size; const g = cv.getContext('2d');
+      g.fillStyle = '#fff6fb'; g.fillRect(0, 0, size, size);
+      const half = R * (meshMax + (waxOn ? waxThick() : 0) + .08) * gdpr; g.drawImage(glc, cx * gdpr - half, cy * gdpr - half, half * 2, half * 2, 0, 0, size, size);
+      const u = cv.toDataURL('image/webp', .82); return u.indexOf('data:image/webp') === 0 ? u : cv.toDataURL('image/jpeg', .85); // 아이폰은 WebP를 못 만들어요: PNG(약 4~5배 큼) 대신 JPEG(배경을 칠해서 투명 없음)
+    } catch (e) { return null; }
+  }
+  function ballRecord() {
+    return {
+      id: Date.now().toString(36), date: new Date().toLocaleDateString((window.I18N && window.I18N.locale) || 'ko-KR'), shape: shape.id,
+      flavor: flavor.mine ? { mine: true, clear: !!flavor.clear, a: flavor.a, b: flavor.b, swirl: flavor.swirl, tint: flavor.tint || null } : flavor.name,
+      tint: TINTS.indexOf(clearTint), wax: waxOn, waxAt: waxOn ? waxAt : 0, waxc: WAXC.indexOf(waxColor), layers: layerIdx,
+      pv: 2, // 2026-10: 조약돌·핑크 우주볼이 새 그림으로 바뀐 뒤 저장한 공
+      pack: topping.id !== 'pack' ? null : topping.pack.mine ? { mine: topping.pack.mine.slice(0, 200), size: topping.size || 3 } : topping.pack.name,
+      parts: tops.filter(t => t.part).slice(0, 160).map(t => { const p = restAt(t.vi); return [+p[0].toFixed(3), +p[1].toFixed(3), +p[2].toFixed(3), +t.s.toFixed(2), +t.half.toFixed(3), t.cell]; }), // 공 겉면의 원래 자리(x, y, z)
+    };
+  }
+  // ---------- 왁스 굳히기 ----------
+  // 씌운 왁스는 시간이 지나면 진짜로 굳어요: 안 깬 공을 이 기기에 적어 뒀다가 다시 열면 그대로 꺼내요. 3시간이면 다 굳어서 판이 큼직하고 소리가 바삭해요
+  // 앱 갤러리에서 연 브륄레는 따로 적어요(보통 왁뿌볼을 열었는데 브륄레가 나오지 않게)
+  const CURE_KEY = 'waxball-curing' + (new URLSearchParams(location.search).get('flavor') === 'brulee' ? '-brulee' : '') + (new URLSearchParams(location.search).has('dip') ? '-dip' : ''), /* 왁스 만들기에서 넘어온 공은 따로 적어요(굳히던 내 공을 덮지 않게) */ cureOf = at => clamp((Date.now() - at) / CURE_MS, 0, 1);
+  const curingOf = () => { try { const r = JSON.parse(localStorage.getItem(CURE_KEY) || 'null'); return r && r.wax && r.waxAt ? r : null; } catch (e) { return null; } };
+  const tellCuring = at => { try { (window.parent !== window ? window.parent : window).slimeWaxCuring?.(at, CURE_KEY.endsWith('-brulee') ? 'brulee' : 'wax'); } catch (e) {} }; // 다 굳는 시각을 앱에 알려요(알림은 comeback.js). 브륄레 공은 따로 적혀서 알림도 따로예요
+  let curing = false; // 지금 공이 안 깬 채로 적혀 있는지
+  function saveCuring(first) { if (!waxOn || pendingTops) return; store(CURE_KEY, JSON.stringify(ballRecord())); curing = true; if (first) tellCuring(waxAt + CURE_MS); }
+  function dropCuring() { if (!curing) return; curing = false; try { localStorage.removeItem(CURE_KEY); } catch (e) {} tellCuring(null); }
+  function keepBall() {
+    const list = shelfRead();
+    if (list.length >= shelfLimit()) { flash('보관함이 가득 찼어요. 하나를 비우고 저장해 주세요.'); openShelf(); return; }
+    const rec = ballRecord(); rec.thumb = snapshot();
+    // 저장 공간이 모자라면 사진만 빼고 한 번 더 저장해요(공 모양·파츠는 남아요).
+    if (!shelfWrite([rec, ...list]) && !(rec.thumb && (rec.thumb = null, shelfWrite([rec, ...list])))) { flash('저장하지 못했어요. 기존 보관함은 그대로예요.'); return; }
+    unsaved = false; syncShelfPill(); flash('보관함에 소중히 담았어요'); plop(); Hap.press(); kick(.07);
+  }
+  function loadBall(r) {
+    unsaved = false; endGame(); dropCuring(); waxOn = false; clearPile(); hintEl.classList.add('hide');
+    shape = SHAPES.find(x => x.id === r.shape) || SHAPES[0]; store('waxball-shape', shape.id);
+    shapesEl.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.id === shape.id));
+    buildMesh(); resize();
+    flavor = typeof r.flavor === 'string' ? (FLAVORS.find(f => f.name === r.flavor) || FLAVORS[0]) : Object.assign({ name: '내 슬라임', swirl: 0, a: [247, 253, 255], b: [223, 238, 242] }, r.flavor);
+    FLAVORS.forEach(f => f.el && f.el.classList.toggle('on', f === flavor));
+    clearTint = TINTS[r.tint] || TINTS[0]; [...tintsEl.children].forEach((b, i) => b.classList.toggle('on', TINTS[i] === clearTint)); showTints();
+    resetShape();
+    let t = TOPPINGS[0];
+    const LEG = window.CRAFT_LEGACY_PACKS || {}, leg = typeof r.pack === 'string' && LEG[r.pack] && (!r.pv || r.pack.endsWith('(예전)')) ? LEG[r.pack] : null; // 예전 기록이면 예전 그림 그대로
+    if (leg) t = { name: leg.lockAs.replace(/ 패키지$/, ''), id: 'pack', pack: leg };
+    else if (typeof r.pack === 'string') t = TOPPINGS.find(x => x.id === 'pack' && x.pack.name === r.pack) || TOPPINGS[0];
+    if (t.id === 'pack' && !t.pack.mine && !packOpen(leg ? { name: leg.lockAs } : t.pack)) t = TOPPINGS[0]; // 예전에 무료였던 패키지로 저장한 공도 지금 잠겨 있으면 광고 먼저
+    else if (r.pack && Array.isArray(r.pack.mine)) t = { name: '내 파츠', id: 'pack', size: r.pack.size, pack: { name: 'saved:' + r.id, mine: r.pack.mine, ids: [...new Set(r.pack.mine)] } };
+    TOPPINGS.forEach(x => x.el && x.el.classList.toggle('on', x === t));
+    topping = t; tops = []; mineSeq = 0;
+    if (t.id === 'pack') {
+      // 예전 기록(x, y, 각도, 크기, 칸)은 앞면의 같은 자리에, 새 기록(x, y, z, 각도, 크기, 칸)은 공 겉면 그 자리에
+      pendingTops = (Array.isArray(r.parts) ? r.parts : []).filter(p => Array.isArray(p) && p.length >= 5 && p.every(Number.isFinite)).map(p => { const six = p.length >= 6, vi = six ? nearestVert(p) : frontVert(p[0], p[1]), [s, half, cell] = six ? p.slice(3, 6) : p.slice(2, 5); return { vi, s, tg: restTangent(vi, s), half, cell, part: true, born: performance.now() }; });
+      usePack(t.pack);
+    } else buildToppings();
+    showCount(); kick(.12); squish(.5); active = true; meshDirty = true; fitBall(false);
+    if (Number.isInteger(r.layers) && LAYERS[r.layers]) { layerIdx = r.layers; WAXT = LAYERS[layerIdx][1]; }
+    if (Number.isInteger(r.waxc) && WAXC[r.waxc]) { const had = waxColor; waxColor = WAXC[r.waxc]; preBrulee = flavor.brulee && waxColor === CARAMEL && had !== CARAMEL ? had : null; }
+    syncWaxUI();
+    if (r.wax) { coatWax(r.waxAt); curing = true; store(CURE_KEY, JSON.stringify(Object.assign({}, r, { thumb: null, waxAt }))); tellCuring(waxAt + CURE_MS); } // 왁스를 씌워 둔 공은 그때 씌운 왁스 그대로 꺼내요(그동안 굳었어요)
+  }
+  function renderShelf() {
+    const list = shelfRead(); shelfGrid.replaceChildren();
+    document.getElementById('shelfN').textContent = list.length + ' / ' + shelfLimit();
+    document.getElementById('shelfEmpty').hidden = list.length > 0;
+    list.forEach(r => {
+      const card = document.createElement('div'), open = document.createElement('button'), del = document.createElement('button'), day = document.createElement('small');
+      card.className = 'ballcard'; open.className = 'open'; del.className = 'del';
+      if (typeof r.thumb === 'string' && r.thumb.indexOf('data:image/') === 0) { const im = document.createElement('img'); im.src = r.thumb; im.alt = ''; open.appendChild(im); }
+      day.textContent = typeof r.date === 'string' ? r.date.slice(0, 20) : ''; open.appendChild(day);
+      open.onclick = async () => { if (!(await okToDrop())) return; closeShelf(); loadBall(r); };
+      del.textContent = '×'; del.setAttribute('aria-label', '이 왁뿌볼 삭제');
+      del.onclick = async () => { if (!(await window.koConfirm('이 왁뿌볼을 보관함에서 삭제할까요?'))) return; shelfWrite(shelfRead().filter(x => x.id !== r.id)); renderShelf(); syncShelfPill(); };
+      card.append(open, del); shelfGrid.appendChild(card);
+    });
+  }
+  function openShelf() { renderShelf(); shelfEl.hidden = false; }
+  function closeShelf() { shelfEl.hidden = true; }
+  document.getElementById('shelfOpen').onclick = openShelf;
+  document.getElementById('shelfClose').onclick = closeShelf;
+  shelfEl.addEventListener('click', e => { if (e.target === shelfEl) closeShelf(); });
+  document.getElementById('keep').onclick = () => { ensureAudio(); keepBall(); };
+  syncShelfPill();
+
+  // ---------- 모양 고르기 ----------
+  const SHAPE_ICON = { circle: '<circle cx="10" cy="10" r="8"/>', heart: '<path d="M10 17.6 2.7 10.3A4.6 4.6 0 0 1 10 4.7a4.6 4.6 0 0 1 7.3 5.6Z"/>', star: '<path d="M10 1.5l2.6 5.7 6.2.7-4.6 4.2 1.2 6.1-5.4-3.1-5.4 3.1 1.2-6.1L1.2 7.9l6.2-.7Z"/>', donut: '<path fill-rule="evenodd" d="M10 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm0 5.2a2.8 2.8 0 1 1 0 5.6 2.8 2.8 0 0 1 0-5.6Z"/>', square: '<rect x="2.5" y="2.5" width="15" height="15" rx="4"/>' };
+  const shapesEl = document.getElementById('shapes');
+  SHAPES.forEach(sh => {
+    const b = document.createElement('button'); b.dataset.id = sh.id; b.className = sh === shape ? 'on' : ''; b.setAttribute('aria-label', sh.name); b.title = sh.name;
+    b.innerHTML = bmp(sh.id) || '<svg viewBox="0 0 20 20" aria-hidden="true">' + SHAPE_ICON[sh.id] + '</svg>';
+    b.onclick = () => setShape(sh);
+    shapesEl.appendChild(b);
+  });
+  let pendingShape = null, pendingT = 0;
+  function setShape(sh) {
+    if (sh === shape) { kick(.08); return; }
+    // 왁스를 깨던 중이면 한 번 더 눌러야 바뀌어요(실수로 눌러 깨던 게 날아가지 않게)
+    if (waxOn && (pendingShape !== sh || performance.now() - pendingT > 6000)) { pendingShape = sh; pendingT = performance.now(); flash('한 번 더 누르면 모양이 바뀌어요'); shapesEl.querySelectorAll('button').forEach(b => b.classList.toggle('pend', b.dataset.id === sh.id)); Hap.press?.(); return; }
+    pendingShape = null; shapesEl.querySelectorAll('.pend').forEach(b => b.classList.remove('pend'));
+    shape = sh; store('waxball-shape', sh.id);
+    shapesEl.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.id === sh.id));
+    endGame(); dropCuring(); waxOn = false; clearPile(); buildMesh(); resize(); hintEl.classList.add('hide'); resetShape();
+    const n = tops.length; tops = []; mineSeq = 0; addTops(n, false); showCount(); // 파츠는 새 모양 위에 다시 올려요
+    kick(.14); squish(.5); Hap.press(); active = true; meshDirty = true;
+  }
+  function chips(el, list, cur, swatch, pickIt) {
+    list.forEach(item => {
+      const b = document.createElement('button'); b.className = 'chip' + (item === cur ? ' on' : ''); item.el = b;
+      b.innerHTML = `<i></i><span class="nm px"></span>`; b.firstChild.style.setProperty('--sw', swatch(item)); px(b.lastChild, item.name, null); b.setAttribute('aria-label', item.name);
+      b.onclick = () => { el.querySelectorAll('.chip').forEach(c => c.classList.remove('on')); b.classList.add('on'); pickIt(item); };
+      el.appendChild(b);
+    });
+  }
+  // 클리어 색: 앱에서 슬라임 만들 때 쓰는 색소와 같은 색
+  const TINTS = [{ name: '무색', c: null }, { name: '핑크', c: [255, 120, 190] }, { name: '빨강', c: [239, 69, 97] }, { name: '주황', c: [255, 150, 60] }, { name: '노랑', c: [245, 216, 66] }, { name: '초록', c: [86, 189, 121] }, { name: '파랑', c: [70, 167, 238] }, { name: '남색', c: [102, 99, 206] }, { name: '보라', c: [181, 121, 227] }];
+  let clearTint = TINTS[0];
+  const tintsEl = document.getElementById('tints');
+  TINTS.forEach(t => {
+    const b = document.createElement('button'); b.className = 'tint' + (t === clearTint ? ' on' : ''); b.setAttribute('aria-label', t.name); b.title = t.name;
+    b.style.setProperty('--sw', t.c ? `radial-gradient(circle at 35% 30%,#fff 0,rgba(${t.c},.75) 45%,rgb(${t.c}))` : 'radial-gradient(circle at 35% 30%,#fff 0,#eef6ff 50%,#cfe3f5)');
+    b.onclick = () => { tintsEl.querySelectorAll('.tint').forEach(x => x.classList.remove('on')); b.classList.add('on'); clearTint = t; needDraw = true; };
+    tintsEl.appendChild(b);
+  });
+  const showTints = () => { tintsEl.hidden = !flavor.clear || !!flavor.mine; }; // 내 슬라임은 앱에서 고른 색 그대로
+  setTimeout(() => showTints(), 0);
+  chips(document.getElementById('flavors'), FLAVORS, flavor, f => `radial-gradient(circle at 35% 30%,#fff 0,${hex(f.a)} 40%,${hex(f.b)})`, f => { const had = topKind(); flavor = f; if (topKind() !== had) buildToppings(); showTints(); meshDirty = true; needDraw = true; if (f.brulee) { if (waxColor !== CARAMEL) preBrulee = waxColor; waxColor = CARAMEL; syncWaxUI(); if (waxOn) { fitBall(true); meshDirty = true; } else { ensureAudio(); coatWax(); saveCuring(true); } } else if (preBrulee) { waxColor = preBrulee; preBrulee = null; syncWaxUI(); if (waxOn) { fitBall(true); meshDirty = true; } } }); // 캐러멜은 브륄레를 고른 동안만: 저장해 둔 왁스 색은 안 건드려요
+  // 앱의 장난감 갤러리에서 '크렘 브륄레 왁뿌볼'로 열면 그 맛으로 시작해요(?flavor=brulee)
+  { const fq = new URLSearchParams(location.search).get('flavor'), f = fq === 'brulee' ? FLAVORS.find(x => x.brulee) : null; if (f && f.el) setTimeout(() => { if (!curing) f.el.click(); }, 0); } // 굳히던 브륄레가 있으면 그걸 꺼내요
+  // ---------- 파츠 크기 ----------
+  const psizeEl = document.getElementById('psize');
+  PSIZE.forEach((p, i) => {
+    const b = document.createElement('button'); b.className = 'lay' + (i === psizeIdx ? ' on' : ''); px(b, p[0], '파츠 ' + p[0]);
+    b.onclick = () => { psizeIdx = i; store('waxball-partsize', i); [...psizeEl.children].forEach((c, j) => c.classList.toggle('on', j === i)); meshDirty = true; active = true; Hap.press(); };
+    psizeEl.appendChild(b);
+  });
+  // ---------- 왁스 고르기: 겹 수와 색 ----------
+  // 한 겹 → 얇고 잘 깨져요, 세 겹 → 두툼하고 단단해요. 겹 수를 고르면 그 두께로 바로 새로 씌워요(색은 씌운 왁스에 바로)
+  const laysEl = document.getElementById('lays'), wcolsEl = document.getElementById('wcols');
+  const stageLaysEl = document.getElementById('stageLays');
+  function syncWaxUI() {
+    [...laysEl.children].forEach((b, i) => b.classList.toggle('on', i === layerIdx));
+    [...stageLaysEl.children].forEach((b, i) => b.classList.toggle('on', i === layerIdx));
+    [...wcolsEl.children].forEach((b, i) => b.classList.toggle('on', WAXC[i] === waxColor));
+  }
+  LAYERS.forEach((l, i) => {
+    const b = document.createElement('button'); b.className = 'lay'; px(b, l[0], '왁스 ' + l[0]);
+    b.onclick = () => { ensureAudio(); layerIdx = i; WAXT = l[1]; store('waxball-layers', i); syncWaxUI(); coatWax(); saveCuring(true); };
+    laysEl.appendChild(b);
+    // 줌 화면 위쪽에도 같은 버튼(누르면 그 두께로 새로 씌워요)
+    const z = document.createElement('button'); z.className = 'lay'; px(z, l[0], '왁스 ' + l[0]); z.onclick = b.onclick; stageLaysEl.appendChild(z);
+  });
+  WAXC.forEach((w, i) => {
+    const b = document.createElement('button'); b.className = 'tint'; b.setAttribute('aria-label', w.name); b.title = w.name;
+    b.style.setProperty('--sw', `radial-gradient(circle at 35% 30%,#fff 0,rgb(${w.c}) 60%)`);
+    b.onclick = () => { waxColor = w; preBrulee = null; store('waxball-waxc', i); if (w === CARAMEL) store('waxball-caramel-picked', '1'); syncWaxUI(); needDraw = true; if (waxOn) { fitBall(true); meshDirty = true; } else { ensureAudio(); coatWax(); saveCuring(true); } };
+    wcolsEl.appendChild(b);
+  });
+  syncWaxUI();
+  // ---------- 패키지 잠금(앱과 같아요) ----------
+  // 처음 세 패키지는 무료. 나머지는 보상형 광고를 한 번 보면 계속 열려 있어요(프리미엄은 전부, 11/19부터 localStorage).
+  // 연 기록은 sessionStorage에 앱(monetization.js)과 같은 이름으로 둬서, 앱에서 연 건 여기서도·여기서 연 건 앱에서도 열려 있어요.
+  const FREE_PACKS = new Set(['보석 패키지', '캔디 패키지', '핑크 우주볼 패키지']) /* 앱(monetization.js)과 똑같이 3개는 무료, 나머지는 광고 한 번으로 열어요 */, UNLOCK_KEY = 'slime-unlocked-session'; // 무료 패키지는 이름으로(목록 순서를 바꿔도 그대로)
+  // 안드로이드(1.3.1부터)는 오프라인·무광고·무결제라 전부 열려 있어요(monetization.js의 OFFLINE_FREE와 같아요). 앱 위에 띄운 창이라 부모 창의 Capacitor도 봐요
+  const OFFLINE_FREE = (() => { try { const c = window.Capacitor || (window.parent !== window && window.parent.Capacitor); return !!(c && c.getPlatform && c.getPlatform() === 'offline-build') && !(window.parent && window.parent.SlimePremium && window.parent.SlimePremium.locks); } catch (e) { return false; } })();
+  const paidOn = () => { if (OFFLINE_FREE) return true; try { return localStorage.getItem('slime-premium') === '1'; } catch (e) { return false; } };
+  const premiumOn = () => { if (OFFLINE_FREE) return true; try { if (window.parent !== window && window.parent.slimeGoldDay && window.parent.slimeGoldDay()) return true; } catch (e) {} try { return localStorage.getItem('slime-premium') === '1'; } catch (e) { return false; } };
+  const unlockedSet = () => { const rd = st => { try { const v = JSON.parse(st.getItem(UNLOCK_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }; return new Set([...rd(localStorage), ...rd(sessionStorage)]); };
+  const allOpen = () => { try { return !!(window.parent !== window && window.parent.slimeAllOpen && window.parent.slimeAllOpen()); } catch (e) { return false; } };
+  const packOpen = p => !!p.mine || premiumOn() || allOpen() || FREE_PACKS.has(p.name) || unlockedSet().has('pack:' + p.name);
+  function markLocks() {
+    TOPPINGS.forEach(t => { if (!t.el || t.id !== 'pack') return; const open = packOpen(t.pack); t.el.classList.toggle('locked', !open); let l = t.el.querySelector('.lock'); if (!open && !l) { l = document.createElement('span'); l.className = 'lock'; l.innerHTML = bmp('lock') || '🔒'; t.el.appendChild(l); } else if (open && l) l.remove(); });
+  }
+  // 보상형 광고는 앱의 공용 함수 하나로 봐요(monetization.js: 받아 둔 광고 먼저, 불러오는 중 표시, 중복 실행 막기). 앱 밖 미리보기에서는 막지 않고 열어 줘요
+  const rewardAd = () => { try { if (window.parent !== window && window.parent.slimeRewardAd) return window.parent.slimeRewardAd(); } catch (e) {} return Promise.resolve('open'); };
+  const unlockEl = document.getElementById('unlock'); let unlockFor = null;
+  function openUnlock(t) { unlockFor = t; document.getElementById('unlockName').textContent = t.name; document.getElementById('unlockPic').style.setProperty('--sw', packSwatch(t)); unlockEl.hidden = false; }
+  const closeUnlock = () => { unlockEl.hidden = true; unlockFor = null; };
+  // 안드로이드 뒤로가기: 열린 창부터 닫고, 없으면 홈 버튼처럼 앱 홈으로
+  window.slimeBack = () => { const kc = document.querySelector('.ko-confirm'); if (kc) { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); return true; } if (document.querySelector('.app').classList.contains('focus')) { setFocus(false); return true; } if (!shelfEl.hidden) { closeShelf(); return true; } if (!unlockEl.hidden) { closeUnlock(); return true; } if (window.slimeCloseDecor && window.slimeCloseDecor()) return true; document.getElementById('back').onclick(); return true; };
+  document.getElementById('unlockClose').onclick = closeUnlock;
+  unlockEl.addEventListener('click', e => { if (e.target === unlockEl) closeUnlock(); });
+  document.getElementById('unlockWatch').onclick = async () => {
+    const t = unlockFor; if (!t) return; closeUnlock();
+    const r = await rewardAd();
+    if (r === 'busy') return;
+    if (r !== 'open') { flash('광고를 끝까지 보면 파츠가 열려요'); return; }
+    try { window.parent.slimeSetAllOpen && window.parent.slimeSetAllOpen(); } catch (e) {} const u = unlockedSet(); u.add('pack:' + t.pack.name); try { localStorage.setItem(UNLOCK_KEY, JSON.stringify([...u])); } catch (e) {}
+    markLocks(); flash(t.name + ' 열었어요'); pickTopping(t);
+  };
+  // 잠깐 알림(안내 칸을 빌려 써요)
+  function flash(msg) { const old = hintEl.textContent, wasHidden = hintEl.classList.contains('hide'); hintEl.textContent = msg; hintEl.classList.remove('hide'); setTimeout(() => { hintEl.textContent = old; if (wasHidden) hintEl.classList.add('hide'); }, 1800); }
+  function pickTopping(t) {
+    document.querySelectorAll('#toppings .chip').forEach(c => c.classList.remove('on')); t.el.classList.add('on');
+    topping = t; if (t.id === 'pack') usePack(t.pack); buildToppings();
+  }
+  // 칩에는 잘라 둔 파츠 한 칸만(시트 원본을 칩마다 통째로 풀지 않게)
+  const packSwatch = t => { if (t.pack.mine) return 'radial-gradient(circle at 35% 30%,#fff 0,#ffd1ea 60%,#f59ad0)'; const c = packCells(t.pack); return c.length ? `#fff url(${cellUrl(c[0])}) center / contain no-repeat` : '#fff'; };
+  if (topping.id === 'pack' && !packOpen(topping.pack)) topping = TOPPINGS.find(t => t.id === 'pack' && packOpen(t.pack)) || TOPPINGS[0]; // 처음 고른 패키지가 잠겨 있으면 열린 패키지로(무료 사용자가 광고 없이 쓰지 않게)
+  chips(document.getElementById('toppings'), TOPPINGS, topping, t => t.id === 'pack' ? packSwatch(t) : '#fff', t => { if (t.id === 'pack' && !packOpen(t.pack)) { document.querySelectorAll('#toppings .chip').forEach(c => c.classList.toggle('on', c === topping.el)); openUnlock(t); return; } if (t === topping && t.id !== 'none') { moreTops(); return; } pickTopping(t); });
+  showCount(); markLocks();
+
+  // ---------- 고정 글자를 도트 글씨로 ----------
+  px(document.querySelector('.titles small'), 'SLIME LAB', null);
+  px(document.querySelector('h1'), '왁뿌볼');
+  document.querySelectorAll('.deco.h').forEach(e => { e.innerHTML = HEART; }); document.querySelectorAll('.deco.s').forEach(e => { e.innerHTML = SPARK; });
+  const TABN = { flavor: '맛', wax: '왁스', topping: '토핑' }; // 번역이 먼저 돌아도 원래 이름으로 그려요
+  document.querySelectorAll('.box h3').forEach(h => { const t = TABN[h.parentElement.className.match(/b-(\w+)/)[1]]; h.innerHTML = HEART + HEART + HEART + (pxOf(t) || '<span>' + t + '</span>') + SPARK; h.setAttribute('aria-label', t); });
+
+  // 꾸미기 탭: 누르면 그 칸만 펼쳐지고, 같은 탭을 다시 누르면 접혀요(공이 다시 커져요)
+  (() => {
+    const app = document.querySelector('.app'), tabs = [...document.querySelectorAll('#decorTabs button')];
+    tabs.forEach(b => { const t = TABN[b.dataset.tab]; b.innerHTML = pxOf(t) || t; b.setAttribute('aria-label', t); });
+    const setTab = name => {
+      if ((app.dataset.tab || '') === name) return;
+      if (name) app.dataset.tab = name; else delete app.dataset.tab;
+      tabs.forEach(b => b.setAttribute('aria-expanded', b.dataset.tab === name));
+      requestAnimationFrame(() => { resize(); needDraw = true; });
+    };
+    tabs.forEach(b => b.onclick = () => { setTab(app.dataset.tab === b.dataset.tab ? '' : b.dataset.tab); Hap.press(); });
+    window.slimeCloseDecor = () => { if (!app.dataset.tab) return false; setTab(''); return true; };
+  })();  px(waxBtn, '왁스 씌우기'); px(document.getElementById('zoomIn'), '크게 보기'); showClean(); px(document.querySelector('#shelfOpen span'), '보관함', null); document.getElementById('shelfOpen').setAttribute('aria-label', '보관함');
+  px(document.getElementById('smooth'), '동글동글 펴기'); px(document.getElementById('keep'), '보관하기'); px(document.getElementById('fresh'), '새로 담기');
+
+  // ---------- 매 프레임 ----------
+  let last = performance.now();
+  function tick(now) {
+    const dt = clamp((now - last) / 1000, 0, .033); last = Math.max(last, now);
+    let vMax = 0, press = 0;
+    pointers.forEach(p => {
+      p.hold = Math.min(3, p.hold + dt);
+      if (now - p.tMove > 40) { const k = Math.exp(-dt / .06); p.vx *= k; p.vy *= k; p.v = Math.hypot(p.vx, p.vy); }
+      if (p.spin || p.vi < 0) return;
+      if (p.pend) { if (p.hold < HOLD_S) return; p.pend = false; p.next = p.hold; } // 꾹: 그 자리를 깨요(누르고 있으면 천천히 한 번씩 더)
+      if (p.wax && p.hold >= p.next && waxOn) { p.next = p.hold + AGAIN_S; p.tp = now; const ok = pressWax(restAt(p.vi)); if (!ok) p.next = 1e9; }
+      // 가만히 꾹 누르면 그 자리가 천천히 쑥 들어가요
+      if (now - p.tMove > 120 || Math.hypot(p.fx - p.fx0, p.fy - p.fy0) < .05) {
+        const ws = waxAtV(p.vi);
+        const h = clayAt(p.vi);
+        if (ws >= 0 && ws < 2) { // 왁스가 붙어 있어도 꾹 누르면 쑥 들어가면서 쩍쩍 깨져요
+          gather(h, RD + .02); carve(h, dt * (.25 + .35 * Math.min(1, p.hold)), RD); smoothCand(.15);
+        } else { gather(h, RD + .02); carve(h, dt * (.5 + .7 * Math.min(1, p.hold)), RD); smoothCand(.15); }
+      }
+      vMax = Math.max(vMax, p.v); press = Math.max(press, Math.min(1, p.hold));
+    });
+    if (squeezing()) { kneadSound(vMax, press); smoothAll(.3); }
+    if (waxOn) pointers.forEach(p => { if (p.spin) return; const ws = waxAtV(p.vi), sp = clamp((p.v - .05) / 2.2, 0, 1); if (ws >= 1 && sp > 0) WaxFx.knead(sp, ws < 2 ? .7 : clamp(1.1 - (ws - 2) * .4, .2, 1), dt); });
+    // 휙 밀고 놓은 공은 조금 더 돌다가 멈춰요
+    if (!pointers.size && (spinV[0] || spinV[1])) {
+      const v = Math.hypot(spinV[0], spinV[1]);
+      if (v < .05) spinV = [0, 0]; else { rotateBy(-spinV[1], spinV[0], v * SPINK * dt); const k = Math.exp(-dt * 2.2); spinV = [spinV[0] * k, spinV[1] * k]; }
+    }
+    if (waxOn && waxCoat < 1 && !coatHold) { waxCoat = Math.min(1, waxCoat + dt * 3); meshDirty = true; }
+    if (performance.now() < popUntil) meshDirty = true;
+    if (chainQ.length) runChain(now);
+    if (R !== Rt) { R = Math.abs(Rt - R) < .3 ? Rt : R + (Rt - R) * (1 - Math.exp(-dt * 11)); prDirty = true; needDraw = true; } // 왁스를 씌울 때 바깥 크기가 그대로 유지되게 같이 줄어요
+    if (performance.now() - bounce.t < 1400) needDraw = true;
+    if (waxGeom) { waxGeom = false; refreshPlates(); meshDirty = true; }
+    if (smoothing > 0) smoothing -= dt;
+    if (slumpT > 0) slumpT -= dt;
+    if (active) { const more = settle(dt); if (!more && !pointers.size && slumpT <= 0 && smoothing <= 0) active = false; }
+    if (meshDirty) { computeMesh(); placeToppings(); fitShadow(); meshDirty = false; rotDirty = false; needDraw = true; }
+    else if (rotDirty) { placeToppings(); fitShadow(); rotDirty = false; needDraw = true; }
+    if (!needDraw) return;
+    needDraw = false;
+    adaptQuality(now);
+    draw(); statDraw++;
+  }
+  function frame(now) { try { tick(now); } catch (e) { console.error(e); } requestAnimationFrame(frame); }
+
+  // 화면(WebGL)을 잃으면: 돌아오는 대로 버퍼·그림만 다시 올려요(금·판·파츠 자리는 그대로). 3초 안에 안 돌아오면 안내하고 나가요
+  let glWait = 0;
+  function glGiveUp() {
+    if (document.hidden) { glWait = setTimeout(glGiveUp, 1000); return; } // 앱을 내려 둔 동안은 기다려요
+    flash('화면을 다시 그리지 못해서 홈으로 돌아갈게요'); if (curing) saveCuring();
+    setTimeout(() => { try { if (window.parent !== window && window.parent.closeBall) { window.parent.closeBall('home'); return; } } catch (e) {} try { sessionStorage.setItem('slime-return', 'home'); } catch (e) {} location.href = 'index.html'; }, 1800);
+  }
+  if (!initGL()) glWait = setTimeout(glGiveUp, 3000);
+  glc.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; clearTimeout(glWait); glWait = setTimeout(glGiveUp, 3000); });
+  glc.addEventListener('webglcontextrestored', () => { clearTimeout(glWait); initGL(); needDraw = true; });
+  window.addEventListener('resize', resize);
+  buildMesh(); resize(); buildToppings();
+  const qs = new URLSearchParams(location.search);
+  // 굳히던 공을 그대로 꺼내요(내 슬라임으로 연 화면은 빼고)
+  // 왁스 만들기에서 '깨 보기'로 넘어오면: 거기서 만든 모양·말랑이 색·왁스 색·겹 수 그대로 막 씌운 공으로 시작해요
+  if (qs.has('dip')) { const rgb = k => { const v = (qs.get(k) || '').split(',').map(Number); return v.length === 3 && v.every(Number.isFinite) ? v : null; }, a = rgb('a') || [255, 196, 212], b = rgb('b') || a.map(x => Math.round(x * .9)), sh = qs.get('shape');
+    loadBall({ shape: SHAPES.some(x => x.id === sh) ? sh : 'circle', flavor: { mine: true, clear: false, a, b, swirl: .3 }, tint: 0, wax: true, waxAt: Date.now(), waxc: clamp(+qs.get('waxc') || 0, 0, WAXC.length - 2), layers: clamp(+qs.get('layers') || 0, 0, LAYERS.length - 1), pack: null }); }
+  else if (!qs.has('mine')) { const r = curingOf(); if (r) { loadBall(r); cure = cureOf(waxAt); if (cure > .15) setTimeout(() => flash(cure >= 1 ? '왁스가 단단하게 다 굳었어요' : '왁스가 점점 굳고 있어요'), 300); } }
+  // 앱을 켜 둔 채 굳은 왁스: 아직 안 깼으면 다시 올 때 큼직한 판으로 바꿔요
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (curing) saveCuring(); return; } if (waxOn && curing && Math.abs(cureOf(waxAt) - cure) > .1) { const k = waxCoat; coatWax(waxAt); waxCoat = k; } });
+  if (qs.has('dev')) window.__ball = { waxUnder(x, y) { const r = glcRect(), [fx, fy] = toBall(x - r.left, y - r.top), v = pick(fx, fy); return v < 0 ? null : waxAtV(v); }, get rotM() { return rot.map(v => +v.toFixed(3)); }, shelf() { return shelfRead().map(r => ({ id: r.id, shape: r.shape, flavor: typeof r.flavor === 'string' ? r.flavor : 'mine', pack: typeof r.pack === 'string' ? r.pack : r.pack ? 'mine' : null, parts: (r.parts || []).length, wax: !!r.wax, thumb: (r.thumb || '').length })); }, coatSet(v) { coatHold = v < 1; waxCoat = v; meshDirty = true; needDraw = true; }, game() { return { on: !!game, done: !!(game && game.done), gauge: gaugeEl.lastElementChild.textContent, hidden: gaugeEl.hidden, count: countEl.textContent, cheer: !cheerEl.hidden, shape: shape.id }; }, parts() { return { tops: tops.length, shown: tops.filter(t => !t.out).length }; }, waxSet(v) { waxSt.fill(v < 1 ? 0 : v); waxDmg.fill(v); waxGeom = true; needDraw = true; }, wax() { return { on: waxOn, coat: waxCoat, n: waxN, cure, seeds: Array.from(waxSeed).map(v => +v.toFixed(2)), st: Array.from(waxSt.subarray(0, waxN)).map(v => v | 0).join(''), dmg: Array.from(waxDmg.subarray(0, waxN)).map(v => v.toFixed(1)).join(' ') }; }, cure(v) { coatWax(Date.now() - v * CURE_MS); curing = false; }, stats() { return { mesh: statMesh, up: statUp, draw: statDraw, active, dAny, verts: shellV ? shellV.length / SHELLF : 0, wallVerts: wallV ? wallV.length / SHELLF : 0 }; }, fx(n = 1, ms = 16) { for (let i = 0; i < n; i++) stepShards(ms / 1000); fxLast = performance.now(); return { shards: shards.length, pile: pile.length, h: Math.max(0, ...pileCol) }; }, fxDraw() { fxg.setTransform(1, 0, 0, 1, 0, 0); fxg.clearRect(0, 0, fxc.width, fxc.height); fxg.setTransform(dpr, 0, 0, dpr, 0, 0); for (const s of shards) drawShard(fxg, s, false); }, plates() { return Array.from({ length: waxN }, (_, p) => ({ p, st: +waxSt[p].toFixed(2), n: plOff[p + 1] - plOff[p], t: +Math.hypot(plT[p * 3], plT[p * 3 + 1], plT[p * 3 + 2]).toFixed(4), rz: +plRm[p * 9 + 8].toFixed(4) })); }, loseGL() { const x = gl && gl.getExtension('WEBGL_lose_context'); x && x.loseContext(); return x; }, restoreGL(x) { x && x.restoreContext(); }, q() { return { gdpr, qCap, qBad }; }, white() { computeMesh(); placeToppings(); draw(); const w = glc.width, h = glc.height, a = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, a); let n = 0, wt = 0; for (let i = 0; i < a.length; i += 4) { if (a[i + 3] < 200) continue; n++; if (a[i] >= 250 && a[i + 1] >= 248 && a[i + 2] >= 240) wt++; } return { px: n, white: +(wt / n * 100).toFixed(2) }; }, feedQ(ms, n) { let t = 1000; qLast = 0; for (let i = 0; i < n; i++) { adaptQuality(t); t += ms; } return { gdpr, qCap, qBad }; }, step(n = 1, ms = 16) { for (let i = 0; i < n; i++) tick(last + ms); last = performance.now(); needDraw = true; }, get st() { return { R: R * UI, cx: cx * UI, cy: cy * UI, W, H, NV, UI }; }, spin(dx, dy) { rotateBy(-dy, dx, Math.hypot(dx, dy) * SPINK); }, res(c) { if (c) { qCap = c; applyRes(); } return gdpr; }, partDebug() { const r = rot; return tops.map(t => { const f = frameAt(t), k = t.vi * 3, x = Cp[k], y = Cp[k + 1], z = Cp[k + 2], vz = r[6] * x + r[7] * y + r[8] * z, sc = DC / (DC - vz), px = (r[0] * x + r[1] * y + r[2] * z) * sc, py = (r[3] * x + r[4] * y + r[5] * z) * sc; return { f: +f.facing.toFixed(2), rr: +Math.hypot(px, py).toFixed(3), nz: +(r[6] * f.n[0] + r[7] * f.n[1] + r[8] * f.n[2]).toFixed(2), out: t.out }; }).filter(o => !o.out).sort((a, b) => b.rr - a.rr).slice(0, 12); }, rot() { return rot.map(v => +v.toFixed(3)); }, look(i) { const z = [waxSeed[i * 3], waxSeed[i * 3 + 1], waxSeed[i * 3 + 2]], l = Math.hypot(...z); z.forEach((v, k) => z[k] = v / l); let x = Math.abs(z[1]) < .9 ? [0, 1, 0] : [1, 0, 0]; x = [x[1] * z[2] - x[2] * z[1], x[2] * z[0] - x[0] * z[2], x[0] * z[1] - x[1] * z[0]]; const lx = Math.hypot(...x); x = x.map(v => v / lx); const y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]]; rot = [...x, ...y, ...z]; rotDirty = true; prDirty = true; needDraw = true; }, pick(x, y) { return pick(x, y); }, perf() { const a = performance.now(); computeMesh(); const b = performance.now(); placeToppings(); const c = performance.now(); project(); return { mesh: +(b - a).toFixed(1), tops: +(c - b).toFixed(1), project: +(performance.now() - c).toFixed(1) }; }, depth() { let m = 0, o = 0; for (let i = 0; i < NV; i++) { const r = -(D[i * 3] * N0[i * 3] + D[i * 3 + 1] * N0[i * 3 + 1] + D[i * 3 + 2] * N0[i * 3 + 2]); m = Math.max(m, r); o = Math.max(o, Math.hypot(D[i * 3], D[i * 3 + 1], D[i * 3 + 2])); } return { inward: +m.toFixed(3), maxD: +o.toFixed(3) }; } };
+  requestAnimationFrame(frame);
+  // 앱이 이 화면을 닫을 때: 소리·WebGL을 정리해요(여닫을수록 쌓이지 않게)
+  window.slimeDispose = () => { if (curing) saveCuring(); try { loopSrc && loopSrc.stop(); } catch (e) {} try { ac && ac.close(); } catch (e) {} try { gl && gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch (e) {} };
+})();
+</script>
+<script src="emoji-art.js"></script>
+</body>
+</html>

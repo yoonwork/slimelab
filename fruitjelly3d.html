@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>SLIME LAB</title>
+  <style>
+    html,body{margin:0;height:100%;overflow:hidden;background:#f3e4dc;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;-webkit-tap-highlight-color:transparent;font-family:ui-monospace,Consolas,"Noto Sans KR",monospace;color:#85255f}
+    canvas{display:block;width:100%;height:100%;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+    .bar{position:fixed;left:0;right:0;top:max(14px,env(safe-area-inset-top));display:flex;justify-content:space-between;padding:0 16px;pointer-events:none;z-index:5}
+    .bar button{pointer-events:auto;font:inherit;font-weight:800;border:3px solid #ae387e;background:#ff9fd0;color:#fff;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 4px 0 #c795cb;border-radius:0;padding:8px 12px;min-width:46px;min-height:46px;display:grid;place-items:center;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+    .bar .pixel-icon{width:22px;height:22px}
+    .hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 24px);font:700 13px/1.2 'Galmuri11',system-ui,sans-serif;background:#fff;border:2px solid #ae387e;padding:6px 12px;white-space:nowrap;transition:opacity .5s;z-index:5;pointer-events:none}
+    @font-face{font-family:'Galmuri11';font-weight:700;src:url('fonts/Galmuri11-Bold.woff2') format('woff2')}
+  </style>
+  <script src="i18n-strings.js"></script><script src="i18n.js"></script><script src="sound-setting.js"></script><script src="audio-unmute.js"></script><script src="soft-sound.js"></script><script src="orbit-zoom.js"></script>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="bar"><button id="back" aria-label="홈으로">⌂</button><button id="snd" aria-label="소리">♫</button></div>
+  <div class="hint" id="hint">꾹 눌러 보세요</div>
+<script src="pixel-icons.js"></script>
+<script>
+{ const I = window.PixelIcons; if (I) I.apply(document.getElementById('back'), 'home'); SlimeSound.button(document.getElementById('snd'));
+  const h = document.getElementById('hint'); if (window.I18N && I18N.lang !== 'ko' && I18N.t) h.textContent = I18N.t('꾹 눌러 보세요');
+  document.getElementById('back').onclick = () => { try { if (parent !== window && parent.closeBall) return parent.closeBall('home'); } catch (e) {} history.back(); }; }
+</script>
+<script type="module">
+// 과일 젤리 말랑이(3D): 과일 모양 젤리 한 덩어리. 두께만큼 빛을 먹어서 가운데는 진하고 가장자리는 맑고, 안쪽 무늬는 굴절돼 속에 든 것처럼 보여요. 몸통·물리·비닐은 발바닥 말랑이와 같은 방식이에요. 광고도 결제도 없어요.
+import * as THREE from './three.module.min.js';
+const P0 = window.parent !== window ? window.parent : null;
+const cv = document.getElementById('c');
+function toyFail(msg) { if (toyFail.done) return; toyFail.done = 1; try { if (P0 && P0.slimeToyFail) return P0.slimeToyFail(msg); } catch (e) {} try { if (P0 && P0.closeBall) return P0.closeBall(); } catch (e) {} try { location.replace('index.html'); } catch (e) {} }
+let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: false, powerPreference: 'high-performance' }); } catch (e) { toyFail('장난감을 열지 못했어요'); throw e; }
+const FRUITS = {
+  peach: { next: 'strawberry', bg: [.93, .84, .79], A: [.05, .58, .68], base: [1, .93, .84], shadow: [.72, .46, .44], leaves: [[.2, .62, -1.05, .1, .25], [.46, .5, -1.7, .08, .17]],
+    r: f => { const a = Math.abs(f); return .9 + .05 * Math.cos(2 * f) - .17 * Math.exp(-((a / .34) ** 2)) + .1 * Math.exp(-(((Math.PI - a) / .5) ** 2)); },
+    pat: `vec3 fruitPat(vec2 q){ float k = length(q - vec2(.0, -.08)); float n = fb2(q * 3.2), fib = fb2(vec2(atan(q.x, q.y + .08) * 7., k * 2.)); vec3 c = mix(vec3(.98, .42, .36), vec3(1., .86, .62), smoothstep(.12, .74, k + (n - .5) * .3)); c = mix(c, vec3(1., .93, .74), smoothstep(.5, .8, fib) * .16 * smoothstep(.3, .7, k)); float s = smoothstep(.05, .0, abs(q.x + .1 * sin(q.y * 2.)) - .004) * smoothstep(.1, .6, q.y) * .06; return c * (1. - s); }` },
+  strawberry: { next: 'orange', bg: [.93, .83, .82], A: [.08, 1.0, .9], base: [1, .9, .86], shadow: [.72, .4, .42], leaves: [[0, .72, 0, .1, .22], [.2, .68, .9, .09, .24], [-.2, .68, -.9, .09, .24], [.36, .58, 1.5, .08, .2], [-.36, .58, -1.5, .08, .2]],
+    r: f => { const a = Math.abs(f); return .78 + .1 * Math.cos(f) + .34 * Math.exp(-(((Math.PI - a) / .62) ** 2)) + .1 * Math.exp(-(((a - 1.1) / .5) ** 2)); },
+    pat: `vec3 fruitPat(vec2 q){ vec2 g = q * 6.2; float row = floor(g.y); g.x += .5 * mod(row, 2.); vec2 c = fract(g) - .5; float s = 1. - smoothstep(.06, .1, length(c * vec2(1.5, 1.))); float kk = length((q - vec2(0., .02)) * vec2(1.25, .9)), core = 1. - smoothstep(.1, .44, kk + (fb2(q * 5.) - .5) * .14), ray = smoothstep(.45, .8, fb2(q * 4.)) * smoothstep(.25, .6, kk); vec3 fl = mix(vec3(.96, .34, .34), vec3(1., .6, .56), ray * .5); return mix(mix(fl, vec3(1., .64, .6), core * .55), vec3(1., .86, .42), s * (1. - core * .7)); }` },
+  banana: { next: 'peach', nb: 26, bg: [.93, .89, .78], A: [.02, .17, 1.15], base: [1, .97, .78], shadow: [.72, .6, .34], leaves: [],
+    r: (() => { const inside = (x, y) => { const dx = x, dy = 1.16 - y, a = Math.atan2(dx, dy) / .86, rad = Math.hypot(dx, dy); return Math.abs(a) < 1 && Math.abs(rad - 1.22) < .31 * Math.sqrt(1 - a ** 4 * .92); }; return f => { let r = 0; const s = Math.sin(f), c = Math.cos(f); for (let t = .02; t < 1.5; t += .004) if (inside(t * s, t * c)) r = t; return Math.max(r, .2); }; })(),
+    pat: `float rb(vec2 p, vec2 b, float r){ vec2 d = abs(p) - b + r; return length(max(d, 0.)) + min(max(d.x, d.y), 0.) - r; }
+    // 조각마다 공처럼 빛을 받고, 젤리 바닥에 그늘을 드리워요
+    float sphH(vec2 p, float r){ return sqrt(max(0., 1. - dot(p, p) / (r * r))); }
+    vec3 shade(vec3 c, vec2 p, float r){ float h = sphH(p, r); vec2 l = p + vec2(.32, -.4) * r; float sp = pow(max(0., 1. - length(l) / (r * .42)), 3.); return c * (.5 + .6 * h) + vec3(1.) * sp * .5; }
+    vec3 put(vec3 c, vec3 col, float d){ float sh = 1. - smoothstep(0., .1, d - .02); c *= 1. - .3 * sh; return mix(c, col, 1. - smoothstep(-.01, .01, d)); }
+    vec3 fruitPat(vec2 q){ vec3 c = vec3(1., .94, .6) * (.9 + .12 * fb2(q * 3.)); vec2 p; float d, k;
+      p = (q - vec2(-.6, .15)) / .86; d = (length(p) - .2) * .86; k = length(p); float rays = .5 + .5 * sin(atan(p.y, p.x) * 18.); vec3 kw = mix(vec3(.95, .95, .72), mix(vec3(.46, .7, .16), vec3(.62, .82, .3), rays), smoothstep(.03, .08, k)); float sd = smoothstep(.75, .95, sin(atan(p.y, p.x) * 10.)) * smoothstep(.055, .07, k) * smoothstep(.115, .1, k); kw = mix(kw, vec3(.06, .05, .04), sd); kw = mix(kw, vec3(.44, .32, .14), smoothstep(.175, .2, k)); c = put(c, shade(kw, p, .24), d);
+      p = (q - vec2(-.28, .02)) * mat2(.92, -.38, .38, .92); d = rb(p, vec2(.15, .14), .05); float wv = .012 * sin(p.x * 46.); c = put(c, mix(vec3(1., .58, .1), vec3(1., .76, .24), smoothstep(-.14, .14, p.x - p.y) + wv * 8.) * (.84 + .3 * fb2(p * 10.)) * (.7 + .3 * smoothstep(0., -.05, d)), d + wv);
+      p = q - vec2(.08, -.08); d = length(p) - .2; vec3 ch = mix(vec3(.5, .02, .05), vec3(.92, .12, .12), sphH(p + vec2(.05, -.05), .22)); c = put(c, shade(ch, p, .21), d); { vec2 s = q - vec2(.1, .1); float st = abs(s.y - .22 * s.x * s.x * 6.) - .009; c = mix(c, vec3(.36, .46, .14), (1. - smoothstep(0., .008, st)) * step(-.03, s.x) * step(s.x, .24)); }
+      p = (q - vec2(.42, .03)) * mat2(.92, .38, -.38, .92); d = rb(p, vec2(.14, .15), .05); c = put(c, mix(vec3(1., .66, .14), vec3(1., .82, .3), smoothstep(-.14, .14, p.y - p.x)) * (.84 + .3 * fb2(p * 9. + 3.)) * (.7 + .3 * smoothstep(0., -.05, d)), d);
+      p = (q - vec2(.68, .19)) / .88; d = (length(p) - .18) * .88; vec2 g = fract(p * 20.) - .5; float pip = (1. - smoothstep(.1, .22, length(g * vec2(1.4, 1.)))) * step(.55, h21(floor(p * 20.))); vec3 df = mix(vec3(1., .95, .76), vec3(.06, .05, .05), pip); c = put(c, shade(df, p, .22), d);
+      return mix(c, vec3(.2, .12, .07), smoothstep(.98, 1.04, length(q - vec2(0., 1.16)) * 0. + abs(q.x) + .0)); }` },
+  orange: { next: 'banana', bg: [.94, .87, .76], A: [.05, .34, 1.0], base: [1, .95, .82], shadow: [.74, .54, .36], leaves: [],
+    r: f => .92 + .012 * Math.cos(8 * f),
+    pat: `vec3 fruitPat(vec2 q){ float k = length(q) / .92, a = atan(q.x, q.y) / 6.28318 * 8., w = abs(fract(a) - .5) * 2.; float mem = smoothstep(.9, .97, w) * step(k, .86); float streak = fb2(vec2(a * 9., k * 5.)), sac = smoothstep(.4, .62, fb2(vec2(a * 22., k * 11.))); vec3 pulp = mix(vec3(1., .62, .24), vec3(1., .84, .46), streak); pulp = mix(pulp, vec3(1., .92, .66), sac * .5); pulp = mix(pulp, vec3(1., .96, .86), mem); pulp = mix(pulp, vec3(1., .96, .86), smoothstep(.82, .86, k)); pulp = mix(pulp, vec3(1., .52, .16), smoothstep(.92, .95, k)); pulp = mix(pulp, vec3(1., .96, .86), 1. - smoothstep(.04, .1, k)); return pulp; }` },
+};
+const FK = FRUITS[new URLSearchParams(location.search).get('fruit')] ? new URLSearchParams(location.search).get('fruit') : 'peach', FR = FRUITS[FK], BG = FR.bg;
+renderer.setClearColor(new THREE.Color().setRGB(BG[0], BG[1], BG[2], THREE.LinearSRGBColorSpace), 1); renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(26, 1, .1, 60); let orbit = null, dirty = true, resScale = 1;
+const ELEV = 1.27, TY = .2;
+function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 3, Math.sqrt(2.6e6 / (w * h))) * resScale); renderer.setSize(w, h, false); camera.aspect = w / h;
+  const tv = Math.tan(camera.fov * Math.PI / 360), D = Math.max(1.16 / (.8 * tv * camera.aspect), 1.16 / (.56 * tv));
+  camera.position.set(0, TY + D * Math.sin(ELEV), D * Math.cos(ELEV)); camera.lookAt(0, TY, 0); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); if (orbit) { orbit.captureCamera(camera, { x: 0, y: TY, z: 0 }); orbit.applyCamera(camera); } dirty = true; }
+
+// ---- 모양: 윤곽은 각도별 반지름(코사인 합), 윗면은 통통한 돔. 아래 GLSL과 똑같은 식이에요. f=0이 화면 위쪽이에요 ----
+const YM = .13, HT = FK === 'banana' ? .46 : .5, NB = FR.nb || 14, BA = (() => { const N = 512, A = []; for (let n = 0; n < NB; n++) { let a = 0; for (let i = 0; i < N; i++) { const f = i / N * Math.PI * 2 - Math.PI; a += FR.r(f) * Math.cos(n * f); } A.push(a / N * (n ? 2 : 1)); } return A; })();
+const bR = f => { let r = 0; for (let n = 0; n < NB; n++) r += BA[n] * Math.cos(n * f); return r; };
+const bodySD = (x, y) => Math.hypot(x, y) - bR(Math.atan2(x, y));
+const domeK = k => HT * Math.sqrt(Math.max(0, 1 - Math.pow(Math.min(k, 1), 2.7)));
+const ellK = (x, y, cx, cy, t, rx, ry) => { const dx = x - cx, dy = y - cy, s = Math.sin(t), c = Math.cos(t); return Math.hypot((dx * c - dy * s) / rx, (dx * s + dy * c) / ry); };
+const leafK = (x, y) => { let k = 9; for (const l of FR.leaves) k = Math.min(k, ellK(x, y, ...l)); return k; };
+const padF = (x, y) => { const k = leafK(x, y); return k < 1 ? .05 * Math.sqrt(1 - k * k) : 0; };
+const rimF = d => { const t = Math.min(1, Math.max(0, d / .16)); return YM * Math.sqrt(Math.max(0, 1 - (1 - t) * (1 - t))); };
+const topH = (x, y) => YM + domeK(Math.hypot(x, y) / bR(Math.atan2(x, y))) + padF(x, y);
+const GLSL = `
+  float bR(float f){ return ${BA.map((a, n) => a.toFixed(5) + ' * cos(' + n + '. * f)').join(' + ')}; }
+  float bodySD(vec2 q){ vec2 d = q + vec2(1e-4, 2e-4); return length(d) - bR(atan(d.x, d.y)); }
+  float bodyK(vec2 q){ vec2 d = q + vec2(1e-4, 2e-4); return length(d) / bR(atan(d.x, d.y)); }
+  float ellK(vec2 q, vec2 c, float t, vec2 r){ vec2 d = q - c; float s = sin(t), co = cos(t); return length(vec2(d.x * co - d.y * s, d.x * s + d.y * co) / r); }
+  float leafK(vec2 q){ float k = 9.; ${FR.leaves.map(l => `k = min(k, ellK(q, vec2(${l[0].toFixed(3)}, ${l[1].toFixed(3)}), ${l[2].toFixed(3)}, vec2(${l[3].toFixed(3)}, ${l[4].toFixed(3)})));`).join(' ')} return k; }
+  float padH(vec2 q){ float k = leafK(q); return .05 * sqrt(max(0., 1. - k * k)); }
+  float domeH(vec2 q){ return ${HT.toFixed(3)} * sqrt(max(0., 1. - pow(min(bodyK(q), 1.), 2.7))); }
+  float topH(vec2 q){ return domeH(q) + padH(q); }
+  float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float vn2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1., 0.)), f.x), mix(h21(i + vec2(0., 1.)), h21(i + vec2(1., 1.)), f.x), f.y); }
+  float fb2(vec2 p){ return .55 * vn2(p) + .3 * vn2(p * 2.1 + 3.) + .15 * vn2(p * 4.3 + 7.); }
+  // 젤리를 굳힐 때 갇힌 작은 기포: 위쪽은 밝고 아래쪽은 그늘져요
+  vec2 bubbles(vec2 q){ vec2 g = q * 7.5, id = floor(g), f = fract(g) - .5; float on = step(.8, h21(id)), r = .06 + .13 * h21(id + 3.); vec2 c = f - (vec2(h21(id + 5.), h21(id + 9.)) - .5) * .5; float d = length(c) / r, ring = (1. - smoothstep(.72, 1., d)) * smoothstep(.3, .78, d), dot_ = 1. - smoothstep(.1, .34, length(c / r - vec2(-.32, .34))); return vec2(ring, dot_) * on; }
+  ${FR.pat}
+`;
+
+// ---- 그물: 가운데서 윤곽까지 고리로. 모서리 쪽을 촘촘하게 ----
+const C0 = [0, 0], NT = 640, NRT = 96, NRB = 10, Rr = new Float32Array(NT);
+for (let i = 0; i < NT; i++) { const a = i / NT * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); let r = .3; while (r < 1.8 && bodySD(C0[0] + r * c, C0[1] + r * s) < 0) r += .01; let lo = r - .01, hi = r; for (let j = 0; j < 14; j++) { const m = (lo + hi) / 2; if (bodySD(C0[0] + m * c, C0[1] + m * s) < 0) lo = m; else hi = m; } Rr[i] = lo; }
+const rings = NRT + NRB, nV = 1 + NT * rings + 1, pos = new Float32Array(nV * 3), side = new Float32Array(nV), idx = [];
+pos[0] = C0[0]; pos[1] = topH(C0[0], C0[1]); pos[2] = -C0[1]; side[0] = 1;
+for (let k = 0; k < rings; k++) for (let i = 0; i < NT; i++) { const v = 1 + k * NT + i, a = i / NT * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), top = k < NRT;
+  const u = top ? (k + 1) / NRT : 1 - (k - NRT + 1) / (NRB + .5), sc = top ? 1 - Math.pow(1 - u, 1.9) : u, x = C0[0] + Rr[i] * sc * c, y = C0[1] + Rr[i] * sc * s;
+  pos[v * 3] = x; pos[v * 3 + 1] = top ? (k === NRT - 1 ? YM : topH(x, y)) : Math.max(0, YM - rimF(-bodySD(x, y))); pos[v * 3 + 2] = -y; side[v] = top ? 1 : -1; }
+{ const v = nV - 1; pos[v * 3] = C0[0]; pos[v * 3 + 1] = 0; pos[v * 3 + 2] = -C0[1]; side[v] = -1; }
+for (let i = 0; i < NT; i++) { const j = (i + 1) % NT; idx.push(0, 1 + i, 1 + j); for (let k = 0; k < rings - 1; k++) { const a = 1 + k * NT + i, b = 1 + k * NT + j, c = a + NT, d = b + NT; idx.push(a, c, b, b, c, d); } const a = 1 + (rings - 1) * NT + i, b = 1 + (rings - 1) * NT + j; idx.push(a, nV - 1, b); }
+const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('aSide', new THREE.BufferAttribute(side, 1)); geo.setIndex(idx);
+
+// ---- 물리: 말랑한 판의 높이 칸(96×96). 파동 + 복원 + 줄지 않는 부피 ----
+const G = 96, SPAN = 2.6, CELL = SPAN / G, u = new Float32Array(G * G), w = new Float32Array(G * G), acc2 = new Float32Array(G * G), mask = new Uint8Array(G * G), soft = new Float32Array(G * G); let nIn = 0;
+for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const x = (i + .5) * CELL - SPAN / 2, y = (j + .5) * CELL - SPAN / 2, o = j * G + i; if (bodySD(x, y) < .05) { mask[o] = 1; nIn++; } soft[o] = 1; }
+const simHalf = new Uint16Array(G * G), simTex = new THREE.DataTexture(simHalf, G, G, THREE.RedFormat, THREE.HalfFloatType); simTex.minFilter = simTex.magFilter = THREE.LinearFilter; simTex.needsUpdate = true;
+const fingers = new Map(), rock = { x: 0, z: 0, vx: 0, vz: 0, tx: 0, tz: 0 }, sq = { s: 0, v: 0 };
+const SUB = 1 / 240, WAVE = 2.6, KS = 62, DAMP = 3.4, VISC = .02, FS = .15; // WAVE: 물결이 번지는 세기
+function substep(h) { const iC = 1 / (CELL * CELL); let sum = 0;
+  for (let j = 1; j < G - 1; j++) for (let i = 1; i < G - 1; i++) { const o = j * G + i; if (!mask[o]) continue; const c = u[o], cw = w[o], l = mask[o - 1] ? o - 1 : o, r = mask[o + 1] ? o + 1 : o, d = mask[o - G] ? o - G : o, t = mask[o + G] ? o + G : o;
+    acc2[o] = WAVE * (u[l] + u[r] + u[d] + u[t] - 4 * c) * iC - KS * c - DAMP * cw + VISC * (w[l] + w[r] + w[d] + w[t] - 4 * cw) * iC; }
+  fingers.forEach(f => { if (!f.on) return; const gx = (f.q[0] + SPAN / 2) / CELL - .5, gy = (f.q[1] + SPAN / 2) / CELL - .5, R = Math.ceil(FS * 2.6 / CELL), i0 = Math.max(1, (gx - R) | 0), i1 = Math.min(G - 2, (gx + R) | 0), j0 = Math.max(1, (gy - R) | 0), j1 = Math.min(G - 2, (gy + R) | 0), inv = 1 / (2 * FS * FS);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const o = j * G + i; if (!mask[o]) continue; const dx = (i - gx) * CELL, dy = (j - gy) * CELL, g = Math.exp(-(dx * dx + dy * dy) * inv); acc2[o] += g * (900 * (-f.d * soft[o] - u[o]) - 34 * w[o]); } });
+  for (let o = 0; o < G * G; o++) if (mask[o]) { w[o] += acc2[o] * h; u[o] += w[o] * h; sum += u[o]; }
+  if (!Number.isFinite(sum)) { u.fill(0); w.fill(0); return; } const m = sum / nIn; for (let o = 0; o < G * G; o++) if (mask[o]) u[o] -= m; /* 부피는 줄지 않아요: 눌린 만큼 다른 데가 올라와요 */ }
+function stepBody(dt) { let P = 0, cx = 0, cy = 0; fingers.forEach(f => { if (f.on) { P += f.d; cx += f.q[0] * f.d; cy += f.q[1] * f.d; } });
+  const sT = Math.min(.55, P * 1.5); sq.v += (150 * (sT - sq.s) - 9 * sq.v) * dt; sq.s += sq.v * dt;
+  rock.tx = Math.max(-.16, Math.min(.16, cy * .75)); rock.tz = Math.max(-.16, Math.min(.16, -cx * .75));
+  rock.vx += (120 * (rock.tx - rock.x) - 7 * rock.vx) * dt; rock.x += rock.vx * dt; rock.vz += (120 * (rock.tz - rock.z) - 7 * rock.vz) * dt; rock.z += rock.vz * dt; }
+const toHalf = THREE.DataUtils.toHalfFloat; function pushSim() { for (let o = 0; o < G * G; o++) simHalf[o] = toHalf(u[o]); simTex.needsUpdate = true; }
+
+// ---- 재질 ----
+const U = { uS: { value: simTex }, uRock: { value: new THREE.Matrix3() }, uSq: { value: 0 }, uBG: { value: new THREE.Vector3(...BG) } };
+const DEFORM = `
+  uniform sampler2D uS; uniform mat3 uRock; uniform float uSq;
+  float simU(vec2 q){ return texture2D(uS, q / ${SPAN.toFixed(2)} + .5).r; }
+  vec3 deform(vec3 p){ vec2 q = vec2(p.x, -p.z); float e = .05, hgt = smoothstep(.02, .36, p.y), s = simU(q); vec2 g = vec2(simU(q + vec2(e, 0.)) - simU(q - vec2(e, 0.)), simU(q + vec2(0., e)) - simU(q - vec2(0., e))) / (2. * e);
+    vec3 r = p; r.y += s * hgt; r.x -= g.x * .05 * hgt; r.z += g.y * .05 * hgt; r.xz *= 1. + .055 * uSq * (.5 + .5 * hgt); r.y *= 1. - .1 * uSq; return uRock * r; }
+`;
+const mat = new THREE.ShaderMaterial({ uniforms: U, side: THREE.DoubleSide,
+  vertexShader: `attribute float aSide; varying vec3 vP, vW; varying float vSide; ${DEFORM}
+    void main(){ vP = position; vSide = aSide; vec3 p = deform(position); vec4 w = modelMatrix * vec4(p, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: `varying vec3 vP, vW; varying float vSide; ${DEFORM} ${GLSL}
+    float rbox(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
+    float lamp(vec3 d, vec3 K, vec2 size, float soft){ vec3 X = normalize(cross(vec3(0., 1., 0.), K)), Y = cross(K, X); float c = dot(d, K); if (c < .05) return 0.; vec2 p = vec2(dot(d, X), dot(d, Y)) / c; return 1. - smoothstep(-soft, soft, rbox(p, size, .05)); }
+    float lamps(vec3 d, float soft){ return 1. * lamp(d, normalize(vec3(-.5, .74, .05)), vec2(.24, .29), soft) + .6 * lamp(d, normalize(vec3(.66, .66, .22)), vec2(.04, .42), soft * .7) + .3 * lamp(d, normalize(vec3(.1, .9, .62)), vec2(.5, .08), soft * 1.6); }
+    float lfMask(vec2 q){ return 1. - smoothstep(.97, 1.02, leafK(q)); }
+    void main(){ vec2 q = vec2(vP.x, -vP.z); float e = .0035;
+      vec2 gH = vec2(topH(q + vec2(e, 0.)) - topH(q - vec2(e, 0.)), topH(q + vec2(0., e)) - topH(q - vec2(0., e))) / (2. * e), es = vec2(.04, 0.);
+      vec2 gS = vec2(simU(q + es.xy) - simU(q - es.xy), simU(q + es.yx) - simU(q - es.yx)) / .08; float top = step(0., vSide); vec2 mic = vec2(vn2(q * 3.5) - .5, vn2(q * 3.5 + 9.) - .5) * .035; vec2 g = gH + gS * top + mic * top;
+      vec3 N = normalize(vec3(-g.x, 1., g.y)); if (vSide < 0.) N.y = -N.y; N = normalize(uRock * N);
+      vec3 V = normalize(cameraPosition - vW), L = normalize(vec3(-.4, .78, -.48));
+      float nv = max(dot(N, V), .12), nl = dot(N, L), wrap = clamp((nl + .45) / 1.45, 0., 1.), T = domeH(q) + .05, path = T / max(nv, .5);
+      // 속 무늬는 굴절된 자리에서 읽어요: 표면 아래에 들어 있는 것처럼 시점 따라 움직여요
+      vec3 Rf = refract(-V, N, .74); vec2 qi = q + vec2(Rf.x, -Rf.z) / max(-Rf.y, .35) * T * .55; vec3 base = vec3(${FR.base.map(v => v.toFixed(3)).join(', ')}), A = vec3(${FR.A.map(v => v.toFixed(3)).join(', ')});
+      vec2 bb = bubbles(qi * 1.06 + .3) + .6 * bubbles(qi * .7 - 1.1); float back = pow(clamp(dot(-L, N) * .5 + .62, 0., 1.), 2.); // 빛이 젤리를 지나 반대편 안쪽에서 환해져요
+      vec3 col = base * fruitPat(qi) * (.68 + .3 * wrap + .34 * back) * exp(-A * path);
+      col = col * (1. - .16 * bb.x) + vec3(1., .96, .9) * bb.y * .55 * (1. - lfMask(q));
+      col += base * vec3(.16, .1, .08) * exp(-T * 7.) + base * .12 * pow(1. - nv, 2.); // 가장자리는 빛이 돌아 맑아요
+      float lf = (1. - smoothstep(.97, 1.02, leafK(q))) * top; col = mix(col, vec3(.46, .66, .3) * (.72 + .4 * wrap), lf);
+      vec3 R = reflect(-V, N); float F = .04 + .96 * pow(1. - nv, 5.), lm = lamps(R, .016);
+      col = mix(col, vec3(1., .985, .97), clamp(F * .85, 0., 1.)); col += vec3(1.) * lm * .62;
+      gl_FragColor = vec4(clamp(col, 0., 1.), 1.); }` });
+const body = new THREE.Mesh(geo, mat); body.frustumCulled = false; scene.add(body);
+// 바닥: 몸통 윤곽에서 그대로 번지는 그림자
+const floorMat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false,
+  vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: `varying vec3 vW; uniform vec3 uBG; uniform float uSq; ${GLSL}
+    void main(){ vec2 q = vec2(vW.x, -vW.z) / (1. + .05 * uSq); float a = bodySD(q), b = bodySD(q - vec2(.13, -.15)); float s = .42 * exp(-max(a, 0.) * 16.) + .16 * exp(-max(b, 0.) * 4.5);
+      gl_FragColor = vec4(uBG * vec3(${FR.shadow.map(v => v.toFixed(3)).join(', ')}), clamp(s, 0., .78)); float cq = bodySD((q - vec2(.2, -.34)) * 1.25); gl_FragColor.rgb = mix(gl_FragColor.rgb, uBG * 1.05 + vec3(${FR.base.map(v => (v * .04).toFixed(3)).join(', ')}), exp(-max(cq, 0.) * 9.) * .4); }` });
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(9, 9).rotateX(-Math.PI / 2), floorMat); floor.position.y = -.002; floor.renderOrder = -1; scene.add(floor);
+
+// ---- 비닐 포장: 발바닥을 감싼 투명 봉지. 구김마다 창문 빛이 가늘게 맺혀요. 위 버튼으로 벗겨요 ----
+const BAGW = 1.42, BAGH = 1.5, BAGN = 150, bagPos = new Float32Array((BAGN + 1) * (BAGN + 1) * 3), bagIdx = [];
+for (let j = 0; j <= BAGN; j++) for (let i = 0; i <= BAGN; i++) { const o = (j * (BAGN + 1) + i) * 3; bagPos[o] = (i / BAGN * 2 - 1) * BAGW; bagPos[o + 1] = 0; bagPos[o + 2] = (j / BAGN * 2 - 1) * BAGH; if (i < BAGN && j < BAGN) { const a = j * (BAGN + 1) + i, b = a + 1, c = a + BAGN + 1, d = c + 1; bagIdx.push(a, c, b, b, c, d); } }
+const bagGeo = new THREE.BufferGeometry(); bagGeo.setAttribute('position', new THREE.BufferAttribute(bagPos, 3)); bagGeo.setIndex(bagIdx);
+const uBag = { value: 0 }, BAGFN = `
+  uniform float uBag;
+  float hsh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hsh(i), hsh(i + vec2(1., 0.)), f.x), mix(hsh(i + vec2(0., 1.)), hsh(i + vec2(1., 1.)), f.x), f.y); }
+  float crum(vec2 q){ vec2 w = q + .35 * vec2(vn(q * 1.3 + 3.), vn(q * 1.3 + 9.)); float a = abs(vn(w * 2.1) - .5), b = abs(vn(w * vec2(4.6, 2.4) + 5.) - .5), c = abs(vn(w * vec2(3., 8.) + 11.) - .5); return a * .1 + b * .05 + c * .02; }
+  float bagH(vec2 q){ float b = bodySD(q); return .03 + (.13 + .92 * domeH(q)) * smoothstep(.2, -.06, b) + .2 * smoothstep(.34, 0., b) + crum(q) * .9 + simU(q) * smoothstep(.2, -.05, b); }
+`;
+const bagMat = new THREE.ShaderMaterial({ uniforms: { ...U, uBag }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  vertexShader: `varying vec3 vP, vW; ${DEFORM} ${GLSL} ${BAGFN}
+    void main(){ vP = position; vec2 q = vec2(position.x, -position.z); vec3 p = vec3(position.x, bagH(q), position.z); p.xz *= 1. + .04 * uSq; vec3 r = uRock * p; vec4 w = modelMatrix * vec4(r, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: `varying vec3 vP, vW; ${DEFORM} ${GLSL} ${BAGFN}
+    float rbox(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
+    float lamp(vec3 d, vec3 K, vec2 size, float soft){ vec3 X = normalize(cross(vec3(0., 1., 0.), K)), Y = cross(K, X); float c = dot(d, K); if (c < .05) return 0.; vec2 p = vec2(dot(d, X), dot(d, Y)) / c; return 1. - smoothstep(-soft, soft, rbox(p, size, .05)); }
+    void main(){ vec2 q = vec2(vP.x, -vP.z); float e = .006, c0 = bagH(q); vec2 g = vec2(bagH(q + vec2(e, 0.)) - c0, bagH(q + vec2(0., e)) - c0) / e;
+      vec3 N = normalize(uRock * normalize(vec3(-g.x, 1., g.y))), V = normalize(cameraPosition - vW), R = reflect(-V, N); float nv = max(dot(N, V), .1), F = .03 + .97 * pow(1. - nv, 4.);
+      float lm = lamp(R, normalize(vec3(-.5, .74, .05)), vec2(.3, .36), .02) + .7 * lamp(R, normalize(vec3(.66, .66, .22)), vec2(.05, .5), .015) + .4 * lamp(R, normalize(vec3(.1, .9, .62)), vec2(.6, .08), .03);
+      float edge = rbox(q, vec2(${BAGW.toFixed(2)}, ${BAGH.toFixed(2)}) - .02, .03), inside = 1. - smoothstep(-.012, .004, edge), seal = (1. - smoothstep(.0, .012, abs(abs(q.y) - ${(BAGH - .13).toFixed(2)}))) * .22 + step(${(BAGH - .13).toFixed(2)}, abs(q.y)) * (.1 + .1 * step(.5, fract(q.x * 26.))), rim = (1. - smoothstep(0., .03, abs(edge + .01))) * .3;
+      float a = (.035 + F * .55 + lm * .85 + seal + rim) * inside * uBag;
+      gl_FragColor = vec4(vec3(1.), clamp(a, 0., .92)); }` });
+const bag = new THREE.Mesh(bagGeo, bagMat); bag.frustumCulled = false; bag.renderOrder = 2; scene.add(bag);
+{ const b = document.createElement('button'); b.textContent = '비닐'; b.setAttribute('aria-label', '비닐 씌우기'); b.style.cssText = 'font-size:12px;padding:0 8px'; const bar = document.querySelector('.bar'); bar.insertBefore(b, bar.lastElementChild); let on = false, tgt = 0; b.style.opacity = .55; bag.visible = false; b.onclick = () => { on = !on; tgt = on ? 1 : 0; b.style.opacity = on ? 1 : .55; SoftSound.press(.5); const t0 = performance.now(), from = uBag.value; (function fade(n) { const k = Math.min(1, (n - t0) / 260); uBag.value = from + (tgt - from) * k; bag.visible = uBag.value > .01; dirty = true; if (k < 1) requestAnimationFrame(fade); })(t0); }; }
+
+{ const b = document.createElement('button'); b.textContent = { peach: '🍑', strawberry: '🍓', orange: '🍊', banana: '🍌' }[FK]; b.setAttribute('aria-label', '다른 과일'); b.style.cssText = 'font-size:20px;padding:0 8px'; const bar = document.querySelector('.bar'); bar.insertBefore(b, bar.lastElementChild); b.onclick = () => { const q = new URLSearchParams(location.search); q.set('fruit', FR.next); location.replace(location.pathname + '?' + q); }; }
+// ---- 소리·진동 ----
+SoftSound.setup({ level: .42, press: .42 });
+const Hap = (() => { let H = null, lt = -1e9; try { H = P0 && P0.Capacitor?.isNativePlatform?.() ? P0.Capacitor.Plugins?.Haptics : null; } catch (e) {} const q = p => { try { p && p.catch && p.catch(() => {}); } catch (e) {} }; return { touch() { if (H) q(H.impact({ style: 'LIGHT' })); }, tick() { const t = performance.now(); if (!H || t - lt < 280) return; lt = t; q(H.selectionChanged()); } }; })();
+
+// ---- 만지기 ----
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hint = document.getElementById('hint');
+function hit(e) { const r = cv.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); const o = ray.ray.origin, d = ray.ray.direction, t = (.5 - o.y) / d.y; if (!(t > 0)) return null; const x = o.x + d.x * t, y = -(o.z + d.z * t); return bodySD(x, y) < .03 ? [x, y] : null; }
+function pressOn(f, q) { f.q = q; f.on = true; f.t0 = simT; Hap.touch(); SoftSound.press(.9); hint.style.opacity = 0; wake(); }
+function pressOff(f) { if (!f.on) return; f.on = false; const pw = Math.min(1, f.d / .3); if (pw > .2) SoftSound.press(.35 + pw * .45); if (pw > .35) Hap.touch(); wake(); }
+orbit = SlimeOrbitZoom.create({ element: cv, hitTest: e => !!hit(e), onChange: () => { orbit.applyCamera(camera); wake(); } });
+cv.addEventListener('pointerdown', e => { const q = hit(e); if (!q || fingers.size >= 3) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (er) {} SoftSound.down(e); const f = { on: false, q, d: 0, t0: 0, lx: e.clientX, ly: e.clientY, sndT: 0 }; fingers.set(e.pointerId, f); pressOn(f, q); });
+cv.addEventListener('pointermove', e => { const f = fingers.get(e.pointerId); if (!f) return; e.preventDefault(); const q = hit(e), now = performance.now(), sp = Math.hypot(e.clientX - f.lx, e.clientY - f.ly); f.lx = e.clientX; f.ly = e.clientY; if (q) { if (!f.on) { f.d = 0; pressOn(f, q); } else f.q = q; SoftSound.move(e); if (sp > 6 && now - f.sndT > 190) { f.sndT = now; if (sp > 14) Hap.tick(); } wake(); } else if (f.on) pressOff(f); });
+const up = e => { const f = fingers.get(e.pointerId); if (!f) return; pressOff(f); fingers.delete(e.pointerId); SoftSound.up(e); wake(); };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
+const letGo = () => { fingers.forEach(f => pressOff(f)); fingers.clear(); wake(); }; addEventListener('blur', letGo); document.addEventListener('visibilitychange', letGo);
+['touchstart', 'touchmove'].forEach(t => cv.addEventListener(t, e => e.preventDefault(), { passive: false })); ['contextmenu', 'selectstart', 'gesturestart', 'dblclick'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+
+// ---- 한 프레임 ----
+let awake = true, acc = 0, simT = 0, alive = true, rafId = 0, lastT = performance.now(), slowN = 0, runN = 0; const eul = new THREE.Euler(), m4 = new THREE.Matrix4();
+function wake() { awake = true; dirty = true; }
+function advance(dt) { simT += dt; acc += dt; let n = 0, on = 0; fingers.forEach(f => { if (f.on) on++; }); const share = on > 1 ? 1 / Math.sqrt(on) : 1;
+  fingers.forEach(f => { if (f.on) { const T = (.11 + .17 * (1 - Math.exp(-(simT - f.t0) * 1.8))) * share; f.d += (T - f.d) * (1 - Math.exp(-dt * 16)); if (!f.deep && f.d > .24) { f.deep = true; Hap.tick(); } } else f.d = 0; });
+  while (acc >= SUB && n < 10) { substep(SUB); acc -= SUB; n++; } if (n === 10) acc = 0; stepBody(dt); pushSim();
+  let e2 = 0, held = false; for (let o = 0; o < G * G; o++) e2 += w[o] * w[o] + u[o] * u[o] * 40; fingers.forEach(f => { if (f.on) held = true; }); if (!held && e2 / nIn < 2e-6 && Math.abs(sq.v) + Math.abs(sq.s) + Math.abs(rock.vx) + Math.abs(rock.vz) + Math.abs(rock.x) + Math.abs(rock.z) < 2e-3) awake = false; }
+function draw() { eul.set(rock.x, 0, rock.z); m4.makeRotationFromEuler(eul); U.uRock.value.setFromMatrix4(m4); U.uSq.value = sq.s; renderer.render(scene, camera); dirty = false; }
+function pace(raw) { if (raw >= .15) { slowN = 0; runN = 0; return; } if (++runN <= 6) return; if (raw > .042) { if (++slowN > 45 && resScale > .6) { slowN = 0; runN = 0; resScale *= .84; resize(); } } else if (slowN) slowN--; }
+function frame(now) { const raw = (now - lastT) / 1000, dt = Math.min(.05, raw); lastT = now; if (orbit.update(dt)) { orbit.applyCamera(camera); dirty = true; } if (awake && dt > 0) { advance(dt); dirty = true; pace(raw); } else { slowN = 0; runN = 0; } if (dirty) draw(); rafId = requestAnimationFrame(frame); }
+addEventListener('resize', resize); resize(); orbit.captureCamera(camera, { x: 0, y: TY, z: 0 }); orbit.applyCamera(camera); pushSim(); draw(); rafId = requestAnimationFrame(frame);
+window.slimeDispose = () => { alive = false; cancelAnimationFrame(rafId); orbit.dispose(); SoftSound.close(); scene.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); simTex.dispose(); renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) {} };
+let lostTimer = 0; cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!alive) return; clearTimeout(lostTimer); lostTimer = setTimeout(() => { if (!alive) return; alive = false; cancelAnimationFrame(rafId); toyFail('화면이 멈춰서 닫았어요'); }, 3000); });
+cv.addEventListener('webglcontextrestored', () => { clearTimeout(lostTimer); dirty = true; });
+// 시험용
+window.__toy = { step(k = 1, dt = 1 / 60) { for (let i = 0; i < k; i++) advance(dt); draw(); return this.info(); }, info() { let mn = 0, mx = 0; for (let o = 0; o < G * G; o++) { if (u[o] < mn) mn = u[o]; if (u[o] > mx) mx = u[o]; } return { dent: +mn.toFixed(4), bulge: +mx.toFixed(4), sq: +sq.s.toFixed(3), awake, fingers: fingers.size }; }, press(x, y) { const f = { on: false, q: [x, y], d: 0, t0: 0, lx: 0, ly: 0, sndT: 0 }; fingers.set('t', f); pressOn(f, [x, y]); }, release() { const f = fingers.get('t'); if (f) { pressOff(f); fingers.delete('t'); } } };
+</script>
+<script src="emoji-art.js"></script>
+</body>
+</html>

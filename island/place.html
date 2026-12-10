@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><script src="../compat.js"></script><script src="lang.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>섬 이야기 장소 · SLIME LAB</title>
+<!-- 12/06 섬 이야기: 머지 젤리로 낡은 장소를 치우기 → 고치기 → 꾸미기(셋 중 고르기) → 전·후 사진 → 이웃 → 쪽지 → 이야기 주문. 데이터는 places.js -->
+<style>
+@font-face{font-family:'Galmuri11';font-weight:700;src:url('../fonts/Galmuri11-Bold.woff2') format('woff2')}
+html,body{margin:0;height:100%;background:#f9e4ec;color:#733b57;font:700 14px/1.4 Galmuri11,system-ui,sans-serif;overflow:hidden}
+body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:#7a1f55;-webkit-tap-highlight-color:transparent;touch-action:manipulation;cursor:pointer}
+[hidden]{display:none!important}
+.key{border:solid transparent;border-width:5px 8px 12px;border-image:url(../img/mk/kc-white.png) 40 60 85 60 fill stretch;background:#f7eef2 content-box;padding:3px 8px 1px;min-height:44px;min-width:46px}
+.key:active{transform:translateY(3px);border-image-source:url(../img/mk/kc-white-dn.png)}
+.key:not(.pink):active{border-image-slice:40 60 50 60 fill}
+.key.pink{border-image-source:url(../img/mk/kc-pink.png);color:#541b3e}
+.key.pink:active{border-image-source:url(../img/mk/kc-pink-dn.png)}
+.wrap{position:absolute;inset:0;display:grid;grid-template:"bar" auto "scene" 1fr "talk" auto "acts" auto/100%;justify-items:center;gap:8px;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));box-sizing:border-box}
+.bar{grid-area:bar;width:var(--sw,100%);max-width:100%;display:flex;align-items:flex-start;gap:6px} /* 12/07 위 단추들 같은 위 선, 너비는 그림과 같게 */
+.bar h1{align-self:center}
+.bar h1{flex:1;margin:0;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar h1::before{content:"♥ ";font-size:14px}
+.bar .key{padding:3px 0 1px;box-sizing:content-box;height:44px}
+.bar svg{display:block;margin:auto;width:17px;height:17px;fill:currentColor}
+.jel{display:inline-block;width:20px;height:17px;vertical-align:-3px;background:url(../img/research/jelly.webp) center/contain no-repeat}
+.purse{flex:none;display:flex;align-items:center;gap:5px;box-sizing:content-box;height:44px;padding:3px 10px 1px;border:solid transparent;border-width:5px 8px 12px;border-image:url(../img/mk/kc-white.png) 40 60 85 60 fill stretch;background:#f7eef2 content-box;font-size:15px;color:#8a2444;font-variant-numeric:tabular-nums} /* 12/07 홈 키와 같은 키 모양·같은 높이 */
+.sbox{grid-area:scene;position:relative;width:100%;height:100%;min-height:0;display:flex;align-items:center;justify-content:center}
+.scene{position:relative;flex:none;border-radius:8px;overflow:hidden;box-shadow:0 0 0 3px #95536d,0 6px 0 rgba(0,0,0,.12);background:#9fc66f;contain:layout paint}
+.scene .st{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
+.scene .st.full{opacity:0;transition:opacity .8s ease}
+.scene .st.full.on{opacity:1}
+.scene.locked .st{filter:saturate(.55) brightness(.82)}
+.spr{position:absolute;transform:translate(-50%,-88%);image-rendering:pixelated;pointer-events:none;filter:drop-shadow(0 3px 0 rgba(70,35,20,.25))}
+.spr.pop{animation:pop .55s cubic-bezier(.3,1.6,.5,1) both}
+.spr.hop{animation:hop 1.1s ease-in-out infinite}
+@keyframes pop{from{transform:translate(-50%,-88%) scale(.2);opacity:0}to{transform:translate(-50%,-88%) scale(1);opacity:1}}
+@keyframes hop{0%,100%{transform:translate(-50%,-88%)}50%{transform:translate(-50%,-96%)}}
+.puff{position:absolute;transform:translate(-50%,-50%);background:url(../img/research/pix/fx/spawn-puff.webp) 0 0/500% 100% no-repeat;image-rendering:pixelated;pointer-events:none;animation:puff .55s steps(4) forwards}
+@keyframes puff{to{background-position:100% 0}}
+.spark{position:absolute;width:26px;height:25px;margin:-12px;background:url(art/construction/star.webp) center/contain no-repeat;pointer-events:none;image-rendering:pixelated}
+.tag{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:4px;padding:4px 9px 4px 6px;border:2px solid #9e3357;border-radius:12px;background:#fff6e9;box-shadow:0 3px 0 #8b2444;font-size:13px;color:#8a2444;white-space:nowrap;animation:bob 1.6s ease-in-out infinite;z-index:3}
+.tag small{font-size:11px;color:#a2577a}
+.tag img{width:20px;height:20px;image-rendering:pixelated}
+.tag:active{transform:translate(-50%,-46%)}
+@keyframes bob{0%,100%{margin-top:0}50%{margin-top:-5px}}
+.tag.wait{animation:none;background:#fff;border-style:dashed}
+.talk{grid-area:talk;width:var(--sw,100%);max-width:100%;height:66px;display:flex;align-items:center;gap:8px;box-sizing:border-box;cursor:pointer}
+.talk.quiet{visibility:hidden}
+.talk .face{flex:none;width:52px;height:52px;border-radius:10px;background:#fff6f0 center bottom/contain no-repeat;box-shadow:0 0 0 2px #c45b86;image-rendering:pixelated}
+.talk .face.me{background-size:300% 300%;background-position:0 0}
+.talk p{flex:1;margin:0;background:#fff;border:2px solid #c45b86;border-radius:12px;padding:8px 10px;font-size:13px;line-height:1.45;color:#6b1f43;word-break:keep-all;white-space:pre-line}
+.acts{grid-area:acts;width:var(--sw,100%);max-width:100%;min-height:62px;display:flex;gap:6px;justify-content:center;align-items:center} /* 12/07 아래 단추는 그림과 같은 너비로 가운데 */
+.acts .key{flex:1 1 0;min-width:0;font-size:13px}
+.acts .choice{flex:1;max-width:110px;height:76px;padding:2px;border:3px solid #e3b4c8;border-radius:12px;background:#fff}
+.acts .choice img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.acts .choice[aria-pressed="true"]{border-color:#c45b86;background:#ffe6f0;box-shadow:0 3px 0 #8b2444}
+.over{position:fixed;inset:0;z-index:20;background:rgba(83,40,60,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));box-sizing:border-box;animation:fade .3s both}
+@keyframes fade{from{opacity:0}}
+.photos{display:flex;gap:14px;align-items:center;justify-content:center;max-width:100%}
+.photo{background:#fffaf2;padding:7px 7px 26px;box-shadow:0 5px 0 rgba(0,0,0,.18);position:relative;animation:drop .5s cubic-bezier(.3,1.4,.5,1) both}
+.photo:nth-child(1){rotate:-3deg}.photo:nth-child(2){rotate:2.5deg;animation-delay:.25s}
+.photo .mini{position:relative;overflow:hidden;background:#9fc66f}
+.photo .mini img.st{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.photo b{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:13px;color:#8a2444}
+@keyframes drop{from{transform:translateY(-40px) scale(.8);opacity:0}}
+.note{max-width:min(78vw,320px);max-height:55vh;image-rendering:pixelated;filter:drop-shadow(0 6px 0 rgba(0,0,0,.2));animation:drop .5s both}
+.over .talk,.over .acts{max-width:440px}
+.over .talk p{background:#fff}
+@media (orientation:landscape) and (max-height:560px){
+  /* 12/07 가로: 그림 높이 = 오른쪽 칸 높이. 위 단추는 그림 위 선, 아래 단추는 그림 아래 선에 맞춰요 */
+  .wrap{--cw:min(calc((100dvh - max(10px, env(safe-area-inset-top)) - max(14px, env(safe-area-inset-bottom))) * 2 / 3),52vw);grid-template:"scene bar" auto "scene talk" 1fr "scene acts" auto/var(--cw) minmax(260px,400px);align-items:stretch;justify-items:stretch;justify-content:center;column-gap:16px}
+  .sbox{width:var(--cw);height:100%;align-items:flex-start}
+  .bar,.talk,.acts{width:100%}
+  .bar{align-self:start}
+  .talk{height:auto;min-height:66px;align-self:end}
+  .acts{align-self:end;align-items:flex-end;flex-wrap:wrap}
+  .photos{height:72vh}
+  .over .acts,.over .talk{align-self:center;justify-content:center}
+  .over .note{max-height:52vh}
+}
+@media (prefers-reduced-motion:reduce){.tag,.spr.hop{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="bar">
+    <button class="key" id="home" type="button" aria-label="섬으로"><svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path d="M7 1h2v1h1v1h1v1h1v1h1v1h1v1h1v2h-1v6H9v-4H7v4H2V9H1V7h1V6h1V5h1V4h1V3h1V2h1z"/></svg></button>
+    <h1 id="title"></h1>
+    <span class="purse" id="purse" aria-label="연구소 젤리"><i class="jel" aria-hidden="true"></i><b></b></span>
+  </header>
+  <div class="sbox" id="sbox"><div class="scene" id="scene"></div></div>
+  <div class="talk quiet" id="talk"><span class="face" aria-hidden="true"></span><p id="say"></p></div>
+  <div class="acts" id="acts"></div>
+</div>
+<script src="economy.js"></script><script src="season.js"></script><script src="life.js"></script><script src="places.js"></script>
+<script>
+(() => {
+  const P = IslandPlaces, Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
+  const p = P.place(Q.get('id') || 'path');
+  const back = () => { location.href = 'index.html'; };
+  const toLab = () => { location.href = '../slimeresearch.html?from=yard'; };
+  $('home').onclick = back;
+  window.slimeBackSoft = () => { setTimeout(back, 0); return true; }; /* 12/09 갤럭시 뒤로가기: 마당으로(한 박자 뒤 — 주소가 섬 기준으로 풀리게) */
+  if (!p || !p.ready || P.status(p) === 'hidden') { back(); return; }
+  const tr = (t) => (window.SlimeTr ? SlimeTr(t) : t);
+  const scene = $('scene'), sbox = $('sbox'), talk = $('talk'), sayEl = $('say'), acts = $('acts'), face = talk.querySelector('.face');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const IMG = (n) => p.art + n + '.webp', W = 1024, H = 1536;
+  const pct = (x, y) => ({ left: (x / W * 100) + '%', top: (y / H * 100) + '%' });
+  $('title').textContent = tr(p.name);
+  const purse = () => { $('purse').querySelector('b').textContent = P.jelly(); };
+  purse();
+
+  // ── 그림 층: 처음 그림 + 단계마다 (가린 그림, 다 드러난 그림) ──
+  const mk = (src, cls) => { const im = new Image(); im.src = src; im.alt = ''; im.className = cls; im.draggable = false; return im; };
+  const base = mk(IMG(p.stages[0]), 'st');
+  scene.append(base);
+  const layers = p.stages.slice(1).map((n) => { const m = mk(IMG(n), 'st mask'), f = mk(IMG(n), 'st full'); scene.append(m, f); return { m, f }; });
+  let pickEl = null, k = 1, growing = null;
+  const st = () => { const s = P.load(); const o = s.p[p.id] || {}; return { s, o: Object.assign({ done: [] }, o) }; };
+  let doneCache = [];
+  const cache = () => { doneCache = st().o.done.slice(); };
+  const doneTasks = () => doneCache;
+  const isFull = (s) => { const d = doneTasks(); return p.tasks.every((t, i) => t.stage > s || (d.includes(i) && !(growing && growing.j === i))); };
+  function maskOf(list) {
+    if (!list.length) return 'linear-gradient(transparent,transparent)';
+    return list.map(([x, y, r]) => 'radial-gradient(circle ' + Math.max(1, r * k).toFixed(1) + 'px at ' + (x * k).toFixed(1) + 'px ' + (y * k).toFixed(1) + 'px,#000 76%,transparent 100%)').join(',');
+  }
+  function paint() {
+    const done = doneTasks();
+    layers.forEach((L, i) => {
+      const s = i + 1, full = isFull(s);
+      L.f.classList.toggle('on', full);
+      let list = full ? [] : p.tasks.flatMap((t, j) => (t.stage === s && done.includes(j) && !(growing && growing.j === j)) ? t.spots : []);
+      if (growing && p.tasks[growing.j].stage === s && !full) list = list.concat(p.tasks[growing.j].spots.map(([x, y, r]) => [x, y, r * growing.f]));
+      const css = maskOf(list); L.m.style.webkitMaskImage = css; L.m.style.maskImage = css; L.m.hidden = full || !list.length;
+    });
+    // 다 드러난 층 아래 그림은 페이드가 끝난 뒤 그리기에서 빼요(겹친 큰 그림 줄이기)
+    let top = -1; layers.forEach((L, i) => { if (L.f.classList.contains('on')) top = i; });
+    clearTimeout(paint.t);
+    paint.t = setTimeout(() => { base.style.visibility = top >= 0 ? 'hidden' : ''; layers.forEach((L, i) => { const v = i < top ? 'hidden' : ''; L.f.style.visibility = v; L.m.style.visibility = v; }); }, 900);
+  }
+  function fit() {
+    const r = sbox.getBoundingClientRect();
+    let w = Math.min(r.width, r.height * W / H), h = w * H / W;
+    w = Math.floor(w); h = Math.floor(h);
+    scene.style.width = w + 'px'; scene.style.height = h + 'px'; k = w / W; paint();
+    document.documentElement.style.setProperty('--sw', w + 'px'); // 12/07 위·아래 단추 너비를 그림과 같게
+  }
+  new ResizeObserver(() => fit()).observe(sbox); addEventListener('resize', fit);
+
+  function sprite(src, x, y, w, cls) {
+    const im = mk(src, 'spr ' + (cls || '')); Object.assign(im.style, pct(x, y), { width: (w / W * 100) + '%' }); scene.append(im); return im;
+  }
+  function showPick(i) {
+    pickEl?.remove(); pickEl = null; if (!(i >= 0) || !p.pick) return;
+    const [x, y, w] = p.pick.at; pickEl = sprite(IMG(p.pick.items[i]), x, y, w, 'pop');
+  }
+  let guestsShown = false;
+  function showGuests(pop) {
+    if (guestsShown) return; guestsShown = true;
+    (p.guest || []).forEach((g, i) => { const e = sprite(g.img, g.at[0], g.at[1], g.w, pop ? 'pop' : 'hop'); if (pop) { e.style.animationDelay = (i * .25) + 's'; setTimeout(() => { e.classList.remove('pop'); e.classList.add('hop'); }, 700 + i * 250); } });
+  }
+  function puff(x, y, r) {
+    if (reduce) return;
+    const e = document.createElement('i'); e.className = 'puff'; const size = Math.max(70, r * 1.25) / W * 100;
+    Object.assign(e.style, pct(x, y), { width: size + '%', aspectRatio: '1' }); scene.append(e); setTimeout(() => e.remove(), 700);
+  }
+  function sparkle(x, y) {
+    if (reduce) return;
+    for (let n = 0; n < 8; n++) {
+      const e = document.createElement('i'); e.className = 'spark'; Object.assign(e.style, pct(x, y)); scene.append(e);
+      const a = n * Math.PI / 4, d = 40 + 30 * (n % 2);
+      e.animate([{ transform: 'scale(.4)', opacity: 1 }, { transform: 'translate(' + Math.cos(a) * d + 'px,' + Math.sin(a) * d + 'px) scale(1)', opacity: 0 }], { duration: 750, easing: 'ease-out' });
+      setTimeout(() => e.remove(), 800);
+    }
+  }
+  // 한 자리씩 동그랗게 드러나요
+  function reveal(j) {
+    return new Promise((res) => {
+      const t = p.tasks[j], t0 = performance.now(), T = reduce ? 1 : 650;
+      t.spots.forEach(([x, y, r], n) => setTimeout(() => puff(x, y, r), n * 90));
+      growing = { j, f: 0 };
+      const step = (now) => {
+        const f = Math.min(1, (now - t0) / T); growing.f = 1 - Math.pow(1 - f, 3); paint();
+        if (f < 1) requestAnimationFrame(step); else { growing = null; paint(); const [x, y] = t.spots[0]; sparkle(x, y); res(); }
+      };
+      requestAnimationFrame(step);
+    });
+  }
+
+  // ── 대사 ──
+  let talking = null;
+  function line([who, text]) {
+    talk.classList.remove('quiet'); face.className = 'face' + (who === 'me' ? ' me' : '');
+    face.style.backgroundImage = 'url(' + (P.face[who] || P.face.rabbit) + ')'; sayEl.textContent = tr(text);
+  }
+  function quiet() { talk.classList.add('quiet'); }
+  function tell(lines, done) {
+    let i = 0; talking = () => { i++; if (i < lines.length) { line(lines[i]); return; } talking = null; done && done(); };
+    line(lines[0]); setActs([[tr('다음'), () => talking && talking(), true]]);
+  }
+  talk.onclick = () => talking && talking();
+  function setActs(list) {
+    acts.replaceChildren();
+    for (const [label, fn, pink] of list) { const b = document.createElement('button'); b.type = 'button'; b.className = 'key' + (pink ? ' pink' : ''); b.innerHTML = label; b.onclick = fn; acts.append(b); }
+  }
+
+  // ── 할 일 표 ──
+  let tag = null;
+  function clearTag() { tag?.remove(); tag = null; }
+  function showTag() {
+    clearTag(); const { o } = st();
+    if (o.due) {
+      const t = p.tasks[o.due.t], [x, y] = t.spots[0];
+      tag = document.createElement('button'); tag.type = 'button'; tag.className = 'tag wait'; tag.setAttribute('aria-label', tr(t.n));
+      tag.innerHTML = '<img alt="" src="art/construction/clock.webp"><small></small>'; tag.querySelector('small').textContent = tr(t.n);
+      Object.assign(tag.style, pct(x, y)); tag.onclick = () => tell([t.wait1], home); scene.append(tag); return;
+    }
+    const j = P.next(p); if (j < 0) return;
+    const t = p.tasks[j], [x, y] = t.tag || t.spots[0];
+    tag = document.createElement('button'); tag.type = 'button'; tag.className = 'tag'; tag.setAttribute('aria-label', tr(t.n) + ' ' + t.cost);
+    tag.innerHTML = '<i class="jel" aria-hidden="true"></i><b>' + t.cost + '</b><small></small>'; tag.querySelector('small').textContent = tr(t.n);
+    Object.assign(tag.style, pct(x, y)); tag.onclick = () => doTask(j); scene.append(tag);
+  }
+  let busy = false;
+  async function doTask(j) {
+    if (busy) return; busy = true; const t = p.tasks[j]; const r = await P.tx(() => P.pay(p.id, j)); busy = false; cache();
+    if (!r.ok) {
+      if (r.need > 0) { tell([[t.say[0], '“젤리가 ' + r.need + '개 모자라요!\n연구소 주문을 채우면 금방 모여요.”']], () => setActs([[tr('연구소 가기'), toLab, true], [tr('닫기'), home]])); }
+      return;
+    }
+    if (busy) return; busy = true; clearTag(); purse(); setActs([]);
+    if (r.wait) { tell([t.wait1], () => { busy = false; home(); }); return; }
+    await reveal(j); busy = false;
+    tell([t.say], home);
+  }
+
+  // ── 완성: 고르기 → 전·후 사진 → 이웃 → 쪽지 → 이야기 주문 ──
+  function choosing(again) {
+    clearTag(); let sel = st().o.pick >= 0 ? st().o.pick : -1;
+    const draw = () => {
+      acts.replaceChildren();
+      p.pick.items.forEach((n, i) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'choice'; b.setAttribute('aria-pressed', String(i === sel)); b.setAttribute('aria-label', tr(p.pick.n) + ' ' + (i + 1));
+        b.append(mk(IMG(n), '')); b.onclick = () => { sel = i; showPick(i); draw(); }; acts.append(b);
+      });
+      const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'key pink'; ok.textContent = tr('이걸로'); ok.disabled = sel < 0; ok.style.maxWidth = '96px';
+      ok.onclick = async () => { if (sel < 0 || !(await P.tx(() => P.choose(p.id, sel)))) return; tell([p.pick.like], again ? home : completeFlow); }; acts.append(ok);
+    };
+    line(p.pick.ask); talking = null; draw();
+  }
+  function photoFrame(final, label) {
+    const f = document.createElement('div'); f.className = 'photo';
+    const m = document.createElement('div'); m.className = 'mini';
+    m.append(mk(IMG(final ? p.stages[p.stages.length - 1] : p.stages[0]), 'st'));
+    if (final) {
+      const o = st().o;
+      const add = (src, x, y, w) => { const im = mk(src, 'spr'); Object.assign(im.style, pct(x, y), { width: (w / W * 100) + '%' }); m.append(im); };
+      if (o.pick >= 0) add(IMG(p.pick.items[o.pick]), ...p.pick.at);
+      (p.guest || []).forEach((g) => add(g.img, g.at[0], g.at[1], g.w));
+    }
+    const b = document.createElement('b'); b.textContent = label; f.append(m, b); return f;
+  }
+  function photos(done) {
+    quiet(); acts.replaceChildren(); talking = null;
+    const ov = document.createElement('div'); ov.className = 'over'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', tr('전·후 사진'));
+    const row = document.createElement('div'); row.className = 'photos';
+    const a = photoFrame(false, tr('처음')), b = photoFrame(true, tr('지금')); row.append(a, b);
+    const close = document.createElement('button'); close.type = 'button'; close.className = 'key pink'; close.textContent = tr('좋아!'); close.style.minWidth = '140px';
+    close.onclick = () => { ov.remove(); done && done(); };
+    ov.append(row, close); document.body.append(ov);
+    const size = () => {
+      const land = innerWidth > innerHeight, availH = innerHeight * (land ? .7 : .62), availW = innerWidth - 60;
+      let h = Math.min(availH, (availW / 2 - 14) * H / W); const w = h * W / H;
+      for (const f of [a, b]) Object.assign(f.querySelector('.mini').style, { width: w + 'px', height: h + 'px' });
+    };
+    size(); addEventListener('resize', size, { once: true });
+  }
+  function noteView(done) {
+    quiet(); acts.replaceChildren(); talking = null;
+    const ov = document.createElement('div'); ov.className = 'over'; ov.setAttribute('role', 'dialog');
+    const im = mk(IMG(p.note.img), 'note');
+    const t = talk.cloneNode(true); t.classList.remove('quiet'); t.id = ''; t.querySelector('p').id = '';
+    const a = document.createElement('div'); a.className = 'acts';
+    ov.append(im, t, a); document.body.append(ov);
+    let i = 0;
+    const show = () => {
+      const [who, text] = p.note.say[i]; const f = t.querySelector('.face'); f.className = 'face' + (who === 'me' ? ' me' : ''); f.style.backgroundImage = 'url(' + P.face[who] + ')'; t.querySelector('p').textContent = tr(text);
+      a.replaceChildren(); const b = document.createElement('button'); b.type = 'button'; b.className = 'key pink'; b.textContent = tr('다음');
+      b.onclick = () => { i++; if (i < p.note.say.length) show(); else { ov.remove(); done && done(); } }; a.append(b);
+    };
+    t.onclick = () => a.querySelector('button')?.click(); show();
+  }
+  // 쪽지를 끝까지 읽은 뒤에야 '읽음' → 다음 장소가 열려요
+  function readNote() {
+    noteView(async () => { await P.tx(() => P.readNote(p.id)); home(); }); // 12/07 사용자: 이야기 주문 뺌
+  }
+  async function completeFlow() {
+    const o = P.load().p[p.id] || {};
+    if (!o.fin && !(await P.tx(() => P.finish(p.id)))) { home(); return; }
+    cache();
+    photos(() => {
+      showGuests(true); sparkle(W / 2, H / 2);
+      tell(p.after, readNote);
+    });
+  }
+
+  // ── 지금 상태에 맞는 화면 ──
+  function home() {
+    talking = null; quiet(); cache(); paint(); purse();
+    const s = P.load(), o = Object.assign({ done: [] }, s.p[p.id] || {}), status = P.status(p, s);
+    scene.classList.toggle('locked', status === 'locked');
+    if (status === 'locked') {
+      clearTag(); const q = P.PLACES.slice(0, p.index).reverse().find((x) => x.ready);
+      line([p.enter[0][0], '“앗, 아직 못 들어가요!\n먼저 ‘' + (q ? q.name : '') + '’ 쪽지부터 읽어 볼까요?”']);
+      setActs([[tr('섬으로'), back, true]]); return;
+    }
+    if (o.pick >= 0) showPick(o.pick);
+    if (status === 'done') {
+      clearTag(); showGuests(false);
+      const list = [[tr('사진'), () => photos(home)], [tr(p.pick.n), () => choosing(true)]];
+      if (!o.note) list.unshift([tr('쪽지'), readNote, true]);
+      const inner = P.PLACES.find((q) => q.inside === p.id && P.status(q, s) !== 'hidden'); // 12/07 카페 안으로
+      if (inner) list.push([tr(inner.name), () => { location.href = 'place.html?id=' + inner.id; }, !!o.note && !(s.p[inner.id] && s.p[inner.id].fin)]);
+      setActs(list); return;
+    }
+    if (o.done.length >= p.tasks.length) { if (!(o.pick >= 0)) { choosing(false); return; } completeFlow(); return; }
+    showTag(); setActs([]);
+  }
+  async function start() {
+    const s = P.load(), o = s.p[p.id];
+    if (P.status(p, s) === 'open' && o && o.due && await P.tx(() => P.ripen(p.id))) {
+      cache(); growing = { j: o.due.t, f: 0 }; fit(); // 하룻밤 지나 완성
+      const j = o.due.t; reveal(j).then(() => tell([p.tasks[j].say], home)); return;
+    }
+    cache(); fit();
+    if (P.status(p, s) === 'open' && !(o && o.seen)) { await P.tx(() => P.mark(p.id, 'seen')); cache(); tell(p.enter, home); return; }
+    home();
+  }
+  Promise.all([base, ...layers.map((l) => l.f)].map((im) => im.decode().catch(() => {}))).then(start);
+  // 시험용
+  window.__place = { info: () => ({ id: p.id, status: P.status(p), state: P.load().p[p.id] || null, jelly: P.jelly(), tag: !!tag, acts: [...acts.querySelectorAll('button')].map((b) => b.textContent || b.getAttribute('aria-label')), say: talk.classList.contains('quiet') ? '' : sayEl.textContent, over: !!document.querySelector('.over') }),
+    tapTag: () => tag && tag.click(), act: (i) => acts.querySelectorAll('button')[i]?.click(), overAct: () => document.querySelector('.over .key')?.click() };
+})();
+</script>
+</body>
+</html>

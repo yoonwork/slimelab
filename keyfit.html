@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
+<title>SLIME LAB</title>
+<!-- 12/7 사용자 "ㄱㄱ": 키보드 다시 맞추기 — 시안 ~/Documents/Codex/키보드맞추기_시안_1207(사용자 고름), 그림 재료 ~/Documents/Codex/키보드맞추기_에셋_1207(아스트라).
+     한 판: 키캡이 빠진 키보드 + 바닥에 겹겹이 쌓인 키캡 더미 → 가려지지 않은 키캡만 톡 → 열린 줄의 제자리 구멍으로 딸깍.
+     열린 줄은 위에서부터 몇 줄만(판마다 1~3줄) — 지금 못 넣는 키캡은 임시 트레이 4칸. 줄이 다 차면 다음 줄이 열리고 트레이에서 저절로 들어감.
+     트레이가 꽉 차서 더 못 움직이면 "앗 꽉 찼어요" — 광고 보고 한 칸(+1, 판마다 한 번) · 되돌리기 무료. 시간 제한 없음.
+     진행 저장 localStorage 'slimelab.keyfit.v1'. 따로 만든 판 — 게임 목록 연결은 사용자 OK 뒤 -->
+<style>
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;background:#f6c9d4;font-family:ui-rounded,"Noto Sans KR",system-ui,sans-serif;color:#85255f}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;font-weight:800;color:#85255f;border:3px solid #ae387e;background:#fff3f8;box-shadow:inset 3px 3px #fff,inset -3px -3px #f6c7dc,0 4px 0 #c795cb;border-radius:0;min-width:48px;min-height:48px;padding:4px 8px;display:inline-flex;align-items:center;justify-content:center;gap:6px;touch-action:manipulation;cursor:pointer}
+button:active{transform:translateY(2px);box-shadow:inset 3px 3px #fff,inset -3px -3px #f6c7dc,0 2px 0 #c795cb}
+button img{image-rendering:pixelated;pointer-events:none}
+button:disabled{opacity:.45}
+[hidden]{display:none!important}
+.bar{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));pointer-events:none;z-index:7}
+.bar>*{pointer-events:auto}
+.bar .pixel-icon{width:22px;height:22px}
+#title{flex:1;height:30px;border:3px solid #ae387e;background:#fff7fb;box-shadow:inset 2px 2px #f6c7dc;position:relative;pointer-events:none;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;overflow:hidden}
+#title i{position:absolute;left:0;top:0;bottom:0;width:0;background:#ffc0dd;transition:width .25s steps(6)}
+#title span{position:relative}
+.tool{position:fixed;z-index:3;width:50px;height:50px;padding:0}
+.tool.pulse{animation:pulse 1s steps(4) infinite}
+@keyframes pulse{0%,100%{background:#fff3f8}50%{background:#ffd34d}}
+#plus{position:fixed;z-index:3;flex-direction:column;gap:0;width:64px;height:58px;padding:2px;font-size:15px;line-height:1.05}
+#plus small{font-size:10px;font-weight:700}
+#plus.pulse{animation:pulse 1s steps(4) infinite}
+#full{position:fixed;z-index:3;font-size:13px;font-weight:800;pointer-events:none;color:#ae387e}
+#done{position:fixed;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px}
+#done .t{display:flex;flex-direction:column;gap:2px}
+#done .t small{font-size:12px;opacity:.75}
+#done .t b{font-size:19px}
+#done .stars{display:flex;gap:2px}
+#done .stars img{width:20px;height:20px;image-rendering:pixelated}
+#toShelf{height:52px;padding:0 14px;font-size:15px}
+</style>
+<script src="sound-setting.js"></script><script src="audio-unmute.js"></script>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="bar"><button id="home" aria-label="홈으로">⌂</button><div id="title"><i></i><span id="ttl"></span></div><button id="snd" aria-label="소리">♫</button><button id="back" aria-label="진열장">‹</button></div>
+<button id="undo" class="tool" aria-label="되돌리기" hidden></button><button id="hint" class="tool" aria-label="힌트" hidden></button>
+<button id="plus" aria-label="광고 보고 트레이 한 칸 더" hidden><span id="plusTop"></span><small>광고 보고 한 칸</small></button>
+<div id="full" hidden>앗 꽉 찼어요</div>
+<div id="done" hidden><div class="t"><small id="dnN"></small><b id="dnT"></b><div class="stars" id="stars"></div></div><button id="toShelf">진열장으로</button></div>
+<div id="safe" style="position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)"></div>
+<script src="pixel-icons.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), QS = new URLSearchParams(location.search), MUTE = QS.has('mute');
+const A = 'keyfit/', KEY = 'slimelab.keyfit.v1';
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
+const mkc = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const load = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
+const ease = t => 1 - Math.pow(1 - t, 3), backOut = t => { const s = 1.7; t -= 1; return t * t * ((s + 1) * t + s) + 1; };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function rr(x, c, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+const rrect = (c, x, y, w, h, r) => rr(x, c, y, w, h, Math.min(r, w / 2, h / 2));
+
+/* ---- 키캡 그림: 아이콘 이름 → 키캡 색 (같은 그림은 늘 같은 색) ---- */
+const ICONS = ['cat_calico', 'cat_gray', 'cat_orange', 'cat_cream', 'cat_lilac', 'heart', 'star', 'moon', 'paw', 'flower', 'pear', 'peach', 'cloud', 'fish', 'bunny', 'bear', 'frog', 'drop', 'lemon', 'sparkle'];
+const CAPCOL = { heart: 'pink', peach: 'pink', bunny: 'pink', star: 'butter', pear: 'butter', lemon: 'butter', moon: 'lilac', paw: 'lilac', sparkle: 'lilac', cat_lilac: 'lilac', flower: 'mint', frog: 'mint', cloud: 'sky', fish: 'sky', drop: 'sky' };
+const capCol = t => CAPCOL[t] || 'cream';
+const EMO = { cat_calico: '🐱', cat_gray: '🐈‍⬛', cat_orange: '😺', cat_cream: '🐱', cat_lilac: '😸', heart: '💗', star: '⭐', moon: '🌙', paw: '🐾', flower: '🌼', pear: '🍐', peach: '🍑', cloud: '☁️', fish: '🐟', bunny: '🐰', bear: '🐻', frog: '🐸', drop: '💧', lemon: '🍋', sparkle: '✨' };
+const CAPFB = { cream: ['#fff6ea', '#f1dcc6'], pink: ['#ffe0ea', '#f5b8cc'], lilac: ['#efe2ff', '#cdb3ea'], mint: ['#e3f8ee', '#b5e2cc'], butter: ['#fff3c9', '#f0d58f'], sky: ['#e2f2ff', '#b3d6f0'] };
+/* 그 판의 키보드: 몸 모양 · 색 · 줄(왼→오) · 한 번에 열리는 줄 수 */
+const LEVELS = [
+  { name: '숫자 키패드', body: 'plain', col: 'pink', open: 1, rows: [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9']] },
+  { name: '고양이 키보드', body: 'cat', col: 'pink', open: 1, rows: [['1', '2', '3', '4'], ['cat_calico', 'cat_gray', 'cat_orange', 'cat_cream'], ['heart', 'star', 'moon', 'paw'], ['flower', 'pear', 'peach', 'cat_lilac']] },
+  { name: '구름 키보드', body: 'plain', col: 'sky', open: 1, rows: [['cloud', 'drop', 'cloud', 'drop'], ['5', '6', '7', '8'], ['fish', 'star', 'fish', 'moon'], ['sparkle', 'cloud', 'sparkle', 'drop']] },
+  { name: '토끼 키보드', body: 'bunny', col: 'lilac', open: 2, rows: [['1', '2', '3', '4', '5'], ['bunny', 'heart', 'bunny', 'heart', 'bunny'], ['flower', 'star', 'moon', 'star', 'flower'], ['peach', 'paw', 'sparkle', 'paw', 'peach']] },
+  { name: '과일 키보드', body: 'plain', col: 'butter', open: 2, rows: [['pear', 'peach', 'lemon', 'peach', 'pear'], ['6', '7', '8', '9', '0'], ['lemon', 'flower', 'pear', 'flower', 'lemon'], ['peach', 'heart', 'drop', 'heart', 'peach'], ['flower', 'pear', 'lemon', 'peach', 'flower']] },
+  { name: '곰 키보드', body: 'bear', col: 'cream', open: 2, rows: [['bear', '1', '2', '3', 'bear'], ['heart', 'paw', 'bear', 'paw', 'heart'], ['moon', 'star', 'cloud', 'star', 'moon'], ['lemon', 'bear', 'flower', 'bear', 'lemon'], ['paw', 'sparkle', 'heart', 'sparkle', 'paw']] },
+  { name: '개구리 키보드', body: 'frog', col: 'mint', open: 2, rows: [['frog', 'drop', 'frog', 'drop', 'frog', 'drop'], ['1', '2', '3', '4', '5', '6'], ['flower', 'fish', 'flower', 'fish', 'flower', 'fish'], ['cloud', 'frog', 'star', 'frog', 'cloud', 'star'], ['drop', 'flower', 'sparkle', 'flower', 'drop', 'sparkle']] },
+  { name: '반짝 고양이 키보드', body: 'cat', col: 'lilac', open: 3, rows: [['cat_calico', 'cat_gray', 'cat_orange', 'cat_cream', 'cat_lilac', 'cat_gray'], ['7', '8', '9', '0', '1', '2'], ['sparkle', 'heart', 'star', 'moon', 'heart', 'sparkle'], ['paw', 'cat_cream', 'paw', 'cat_orange', 'paw', 'cat_calico'], ['star', 'moon', 'sparkle', 'heart', 'moon', 'star'], ['cat_lilac', 'paw', 'heart', 'heart', 'paw', 'cat_gray']] }];
+const BODY = { pink: ['#ffe6ee', '#f8c3d4', '#e79bb6'], sky: ['#e6f3ff', '#bcdcf5', '#8fbde0'], lilac: ['#f1e6ff', '#d8c2f2', '#b393dc'], butter: ['#fff5d6', '#f6dfa0', '#dcb862'], cream: ['#fff4e8', '#f3dcc3', '#d8b48f'], mint: ['#e6faf1', '#bfe9d6', '#8fcfb2'] };
+const TRAY = 4, PH = 760; /* 더미 판: 가로 1000 × 세로 760 */
+
+/* ---- 소리·진동 (sortroom.html 과 같은 방식) ---- */
+const SND = { key: [1, 2, 3, 4, 5, 6, 7, 8].map(n => `fidget/sfx/key_0${n}.m4a`), pick: [1, 2, 3, 4, 5].map(n => `fidget/sfx/pop_0${n}.wav`), lift: [1, 2, 3, 4].map(n => `fidget/sfx/wax-click-${n}.wav`),
+  hard: [1, 2, 3, 4].map(n => `fidget/sfx/marble_0${n}.wav`), ting: ['fidget/sfx/star_ting_01.m4a', 'fidget/sfx/star_ting_02.m4a'], big: ['fidget/sfx/lift_ding.wav'], charm: [1, 2, 3, 4, 5, 6].map(n => `fidget/sfx/charm-click-${n}.wav`), cloth: [1, 2, 3, 4].map(n => `fidget/sfx/wrap_0${n}.m4a`) };
+let ac = null, out = null; const bufs = {};
+try { if (!MUTE) { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = .9; out.connect(ac.destination);
+  for (const k in SND) { bufs[k] = []; for (const f of SND[k]) fetch(f).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(x => bufs[k].push(x)).catch(() => {}); } } } catch (e) { ac = null; }
+let voices = 0; const lastPlay = {};
+function play(k, vol = 1, rate = 1, gap = 35) { if (!ac || (window.SlimeSound && !SlimeSound.on()) || (window.slimeAudioActive && !slimeAudioActive())) return; const L = bufs[k]; if (!L || !L.length) return;
+  const now = performance.now(); if (voices > 7 || now - (lastPlay[k] || 0) < gap) return; lastPlay[k] = now;
+  try { if (ac.state !== 'running') ac.resume(); const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = L[(Math.random() * L.length) | 0]; s.playbackRate.value = rate * (.94 + Math.random() * .12); g.gain.value = vol; s.connect(g).connect(out); voices++; setTimeout(() => voices--, s.buffer.duration / s.playbackRate.value * 1000 + 30); s.start(); } catch (e) {} }
+const Hap = (() => { let H = null, lt = -1e9; try { H = parent.Capacitor?.isNativePlatform?.() ? parent.Capacitor.Plugins?.Haptics : null; } catch (e) {}
+  return { hit(style = 'LIGHT', gap = 45) { const n = performance.now(); if (!H || n - lt < gap) return; lt = n; try { H.impact({ style }).catch(() => {}); } catch (e) {} } }; })();
+
+/* ---- 그림: 빈 키캡 6색 · 아이콘 20개 · 고양이 · 바닥 · 진열장 (없으면 코드로 그림) ---- */
+const IMG = {};
+async function loadArt() { const L = [];
+  for (const c in CAPFB) L.push(['cap_' + c, 'cap_' + c + '.png']); for (const i of ICONS) L.push(['icon_' + i, 'icon_' + i + '.png']);
+  L.push(['kitten', 'kitten_happy.png'], ['bg_p', 'bg_floor_p.png'], ['bg_l', 'bg_floor_l.png'], ['shelf', 'shelf.png']);
+  await Promise.all(L.map(async ([k, f]) => { IMG[k] = await load(A + f.replace(/\.png$/, '.webp')) || await load(A + f); })); }
+let SH = { shelves: [.215, .43, .645, .86], x0: .14, x1: .86 }; /* 진열장 선반 윗면 y · 안쪽 x (결과.md 재서 맞춤) */
+/* 키캡 한 개 그림(256) — 키캡 + 윗면 그림/숫자, 그림자·가려짐 실루엣도 같이 */
+const SPR = {}, CS = 256;
+function capSprite(t) { if (SPR[t]) return SPR[t]; const c = mkc(CS, CS), x = c.getContext('2d'), col = capCol(t), cap = IMG['cap_' + col];
+  if (cap) x.drawImage(cap, 0, 0, CS, CS);
+  else { const [hi, lo] = CAPFB[col]; x.fillStyle = lo; rrect(x, 12, 22, CS - 24, CS - 28, 44); x.fill(); x.fillStyle = hi; rrect(x, 16, 12, CS - 32, CS - 48, 40); x.fill(); x.fillStyle = 'rgba(255,255,255,.65)'; rrect(x, 34, 22, CS - 90, 18, 9); x.fill(); x.strokeStyle = 'rgba(133,37,95,.18)'; x.lineWidth = 3; rrect(x, 12, 12, CS - 24, CS - 18, 44); x.stroke(); }
+  const fx = CS / 2, fy = CS * .44;
+  if (ICONS.includes(t)) { const im = IMG['icon_' + t], s = CS * .58; if (im) x.drawImage(im, fx - s / 2, fy - s / 2, s, s); else { x.font = `${CS * .42}px system-ui, "Apple Color Emoji"`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(EMO[t] || '♥', fx, fy + 6); } }
+  else { x.font = `900 ${CS * .5}px ui-rounded, "Arial Rounded MT Bold", "Noto Sans KR", sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#8a5240'; x.fillText(t, fx, fy + CS * .03); }
+  const sh = mkc(150, 150), y = sh.getContext('2d'); y.shadowColor = 'rgba(96,28,66,.45)'; y.shadowBlur = 8; y.shadowOffsetX = 400; y.drawImage(c, 15 - 400, 18, 120, 120);
+  const si = mkc(CS, CS), z = si.getContext('2d'); z.drawImage(c, 0, 0); z.globalCompositeOperation = 'source-in'; z.fillStyle = '#4a1838'; z.fillRect(0, 0, CS, CS);
+  const gl = mkc(170, 170), w = gl.getContext('2d'); w.shadowColor = 'rgba(255,236,120,1)'; w.shadowBlur = 14; w.shadowOffsetX = 400; for (let k = 0; k < 3; k++) w.drawImage(c, 25 - 400, 25, 120, 120);
+  return SPR[t] = { c, sh, si, gl }; }
+/* 겹침 판정용 모양: 둥근 네모 */
+const MS = 40, MASK = new Uint8Array(MS * MS); for (let y = 0; y < MS; y++) for (let x = 0; x < MS; x++) { const dx = Math.max(0, Math.abs(x + .5 - MS / 2) - MS * .3), dy = Math.max(0, Math.abs(y + .5 - MS / 2) - MS * .3); MASK[y * MS + x] = Math.hypot(dx, dy) < MS * .15 ? 1 : 0; }
+
+/* ---- 판 만들기: 키캡 더미 → 누가 누구를 가리는지 → 풀 수 있는지·어려움 ---- */
+function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+const shuffle = (a, R) => { for (let i = a.length - 1; i > 0; i--) { const j = (R() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function cellsOf(it, G) { const out = [], rad = it.D * .72, ca = Math.cos(-it.a), sa = Math.sin(-it.a);
+  for (let gy = Math.floor((it.y - rad) / G); gy <= Math.floor((it.y + rad) / G); gy++) for (let gx = Math.floor((it.x - rad) / G); gx <= Math.floor((it.x + rad) / G); gx++) {
+    const dx = (gx + .5) * G - it.x, dy = (gy + .5) * G - it.y, u = (dx * ca - dy * sa) / it.D + .5, v = (dx * sa + dy * ca) / it.D + .5;
+    if (u >= 0 && v >= 0 && u < 1 && v < 1 && MASK[((v * MS) | 0) * MS + ((u * MS) | 0)]) out.push((gy + 50) * 1000 + gx + 50); }
+  return out; }
+function blockersOf(items) { const G = 10, cnt = new Map(), byCell = new Map();
+  items.forEach((it, i) => { for (const c of cellsOf(it, G)) { let L = byCell.get(c); if (!L) byCell.set(c, L = []); for (const j of L) { const k = j * 1000 + i; cnt.set(k, (cnt.get(k) || 0) + 1); } L.push(i); } });
+  const B = items.map(() => []); for (const [k, n] of cnt) if (n >= 3) B[(k / 1000) | 0].push(k % 1000); return B; }
+function boardOf(L) { const slots = [], rowOf = []; L.rows.forEach((r, ri) => r.forEach(t => { slots.push(t); rowOf.push(ri); })); return { slots, rowOf, nr: L.rows.length, nc: Math.max(...L.rows.map(r => r.length)) }; }
+const TARGET = [[0, 0], [0, .1], [.05, .2], [.1, .3], [.15, .35], [.2, .4], [.22, .45], [.25, .5]];
+function genLevel(li, seed) { const L = LEVELS[li], bd = boardOf(L), [lo, hi] = TARGET[li] || [.25, .5]; let last = null, bestD = 9;
+  for (let t = 0; t < 50; t++) { const R = rng(seed * 31 + t * 104729 + li * 7919 + 11), kinds = shuffle(bd.slots.slice(), R), n = kinds.length, D = clamp(330 - n * 7.5, 170, 270), spread = 190 + 34 * Math.sqrt(n), limX = 500 - D * .55, limY = PH / 2 - D * .55;
+    const items = kinds.map((t2, i) => { const ang = R() * Math.PI * 2, r = spread * Math.pow(R(), .62); return { i, t: t2, D, x: 500 + clamp(Math.cos(ang) * r * 1.2, -limX, limX), y: PH / 2 + clamp(Math.sin(ang) * r * .8, -limY, limY), a: (R() - .5) * .9 }; });
+    const lv = { L, bd, items, B: blockersOf(items), t: items.map(it => it.t) }; last = last || lv;
+    const sol = solve(lv, initState(lv)); if (!sol) continue; lv.sol = sol;
+    const d = naiveStuck(lv, rng(seed + t * 7 + 3)); lv.diff = d; const off = d < lo ? lo - d : d > hi ? d - hi : 0; if (off < bestD) { bestD = off; last = lv; } if (!off) return lv; }
+  return last; }
+
+/* ---- 규칙(게임·풀이 같이 씀): where 0 더미 · 1 트레이 · 2 키보드 ---- */
+function initState(lv) { return { where: new Uint8Array(lv.items.length), tray: new Array(TRAY + 1).fill(-1), fill: new Array(lv.bd.slots.length).fill(-1), extra: 0 }; }
+const cloneS = S => ({ where: S.where.slice(), tray: S.tray.slice(), fill: S.fill.slice(), extra: S.extra });
+const trayCap = S => TRAY + S.extra;
+function openRows(lv, S) { const done = new Array(lv.bd.nr).fill(true); lv.bd.slots.forEach((_, s) => { if (S.fill[s] < 0) done[lv.bd.rowOf[s]] = false; }); const out = new Set(); for (let r = 0; r < lv.bd.nr && out.size < lv.L.open; r++) if (!done[r]) out.add(r); return out; }
+function findSlot(lv, S, t, open) { open = open || openRows(lv, S); for (let s = 0; s < lv.bd.slots.length; s++) if (S.fill[s] < 0 && lv.bd.slots[s] === t && open.has(lv.bd.rowOf[s])) return s; return -1; }
+const isFree = (lv, S, i) => S.where[i] === 0 && lv.B[i].every(j => S.where[j] !== 0);
+const trayRoom = S => { for (let k = 0; k < trayCap(S); k++) if (S.tray[k] < 0) return k; return -1; };
+function step(lv, S, i, ev) { const s = findSlot(lv, S, lv.t[i]); if (s >= 0) { place(lv, S, i, s, -1, ev); return true; }
+  const k = trayRoom(S); if (k < 0) return false; S.where[i] = 1; S.tray[k] = i; ev && ev.push({ t: 'tray', i, k }); return true; }
+function place(lv, S, i, s, fromK, ev) { const before = openRows(lv, S); S.where[i] = 2; S.fill[s] = i; ev && ev.push({ t: 'in', i, s, from: fromK });
+  const r = lv.bd.rowOf[s]; if (lv.bd.slots.every((_, q) => lv.bd.rowOf[q] !== r || S.fill[q] >= 0)) { ev && ev.push({ t: 'row', r }); const now = openRows(lv, S);
+    for (const nr of now) if (!before.has(nr)) ev && ev.push({ t: 'open', r: nr });
+    for (let k = 0; k < S.tray.length; k++) { const j = S.tray[k]; if (j < 0) continue; const s2 = findSlot(lv, S, lv.t[j]); if (s2 >= 0) { S.tray[k] = -1; place(lv, S, j, s2, k, ev); } } } }
+const won = S => S.where.every(w => w === 2);
+const canMove = (lv, S) => { const room = trayRoom(S) >= 0, open = openRows(lv, S); for (let i = 0; i < S.where.length; i++) if (isFree(lv, S, i) && (room || findSlot(lv, S, lv.t[i], open) >= 0)) return true; return false; };
+/* 풀이: 제자리로 갈 수 있으면 그냥 넣고(손해 없음), 트레이에 둘 키캡만 골라 봄 */
+function solve(lv, S0, limit = 25000) { let nodes = 0; const seen = new Set();
+  const key = S => S.where.join('') + S.tray.map(i => i < 0 ? '-' : lv.t[i]).sort().join('') + S.extra;
+  const rec = (S, path) => { if (++nodes > limit) return null; if (won(S)) return path;
+    const free = []; for (let i = 0; i < S.where.length; i++) if (isFree(lv, S, i)) free.push(i);
+    const open = openRows(lv, S), d = free.find(i => findSlot(lv, S, lv.t[i], open) >= 0); if (d != null) { const T = cloneS(S); step(lv, T, d); return rec(T, path.concat(d)); }
+    if (trayRoom(S) < 0) return null; const k = key(S); if (seen.has(k)) return null; seen.add(k);
+    const rowNeed = t => { let best = 99; lv.bd.slots.forEach((u, s) => { if (u === t && S.fill[s] < 0) best = Math.min(best, lv.bd.rowOf[s]); }); return best; }, tried = new Set();
+    free.sort((a, b) => rowNeed(lv.t[a]) - rowNeed(lv.t[b]) || b - a);
+    for (const i of free) { if (tried.has(lv.t[i]) && !lv.B.some(L => L.includes(i))) continue; tried.add(lv.t[i]);
+      const T = cloneS(S); step(lv, T, i); const r = rec(T, path.concat(i)); if (r) return r; if (nodes > limit) return null; }
+    return null; };
+  return rec(cloneS(S0), []); }
+/* 어려움 재기: 제자리 갈 키캡은 바로 넣고 나머진 아무거나 트레이에 두는 사람이 막히는 비율 */
+function naiveStuck(lv, R, N = 24) { let stuck = 0; for (let n = 0; n < N; n++) { const S = initState(lv);
+    for (let g = 0; g < 400 && !won(S); g++) { const fr = []; for (let i = 0; i < S.where.length; i++) if (isFree(lv, S, i)) fr.push(i); const open = openRows(lv, S), dir = fr.filter(i => findSlot(lv, S, lv.t[i], open) >= 0);
+      if (dir.length) step(lv, S, dir[(R() * dir.length) | 0]); else if (fr.length && trayRoom(S) >= 0) step(lv, S, fr[(R() * fr.length) | 0]); else { stuck++; break; } } }
+  return stuck / N; }
+
+/* ---- 저장 ---- */
+let saved = { v: 1, best: {}, last: 0, prog: null }; try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1 && s.best) saved = Object.assign(saved, s); } catch (e) {}
+function persist() { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} }
+const unlocked = i => i === 0 || (saved.best[i - 1] || 0) > 0 || (saved.best[i] || 0) > 0;
+
+/* ---- 화면 배치 ---- */
+const cv = $('cv'), ctx = cv.getContext('2d');
+let V = { W: 1, H: 1, dpr: 1, land: false }, LY = null;
+function safe() { const s = getComputedStyle($('safe')); return { t: parseFloat(s.paddingTop) || 0, r: parseFloat(s.paddingRight) || 0, b: parseFloat(s.paddingBottom) || 0, l: parseFloat(s.paddingLeft) || 0 }; }
+const EARS = { cat: .62, bunny: 1.05, bear: .5, frog: .55, plain: 0 };
+/* 키보드 몸·칸 자리: 상자(x,y,w,h) 안에 가운데로 */
+function kbGeom(L, box) { const bd = boardOf(L), ear = EARS[L.body] || 0, cell = Math.min(box.w * .96 / (bd.nc + .6), box.h * .96 / (bd.nr + .6 + ear)), pad = cell * .3, w = bd.nc * cell + pad * 2, h = bd.nr * cell + pad * 2, eh = ear * cell;
+  const x = box.x + (box.w - w) / 2, y = box.y + (box.h - h - eh) / 2 + eh, slots = [];
+  L.rows.forEach((r, ri) => { const off = (bd.nc - r.length) * cell / 2; r.forEach((_, ci) => slots.push({ x: x + pad + off + ci * cell + cell / 2, y: y + pad + ri * cell + cell / 2 })); });
+  return { x, y, w, h, cell, pad, ear: eh, slots }; }
+function layout() {
+  const dpr = Math.min(3, devicePixelRatio || 1), W = innerWidth, H = innerHeight, land = W > H * 1.08, cw = Math.round(W * dpr), ch = Math.round(H * dpr);
+  if (cv.width !== cw) cv.width = cw; if (cv.height !== ch) cv.height = ch; V = { W, H, dpr, land };
+  const S = safe(), barB = Math.max(10, S.t) + 52, ml = Math.max(10, S.l), mr = Math.max(10, S.r), mb = Math.max(10, S.b);
+  const ss = clamp((Math.min(W, 520) - ml - mr - 2 * 62 - 4 * 8) / 5, 44, 72), py = H - mb - ss - 26, sx0 = (W - (4 * ss + 3 * 8)) / 2, tray = [];
+  for (let k = 0; k <= TRAY; k++) tray.push({ x: sx0 + k * (ss + 8), y: py + 14, w: ss });
+  const panel = { x: 0, y: py, w: W, h: H - py };
+  let kb, area; if (!land) { const top = barB + 6, avail = panel.y - top - 8; kb = { x: ml, y: top, w: W - ml - mr, h: avail * .5 }; area = { x: 0, y: top + avail * .5, w: W, h: avail * .5 }; }
+  else { const top = barB + 4, avail = panel.y - top - 6; kb = { x: ml, y: top, w: (W - ml - mr) * .52, h: avail }; area = { x: ml + kb.w, y: top, w: W - mr - ml - kb.w, h: avail }; }
+  const k = Math.min(area.w / 1000, area.h / PH) * .98, pile = { k, x: area.x + (area.w - 1000 * k) / 2, y: area.y + (area.h - PH * k) / 2 };
+  const tools = { undo: [Math.max(ml, sx0 - 14 - 50), py + 14 + (ss - 50) / 2], hint: [Math.min(W - mr - 50, sx0 + 4 * ss + 24 + 14), py + 14 + (ss - 50) / 2] };
+  LY = { panel, area, kbBox: kb, kb: RUN ? kbGeom(RUN.L, kb) : null, tray, tools, pile, ss, barB, mb };
+  for (const id of ['undo', 'hint']) { const b = $(id); b.style.left = tools[id][0] + 'px'; b.style.top = tools[id][1] + 'px'; }
+  const pl = $('plus'); pl.style.left = (W - mr - 64) + 'px'; pl.style.top = (py - 64) + 'px';
+  const fl = $('full'); fl.style.left = sx0 + 'px'; fl.style.top = (py - 4 - 16) + 'px';
+  Object.assign($('done').style, { left: '0px', top: py + 'px', width: W + 'px', height: (H - py - mb) + 'px' });
+  kick(); }
+
+/* ---- 한 판 상태 ---- */
+let RUN = null, phase = 'load', fly = [], fx = [], shakes = {}, trayShake = 0, hintI = -1, hintT = 0, kitten = 0, MENU = null;
+function startLevel(li, fresh) {
+  li = clamp(li | 0, 0, LEVELS.length - 1); const pg = saved.prog, resume = !fresh && pg && pg.li === li;
+  const seed = resume ? (pg.seed | 0) : fresh ? (Date.now() % 100000) : 1, lv = genLevel(li, seed);
+  RUN = { li, L: LEVELS[li], lv, seed, S: initState(lv), hist: [], hinted: false, undos: 0, lock: 0, rowFx: {}, openFx: {}, inFx: {}, shine: 0 };
+  if (resume && pg.S && pg.S.where && pg.S.where.length === lv.items.length) { try { const T = pg.S; RUN.S = { where: Uint8Array.from(T.where), tray: T.tray.slice(), fill: T.fill.slice(), extra: T.extra | 0 }; while (RUN.S.tray.length < TRAY + 1) RUN.S.tray.push(-1); RUN.hinted = !!pg.hinted; RUN.undos = pg.undos | 0; } catch (e) { RUN.S = initState(lv); } }
+  saved.last = li; persist(); MENU = null; $('done').hidden = true; fly = []; fx = []; shakes = {}; hintI = -1; kitten = 0; phase = 'play';
+  syncVis(); layout(); setTools(); setProg(); $('ttl').textContent = RUN.L.name;
+  if (won(RUN.S)) { finishLevel(); return; }
+  kick(); }
+function saveProg() { if (!RUN || phase !== 'play') return; const S = RUN.S; saved.prog = { li: RUN.li, seed: RUN.seed, S: { where: Array.from(S.where), tray: S.tray, fill: S.fill, extra: S.extra }, hinted: RUN.hinted, undos: RUN.undos }; persist(); }
+function setTools() { const on = phase === 'play'; $('undo').hidden = $('hint').hidden = !on; $('undo').disabled = !RUN || !RUN.hist.length; checkStuck(); }
+function setProg() { if (!RUN) return; const n = RUN.S.fill.length, d = RUN.S.fill.filter(f => f >= 0).length; $('title').firstElementChild.style.width = Math.round((phase === 'done' || phase === 'finish' ? 1 : d / n) * 100) + '%'; }
+function checkStuck() { const on = RUN && phase === 'play' && !RUN.lock && !won(RUN.S), full = on && trayRoom(RUN.S) < 0, st = on && !canMove(RUN.lv, RUN.S);
+  $('undo').classList.toggle('pulse', !!st && RUN.S.extra > 0); $('full').hidden = !full; $('plus').hidden = !(full && RUN.S.extra === 0); $('plus').classList.toggle('pulse', !!st); }
+/* 보이는 상태(애니메이션용): 키보드 VF · 트레이 VT — 날아가는 키캡이 닿을 때 바뀜 */
+let VF = [], VT = [];
+function syncVis() { VF = RUN.S.fill.slice(); VT = RUN.S.tray.slice(); fly = []; }
+
+/* ---- 자리 계산 ---- */
+const pilePos = it => { const P = LY.pile; return { x: P.x + it.x * P.k, y: P.y + it.y * P.k, s: it.D * P.k, a: it.a }; };
+const trayPos = k => { const r = LY.tray[k]; return { x: r.x + r.w / 2, y: r.y + r.w / 2, s: r.w * .9, a: 0 }; };
+const slotPos = s => { const g = LY.kb, p = g.slots[s]; return { x: p.x, y: p.y, s: g.cell * .94, a: 0 }; };
+
+/* ---- 그리기 ---- */
+function drawCap(t, x, y, s, a, opt = {}) { const o = capSprite(t); ctx.save(); ctx.translate(x, y); ctx.rotate(a); if (opt.sc) ctx.scale(opt.sc, opt.sc);
+  if (opt.shadow) { ctx.globalAlpha = opt.shadow; ctx.drawImage(o.sh, -s * .62, -s * .58, s * 1.25, s * 1.25); ctx.globalAlpha = 1; }
+  if (opt.glow) { ctx.globalAlpha = opt.glow; ctx.drawImage(o.gl, -s * .71, -s * .71, s * 1.42, s * 1.42); ctx.globalAlpha = 1; }
+  ctx.drawImage(o.c, -s / 2, -s / 2, s, s); if (opt.dark) { ctx.globalAlpha = opt.dark; ctx.drawImage(o.si, -s / 2, -s / 2, s, s); } ctx.restore(); }
+function drawBg() { const { W, H } = V, bg = IMG[V.land ? 'bg_l' : 'bg_p'] || IMG.bg_p; ctx.fillStyle = '#f6c9d4'; ctx.fillRect(0, 0, W, H);
+  if (bg) { const k = Math.max(W / bg.naturalWidth, H / bg.naturalHeight); ctx.drawImage(bg, (W - bg.naturalWidth * k) / 2, (H - bg.naturalHeight * k) / 2, bg.naturalWidth * k, bg.naturalHeight * k); return; }
+  for (let y = 0, n = 0; y < H; y += 46, n++) { ctx.fillStyle = n % 2 ? '#f4c2cf' : '#f7cdd8'; ctx.fillRect(0, y, W, 46); ctx.fillStyle = 'rgba(200,110,140,.18)'; ctx.fillRect(0, y, W, 2); ctx.fillRect(((n * 137) % W), y, 2, 46); } }
+/* 키보드 몸: 귀(고양이·토끼·곰·개구리) + 둥근 몸 + 안쪽 홈 */
+function drawBody(c, L, g, glow) { const [hi, mid, lo] = BODY[L.col] || BODY.pink, { x, y, w, h, cell } = g, R = cell * .42;
+  c.save(); const ear = (cx, cy, kind) => { c.save(); c.translate(cx, cy);
+    if (kind === 'cat') { c.fillStyle = mid; c.beginPath(); c.moveTo(-cell * .62, cell * .3); c.quadraticCurveTo(-cell * .5, -cell * .55, -cell * .05, -cell * .62); c.quadraticCurveTo(cell * .25, -cell * .2, cell * .55, cell * .3); c.closePath(); c.fill(); c.strokeStyle = lo; c.lineWidth = Math.max(2, cell * .05); c.stroke(); c.fillStyle = '#ffb3c8'; c.beginPath(); c.moveTo(-cell * .38, cell * .2); c.quadraticCurveTo(-cell * .3, -cell * .33, -cell * .07, -cell * .4); c.quadraticCurveTo(cell * .1, -cell * .12, cell * .3, cell * .2); c.closePath(); c.fill(); }
+    else if (kind === 'bunny') { c.fillStyle = mid; c.beginPath(); c.ellipse(0, -cell * .5, cell * .3, cell * .75, 0, 0, 7); c.fill(); c.strokeStyle = lo; c.lineWidth = Math.max(2, cell * .05); c.stroke(); c.fillStyle = '#ffc6d6'; c.beginPath(); c.ellipse(0, -cell * .5, cell * .15, cell * .55, 0, 0, 7); c.fill(); }
+    else if (kind === 'bear') { c.fillStyle = mid; c.beginPath(); c.arc(0, -cell * .05, cell * .42, 0, 7); c.fill(); c.strokeStyle = lo; c.lineWidth = Math.max(2, cell * .05); c.stroke(); c.fillStyle = '#ffd0db'; c.beginPath(); c.arc(0, -cell * .05, cell * .22, 0, 7); c.fill(); }
+    else if (kind === 'frog') { c.fillStyle = mid; c.beginPath(); c.arc(0, 0, cell * .45, 0, 7); c.fill(); c.strokeStyle = lo; c.lineWidth = Math.max(2, cell * .05); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.arc(0, -cell * .02, cell * .28, 0, 7); c.fill(); c.fillStyle = '#5b3448'; c.beginPath(); c.arc(cell * .03, cell * .02, cell * .14, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(cell * .08, -cell * .04, cell * .05, 0, 7); c.fill(); }
+    c.restore(); };
+  if (L.body !== 'plain') { const dx = L.body === 'bunny' ? w * .24 : w * .2, ey = L.body === 'bunny' ? y + cell * .05 : y + cell * .12; ear(x + dx, ey, L.body); c.save(); c.translate(x + w - dx, ey); c.scale(-1, 1); c.translate(-(x + w - dx), -ey); ear(x + w - dx, ey, L.body); c.restore(); }
+  c.shadowColor = 'rgba(120,40,80,.28)'; c.shadowBlur = cell * .25; c.shadowOffsetY = cell * .12; c.fillStyle = mid; rrect(c, x, y, w, h, R); c.fill(); c.shadowColor = 'transparent';
+  const gr = c.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, hi); gr.addColorStop(1, mid); c.fillStyle = gr; rrect(c, x + cell * .06, y + cell * .05, w - cell * .12, h - cell * .14, R * .9); c.fill();
+  c.strokeStyle = lo; c.lineWidth = Math.max(2, cell * .05); rrect(c, x, y, w, h, R); c.stroke();
+  c.fillStyle = 'rgba(255,255,255,.55)'; rrect(c, x + w * .12, y + cell * .1, w * .5, cell * .09, cell * .05); c.fill();
+  c.fillStyle = lo; c.globalAlpha = .35; rrect(c, x + g.pad * .55, y + g.pad * .6, w - g.pad * 1.1, h - g.pad * 1.15, R * .6); c.fill(); c.globalAlpha = 1;
+  c.fillStyle = '#7fe0a8'; c.beginPath(); c.arc(x + w - g.pad * .6, y + g.pad * .32, Math.max(2, cell * .055), 0, 7); c.fill();
+  if (glow) { c.globalAlpha = glow; c.strokeStyle = '#fff6b0'; c.lineWidth = cell * .12; rrect(c, x - cell * .05, y - cell * .05, w + cell * .1, h + cell * .1, R); c.stroke(); c.globalAlpha = 1; }
+  c.restore(); }
+/* 빈 구멍: 열린 줄은 보라 + 가운데 십자 기둥 + 구석에 들어갈 그림, 잠긴 줄은 흐리게 */
+const HOLEI = {}; function holeIcon(t) { if (HOLEI[t]) return HOLEI[t]; const c = mkc(96, 96), x = c.getContext('2d');
+  if (ICONS.includes(t) && IMG['icon_' + t]) x.drawImage(IMG['icon_' + t], 0, 0, 96, 96); else if (ICONS.includes(t)) { x.font = '64px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(EMO[t], 48, 52); } else { x.font = '900 70px ui-rounded, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText(t, 48, 52); }
+  x.globalCompositeOperation = 'source-in'; x.fillStyle = '#f4ecff'; x.fillRect(0, 0, 96, 96); return HOLEI[t] = c; }
+function drawHole(c, x, y, s, t, open, pulse) { const h = s * .9, r = h * .2;
+  c.fillStyle = open ? '#a982d0' : '#d5bfe0'; rrect(c, x - h / 2, y - h / 2, h, h, r); c.fill();
+  c.fillStyle = open ? '#8f66bb' : '#c7aed6'; rrect(c, x - h / 2, y - h / 2, h, h * .2, r); c.fill();
+  c.fillStyle = open ? '#c8aee8' : '#e1d0ea'; const a = h * .13, b = h * .34; c.fillRect(x - a / 2, y - b / 2, a, b); c.fillRect(x - b / 2, y - a / 2, b, a);
+  if (open) { const ic = holeIcon(t), q = h * (ICONS.includes(t) ? .26 : .3); c.globalAlpha = .9; c.drawImage(ic, x + h / 2 - q - h * .07, y - h / 2 + h * .06, q, q); c.globalAlpha = 1;
+    if (pulse) { c.globalAlpha = pulse; c.strokeStyle = '#fff3a8'; c.lineWidth = Math.max(2, s * .06); rrect(c, x - h / 2, y - h / 2, h, h, r); c.stroke(); c.globalAlpha = 1; } } }
+function drawKeyboard(now) { const lv = RUN.lv, g = LY.kb, S = RUN.S, open = openRows(lv, S), flyingTo = new Set(fly.map(f => f.s).filter(s => s != null));
+  const sh = RUN.shine ? clamp((now - RUN.shine) / 900, 0, 1) : 0; drawBody(ctx, RUN.L, g, sh ? Math.sin(sh * Math.PI) : 0);
+  lv.bd.slots.forEach((t, s) => { const p = g.slots[s], r = lv.bd.rowOf[s], of = RUN.openFx[r] ? clamp((now - RUN.openFx[r]) / 500, 0, 1) : 1;
+    if (VF[s] < 0 || flyingTo.has(s)) { drawHole(ctx, p.x, p.y, g.cell, t, open.has(r) || phase !== 'play', of < 1 ? Math.sin(of * Math.PI) : 0); return; }
+    const it = RUN.inFx[s] ? clamp((now - RUN.inFx[s]) / 260, 0, 1) : 1, rf = RUN.rowFx[r] ? clamp((now - RUN.rowFx[r] - (s % 8) * 40) / 420, 0, 1) : 1;
+    const sc = it < 1 ? 1 - Math.sin(it * Math.PI) * .1 : 1, jump = rf > 0 && rf < 1 ? -Math.sin(rf * Math.PI) * g.cell * .12 : 0;
+    drawCap(t, p.x, p.y + jump, g.cell * .94, 0, { sc, glow: rf > 0 && rf < 1 ? Math.sin(rf * Math.PI) * .8 : 0 }); }); }
+function draw() { const { W, H, dpr } = V, now = performance.now(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; drawBg();
+  if (MENU) { drawMenu(now); drawFx(); return; } if (!RUN || !LY || !LY.kb) return;
+  const lv = RUN.lv, S = RUN.S, flying = new Set(fly.map(f => f.i));
+  drawKeyboard(now);
+  /* 더미: 아래부터, 가려진 건 살짝 어둡게 */
+  for (let i = 0; i < lv.items.length; i++) { if (S.where[i] !== 0 || flying.has(i)) continue; const it = lv.items[i], p = pilePos(it), free = isFree(lv, S, i);
+    let a = p.a; const sk = shakes[i]; if (sk) { const t = (now - sk) / 320; if (t < 1) a += Math.sin(t * Math.PI * 5) * (1 - t) * .14; else delete shakes[i]; }
+    drawCap(it.t, p.x, p.y, p.s, a, { shadow: .85, dark: free ? 0 : .3, glow: i === hintI ? .55 + .45 * Math.sin((now - hintT) / 140) : 0 }); }
+  /* 아래 칸 */
+  { const P = LY.panel; ctx.fillStyle = 'rgba(255,232,242,.97)'; ctx.fillRect(P.x, P.y, P.w, P.h); ctx.fillStyle = '#ae387e'; ctx.fillRect(0, P.y, W, 4); ctx.fillStyle = '#fff'; ctx.fillRect(0, P.y + 4, W, 4); }
+  if (phase === 'play') { const sx = trayShake ? (() => { const t = (now - trayShake) / 360; if (t >= 1) { trayShake = 0; return 0; } return Math.sin(t * Math.PI * 6) * (1 - t) * 7; })() : 0;
+    for (let k = 0; k < trayCap(S); k++) { const r = LY.tray[k], nw = k >= TRAY; ctx.fillStyle = nw ? '#ffcf4a' : '#ae387e'; ctx.fillRect(r.x + sx - 3, r.y - 3, r.w + 6, r.w + 6); ctx.fillStyle = '#fff7fb'; ctx.fillRect(r.x + sx, r.y, r.w, r.w); ctx.fillStyle = '#f6c7dc'; ctx.fillRect(r.x + sx, r.y + r.w - 6, r.w, 6); ctx.fillStyle = '#fff'; ctx.fillRect(r.x + sx, r.y, r.w, 3);
+      const i = VT[k]; if (i >= 0 && !flying.has(i)) { const p = trayPos(k); drawCap(lv.t[i], p.x + sx, p.y, p.s * .9, 0); } } }
+  for (const f of fly) { const t = clamp((now - f.t0) / f.dur, 0, 1), e = ease(t), to = f.to(), x = lerp(f.from.x, to.x, e), y = lerp(f.from.y, to.y, e) - Math.sin(t * Math.PI) * f.arc, s = lerp(f.from.s, to.s, e) * (1 + Math.sin(t * Math.PI) * .14);
+    drawCap(f.t, x, y, s, lerp(f.from.a, to.a, e), { shadow: .5 }); }
+  if (kitten) drawKitten(now);
+  drawFx(); }
+/* 다 맞춤: 아기 고양이가 퐁 올라와 기뻐함 + "딸깍!" */
+function drawKitten(now) { const t = clamp((now - kitten) / 520, 0, 1), A = LY.area, s = Math.min(A.h * 1.02, A.w * .8), im = IMG.kitten, cx = A.x + A.w / 2, base = A.y + A.h * .98, hop = Math.abs(Math.sin((now - kitten) / 260)) * s * .03 * (t >= 1 ? 1 : 0), sc = backOut(t);
+  ctx.save(); ctx.globalAlpha = Math.min(1, t * 2); ctx.fillStyle = 'rgba(120,40,80,.16)'; ctx.beginPath(); ctx.ellipse(cx, base, s * .28 * sc, s * .04, 0, 0, 7); ctx.fill();
+  ctx.translate(cx, base - hop); ctx.scale(sc, sc);
+  if (im) { ctx.imageSmoothingEnabled = false; ctx.drawImage(im, -s / 2, -s, s, s); } /* 12/10 사용자 '고양이 이상해 못생겼어': 도트 고양이를 새로 그려 넣고, 흐리게 늘리지 않고 도트 그대로 */ else { ctx.fillStyle = '#000'; ctx.font = `${s * .7}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText('😸', 0, 0); }
+  ctx.restore();
+  const g = LY.kb, last = RUN.lastS != null ? g.slots[RUN.lastS] : null; if (last && t < 1.2) { ctx.save(); ctx.globalAlpha = 1 - clamp((now - kitten - 900) / 500, 0, 1); ctx.font = `900 ${Math.max(16, g.cell * .32)}px ui-rounded, "Noto Sans KR", sans-serif`; ctx.fillStyle = '#85255f'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; ctx.textAlign = 'center';
+    ctx.strokeText('딸깍!', last.x + g.cell * .3, last.y + g.cell * .95); ctx.fillText('딸깍!', last.x + g.cell * .3, last.y + g.cell * .95); ctx.restore(); } }
+
+/* 반짝이 */
+function burst(x, y, n, kind) { for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = 60 + Math.random() * 120; fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 50, t: 0, life: .6 + Math.random() * .5, kind, s: 2.5 + ((Math.random() * 3) | 0) }); } kick(); }
+function drawFx() { for (const p of fx) { const a = 1 - p.t / p.life; if (a <= 0) continue; const s = p.s, x = Math.round(p.x), y = Math.round(p.y);
+  if (p.kind === 'star') { ctx.fillStyle = `rgba(255,207,74,${a})`; ctx.fillRect(x - s * 2, y - s / 2, s * 4, s); ctx.fillRect(x - s / 2, y - s * 2, s, s * 4); ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillRect(x - s / 2, y - s / 2, s, s); }
+  else { ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillRect(x - s * 2, y - s / 2, s * 4, s); ctx.fillRect(x - s / 2, y - s * 2, s, s * 4); ctx.fillStyle = `rgba(255,160,210,${a})`; ctx.fillRect(x - s / 2, y - s / 2, s, s); } } }
+
+/* ---- 움직임 ---- */
+let raf = 0, lastT = 0;
+function kick() { if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(tick); } }
+function tick(now) { raf = 0; const dt = Math.min(.05, (now - lastT) / 1000); lastT = now; let busy = false;
+  for (const p of fx) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; p.vx *= .96; } fx = fx.filter(p => p.t < p.life); if (fx.length) busy = true;
+  const done = fly.filter(f => now - f.t0 >= f.dur); fly = fly.filter(f => now - f.t0 < f.dur); for (const f of done) f.land(); if (fly.length) busy = true;
+  if (Object.keys(shakes).length || trayShake || hintI >= 0 || kitten || MENU || (RUN && (now - Math.max(0, ...Object.values(RUN.rowFx), ...Object.values(RUN.openFx), ...Object.values(RUN.inFx), RUN.shine) < 1400))) busy = true;
+  draw(); if (busy && !raf) raf = requestAnimationFrame(tick); }
+function flyTo(i, t, from, to, dur = 380, s = null) { return new Promise(res => { fly.push({ i, t, s, from, to, t0: performance.now(), dur, arc: Math.min(90, Math.hypot(to().x - from.x, to().y - from.y) * .22), land: res }); kick(); }); }
+
+/* ---- 톡: 규칙 적용 → 생긴 일을 차례로 보여 줌 ---- */
+function tapItem(i) { if (!RUN || phase !== 'play' || RUN.lock) return false; const lv = RUN.lv, S = RUN.S;
+  if (S.where[i] !== 0) return false;
+  if (!isFree(lv, S, i)) { shakes[i] = performance.now(); play('lift', .3, .7, 0); kick(); return false; }
+  const snap = cloneS(S), ev = []; if (!step(lv, S, i, ev)) { shakes[i] = trayShake = performance.now(); play('lift', .35, .6, 0); Hap.hit('MEDIUM', 0); checkStuck(); kick(); return false; }
+  RUN.hist.push(snap); if (RUN.hist.length > 150) RUN.hist.shift(); hintI = -1;
+  const from = pilePos(lv.items[i]); play('pick', .5, 1 + (S.where.filter(w => w).length % 8) * .03, 0); Hap.hit('LIGHT', 0); burst(from.x, from.y, 5, 'spark');
+  RUN.lock++; playEvents(ev, from).catch(() => {}).then(() => { RUN.lock--; setTools(); setProg(); if (!RUN.lock && won(RUN.S) && phase === 'play') finishLevel(); });
+  saveProg(); setTools(); setProg(); return true; }
+async function playEvents(ev, from0) { const lv = RUN.lv, run = RUN; let first = true;
+  for (const e of ev) { if (RUN !== run) return;
+    if (e.t === 'tray') { const f = first ? from0 : pilePos(lv.items[e.i]); first = false; play('lift', .4, 1.1, 0); await flyTo(e.i, lv.t[e.i], f, () => trayPos(e.k)); if (RUN !== run) return; VT[e.k] = e.i; play('hard', .25, 1.4, 0); }
+    else if (e.t === 'in') { let f; if (e.from >= 0) { f = trayPos(e.from); VT[e.from] = -1; await wait(70); } else { f = first ? from0 : pilePos(lv.items[e.i]); first = false; }
+      await flyTo(e.i, lv.t[e.i], f, () => slotPos(e.s), e.from >= 0 ? 330 : 380, e.s); if (RUN !== run) return;
+      VF[e.s] = e.i; RUN.inFx[e.s] = performance.now(); RUN.lastS = e.s; play('key', .85, 1, 0); Hap.hit('LIGHT', 0); const p = slotPos(e.s); burst(p.x, p.y, 4, 'spark'); }
+    else if (e.t === 'row') { RUN.rowFx[e.r] = performance.now(); play('ting', .45, 1 + e.r * .06, 0); Hap.hit('MEDIUM', 0); const g = LY.kb; lv.bd.slots.forEach((_, s) => { if (lv.bd.rowOf[s] === e.r && Math.random() < .5) burst(g.slots[s].x, g.slots[s].y, 3, 'star'); }); await wait(320); }
+    else if (e.t === 'open') { RUN.openFx[e.r] = performance.now(); play('charm', .35, 1.1, 0); await wait(120); } }
+  kick(); }
+
+/* ---- 손가락 ---- */
+function pickAt(x, y) { if (!RUN || !LY) return -1; const P = LY.pile, lv = RUN.lv, S = RUN.S, px = (x - P.x) / P.k, py = (y - P.y) / P.k;
+  const hitAt = (it, X, Y) => { const dx = X - it.x, dy = Y - it.y, ca = Math.cos(-it.a), sa = Math.sin(-it.a), u = (dx * ca - dy * sa) / it.D + .5, v = (dx * sa + dy * ca) / it.D + .5; return u >= 0 && v >= 0 && u < 1 && v < 1 && MASK[((v * MS) | 0) * MS + ((u * MS) | 0)]; };
+  const tol = 8 / P.k; for (const [ox, oy] of [[0, 0], [tol, 0], [-tol, 0], [0, tol], [0, -tol]]) for (let i = lv.items.length - 1; i >= 0; i--) if (S.where[i] === 0 && hitAt(lv.items[i], px + ox, py + oy)) return i;
+  let best = -1, bd = 30 / P.k; for (let i = 0; i < lv.items.length; i++) if (isFree(lv, S, i)) { const d = Math.hypot(lv.items[i].x - px, lv.items[i].y - py) - lv.items[i].D * .3; if (d < bd) { bd = d; best = i; } } return best; }
+cv.addEventListener('pointerdown', e => { if (MENU) { menuTap(e.clientX, e.clientY); return; } if (RUN && phase === 'done' && LY.kb) { /* 다 맞춘 키보드는 눌러 보는 장난감 — 딸깍 */ const g = LY.kb; let b = -1, bd = 1e9; g.slots.forEach((p, s) => { const d = Math.hypot(p.x - e.clientX, p.y - e.clientY); if (d < bd) { bd = d; b = s; } }); if (b >= 0 && bd < g.cell * .55) { RUN.inFx[b] = performance.now(); play('key', .85, .94 + Math.random() * .12, 0); Hap.hit('LIGHT', 0); kick(); } return; } if (!RUN || phase !== 'play') return; const i = pickAt(e.clientX, e.clientY); if (i >= 0) tapItem(i);
+  else for (let k = 0; k < trayCap(RUN.S); k++) { const r = LY.tray[k]; if (VT[k] >= 0 && e.clientX > r.x && e.clientX < r.x + r.w && e.clientY > r.y && e.clientY < r.y + r.w) { trayShake = performance.now(); play('lift', .25, .8, 0); kick(); } } });
+
+/* ---- 되돌리기 · 힌트 · 한 칸 더 ---- */
+function undo() { if (!RUN || phase !== 'play' || RUN.lock || !RUN.hist.length) return; const ex = RUN.S.extra; RUN.S = RUN.hist.pop(); RUN.S.extra = Math.max(RUN.S.extra, ex); RUN.undos++; hintI = -1; syncVis(); play('cloth', .4, .9, 0); saveProg(); setTools(); setProg(); kick(); }
+function hint() { if (!RUN || phase !== 'play' || RUN.lock) return; RUN.hinted = true; saveProg(); const sol = solve(RUN.lv, RUN.S, 60000);
+  if (!sol || !sol.length) { $('undo').classList.add('pulse'); play('lift', .3, .7, 0); return; }
+  hintI = sol[0]; hintT = performance.now(); play('ting', .45, .9, 0); setTimeout(() => { if (hintI >= 0 && performance.now() - hintT > 2900) { hintI = -1; kick(); } }, 3000); kick(); }
+async function plusOne() { if (!RUN || phase !== 'play' || RUN.S.extra) return; let r = 'skip';
+  try { const f = parent !== window && (parent.slimeRewardAdOnly || parent.slimeRewardAd); r = f ? await f() : 'open'; } catch (e) { r = 'skip'; }
+  if (r !== 'open' || !RUN || phase !== 'play') return; RUN.S.extra = 1; for (const h of RUN.hist) h.extra = 1; play('ting', .5, 1.2, 0); const t = LY.tray[TRAY]; burst(t.x + t.w / 2, t.y + t.w / 2, 10, 'star'); saveProg(); setTools(); kick(); }
+
+/* ---- 다 맞춤: 키보드 반짝 → 아기 고양이 → 아래 완성 칸 ---- */
+function finishLevel() { phase = 'finish'; setTools(); setProg(); saved.prog = null; persist();
+  setTimeout(() => { if (!RUN || phase !== 'finish') return; RUN.shine = performance.now(); play('big', .5, 1, 0); const g = LY.kb; for (let k = 0; k < 8; k++) burst(g.x + g.w * Math.random(), g.y + g.h * Math.random(), 6, 'star');
+    setTimeout(() => { if (!RUN || phase !== 'finish') return; kitten = performance.now(); play('ting', .55, 1, 0); Hap.hit('HEAVY', 0); showDone(); }, 450); kick(); }, 250); }
+const starsOf = () => 1 + (RUN.hinted ? 0 : 1) + (RUN.undos ? 0 : 1);
+function showDone() { phase = 'done'; setTools(); setProg(); const st = starsOf(); saved.best[RUN.li] = Math.max(saved.best[RUN.li] || 0, st); saved.prog = null; saved.last = Math.min(LEVELS.length - 1, RUN.li + 1); persist();
+  const n = RUN.S.fill.length; $('dnN').textContent = n + ' / ' + n; $('dnT').textContent = RUN.L.name + ' 완성!';
+  const S = $('stars'); S.innerHTML = ''; for (let k = 0; k < 3; k++) { const im = new Image(); im.src = k < st ? STAR_ON : STAR_OFF; im.alt = ''; S.append(im); }
+  $('done').hidden = false; layout(); kick(); }
+
+/* ---- 진열장(판 고르기): 선반 한 칸에 키보드 하나, 4개씩 넘김 ---- */
+const PER = 4;
+function openMenu(page) { if (phase === 'finish' || (RUN && RUN.lock)) return; if (page == null) page = Math.floor((RUN ? RUN.li : saved.last || 0) / PER); MENU = { page: clamp(page, 0, Math.ceil(LEVELS.length / PER) - 1), t0: performance.now(), hits: [] };
+  $('done').hidden = true; $('undo').hidden = $('hint').hidden = $('plus').hidden = $('full').hidden = true; $('ttl').textContent = '키보드 진열장';
+  const n = Object.keys(saved.best).filter(k => saved.best[k] > 0).length; $('title').firstElementChild.style.width = Math.round(n / LEVELS.length * 100) + '%'; kick(); }
+function closeMenu() { MENU = null; if (RUN) { $('ttl').textContent = RUN.L.name; setTools(); setProg(); if (phase === 'done') $('done').hidden = false; } kick(); }
+const thumbC = {}; function thumb(li, w, h, full) { const k = li + ':' + Math.round(w) + ':' + full; if (thumbC[k]) return thumbC[k]; const d = Math.min(3, devicePixelRatio || 1), c = mkc(Math.round(w * d), Math.round(h * d)), x = c.getContext('2d'); x.scale(d, d);
+  const L = LEVELS[li], g = kbGeom(L, { x: 0, y: 0, w, h }); drawBody(x, L, g, 0); const bd = boardOf(L);
+  bd.slots.forEach((t, s) => { const p = g.slots[s]; if (full) x.drawImage(capSprite(t).c, p.x - g.cell * .47, p.y - g.cell * .47, g.cell * .94, g.cell * .94); else { x.fillStyle = '#e6d6ee'; rrect(x, p.x - g.cell * .4, p.y - g.cell * .4, g.cell * .8, g.cell * .8, g.cell * .16); x.fill(); } });
+  return thumbC[k] = c; }
+function menuGeom() { const { W, H } = V, top = LY.barB + 6, bot = H - LY.mb - 60, im = IMG.shelf, ar = im ? im.naturalWidth / im.naturalHeight : .66, h = Math.min(bot - top, (W - 24) / ar), w = h * ar; return { x: (W - w) / 2, y: top + (bot - top - h) / 2, w, h, bot }; }
+function drawMenu(now) { const G = menuGeom(), im = IMG.shelf; MENU.hits = [];
+  if (im) ctx.drawImage(im, G.x, G.y, G.w, G.h); else { ctx.fillStyle = '#f3a9bf'; rrect(ctx, G.x, G.y, G.w, G.h, 18); ctx.fill(); ctx.fillStyle = '#ffd7e3'; rrect(ctx, G.x + G.w * .08, G.y + G.h * .05, G.w * .84, G.h * .9, 10); ctx.fill(); ctx.fillStyle = '#ee9fb7'; for (const sy of SH.shelves) ctx.fillRect(G.x + G.w * .06, G.y + G.h * sy, G.w * .88, G.h * .025); }
+  const sx0 = G.x + G.w * SH.x0, sw = G.w * (SH.x1 - SH.x0);
+  for (let k = 0; k < PER; k++) { const li = MENU.page * PER + k; if (li >= LEVELS.length) break; const sy = G.y + G.h * SH.shelves[k], prev = k ? G.y + G.h * SH.shelves[k - 1] : G.y + G.h * (SH.shelves[0] - (SH.shelves[1] - SH.shelves[0])) + G.h * .03, bh = (sy - prev) * .86, bw = sw * .78;
+    const t = clamp((now - MENU.t0 - k * 80) / 320, 0, 1), sc = backOut(t), best = saved.best[li] || 0, ok = unlocked(li), cur = RUN && RUN.li === li && phase === 'play';
+    const tw = bw, th = bh, tx = sx0 + (sw - tw) / 2, ty = sy - th; ctx.save(); ctx.globalAlpha = Math.min(1, t * 2); ctx.translate(tx + tw / 2, sy); ctx.scale(sc, sc); ctx.translate(-(tx + tw / 2), -sy);
+    ctx.drawImage(thumb(li, tw, th, best > 0), tx, ty, tw, th);
+    if (!ok) { ctx.fillStyle = 'rgba(255,240,246,.45)'; ctx.fillRect(tx, ty, tw, th); ctx.drawImage(LOCK_C, tx + tw / 2 - th * .22, ty + th * .25, th * .44, th * .5); }
+    const bx = sx0 + sw - th * .2, by = sy - th * .28, br = Math.max(14, th * .17);
+    if (best > 0) { ctx.drawImage(CHECK_C, bx - br, by - br, br * 2, br * 2); }
+    else if (ok) { const pul = cur || li === (saved.last || 0) ? 1 + Math.sin(now / 260) * .06 : 1; ctx.save(); ctx.translate(bx, by); ctx.scale(pul, pul); ctx.drawImage(PLAY_C, -br, -br, br * 2, br * 2); ctx.restore(); }
+    ctx.restore(); if (ok) MENU.hits.push({ x: tx, y: ty, w: tw + th * .3, h: th, li }); }
+  const np = Math.ceil(LEVELS.length / PER); if (np > 1) { const y = G.bot + 6, s = 46; for (const [dx, d] of [[-1, -1], [1, 1]]) { const pg = MENU.page + d; if (pg < 0 || pg >= np) continue; const x = V.W / 2 + dx * (G.w * .3) - s / 2;
+      ctx.fillStyle = '#ae387e'; ctx.fillRect(x - 3, y - 3, s + 6, s + 6); ctx.fillStyle = '#fff3f8'; ctx.fillRect(x, y, s, s); ctx.save(); ctx.translate(x + s / 2, y + s / 2); ctx.scale(d, 1); ctx.drawImage(ARROW_C, -11, -12, 22, 24); ctx.restore(); MENU.hits.push({ x: x - 6, y: y - 6, w: s + 12, h: s + 12, page: pg }); }
+    ctx.fillStyle = '#85255f'; ctx.font = '800 14px ui-rounded, sans-serif'; ctx.textAlign = 'center'; ctx.fillText((MENU.page + 1) + ' / ' + np, V.W / 2, y + 30); } }
+function menuTap(x, y) { for (const h of MENU.hits) if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) { play('charm', .4, 1, 0);
+    if (h.page != null) { MENU.page = h.page; MENU.t0 = performance.now(); kick(); return; }
+    if (RUN && RUN.li === h.li && phase === 'play') { closeMenu(); return; } startLevel(h.li, !(saved.prog && saved.prog.li === h.li)); return; } }
+
+/* ---- 도트 아이콘 ---- */
+const pixC = (rows, pal) => { const c = mkc(rows[0].length, rows.length), x = c.getContext('2d'); rows.forEach((r, y) => [...r].forEach((ch, X) => { if (pal[ch]) { x.fillStyle = pal[ch]; x.fillRect(X, y, 1, 1); } })); return c; };
+const pix = (rows, pal) => pixC(rows, pal).toDataURL();
+const big = (c, n = 8) => { const o = mkc(c.width * n, c.height * n), x = o.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(c, 0, 0, o.width, o.height); return o; };
+const STAR_ROWS = ['.....k.....', '....kyk....', '....kyk....', 'kkkkyyykkkk', 'kyyyyyyyyyk', '.kyyyyyyyk.', '..kyyyyyk..', '..kyykyyk..', '.kyyk.kyyk.', '.kyk...kyk.', '.kk.....kk.'];
+const STAR_ON = pix(STAR_ROWS, { k: '#85255f', y: '#ffcf4a' }), STAR_OFF = pix(STAR_ROWS, { k: '#c795cb', y: '#f3dbe6' });
+const UNDO_ICON = pix(['................', '................', '....k...........', '...kk...........', '..kkkkkkkk......', '.kkkkkkkkkk.....', '..kkkkkkkkkk....', '...kk.....kkk...', '....k......kk...', '...........kk...', '...........kk...', '..........kk....', '........kkk.....', '................', '................', '................'], { k: '#85255f' });
+const HINT_ICON = pix(['....kkkk....', '...kyyyyk...', '..kywyyyyk..', '..kwyyyyyk..', '..kyyyyyyk..', '..kyyyyyyk..', '...kyyyyk...', '....kyyk....', '....kkkk....', '....kggk....', '....kkkk....', '.....kk.....'], { k: '#85255f', y: '#ffe07a', w: '#fff', g: '#c795cb' });
+const AD_ICON = pix(['kkkkkkkkkkkk', 'kwwwwwwwwwwk', 'kwwwkwwwwwwk', 'kwwwkkwwwwwk', 'kwwwkkkwwwwk', 'kwwwkkkkwwwk', 'kwwwkkkwwwwk', 'kwwwkkwwwwwk', 'kwwwkwwwwwwk', 'kkkkkkkkkkkk'], { k: '#85255f', w: '#fff7fb' });
+const LOCK_C = big(pixC(['...kkkk...', '..k....k..', '.k......k.', '.k......k.', 'kkkkkkkkkk', 'kllllllllk', 'klllkklllk', 'klllkkkllk', 'kllllkkllk', 'kllllllllk', 'kkkkkkkkkk'], { k: '#85255f', l: '#c9a3e8' }));
+const CHECK_C = big(pixC(['...kkkkk...', '.kkgggggkk.', '.kgggggggk.', 'kggggggwggk', 'kgggggwwggk', 'kgwgggwgggk', 'kgwwgwwgggk', 'kggwwwggggk', '.kggwggggk.', '.kkgggggkk.', '...kkkkk...'], { k: '#2f7f57', g: '#7fd6a3', w: '#fff' }));
+const PLAY_C = big(pixC(['...kkkkk...', '.kkpppppkk.', '.kppwppppk.', 'kpppwwppppk', 'kpppwwwpppk', 'kpppwwwwppk', 'kpppwwwpppk', 'kpppwwppppk', '.kppwppppk.', '.kkpppppkk.', '...kkkkk...'], { k: '#ae387e', p: '#ff8fc0', w: '#fff' }));
+const ARROW_C = big(pixC(['k.......', 'kk......', 'kpk.....', 'kppk....', 'kpppk...', 'kppppk..', 'kpppk...', 'kppk....', 'kpk.....', 'kk......', 'k.......'], { k: '#85255f', p: '#ff8fc0' }), 4);
+const icon = (src, w) => { const i = new Image(); i.src = src; i.alt = ''; if (w) i.style.width = w + 'px'; return i; };
+
+/* ---- 단추 ---- */
+const FROM_CLEAN = QS.get('from') === 'clean', toPick = () => { saveProg(); location.replace('clean.html?pick' + (MUTE || (window.SlimeSound && !SlimeSound.on()) ? '&mute' : '')); };
+if (FROM_CLEAN) window.slimeBack = () => { if (window.slimeBackSoft && window.slimeBackSoft()) return true; toPick(); return true; }; /* 12/09 말끔 청소 방 청소 묶음에 넣음 */
+$('home').onclick = () => { if (FROM_CLEAN) return toPick(); saveProg(); try { const P = parent; if (P !== window && typeof P.closeBall === 'function') { P.closeBall('home'); try { if (P.__toyGalOpen && P.__toyGalOpen()) P.__toyBack && P.__toyBack(); } catch (e) {} return; } } catch (e) {} history.back(); };
+$('back').onclick = () => { if (MENU) { if (RUN && phase !== 'load') closeMenu(); return; } saveProg(); openMenu(); };
+$('undo').onclick = undo; $('hint').onclick = hint; $('plus').onclick = plusOne;
+$('toShelf').onclick = () => { if (phase !== 'done') return; try { parent !== window && parent.slimeAdBreak && parent.slimeAdBreak('next'); } catch (e) {} /* 한 판 다 끝내고 진열장으로 갈 때만 광고 자리 */ kitten = 0; openMenu(Math.floor(Math.min(LEVELS.length - 1, RUN.li + 1) / PER)); };
+
+(async () => {
+  { const I = window.PixelIcons; if (I) { I.apply($('home'), 'home'); I.apply($('back'), 'back'); } if (window.SlimeSound) SlimeSound.button($('snd'));
+    $('undo').append(icon(UNDO_ICON, 26)); $('hint').append(icon(HINT_ICON, 24)); $('plusTop').append(icon(AD_ICON, 18), document.createTextNode(' +1')); }
+  try { const r = await fetch(A + 'shelf.json'); if (r.ok) SH = Object.assign(SH, await r.json()); } catch (e) {}
+  await loadArt();
+  addEventListener('resize', () => requestAnimationFrame(layout));
+  const q = parseInt(QS.get('lv'), 10); let li = Number.isInteger(q) ? q - 1 : (saved.prog ? saved.prog.li : saved.last || 0); if (!unlocked(li) && !Number.isInteger(q)) li = 0;
+  startLevel(li, false); if (QS.has('shelf')) openMenu();
+  window.__keyfit = { get phase() { return phase; }, get RUN() { return RUN; }, get LY() { return LY; }, LEVELS, genLevel, solve, initState, startLevel, openMenu, hint, undo, tapItem, layout, pickAt, plusOne,
+    freeItems() { return RUN.lv.items.map((_, i) => i).filter(i => isFree(RUN.lv, RUN.S, i)); },
+    screenPt(i) { const p = pilePos(RUN.lv.items[i]); return [p.x, p.y]; },
+    nextMove() { const s = solve(RUN.lv, RUN.S, 60000); return s && s[0]; } };
+})();
+</script>
+</body>
+</html>

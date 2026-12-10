@@ -1,0 +1,87 @@
+#toyGallery .discovery {
+  grid-column: 1/-1; min-width: 0; width: 100%; height: auto!important;
+  aspect-ratio: auto!important; box-sizing: border-box; text-align: start;
+}
+.discovery h2 {
+  margin: 4px 0 8px; color: #842958; font: bold 16px/1.35 Galmuri11, system-ui, sans-serif;
+}
+.discovery-strip {
+  display: flex; gap: 10px; overflow-x: auto; padding: 1px 2px 6px;
+  scrollbar-width: thin; scroll-snap-type: x proximity;
+}
+#toyGallery .tg-grid:has(.discovery) {touch-action: pan-x pan-y}
+#toyGallery button.discovery-rank, button.discovery-daily {
+  box-sizing: border-box; position: relative; text-align: start; cursor: pointer;
+  font-family: Galmuri11, system-ui, sans-serif!important; color: #712544!important;
+  background: #fff0f8!important; border: 2px solid #a34372!important; border-radius: 4px!important;
+  box-shadow: inset 2px 2px white, inset -2px -2px #eab3cc, 0 2px #97466e!important;
+  text-shadow: none!important; line-height: 1.3; letter-spacing: normal; white-space: normal;
+}
+#toyGallery button.discovery-rank {
+  scroll-snap-align: start; flex: 0 0 clamp(118px,34vw,152px); padding: 5px!important;
+  display: flex; flex-direction: column; align-items: stretch; justify-content: start;
+}
+.discovery-photo {width: 100%; aspect-ratio: 1.27; object-fit: cover; border-radius: 2px}
+.discovery-medal {position: absolute; top: 2px; inset-inline-start: 2px; width: 34px; height: 34px; image-rendering: pixelated}
+.discovery-rank strong {padding: 5px 2px 2px; font-size: 12px; overflow-wrap: anywhere}
+.discovery-rise {position: absolute; inset-inline-end: 5px; top: 5px; padding: 1px 4px; background: #fff6be; color: #773155; font: bold 10px/1.4 system-ui}
+.discovery-ad {
+  position: absolute; inset-inline-end: 9px; top: 9px; height: 18px; padding: 0 5px; display: grid; place-items: center;
+  color: #fff; background: #ae387ed1; border-radius: 9px; font: 800 10px/1 system-ui,sans-serif; letter-spacing: .04em; pointer-events: none;
+}
+.discovery-ad i {font-style: normal}
+.discovery-ad ~ .discovery-rise {top: 30px; inset-inline-end: 9px}
+button.discovery-daily {
+  display: flex; align-items: center; width: 100%; gap: 7px; padding: 6px!important;
+  background: repeating-linear-gradient(0deg,#ffe5f1 0 3px,#ffedf6 3px 6px)!important;
+}
+.discovery-strip + .discovery-daily {margin-top: 9px}
+.discovery-rabbit {width: 52px; height: 52px; object-fit: contain; image-rendering: pixelated}
+[dir=rtl] .discovery-rabbit {transform: scaleX(-1)}
+.discovery-bubble {
+  flex: 1; min-width: 0; position: relative; padding: 5px 8px; box-sizing: border-box;
+  background: #fffbf4; border: 2px solid #ae6380; border-radius: 9px;
+}
+.discovery-bubble::before {content: ''; width: 7px; height: 7px; position: absolute; top: 45%; left: -6px; transform: rotate(45deg); border: solid #ae6380; border-width: 0 0 2px 2px; background: #fffbf4}
+[dir=rtl] .discovery-bubble::before {left: auto; right: -6px; transform: rotate(225deg)}
+.discovery-bubble small,.discovery-bubble strong {display: block; overflow-wrap: anywhere}
+.discovery-bubble small {font-size: 11px; color: #8c4364}
+.discovery-bubble strong {font-size: 14px}
+.discovery-cover {width: 54px; height: 54px; object-fit: cover; border: 1px solid #ce8ca8}
+.hs .discovery-daily {position: absolute; z-index: 1; margin: 0; width: auto}
+.hs .discovery-rabbit {width: 38px; height: 38px}
+.hs .discovery-cover {width: 38px; height: 38px}
+/* 11/25 에어로 스킨: 알약 버튼 모양이 카드에 씌워지지 않게 */
+html.skinaero body #toyGallery button.discovery-rank:not(.tg-card), html.skinaero body button.discovery-daily:not(.tg-card) {
+  border: 1px solid #7fb9d6!important; border-radius: 18px!important; color: #16466b!important; overflow: hidden;
+  background: linear-gradient(#ffffff, #eef9ff 60%, #d8f0fb)!important; box-shadow: 0 3px 8px #2a7ba52e, inset 0 1px #fff!important; text-shadow: none!important; padding: 6px!important; height: auto!important;
+}
+html.skinaero .discovery h2 { color: #16466b }
+html.skinaero .discovery-photo { border-radius: 13px }
+html.skinaero .discovery-bubble { border-color: #7fb9d6; background: #fff }
+html.skinaero .discovery-bubble::before { border-color: #7fb9d6; background: #fff }
+html.skinaero .discovery-bubble small { color: #3a7ea5 }
+html.skinaero .discovery-cover { border-color: #9cc9de; border-radius: 10px }
+/* 11/25 윈도98 스킨 */
+html.skin98 .discovery h2 { color: #fff !important; text-shadow: 0 1px #10224f }
+html.skin98 body #toyGallery button.discovery-rank, html.skin98 body button.discovery-daily {
+  border: 1px solid #3b3b3b !important; border-radius: 0 !important; background: #d4d0c8 !important; color: #16224a !important;
+  box-shadow: inset 1px 1px #fff, inset -1px -1px #7b7b7b, 1px 1px 0 #20202066 !important;
+}
+html.skin98 .discovery-photo, html.skin98 .discovery-cover { border-radius: 0; border: 1px solid #7b7b7b }
+html.skin98 .discovery-bubble { border: 1px solid #7b7b7b; border-radius: 0; background: #fff }
+html.skin98 .discovery-bubble::before { border-color: #7b7b7b; border-width: 0 0 1px 1px; background: #fff }
+html.skin98 .discovery-bubble small { color: #35508f }
+/* 11/25 아쿠아 스킨: 알약 버튼 모양이 카드에 씌워지지 않게 */
+html.skinaqua .discovery h2 { color: #fff !important; text-shadow: 0 1px 2px #2a6ea5 }
+html.skinaqua body #toyGallery button.discovery-rank:not(.tg-card), html.skinaqua body button.discovery-daily:not(.tg-card) {
+  border: 2px solid #86bfe6 !important; border-radius: 10px !important; color: #1d5684 !important; overflow: hidden; height: auto !important;
+  background: linear-gradient(#f9fdff, #e2f2fd) !important; box-shadow: 0 2px 5px #2a6ea533, inset 0 1px #fff !important; text-shadow: none !important; padding: 5px !important;
+}
+html.skinaqua .discovery-photo { border-radius: 6px }
+html.skinaqua .discovery-bubble { border-color: #86bfe6; background: #fff }
+html.skinaqua .discovery-bubble::before { border-color: #86bfe6; background: #fff }
+html.skinaqua .discovery-bubble small { color: #3a86b8 }
+html.skinaqua .discovery-cover { border-color: #9ccbe8; border-radius: 6px }
+#toyGallery .discovery-strip { scrollbar-width: none }
+#toyGallery .discovery-strip::-webkit-scrollbar { display: none }

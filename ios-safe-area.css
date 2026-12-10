@@ -1,0 +1,6 @@
+/* iPhone: keep the top buttons clear of the status bar / Dynamic Island. */
+body:not(.play-mode):not([data-screen=home]) .shell{padding-top:calc(14px + env(safe-area-inset-top))!important}
+/* Play screen: the top tools move down by the safe area, so RESET must follow them. */
+#resetSlime{top:calc(max(18px,env(safe-area-inset-top)) + 66px)!important}
+/* Step counter removed: keep the screen title exactly centred. */
+.head .step[hidden]{display:none!important}

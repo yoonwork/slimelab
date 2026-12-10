@@ -1,0 +1,782 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
+<title>SLIME LAB</title>
+<!-- 12/08 사용자 '화살표 퍼즐 … 슬라임 탈출, 그 젤리 질감으로': 요즘 유행하는 화살표 탈출 퍼즐을 우리 젤리 슬라임(눈 없음)으로.
+     판 위 슬라임을 누르면 머리 쪽으로 쭉 미끄러져 판 밖으로. 앞이 막히면 쿵 부딪히고 하트 -1. 다 빼면 클리어.
+     판은 '나중에 놓은 슬라임이 먼저 나갈 수 있게' 거꾸로 쌓아서 만들어 늘 풀 수 있어요. 시안: 아스트라 ~/Documents/Codex/스도쿠_화살표_시안_1208/out/arrow_B.png
+     저장 localStorage 'slimelab.slimeescape.v1' -->
+<style>
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;background:#fff6fa;font-family:'Galmuri11',ui-monospace,"Noto Sans KR",monospace;color:#85255f}
+@font-face{font-family:'Galmuri11';font-weight:700;src:url('fonts/Galmuri11-Bold.woff2') format('woff2')}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;font-weight:700;color:#85255f;border:3px solid #ae387e;background:#fff3f8;box-shadow:inset 3px 3px #fff,inset -3px -3px #f6c7dc,0 4px 0 #c795cb;border-radius:0;min-width:48px;min-height:48px;padding:4px;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation;cursor:pointer}
+button:active{transform:translateY(2px);box-shadow:inset 3px 3px #fff,inset -3px -3px #f6c7dc,0 2px 0 #c795cb}
+button img{image-rendering:pixelated;pointer-events:none}
+[hidden]{display:none!important}
+.bar{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));z-index:5;pointer-events:none}
+.bar>*{pointer-events:auto}
+.bar .pixel-icon{width:22px;height:22px}
+.info{flex:1;min-width:0;overflow:hidden;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:10px;height:48px;border:3px solid #ae387e;background:#fff7fb;box-shadow:inset 2px 2px #f6c7dc;font-size:17px;pointer-events:none}
+.info .hearts{display:flex;gap:3px}
+@media (max-width:340px){.info{font-size:14px;gap:6px}.info .hearts img{width:18px;height:18px}}.info .hearts img{width:22px;height:22px;image-rendering:pixelated}
+#hint{position:fixed;z-index:5;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:56px;height:56px}
+.over{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;gap:18px;background:rgba(133,37,95,.28)}
+.over button{width:92px;height:92px;flex-direction:column;gap:4px;font-size:18px}
+.over img{width:42px;height:42px;image-rendering:pixelated}
+.over .stars{position:absolute;top:30%;left:50%;transform:translateX(-50%);display:flex;gap:6px}
+.over .stars img{width:44px;height:44px}
+.coin{display:flex;align-items:center;gap:3px}.coin img{width:20px;height:20px;image-rendering:pixelated}
+.over .got{position:absolute;top:calc(30% + 58px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:4px 12px;border:3px solid #ae387e;background:#fff3c8;font-size:20px}
+.over .got img{width:26px;height:26px;image-rendering:pixelated}
+.over .got{pointer-events:none}
+#yay{position:fixed;left:50%;z-index:7;transform:translateX(-50%);font-size:44px;line-height:1;letter-spacing:2px;color:#ff6fae;pointer-events:none;white-space:nowrap;opacity:0;text-shadow:3px 0 #ae387e,-3px 0 #ae387e,0 3px #ae387e,0 -3px #ae387e,3px 3px #ae387e,-3px 3px #ae387e,3px -3px #ae387e,-3px -3px #ae387e,0 7px #c795cb}
+#yay.go{animation:yay .9s linear 1 both,yayPop .9s ease-out 1 both} /* 12/10 사용자 '어썸으로 할까??': 판을 깨면 AWESOME! 한 번 톡 */
+@keyframes yay{0%{opacity:0}8%{opacity:1}75%{opacity:1}100%{opacity:0}}
+@keyframes yayPop{0%{transform:translateX(-50%) scale(.5)}16%{transform:translateX(-50%) scale(1.18)}28%{transform:translateX(-50%) scale(1)}100%{transform:translateX(-50%) translateY(-14px) scale(1)}}
+#win{flex-direction:column;gap:12px}#win .stars,#win .got{position:static;transform:none}
+#rescue{flex-direction:column;gap:12px}
+#rescue .card{position:relative;width:min(86vw,340px);padding:16px 14px 18px;border:4px solid #ae387e;background:#fff8ee;box-shadow:inset 4px 4px #fff,inset -4px -4px #f6d2df,0 6px 0 #c795cb;display:flex;flex-direction:column;align-items:center;gap:10px}
+#rescue .cx{position:absolute;top:0;right:0;width:56px;height:40px;min-width:0;min-height:0;opacity:0;padding:0;border:0;box-shadow:none} /* 창 장식 × 자리 */
+#rescue h2{margin:0;font-size:26px;letter-spacing:1px;color:#ae387e}
+#rescue .pal{width:62%;height:auto;aspect-ratio:1;object-fit:contain;animation:hop .9s ease-in-out infinite}
+@keyframes hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-8%)}}
+#rescue .dots{font-size:18px;color:#ae387e;letter-spacing:1px}
+#rescue .name{min-width:60%;height:48px;font-size:20px;background:#fff;gap:8px}
+#rescue .got{position:static;transform:none}
+#rescue #goOn{width:auto;min-width:60%;height:56px;flex-direction:row;background:#c9f2d9;border-color:#3f9a68;box-shadow:inset 3px 3px #fff,inset -3px -3px #9fdcb8,0 4px 0 #7cc39b}
+/* 12/09 레벨 자물쇠(구해줄거냥의 Level 10·Level 15·타운홀 줄처럼): 왼쪽 아래 세 칸, 잠긴 칸은 흑백 + Lv 숫자 */
+#locks{position:fixed;z-index:5;left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:8px}
+#locks button{width:58px;height:58px;padding:3px;flex-direction:column;gap:0;position:relative}
+#locks .ic{width:40px;height:40px;display:flex;align-items:center;justify-content:center}
+#locks .ic img,#locks .ic svg{max-width:40px;max-height:40px;image-rendering:pixelated}
+#locks button.off{background:#f1e6ec;box-shadow:inset 3px 3px #fff,inset -3px -3px #e2cfd9,0 4px 0 #cdb3c6}
+#locks button.off .ic{filter:grayscale(1) opacity(.45)}
+#locks .lv{position:absolute;left:0;right:0;bottom:-2px;font-size:11px;line-height:13px;color:#fff;background:#ae387e;margin:0 6px}
+#locks button:not(.off) .lv{display:none}
+#locks button.new{animation:newIt .7s ease-in-out 4}
+@media (max-width:340px){#locks{gap:5px}#locks button,body #backNow{width:52px;height:52px}} /* 12/10 검토: 320 폭에서 자물쇠 4개가 힌트 단추를 덮던 것 */
+@keyframes newIt{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
+#win .soon{display:flex;align-items:center;gap:8px;padding:4px 12px;border:3px solid #c795cb;background:#fff7fb;font-size:16px;pointer-events:none}
+#win .soon .ic{width:30px;height:30px;filter:grayscale(1) opacity(.55);display:flex;align-items:center;justify-content:center}
+#win .soon .ic img,#win .soon .ic svg{max-width:30px;max-height:30px}
+#win .soon i{display:inline-block;width:12px;height:12px;border:2px solid #ae387e;background:#fff;margin-left:2px}#win .soon i.on{background:#ff8fc0}
+.sheet{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:rgba(133,37,95,.32)}
+.sheet .card{width:min(92vw,380px);max-height:86vh;overflow:auto;padding:14px 12px 16px;border:4px solid #ae387e;background:#fff8ee;box-shadow:inset 4px 4px #fff,inset -4px -4px #f6d2df,0 6px 0 #c795cb;display:flex;flex-direction:column;align-items:center;gap:10px}
+.sheet h2{margin:0;font-size:22px;color:#ae387e}
+.sheet .x{position:absolute;opacity:0;pointer-events:none}
+#dexGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%}
+#dexGrid div{aspect-ratio:1;border:3px solid #f3c0dc;background:#fff;display:flex;align-items:center;justify-content:center;padding:4px}
+#dexGrid img{max-width:100%;max-height:100%;image-rendering:pixelated}
+#dexGrid div.no img{filter:brightness(0) opacity(.12)}
+#palList{display:flex;flex-direction:column;gap:8px;width:100%}
+#palList button{width:100%;height:56px;justify-content:center;gap:6px}
+#palList button.on{background:#ffe1ef;border-color:#ff6fae}
+#palList b{display:inline-block;width:22px;height:22px;border:3px solid rgba(0,0,0,.25)}
+.sheet .close .pixel-icon{width:28px;height:28px}
+.sheet .close{min-width:56%;height:52px;background:#c9f2d9;border-color:#3f9a68;box-shadow:inset 3px 3px #fff,inset -3px -3px #9fdcb8,0 4px 0 #7cc39b}
+/* 12/09 케이크 타워(디저트 진열장, 시안 C): 연 디저트가 접시 층에 하나씩 쌓이고, 꽉 차면 동전으로 한 층 더 */
+#tower{position:fixed;inset:0;z-index:9;background:#dccbf0 url(img/escape/tower/room.webp) center bottom/cover no-repeat;display:flex;flex-direction:column}
+#tower .tb{display:flex;gap:8px;align-items:center;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left))}
+#tower .cnt{flex:1;height:48px;border:3px solid #ae387e;background:#fff7fb;box-shadow:inset 2px 2px #f6c7dc;display:flex;align-items:center;justify-content:center;gap:14px;font-size:18px}
+#tower .cnt img{width:28px;height:28px;image-rendering:pixelated}
+#towerScroll{flex:1;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;touch-action:pan-x;scrollbar-width:none}#towerScroll::-webkit-scrollbar{display:none}
+#towerScroll .page{flex:0 0 100%;scroll-snap-align:center;display:flex;align-items:flex-end;justify-content:center;overflow-y:auto;touch-action:pan-x pan-y}
+#towerCol .col,.page .col{width:min(84vw,400px,calc((100dvh - 170px) / 2.05));display:flex;flex-direction:column;align-items:stretch;padding:12px 0 max(26px,env(safe-area-inset-bottom))}
+#towerDots{display:flex;justify-content:center;gap:10px;padding:6px 0 max(10px,env(safe-area-inset-bottom))}#towerDots i{width:14px;height:14px;border:3px solid #ae387e;background:#fff;opacity:.55}#towerDots i.on{background:#ff6fae;opacity:1;transform:scale(1.15)}
+#towerScroll .pc{position:relative;display:block;width:100%;line-height:0}
+#towerScroll .pc>img{width:100%;height:auto;image-rendering:pixelated;display:block}
+#towerScroll .top{width:50%;align-self:center;margin-bottom:-1px}
+#towerScroll .pc{margin-top:-1px}
+#towerScroll .tier .ds{position:absolute;left:12%;right:12%;display:flex;justify-content:space-around;align-items:flex-end}
+#towerScroll .tier .ds img{width:17%;height:auto;image-rendering:pixelated;animation:none}
+#towerScroll .tier .ds img.new{animation:drop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes drop{0%{transform:translateY(-60%) scale(.6);opacity:0}100%{transform:none;opacity:1}}
+#towerScroll .tier .ds i{width:17%;aspect-ratio:1;display:block}
+#towerScroll .lock{z-index:2}#towerScroll .lock .dome{position:absolute;left:0;right:0;bottom:39%;width:100%;height:auto;image-rendering:pixelated;pointer-events:none}
+#towerScroll .lock button{position:absolute;left:50%;bottom:112%;transform:translateX(-50%);z-index:3;height:52px;min-width:120px;gap:6px;font-size:20px;flex-direction:row;background:#fff7fb}
+#towerScroll .lock button img{width:26px;height:26px}
+#towerScroll .lock button .lk{width:30px;height:30px}
+#towerScroll .lock button.poor{filter:grayscale(.6);opacity:.75}
+/* 12/10 사용자 '그전 레벨 볼 수 있으면, 자기가 깬 레벨 디저트 화살표': 지난 판 — 깬 판마다 화살표 판과 가운데 디저트, 누르면 그 판을 다시 해요(지금 판은 그대로) */
+#pastGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+#pastGrid button{min-width:0;min-height:0;height:auto;padding:4px 3px 5px;flex-direction:column;gap:2px;background:#fff}
+#pastGrid canvas{width:100%;aspect-ratio:1;display:block;background:#fff6fa}
+#pastGrid b{font-size:14px;line-height:18px;display:flex;align-items:center;gap:3px}#pastGrid b img{width:18px;height:18px;object-fit:contain}
+#pastGrid .st{display:flex;gap:1px}#pastGrid .st img{width:13px;height:13px;image-rendering:pixelated}
+#pastGrid button.now{border-color:#ff6fae;background:#ffe1ef}
+#backNow{position:fixed;z-index:5;left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));width:58px;height:58px}
+#backNow .pixel-icon{width:30px;height:30px}
+body.replay #locks{display:none}
+#towerScroll .wait{position:absolute;right:2%;top:8%;padding:2px 10px;border:3px solid #ae387e;background:#fff3c8;font-size:16px;line-height:24px}
+</style>
+<script src="sound-setting.js"></script><script src="audio-unmute.js"></script><script src="escape-sfx.js"></script>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="bar"><button id="home" aria-label="홈으로">⌂</button><div class="info"><b id="lv">Lv.1</b><span class="hearts" id="hearts"></span><span class="coin"><img id="coinI" alt=""><b id="coinN">0</b></span></div><button id="snd" aria-label="소리">♫</button></div>
+<button id="hint" aria-label="힌트"></button>
+<div id="locks"></div>
+<div id="tower" hidden><div class="tb"><button id="towerBack" aria-label="돌아가기"></button><div class="cnt"><span class="coin"><img id="twDI" alt=""><b id="twN">0</b></span><span class="coin"><img id="twCI" alt=""><b id="twC">0</b></span></div><button id="towerDex" aria-label="디저트 도감"></button></div><div id="towerScroll"></div><div id="towerDots"></div></div>
+<div class="sheet" id="dex" hidden><div class="card"><h2 id="dexT"></h2><div id="dexGrid"></div><button class="close" data-close aria-label="닫기"></button></div></div>
+<div class="sheet" id="past" hidden><div class="card"><h2 id="pastT"></h2><div id="pastGrid"></div><button class="close" data-close aria-label="닫기"></button></div></div>
+<button id="backNow" aria-label="지금 판으로" hidden></button>
+<div class="sheet" id="pals" hidden><div class="card"><img src="slimeshop/art/jar-purple.webp" alt="" style="width:64px;image-rendering:pixelated"><div id="palList"></div><button class="close" data-close aria-label="닫기"></button></div></div>
+<div id="yay" aria-hidden="true">AWESOME!</div>
+<div class="over" id="win" hidden><div class="stars" id="stars"></div><div class="got" id="winGot"></div><div class="soon" id="soon" hidden></div><button id="next" aria-label="다음 판"></button></div>
+<div class="over" id="rescue" hidden><div class="card"><h2 id="palTitle"></h2><img class="pal" id="palImg" alt=""><div class="got" id="resGot"></div><div class="dots" id="dots"></div><button id="goOn" aria-label="다음 판"></button><button class="cx" id="goOnX" aria-label="닫기"></button></div></div>
+<div class="over" id="fail" hidden><button id="retry" aria-label="다시 하기"></button><button id="more" aria-label="광고 보고 하트 채우기"></button></div>
+<script src="pixel-icons.js"></script><script src="rank-badge.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), QS = new URLSearchParams(location.search), MUTE = QS.has('mute'), KEY = 'slimelab.slimeescape.v1';
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, ease = t => 1 - Math.pow(1 - t, 3);
+const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]]; // 오른쪽·아래·왼쪽·위
+/* 젤리 색: [속, 테두리, 밝은 빛] */
+const COLS = [['#ff9ccb', '#c2457f', '#ffd3e8'], ['#8fe0b0', '#3f9a68', '#d3f7e2'], ['#c3a3f2', '#7a53b8', '#ebdcff'], ['#ffd76e', '#c78f1f', '#fff1bf'], ['#ffb38a', '#c8653a', '#ffe0cc'], ['#8ccdf5', '#3d82b3', '#d6efff']];
+
+/* ---- 판 만들기: 나중에 놓은 슬라임이 먼저 나갈 수 있게(앞길이 앞서 놓은 것에 안 막히게) 하나씩 놓아요 → 늘 풀려요 ---- */
+function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+function levelSize(lv) { const T = [[4, 5], [5, 6], [6, 7], [8, 10], [9, 11], [10, 12], [10, 13]]; if (lv <= T.length) return T[lv - 1]; const g = Math.min(4, Math.floor((lv - 8) / 3)); return [Math.min(12, 10 + g), 13 + Math.round(g * 1.75)]; } // 12/09 검토: 작은 폰(360폭)에서도 칸 26px 넘게 → 가로 최대 12, 대신 세로로 길게(최대 12×20)
+/* 첫 세 판(아스트라·네온 상의): 1판 둘 다 바로 나감, 2판 셋 중 하나 막힘, 3판 다섯에 꺾인 몸 하나 */
+const EASY = { 1: { n: 2, maxL: 3, bend: 0, blocked: 0 }, 2: { n: 3, maxL: 3, bend: 0, blocked: 1 }, 3: { n: 5, maxL: 4, bend: .5, blocked: 1 } };
+/* 12/09 사용자 '구해줄거냥처럼 화살표 배치': 4판부터는 ① 판 모양을 덩어리로(모서리·가장자리를 깎음) ② 새 줄은 있는 줄 옆에서 시작 ③ 한 칸씩 갈 때 옆에 줄·벽이 붙은 쪽을 더 좋아해서 나란히 감싸듯 ④ 줄은 길게(6~16칸).
+   늘 풀리는 규칙은 그대로: 새 줄은 '머리 앞길이 판 끝까지 비어 있을 때만' 놓아서, 나중에 놓은 줄부터 거꾸로 빼면 다 빠져요. */
+function blobMask(C, R, rand) { const m = new Uint8Array(C * R).fill(1), cut = (x0, y0, w, h) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) if (x >= 0 && y >= 0 && x < C && y < R) m[y * C + x] = 0; };
+  for (const [sx, sy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { if (rand() < .2) continue; const w = 1 + ((rand() * C * .32) | 0), h = 1 + ((rand() * R * .26) | 0); cut(sx ? C - w : 0, sy ? R - h : 0, w, h); if (rand() < .5) { const w2 = Math.max(1, (w / 2) | 0), h2 = h + 1 + ((rand() * 2) | 0); cut(sx ? C - w2 : 0, sy ? R - h2 : 0, w2, h2); } }
+  for (let k = 0; k < 2; k++) { if (rand() < .45) continue; const side = (rand() * 4) | 0, len = 2 + ((rand() * 3) | 0), dep = 1 + ((rand() * 2) | 0); if (side < 2) cut(2 + ((rand() * (C - len - 4)) | 0), side ? R - dep : 0, len, dep); else cut(side === 2 ? 0 : C - dep, 2 + ((rand() * (R - len - 4)) | 0), dep, len); }
+  return m; }
+function genLevel(lv) {
+  if (!EASY[lv]) { const L3 = genLevel3(lv); return L3 && L3.sl.length >= 4 ? L3 : genLevel2(lv); }
+  const [C, R] = levelSize(lv), E = EASY[lv], maxL = E ? E.maxL : clamp(3 + Math.floor(lv / 2), 4, 18), bend = E ? E.bend : clamp(.25 + lv * .03, .25, .55), cap = E ? E.n : 90;
+  let best = null;
+  for (let tryN = 0; tryN < (E ? 400 : 8); tryN++) {
+    const rand = rng(lv * 7919 + tryN * 104729 + 13), occ = new Int16Array(C * R).fill(-1), sl = [];
+    for (const [x, y] of palCells(C, R)) occ[y * C + x] = -3; // 묶인 친구 자리: 몸도 못 놓고 지나가지도 못해요
+    const at = (c, r) => c >= 0 && r >= 0 && c < C && r < R ? occ[r * C + c] : -2;
+    for (let a = 0; a < (E ? 3000 : 6000) && sl.length < cap; a++) {
+      const empties = []; for (let i = 0; i < C * R; i++) if (occ[i] === -1) empties.push(i); if (!empties.length) break;
+      const s0 = empties[(rand() * empties.length) | 0], L = E ? 2 + ((rand() * (maxL - 1)) | 0) : 2 + ((Math.sqrt(rand()) * (maxL - 1)) | 0); // 12/08 긴 줄이 더 자주(구해줄거냥처럼 구불구불)
+      const cells = [[s0 % C, (s0 / C) | 0]]; let d = (rand() * 4) | 0, ok = true; const own = new Set([s0]);
+      const open = (dd) => { const [c, r] = cells[cells.length - 1], nc = c + DIRS[dd][0], nr = r + DIRS[dd][1]; return at(nc, nr) === -1 && !own.has(nr * C + nc); };
+      for (let k = 1; k < L; k++) { if (k > 1 && rand() < bend) d = (d + (rand() < .5 ? 1 : 3)) % 4;
+        if (!open(d)) { const t = rand() < .5 ? [1, 3] : [3, 1], alt = k > 1 ? t.map(q => (d + q) % 4).find(open) : undefined; if (alt === undefined) { if (k < 2) ok = false; break; } d = alt; } /* 막히면 옆으로 꺾어 이어 가요 */
+        const [c, r] = cells[cells.length - 1], nc = c + DIRS[d][0], nr = r + DIRS[d][1]; cells.push([nc, nr]); own.add(nr * C + nc); }
+      if (!ok || cells.length < 2) continue;
+      d = DIRS.findIndex(([x, y]) => x === cells[cells.length - 1][0] - cells[cells.length - 2][0] && y === cells[cells.length - 1][1] - cells[cells.length - 2][1]); // 머리는 마지막으로 간 쪽
+      /* 머리 앞길이 판 끝까지 비어 있어야(자기 몸도 안 됨) */
+      let [c, r] = cells[cells.length - 1], free = true; for (;;) { c += DIRS[d][0]; r += DIRS[d][1]; const v = at(c, r); if (v === -2) break; if (v !== -1 || own.has(r * C + c)) { free = false; break; } }
+      if (!free) continue;
+      const id = sl.length; for (const [x, y] of cells) occ[y * C + x] = id; sl.push({ cells, d, col: (rand() * COLS.length) | 0 });
+    }
+    /* 옆 슬라임과 같은 색이 덜 붙게 다시 칠하기 */
+    for (let i = 0; i < sl.length; i++) { const near = new Set(); for (const [x, y] of sl[i].cells) for (const [dx, dy] of DIRS) { const v = at(x + dx, y + dy); if (v >= 0 && v !== i && v < i) near.add(sl[v].col); } for (let k = 0; k < COLS.length; k++) { const c2 = (sl[i].col + k) % COLS.length; if (!near.has(c2)) { sl[i].col = c2; break; } } }
+    const fill = sl.reduce((n, s) => n + s.cells.length, 0) / (C * R - palCells(C, R).length);
+    if (E) { /* 쉬운 판: 개수와 '처음에 막힌 수'가 딱 맞는 판만 */
+      if (sl.length !== E.n) continue;
+      if (!best) best = { C, R, sl, fill }; /* 마지막 대비 */
+      const blocked = sl.filter((s, i) => { let [c, r] = s.cells[s.cells.length - 1]; for (;;) { c += DIRS[s.d][0]; r += DIRS[s.d][1]; const v = at(c, r); if (v === -2) return false; if (v !== i && v !== -1) return true; } }).length;
+      if (E.blocked ? blocked < 1 || blocked > 2 : blocked) continue;
+      if (lv === 3 && !sl.some(s => s.cells.some((p, k) => k > 1 && (p[0] - s.cells[k - 1][0]) !== (s.cells[k - 1][0] - s.cells[k - 2][0])))) continue;
+      return { C, R, sl, fill };
+    }
+    if (!best || fill > best.fill) best = { C, R, sl, fill };
+    if (fill > .82) break;
+  }
+  return best;
+}
+function genLevel2(lv) {
+  const [C, R] = levelSize(lv), maxL = clamp(6 + Math.floor(lv / 3), 6, 16), turn = clamp(.18 + lv * .012, .18, .42), hugW = clamp(1.4 + lv * .05, 1.4, 3), mk = lv >= 5;
+  let best = null;
+  for (let tryN = 0; tryN < 6; tryN++) {
+    const rand = rng(lv * 7919 + tryN * 104729 + 13), mask = mk ? blobMask(C, R, rand) : new Uint8Array(C * R).fill(1), occ = new Int16Array(C * R).fill(-1), sl = [];
+    for (const [x, y] of palCells(C, R)) { occ[y * C + x] = -3; mask[y * C + x] = 1; }
+    for (let i = 0; i < C * R; i++) if (!mask[i]) occ[i] = -4; // 판 밖(덩어리 바깥): 놓을 수 없지만 머리 길은 지나가요
+    const at = (c, r) => c >= 0 && r >= 0 && c < C && r < R ? occ[r * C + c] : -2;
+    const solid = (c, r) => { const v = at(c, r); return v !== -1; }; // 옆에 붙을 것(줄·목표·판 끝)
+    let room = 0; for (let i = 0; i < C * R; i++) if (occ[i] === -1) room++;
+    for (let a = 0; a < 2600 && sl.length < 80; a++) {
+      const empties = [], edge = []; for (let i = 0; i < C * R; i++) if (occ[i] === -1) { empties.push(i); const c = i % C, r = (i / C) | 0; let n = 0; for (const [dx, dy] of DIRS) { const v = at(c + dx, r + dy); if (v >= 0 || v === -3) n++; } if (n) edge.push(i); }
+      if (!empties.length) break;
+      const pool = edge.length && rand() < .85 ? edge : empties, s0 = pool[(rand() * pool.length) | 0];
+      const L = 3 + ((Math.pow(rand(), .7) * (maxL - 2)) | 0), cells = [[s0 % C, (s0 / C) | 0]], own = new Set([s0]), minRun = lv < 15 ? 2 : 3; let d = -1, run = 0;
+      for (let k = 1; k < L; k++) { const [c, r] = cells[cells.length - 1], opts = [];
+        for (let dd = 0; dd < 4; dd++) { if (d >= 0 && dd === (d + 2) % 4) continue; const nc = c + DIRS[dd][0], nr = r + DIRS[dd][1]; if (at(nc, nr) !== -1 || own.has(nr * C + nc)) continue;
+          let hug = 0; for (const [dx, dy] of DIRS) { const xc = nc + dx, xr = nr + dy; if ((xc !== c || xr !== r) && !own.has(xr * C + xc) && solid(xc, xr)) hug++; }
+          opts.push([dd, dd === d || d < 0 ? 4 + hug * hugW : (run >= minRun ? turn * 3 : .04) + hug * hugW * (run >= minRun ? 1.2 : .1)]); } /* 곧게 가다가(최소 minRun칸) 옆에 붙을 수 있을 때 꺾어요 — 한 칸마다 꺾는 지그재그 X */
+        if (!opts.length) break; let t = rand() * opts.reduce((n, o) => n + o[1], 0), pick = opts[0][0]; for (const [dd, w] of opts) { if ((t -= w) <= 0) { pick = dd; break; } }
+        run = pick === d ? run + 1 : 1; d = pick; const nc = c + DIRS[d][0], nr = r + DIRS[d][1]; cells.push([nc, nr]); own.add(nr * C + nc); }
+      if (cells.length < 2) continue;
+      d = DIRS.findIndex(([x, y]) => x === cells[cells.length - 1][0] - cells[cells.length - 2][0] && y === cells[cells.length - 1][1] - cells[cells.length - 2][1]);
+      let [c, r] = cells[cells.length - 1], free = true; for (;;) { c += DIRS[d][0]; r += DIRS[d][1]; const v = at(c, r); if (v === -2) break; if (v === -4) continue; if (v !== -1 || own.has(r * C + c)) { free = false; break; } }
+      if (!free) { if (cells.length > 3) { /* 머리가 막히면 끝을 줄여서 다시 봐요(긴 줄이 너무 자주 버려지지 않게) */ } continue; }
+      const id = sl.length; for (const [x, y] of cells) occ[y * C + x] = id; sl.push({ cells, d, col: (rand() * COLS.length) | 0 });
+    }
+    for (let i = 0; i < sl.length; i++) { const near = new Set(); for (const [x, y] of sl[i].cells) for (const [dx, dy] of DIRS) { const v = at(x + dx, y + dy); if (v >= 0 && v !== i && v < i) near.add(sl[v].col); } for (let k = 0; k < COLS.length; k++) { const c2 = (sl[i].col + k) % COLS.length; if (!near.has(c2)) { sl[i].col = c2; break; } } }
+    const fill = sl.reduce((n, s) => n + s.cells.length, 0) / Math.max(1, room);
+    if (!best || fill > best.fill) best = { C, R, sl, fill, mask };
+    if (fill > .86) break;
+  }
+  return best;
+}
+
+/* 12/10 사용자 '화살표 게임 너무 쉬워, 생각 없이 만든 것 같아' → 생각해야 풀리는 판(4판부터).
+   예전 판은 처음부터 절반 넘게 바로 빠져서 눈에 보이는 대로 누르면 끝났어요(빼는 순서 사슬 2~4단).
+   지금: ① 새 줄을 놓을 때 '지금 바로 빠지는 줄'의 앞길 위에 몸을 걸쳐 가로막는 자리를 골라요(후보 여럿 중 가장 많이 막는 것)
+         ② 다 놓은 뒤, 바로 빠지는 줄의 머리를 반대쪽 끝으로 돌려 봐요 — 그래도 끝까지 다 풀리면(빠질 줄을 하나씩 빼서 확인) 그대로 둬요.
+   → 처음엔 몇 개만 빠지고, 하나 빼야 다음 길이 열리는 사슬이 10단 넘게 길어져요. 판 번호로 늘 같은 판, 1000판까지 다 풀리는 것 확인(12/10).
+   어려움은 판 번호로 천천히 올라가고(D 0→1, 200판 즈음 가장 어려움), 디저트 한 개(10판) 안에서는 첫 판이 살짝 쉽고 10번째 판이 가장 어려워요. */
+function levelPlan(lv) {
+  const k = (lv - 1) % 10, base = 1 - Math.exp(-Math.max(0, lv - 3) / 60), wave = (k - 4.5) / 9 * .14;
+  const D = clamp(base * .92 + wave + (lv > 3 ? .06 : 0), 0, 1);
+  return { D, target: lerp(.45, .97, D), maxL: Math.round(lerp(6, 10, D)), minL: 2, K: Math.round(lerp(3, 10, D)), greedy: lerp(.5, .95, D) };
+}
+function genLevel3(lv) {
+  const [C, R] = levelSize(lv), P = levelPlan(lv), turn = clamp(.2 + P.D * .3, .2, .5), hugW = lerp(1.6, 2.6, P.D), mk = lv >= 5;
+  let best = null, bestScore = -1e9;
+  for (let tryN = 0; tryN < 4; tryN++) {
+    const rand = rng(lv * 7919 + tryN * 104729 + 977), mask = mk ? blobMask(C, R, rand) : new Uint8Array(C * R).fill(1), occ = new Int16Array(C * R).fill(-1), sl = [];
+    for (const [x, y] of palCells(C, R)) { occ[y * C + x] = -3; mask[y * C + x] = 1; }
+    for (let i = 0; i < C * R; i++) if (!mask[i]) occ[i] = -4;
+    const at = (c, r) => c >= 0 && r >= 0 && c < C && r < R ? occ[r * C + c] : -2;
+    const solid = (c, r) => at(c, r) !== -1;
+    const rayAt = Array.from({ length: C * R }, () => []), blk = [], rays = [];
+    const grow = (s0) => {
+      const L = P.minL + ((Math.pow(rand(), .8) * (P.maxL - P.minL + 1)) | 0), cells = [[s0 % C, (s0 / C) | 0]], own = new Set([s0]); let d = -1, run = 0;
+      for (let k = 1; k < L; k++) { const [c, r] = cells[cells.length - 1], opts = [];
+        for (let dd = 0; dd < 4; dd++) { if (d >= 0 && dd === (d + 2) % 4) continue; const nc = c + DIRS[dd][0], nr = r + DIRS[dd][1]; if (at(nc, nr) !== -1 || own.has(nr * C + nc)) continue;
+          let hug = 0; for (const [dx, dy] of DIRS) { const xc = nc + dx, xr = nr + dy; if ((xc !== c || xr !== r) && !own.has(xr * C + xc) && solid(xc, xr)) hug++; }
+          opts.push([dd, dd === d || d < 0 ? 4 + hug * hugW : (run >= 2 ? turn * 3 : .04) + hug * hugW * (run >= 2 ? 1.2 : .1)]); }
+        if (!opts.length) break; let t = rand() * opts.reduce((n, o) => n + o[1], 0), pick = opts[0][0]; for (const [dd, w] of opts) { if ((t -= w) <= 0) { pick = dd; break; } }
+        run = pick === d ? run + 1 : 1; d = pick; const nc = c + DIRS[d][0], nr = r + DIRS[d][1]; cells.push([nc, nr]); own.add(nr * C + nc); }
+      if (cells.length < 2) return null;
+      /* 머리는 두 끝 중 앞길이 빈 쪽(둘 다 되면 하나 골라요) */
+      const tryHead = (cs) => { const n = cs.length, d2 = DIRS.findIndex(([x, y]) => x === cs[n - 1][0] - cs[n - 2][0] && y === cs[n - 1][1] - cs[n - 2][1]); const ray = []; let [c, r] = cs[n - 1], open = 0;
+        for (;;) { c += DIRS[d2][0]; r += DIRS[d2][1]; const v = at(c, r); if (v === -2) break; if (v === -4) { ray.push(r * C + c); continue; } if (v !== -1 || own.has(r * C + c)) return null; ray.push(r * C + c); open++; } return { cells: cs, d: d2, ray, open }; };
+      const a = tryHead(cells), b = tryHead(cells.slice().reverse());
+      const h = a && b ? (rand() < .5 ? a : b) : a || b; if (!h) return null;
+      const hit = new Set(); let gain = 0; for (const [x, y] of h.cells) for (const j of rayAt[y * C + x]) if (!hit.has(j)) { hit.add(j); if (!blk[j]) gain++; }
+      h.hit = hit; h.gain = gain; return h;
+    };
+    let room = 0; for (let i = 0; i < C * R; i++) if (occ[i] === -1) room++;
+    let miss = 0;
+    for (let a = 0; a < 1400 && sl.length < 90 && miss < 260; a++) {
+      const free = []; for (let i = 0; i < sl.length; i++) if (!blk[i]) free.push(i);
+      const empties = []; for (let i = 0; i < C * R; i++) if (occ[i] === -1) empties.push(i); if (!empties.length) break;
+      let pk = null;
+      for (let q = 0; q < P.K; q++) {
+        let s0 = -1;
+        if (free.length && rand() < P.target) { const j = free[(rand() * free.length) | 0], cand = rays[j].filter(i => occ[i] === -1); if (cand.length) s0 = cand[(rand() * cand.length) | 0]; }
+        if (s0 < 0) s0 = empties[(rand() * empties.length) | 0];
+        const h = grow(s0); if (!h) continue;
+        h.sc = h.gain * 4 + h.hit.size * .4 + h.cells.length * .3 + Math.min(h.open, 6) * .35 * P.D + rand() * 1.5;
+        if (!pk || (rand() < P.greedy ? h.sc > pk.sc : rand() < .3)) pk = h;
+      }
+      if (!pk) { miss++; continue; } miss = 0;
+      const id = sl.length; for (const [x, y] of pk.cells) occ[y * C + x] = id; for (const j of pk.hit) blk[j] = (blk[j] | 0) + 1; for (const i of pk.ray) rayAt[i].push(id); blk[id] = 0; rays[id] = pk.ray;
+      sl.push({ cells: pk.cells, d: pk.d, col: (rand() * COLS.length) | 0 });
+    }
+    for (let i = 0; i < sl.length; i++) { const near = new Set(); for (const [x, y] of sl[i].cells) for (const [dx, dy] of DIRS) { const v = at(x + dx, y + dy); if (v >= 0 && v !== i && v < i) near.add(sl[v].col); } for (let k = 0; k < COLS.length; k++) { const c2 = (sl[i].col + k) % COLS.length; if (!near.has(c2)) { sl[i].col = c2; break; } } }
+    tighten({ C, R, sl }, P, rand);
+    const used = sl.reduce((n, s) => n + s.cells.length, 0), fill = used / Math.max(1, room), M = boardStats(C, R, sl);
+    const tgtFree = lerp(.42, .1, P.D), score = -Math.abs(M.free0r - tgtFree) * 8 + Math.min(M.depth, 4 + P.D * 14) * .3 + fill * 3;
+    if (score > bestScore) { bestScore = score; best = { C, R, sl, fill, mask, M }; }
+  }
+  return best;
+}
+function boardStats(C, R, sl) {
+  const N = sl.length, occ = new Int16Array(C * R).fill(-1); sl.forEach((s, i) => s.cells.forEach(([x, y]) => occ[y * C + x] = i));
+  const blk = sl.map((s, i) => { const b = new Set(); let [c, r] = s.cells[s.cells.length - 1]; for (;;) { c += DIRS[s.d][0]; r += DIRS[s.d][1]; if (c < 0 || r < 0 || c >= C || r >= R) break; const v = occ[r * C + c]; if (v >= 0 && v !== i) b.add(v); } return b; });
+  const memo = new Int16Array(N); const dep = (i) => { if (memo[i]) return memo[i]; memo[i] = 1; let d = 1; for (const j of blk[i]) d = Math.max(d, 1 + dep(j)); memo[i] = d; return d; };
+  let depth = 0, free0 = 0; for (let i = 0; i < N; i++) { depth = Math.max(depth, dep(i)); if (!blk[i].size) free0++; }
+  return { N, free0, free0r: N ? free0 / N : 1, depth };
+}
+/* 다 만든 뒤 다듬기: 처음부터 빠지는 줄의 머리를 반대쪽 끝으로 돌려 봐요 — 여전히 다 풀리면(빠질 줄을 하나씩 빼서 확인) 그대로 둬요 */
+function blockersOf(C, R, sl, occ, i) { const s = sl[i], b = []; let [c, r] = s.cells[s.cells.length - 1]; for (;;) { c += DIRS[s.d][0]; r += DIRS[s.d][1]; if (c < 0 || r < 0 || c >= C || r >= R) break; const v = occ[r * C + c]; if (v === -3 || v === i) return null; /* 12/10 검토: 자기 몸을 가리키는 머리도 안 돼요(tryHead와 같은 규칙) */ if (v >= 0 && !b.includes(v)) b.push(v); } return b; }
+function solveInfo(C, R, sl, occ) { const N = sl.length, B = []; for (let i = 0; i < N; i++) { const b = blockersOf(C, R, sl, occ, i); if (!b) return null; B.push(b); }
+  const gone = new Uint8Array(N); let left = N, free0 = 0, sumFree = 0, rounds = 0; for (let i = 0; i < N; i++) if (!B[i].length) free0++;
+  while (left) { const fr = []; for (let i = 0; i < N; i++) if (!gone[i] && B[i].every(j => gone[j])) fr.push(i); if (!fr.length) return null; sumFree += fr.length; rounds++; for (const i of fr) gone[i] = 1; left -= fr.length; }
+  return { free0, rounds, B }; }
+function tighten(L, P, rand) { const { C, R, sl } = L, N = sl.length; if (N < 4) return L; const occ = new Int16Array(C * R).fill(-1); for (const [x, y] of palCells(C, R)) occ[y * C + x] = -3; sl.forEach((s, i) => s.cells.forEach(([x, y]) => occ[y * C + x] = i));
+  const tgt = Math.max(1, Math.round(N * lerp(.4, .1, P.D))); let info = solveInfo(C, R, sl, occ); if (!info) return L;
+  const flip = (s) => { s.cells.reverse(); const n = s.cells.length; s.d = DIRS.findIndex(([x, y]) => x === s.cells[n - 1][0] - s.cells[n - 2][0] && y === s.cells[n - 1][1] - s.cells[n - 2][1]); };
+  for (let pass = 0; pass < 4 && info.free0 > tgt; pass++) { const order = sl.map((_, i) => i).filter(i => !info.B[i].length); for (let k = order.length - 1; k > 0; k--) { const j = (rand() * (k + 1)) | 0; [order[k], order[j]] = [order[j], order[k]]; }
+    for (const i of order) { if (info.free0 <= tgt) break; flip(sl[i]); const n2 = solveInfo(C, R, sl, occ); if (n2 && n2.free0 < info.free0) info = n2; else flip(sl[i]); } }
+  L.M = { N, free0: info.free0, free0r: info.free0 / N, depth: info.rounds }; return L; }
+
+/* ---- 12/08 사용자 '구해줄거냥 잘 배워 봐' + 네온 도트 채택: 판 가운데 묶인 친구, 세 판마다 구해요(젤리막 3겹) ---- */
+/* 12/08 사용자 '슬라임 박스… 구하기까진 아닌데': 가운데는 젤리막에 싸인 택배 상자. 3판마다 상자가 열려 슬라임 통이 하나 나와요(우리 도트 슬라임 통 20가지) */
+/* 12/09 가운데 = 뿌연 젤리막 속 슬라임(우리 앱의 진짜 슬라임 사진 16가지). 막이 한 겹씩 터질 때마다 안개가 걷히고, 세 번째 판에 어떤 슬라임인지 다 보여요(도감에 모아요) */
+/* 12/09 사용자 '디저트?': 가운데 = 접시 위 디저트 + 젤리 돔 뚜껑. 판마다 뚜껑이 맑아지고, 세 번째 판에 뚜껑이 들리며 디저트가 반짝 → 디저트 도감 20칸. 그림: 아스트라 ~/Documents/Codex/디저트_그림_1209 */
+const SLIMES = [['d01', '딸기 쇼트케이크 조각'],
+  ['d03', '캐러멜 커스터드 푸딩'],
+  ['d05', '라벤더 크림 컵케이크'],
+  ['d07', '블루베리 파르페'],
+  ['d09', '딸기 찹쌀떡'],
+  ['d11', '딸기 롤케이크'],
+  ['d13', '버터 크루아상'],
+  ['d15', '메이플 팬케이크'],
+  ['d17', '망고 빙수'],
+  ['d19', '티라미수'],
+  ['d02', '삼색 마카롱 탑'],
+  ['d04', '딸기 아이싱 도넛'],
+  ['d06', '과일 타르트'],
+  ['d08', '초코 바나나 크레이프'],
+  ['d10', '삼색 경단 꼬치'],
+  ['d12', '베이크드 치즈케이크'],
+  ['d14', '크림 와플'],
+  ['d16', '블루베리 아이스크림 콘'],
+  ['d18', '바닐라 슈크림'],
+  ['d20', '버터 허니 토스트'],
+  /* 12/10 사용자 '디저트 종류도 더 많이 필요하겠다': 201판부터 새 디저트(기존 20가지 뒤에만 붙여요 — 1~200판 디저트·모은 기록 그대로). 그림: 웹 지피티(아스트라 한도), ~/Documents/Codex/디저트_추가_1210 */
+  ['d21', '초코 브라우니'],
+  ['d22', '레몬 머랭 파이 조각'],
+  ['d23', '호떡'],
+  ['d24', '아몬드 비스코티'],
+  ['d25', '딸기 탕후루'],
+  ['d26', '카눌레'],
+  ['d27', '몽블랑'],
+  ['d28', '에그타르트'],
+  ['d29', '시나몬 롤'],
+  ['d30', '츄러스 컵'],
+  ['d31', '초코칩 쿠키 탑'],
+  ['d32', '마들렌'],
+  ['d33', '블루베리 머핀'],
+  ['d34', '말차 라테'],
+  ['d35', '베리 판나코타'],
+  ['d36', '크렘 브륄레'],
+  ['d37', '바움쿠헨'],
+  ['d38', '도라야키'],
+  ['d39', '딸기 라테'],
+  ['d40', '레드벨벳 케이크 조각'],
+  ['d41', '모찌 아이스크림'],
+  ['d42', '카스텔라'],
+  ['d43', '꽈배기'],
+  ['d44', '인절미'],
+  ['d45', '망고 셔벗 컵'],
+  ['d46', '딸기 초코 퐁듀'],
+  ['d47', '애플파이 조각'],
+  ['d48', '바나나 푸딩 컵'],
+  ['d49', '초코 에클레어'],
+  ['d50', '밀푀유'],
+  ['d51', '스콘과 딸기잼'],
+  ['d52', '베리 파블로바'],
+  ['d53', '흑당 버블티'],
+  ['d54', '쿠키 아이스크림 샌드'],
+  ['d55', '오페라 케이크'],
+  ['d56', '초코 라바 케이크'],
+  ['d57', '아포가토'],
+  ['d58', '팥 양갱'],
+  ['d59', '꿀떡'],
+  ['d60', '호두과자'],
+  ['d61', '계란빵'],
+  ['d62', '달고나 커피'],
+  ['d63', '찹쌀도넛'],
+  ['d64', '녹차 모나카 아이스크림'],
+  ['d65', '바나나 브레드'],
+  ['d66', '맛탕'],
+  ['d67', '멜론빵'],
+  ['d68', '피스타치오 젤라또 컵'],
+  ['d69', '망고 찹쌀밥'],
+  ['d70', '홍콩 에그 와플'],
+  ['d71', '파인애플 케이크'],
+  ['d72', '레몬 타르트'],
+  ['d73', '로쿰'],
+  ['d74', '카놀리'],
+  ['d75', '라밍턴'],
+  ['d76', '알파호레스'],
+  ['d77', '초코 무스 컵'],
+  ['d78', '트레스 레체스 케이크'],
+  ['d79', '블루베리 크럼블'],
+  ['d80', '초코 스모어'],
+  ['d81', '뺑오쇼콜라'],
+  ['d82', '사과 턴오버'],
+  ['d83', '다쿠아즈'],
+  ['d84', '시폰 케이크 조각'],
+  ['d85', '프렌치 토스트'],
+  ['d86', '베녜'],
+  ['d87', '할로할로'],
+  ['d88', '코코넛 젤리'],
+  ['d89', '망고 라씨'],
+  ['d90', '쿨피 아이스바'],
+  ['d91', '솜사탕'],
+  ['d92', '핫초코 마시멜로'],
+  ['d93', '아인슈페너'],
+  ['d94', '초코 셰이크'],
+  ['d95', '수박 화채'],
+  ['d96', '오란다'],
+  ['d97', '초코 머랭 쿠키'],
+  ['d98', '뻥튀기 아이스크림'],
+  ['d99', '당근 케이크 조각'],
+  ['d100', '버터 프레첼']]
+  .map(([id, name]) => ({ id, name, src: `img/escape/dessert/${id}_t.webp`, full: `img/escape/dessert/${id}.webp` })); /* src=꽉 찬 그림(창·도감), full=접시 틀에 맞춘 그림(판) */
+const DPER = 10; /* 12/10 사용자 '디저트 하나에 10단계씩, 너무 빨리 소진될까 봐': 디저트 하나 = 10판(뚜껑 안개가 판마다 조금씩 걷혀요). 20가지 × 10 = 200판마다 한 바퀴 */
+const palOf = lv => SLIMES[Math.floor((lv - 1) / DPER) % SLIMES.length], stageOf = lv => (lv - 1) % DPER;
+const TEX = {}, texImg = (sl) => TEX[sl.id] || (TEX[sl.id] = Object.assign(new Image(), { src: sl.full || sl.src, onload: () => kick() }));
+const DOME = { fog: 'dome_fog', glass: 'dome_glass', plate: 'plate' }; for (const k in DOME) DOME[k] = Object.assign(new Image(), { src: `img/escape/dessert/${DOME[k]}.webp`, onload: () => kick() });
+/* 동전은 슬라임 가게와 한 지갑(가게가 열릴 때 받아 가요) */
+const SHOP_KEY = 'slimelab.slimeshop.proto.v1', PEND_KEY = 'slimelab.coins.pending';
+/* 12/08 동전 장부: 탈출은 '번 총액(earned)'만 저장, 가게는 '받은 총액(esc)'을 지갑과 같이 저장 → 잃거나 두 번 받지 않아요 */
+function coinsNow() { let a = 0, got = 0; try { const sh = JSON.parse(localStorage.getItem(SHOP_KEY) || '{}') || {}; a = sh.jelly | 0; got = sh.esc | 0; } catch (e) {} return Math.max(0, a + ((saved.earned | 0) - (saved.spent | 0) - got)); } /* 12/09 장부: 탈출에서 번 것 - 탈출에서 쓴 것 = net, 가게는 받은 net(esc)을 기억해 차이만큼 지갑을 맞춰요 */
+function spendCoins(k) { if (!(k > 0) || coinsNow() < k) return false; saved.spent = (saved.spent | 0) + k; if (persist()) return true; saved.spent -= k; return false; } /* 12/09 검토: 저장 실패면 쓴 돈 되돌리기 */
+/* 친구 자리: 판 가운데 2×2 */
+const palN = (C) => C >= 15 ? 4 : C >= 10 ? 3 : 2;
+/* 12/10 사용자 '디저트가 중간에 있으면': 판 칸 수가 짝수인 쪽은 디저트 자리를 한 칸 넓혀(n → n+1) 언제나 판 한가운데에 놓아요(예전엔 반 칸 왼쪽·위로 치우쳤어요) */
+const palBox = (C, R) => { const n = palN(C), w = n + ((C - n) & 1), h = n + ((R - n) & 1); return { n, w, h, c: (C - w) / 2, r: (R - h) / 2 }; };
+const palCells = (C, R) => { const b = palBox(C, R), out = []; for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) out.push([b.c + x, b.r + y]); return out; };
+
+/* ---- 저장 ---- */
+function readSaved() { const o = { v: 1, lv: 1, best: {}, pals: [], paid: null, earned: 0 }; try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1 && Number.isInteger(s.lv) && s.lv >= 1) Object.assign(o, s); } catch (e) {}
+  if (!o.best || typeof o.best !== 'object') o.best = {}; o.pals = (Array.isArray(o.pals) ? o.pals : []).filter(p => p && typeof p.id === 'string'); /* 12/09 검토: 지금 표에 없는 id도 지우지 않아요(표가 바뀌어도 기록 보존) — 화면에서만 걸러요 */ /* pals = 연 슬라임 박스 [{id, lv}] */
+  if (!o.paid || typeof o.paid !== 'object') { o.paid = {}; for (const k in o.best) o.paid[k] = 1; } /* 옛 저장: 이미 깬 판은 동전 다시 안 줌 */
+  o.earned = Math.max(0, o.earned | 0); o.spent = Math.max(0, o.spent | 0); if (!Array.isArray(o.shelf)) o.shelf = null; o.tiers = Math.max(2, o.tiers | 0); return o; }
+let saved = readSaved();
+try { const p = Math.max(0, parseInt(localStorage.getItem(PEND_KEY) || '0', 10) || 0); if (p) { saved.earned += p; localStorage.setItem(KEY, JSON.stringify(saved)); localStorage.removeItem(PEND_KEY); } } catch (e) {} /* 12/08 오전 시험판 대기 동전 옮기기 */
+/* 다른 탭이 먼저 쓴 것과 합쳐서 저장(받은 판·친구·번 동전은 줄지 않음) */
+function persist() { const d = readSaved(); Object.assign(saved.paid, d.paid, saved.paid); saved.earned = Math.max(saved.earned | 0, d.earned); saved.spent = Math.max(saved.spent | 0, d.spent | 0); saved.tiers = Math.max(saved.tiers | 0, d.tiers | 0); if (d.shelf && (!saved.shelf || d.shelf.length > saved.shelf.length)) saved.shelf = d.shelf; for (const p of d.pals) if (!saved.pals.some(q => q.lv === p.lv && q.id === p.id)) saved.pals.push(p); for (const k in d.best) saved.best[k] = Math.max(saved.best[k] || 0, d.best[k]);
+  try { localStorage.setItem(KEY, JSON.stringify(saved)); return true; } catch (e) { return false; } }
+
+/* ---- 소리·진동 ---- */
+/* 12/10 사용자 '방 정리 효과음이나 화살표 효과음이나 똑같네, 재미가 없는 듯': 방 정리와 같이 쓰던 녹음(뽁·젤리·띵)을 빼고 디저트 오픈만의 소리(escape-sfx.js)로 —
+   빠져나갈 때마다 오르골 음이 한 칸씩 올라가요(막히면 처음 음부터), 판 깨면 유리 종, 뚜껑이 들리면 오르골 팡파르 */
+let ac = null, SFX = null;
+try { if (!MUTE && window.EscapeSfx) { ac = new (window.AudioContext || window.webkitAudioContext)(); SFX = EscapeSfx(ac); } } catch (e) { ac = null; SFX = null; }
+function sfx(k, ...a) { if (!SFX || (window.SlimeSound && !SlimeSound.on()) || (window.slimeAudioActive && !slimeAudioActive())) return; try { SFX[k](...a); } catch (e) {} }
+const Hap = (() => { let H = null; try { H = parent.Capacitor?.isNativePlatform?.() ? parent.Capacitor.Plugins?.Haptics : null; } catch (e) {} return { hit(style = 'LIGHT') { try { H && H.impact({ style }).catch(() => {}); } catch (e) {} } }; })();
+
+/* ---- 도트 아이콘 ---- */
+const pix = (rows, pal) => { const c = document.createElement('canvas'); c.width = rows[0].length; c.height = rows.length; const x = c.getContext('2d'); rows.forEach((r, y) => [...r].forEach((ch, X) => { if (pal[ch]) { x.fillStyle = pal[ch]; x.fillRect(X, y, 1, 1); } })); return c.toDataURL(); };
+const HEART_ROWS = ['.kk...kk.', 'kppk.kppk', 'kpwppppk.'.replace(/\.$/, 'k'), 'kpppppppk', '.kpppppk.', '..kpppk..', '...kpk...', '....k....'];
+const HEART = pix(HEART_ROWS, { k: '#85255f', p: '#ff6fae', w: '#fff' }), HEART_OFF = pix(HEART_ROWS, { k: '#c795cb', p: '#f3dbe6', w: '#f3dbe6' });
+const STAR_ROWS = ['.....k.....', '....kyk....', '....kyk....', 'kkkkyyykkkk', 'kyyyyyyyyyk', '.kyyyyyyyk.', '..kyyyyyk..', '..kyykyyk..', '.kyyk.kyyk.', '.kyk...kyk.', '.kk.....kk.'];
+const STAR_ON = pix(STAR_ROWS, { k: '#85255f', y: '#ffcf4a' }), STAR_OFF = pix(STAR_ROWS, { k: '#c795cb', y: '#f3dbe6' });
+const HINT_ICON = pix(['....kkkk....', '...kyyyyk...', '..kywyyyyk..', '..kwyyyyyk..', '..kyyyyyyk..', '..kyyyyyyk..', '...kyyyyk...', '....kyyk....', '....kkkk....', '....kggk....', '....kkkk....', '.....kk.....'], { k: '#85255f', y: '#ffe07a', w: '#fff', g: '#c795cb' });
+const RETRY_ICON = pix(['................', '................', '....k...........', '...kk...........', '..kkkkkkkk......', '.kkkkkkkkkk.....', '..kkkkkkkkkk....', '...kk.....kkk...', '....k......kk...', '...........kk...', '...........kk...', '..........kk....', '........kkk.....', '................'], { k: '#85255f' });
+const NEXT_ICON = pix(['k.......', 'kk......', 'kpk.....', 'kppk....', 'kpppk...', 'kppppk..', 'kpppk...', 'kppk....', 'kpk.....', 'kk......', 'k.......'], { k: '#85255f', p: '#ff8fc0' });
+const COIN = 'slimeshop/art/coin.webp';
+const icon = (src, w) => { const i = new Image(); i.src = src; i.alt = ''; if (w) i.style.width = w + 'px'; return i; };
+
+/* ---- 한 판 ---- */
+const MAXH = 3;
+let G = null, phase = 'play', hearts = MAXH, anims = [], hintI = -1, hintT = 0, hintTO = 0, adBusy = false;
+function startLevel(lv, replay) { try { tapLock = performance.now() + 700; /* 12/09 검토: 0.35초는 천천히 두 번 누르면 짧았어요 */ } catch (e) {}
+  lv = Math.max(1, lv | 0); const L = genLevel(lv) || genLevel(lv + 1); const keep = G && G.lv === lv ? { adUsed: G.adUsed, hints: G.hints } : { adUsed: false, hints: 0 };
+  moving = 0; fx = []; clearTimeout(hintTO);
+  G = { lv, C: L.C, R: L.R, mask: L.mask || null, sl: L.sl.map((s, i) => ({ ...s, i, gone: false, off: 0, wob: 0 })), occ: new Int16Array(L.C * L.R).fill(-1), helped: false, lost: 0, pal: palOf(lv), stage: stageOf(lv), skin: DPER - stageOf(lv), pw: 0, red: null, freeBump: lv === 2 && !replay, replay: !!replay, ...keep }; /* 12/10 replay = 지난 판 다시 하기(지금 판 번호·동전은 그대로) */
+  for (const [x, y] of palCells(G.C, G.R)) G.occ[y * G.C + x] = -3;
+  G.sl.forEach(s => { for (const [x, y] of s.cells) G.occ[y * G.C + x] = s.i; });
+  hearts = MAXH; phase = 'play'; anims = []; hintI = -1; if (!replay) { saved.lv = lv; persist(); } SFX && SFX.resetCombo();
+  document.body.classList.toggle('replay', !!replay); $('backNow').hidden = !replay; $('past').hidden = true;
+  $('win').hidden = $('fail').hidden = $('rescue').hidden = true; $('hint').hidden = G.hints >= 1; setInfo(); layout(); saveProg(); }
+function setInfo() { $('lv').textContent = 'Lv.' + G.lv; const H = $('hearts'); H.innerHTML = ''; for (let k = 0; k < MAXH; k++) H.append(icon(k < hearts ? HEART : HEART_OFF)); $('coinN').textContent = (n => n > 999 ? '999+' : n)(coinsNow()); }
+const cellAt = (c, r) => c >= 0 && r >= 0 && c < G.C && r < G.R ? G.occ[r * G.C + c] : -2;
+/* 머리 앞길: 처음 막는 슬라임과 거기까지 빈 칸 수 */
+function rayOf(s) { const [hx, hy] = s.cells[s.cells.length - 1], [dx, dy] = DIRS[s.d]; let c = hx, r = hy, n = 0; for (;;) { c += dx; r += dy; const v = cellAt(c, r); if (v === -2) return { free: true, n }; if (v === -3) return { free: false, n, by: -3 }; if (v >= 0 && v !== s.i) return { free: false, n, by: v }; n++; } }
+
+/* ---- 화면 ---- */
+const cv = $('cv'), out2 = cv.getContext('2d'), lo = document.createElement('canvas'); let ctx = lo.getContext('2d'), V = { W: 1, H: 1, dpr: 1, k: 1 }, B = null; // 12/08 네온 도트: 한 칸 14도트로 그린 뒤 픽셀 그대로 키워요
+function layout() { const dpr = Math.min(3, devicePixelRatio || 1), W = innerWidth, H = innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); V = { W, H, dpr };
+  if (!G) return; const top = 70, bottom = 88, side = 8, cs = Math.max(4, Math.floor(Math.min((W - side * 2) / G.C, (H - top - bottom) / G.R)));
+  B = { cs, x: Math.round((W - cs * G.C) / 2), y: Math.round(top + (H - top - bottom - cs * G.R) / 2) };
+  V.k = PIX ? Math.max(1.5, cs / 20) : Math.max(1, cs / 20); /* 12/09 '아직 선이 두꺼워': 한 칸 20도트(작은 판에서도 도트 하나 1.5점) */ /* 도트 하나가 화면 2점보다 작아지지 않게(큰 판에서도 도트가 보여요) */ /* 12/08 가는 젤리도 빛이 보이게 한 칸 16도트 */ lo.width = slc.width = Math.max(1, Math.ceil(W / V.k)); lo.height = slc.height = Math.max(1, Math.ceil(H / V.k)); kick(); }
+addEventListener('resize', () => requestAnimationFrame(layout));
+const ctr = (c, r) => [B.x + (c + .5) * B.cs, B.y + (r + .5) * B.cs];
+
+/* 슬라임 길: 몸 칸들 + 머리 앞으로 쭉(판 밖까지). off 만큼 앞으로 간 자리의 몸을 그려요 */
+function pathPts(s) { const P = s.cells.map(([c, r]) => [c, r]), [dx, dy] = DIRS[s.d]; let [c, r] = P[P.length - 1]; for (let k = 0; k < G.C + G.R + 4; k++) { c += dx; r += dy; P.push([c, r]); } return P; }
+function ptAt(P, t) { const i = clamp(Math.floor(t), 0, P.length - 2), f = clamp(t - i, 0, 1); return [lerp(P[i][0], P[i + 1][0], f), lerp(P[i][1], P[i + 1][1], f)]; }
+function bodyPts(s) { const P = pathPts(s), L = s.cells.length, out = []; const a = s.off, b = s.off + L - 1;
+  out.push(ptAt(P, a)); for (let k = Math.floor(a) + 1; k < b; k++) out.push(P[k]); out.push(ptAt(P, b)); return out; }
+function trimHead(pts, d, cut) { const q = pts.slice(), [x, y] = q[q.length - 1]; q[q.length - 1] = [x - DIRS[d][0] * cut, y - DIRS[d][1] * cut]; return q; }
+let snapD = 0, snapO = 0; const snap = v => snapD ? Math.round((v - snapO) / snapD) * snapD + snapO : v; /* 선 화살표: 좌표를 도트 칸에 딱 맞춰 굵기가 들쭉날쭉하지 않게 */
+function strokePath(pts, w, col, dx = 0, dy = 0) { const Q = pts.map(([c, r]) => { const [x, y] = ctr(c, r); return [snap(x) + dx, snap(y) + dy]; }), n = Q.length - 1, R0 = snapD ? snapD * 1.5 : B.cs * .42; ctx.beginPath(); ctx.moveTo(Q[0][0], Q[0][1]);
+  for (let k = 1; k < n; k++) { const a = Math.hypot(Q[k][0] - Q[k - 1][0], Q[k][1] - Q[k - 1][1]), b = Math.hypot(Q[k + 1][0] - Q[k][0], Q[k + 1][1] - Q[k][1]), r = Math.min(R0, a * (k === 1 ? .95 : .5), b * (k === n - 1 ? .95 : .5)); r > .5 ? ctx.arcTo(Q[k][0], Q[k][1], Q[k + 1][0], Q[k + 1][1], r) : ctx.lineTo(Q[k][0], Q[k][1]); } /* 12/08 꺾이는 곳을 둥글게(구미 젤리) */
+  ctx.lineTo(Q[n][0], Q[n][1]); ctx.lineWidth = w; ctx.strokeStyle = col; ctx.stroke(); }
+/* 머리: 몸보다 넓은 둥근 세모(어느 쪽으로 나가는지 한눈에) — 12/08 처음엔 몸 끝에 가려 작게 보였어요 */
+function headTri(pts, d, size, grow, col, dx = 0, dy = 0) { const [hc, hr] = pts[pts.length - 1], [x, y] = ctr(hc, hr), [ux, uy] = DIRS[d], px = -uy, py = ux, cs = B.cs, back = -cs * .05 - grow * .6, tip = cs * .42 + grow, half = cs * .25 + grow;
+  ctx.save(); ctx.lineJoin = 'round'; ctx.lineWidth = cs * .13; ctx.strokeStyle = col; ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x + ux * tip + dx, y + uy * tip + dy); ctx.lineTo(x + ux * back + px * half + dx, y + uy * back + py * half + dy); ctx.lineTo(x + ux * back - px * half + dx, y + uy * back - py * half + dy); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
+/* 12/08 사용자 '진짜 젤리로': 도트 칸이 아니라 또렷한 큰 화면에 구미 젤리처럼 — 진한 가장자리·밝은 속·짧은 반짝·속 반짝이 가루 */
+const JEL = [['#e85a9c', '#ff86bd', '#ffb9d9', '#ffe6f1'], ['#45b578', '#77dba0', '#aef0c8', '#e4fbee'], ['#8f63d4', '#b690f2', '#d6bffb', '#f2eaff'], ['#dfa01c', '#ffcf4f', '#ffe595', '#fff7da'], ['#e67a43', '#ffa477', '#ffc9ab', '#ffece0'], ['#4797d2', '#79c4f5', '#afddfb', '#e5f5ff']], JEL_RED = ['#d92b4b', '#ff6b80', '#ffa3af', '#ffe2e6'];
+const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+/* 12/08 사용자 '우리 말랑이 재질로, 너무 두꺼워, 픽셀로': 우리 투명 슬라임 사진을 젤리 살에 입히고(색만 입힘) 얇게, 도트로. ?jel=smooth 는 매끈한 판(비교용) */
+const PIX = QS.get('jel') !== 'smooth', LINE = !QS.get('jel') /* 12/08 사용자 '그냥 구해줄거냥같이 선으로 된 거': 기본은 한 색 선 화살표. ?jel=px 는 말랑이 재질 도트, ?jel=smooth 는 매끈한 판 */, MAT = new Image(), PAT = [], PATC = [];
+MAT.onload = () => { JEL.concat([JEL_RED]).forEach((c, i) => { const t = document.createElement('canvas'); t.width = 256; t.height = 384; const g = t.getContext('2d'); g.fillStyle = c[1]; g.fillRect(0, 0, 256, 384); g.globalCompositeOperation = 'overlay'; g.globalAlpha = .62;
+  for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { g.setTransform(sx, 0, 0, sy, sx < 0 ? 256 : 0, sy < 0 ? 384 : 0); g.drawImage(MAT, 0, 0, 128, 192); } PAT[i] = t; }); kick(); }; MAT.src = 'img/escape/mat_clear.webp';
+function drawSlime(s, now, pass = 2) { const red = G.red && G.red.i === s.i, ci = red ? 6 : s.col, [rim, body, core, light] = red ? JEL_RED : JEL[s.col], cs = B.cs, pts = bodyPts(s), dot = PIX ? V.k : 0;
+  let w = cs * (LINE ? .19 : .26); const wob = s.wob ? clamp((now - s.wob) / (s.wd || 360), 0, 1) : 1; if (wob < 1) w *= 1 + Math.sin(wob * Math.PI * 3) * (1 - wob) * (s.wa || .25);
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const bp = trimHead(pts, s.d, .3), o = w * .13;
+  if (pass !== 1) { /* 0: 힌트 빛·그림자만(부드럽게), 1: 몸만(도트로 딱 끊어요), 2: 한 번에 */
+    if (s.i === hintI) { ctx.globalAlpha = .45 + .35 * Math.sin((now - hintT) / 140); strokePath(pts, w + cs * .3, '#ffe36a'); headTri(pts, s.d, 0, cs * .12, '#ffe36a'); ctx.globalAlpha = 1; }
+    if (!LINE) { ctx.globalAlpha = .2; strokePath(bp, w, '#a3407a', 0, w * .32); headTri(pts, s.d, 0, cs * .01, '#a3407a', 0, w * .32); } // 바닥 그림자
+    if (pass === 0) { ctx.restore(); return; } }
+  if (LINE) { /* 12/08 사용자 '그 선을 도트로': 구해줄거냥 같은 선을 도트 그림체로 — 진한 테두리 1도트 + 색 + 밝은 줄 1도트 */
+    const dt = V.k, f = w / (cs * .19), wd = Math.max(2, Math.round(cs * .13 / dt)), /* 12/09 선 굵기 칸의 약 13~16% (예전 24%) */ W2 = wd * dt * f, PL = !red && PALS[palNow] && PALS[palNow].c, darkC = red ? '#a81c38' : PL ? PL[s.col][0] : COLS[s.col][1], fillC = PL ? PL[s.col][1] : body, lightC = PL ? PL[s.col][2] : light, [ux, uy] = DIRS[s.d], qx = -uy, qy = ux;
+    snapD = dt; snapO = wd % 2 ? dt / 2 : 0; ctx.lineCap = 'butt'; ctx.globalAlpha = 1;
+    const tail = pts.length > 1 ? (() => { const q = pts.slice(), ax = q[0][0] - q[1][0], ay = q[0][1] - q[1][1], m = Math.hypot(ax, ay) || 1; q[0] = [q[0][0] + ax / m * dt / cs, q[0][1] + ay / m * dt / cs]; return q; })() : pts; // 꼬리 끝 테두리 1도트
+    const [hx0, hy0] = ctr(...pts[pts.length - 1]), hx = snap(hx0), hy = snap(hy0), t1 = Math.max(cs * .36, W2 / 2 + dt * 3.5), bk = -Math.max(cs * .08, dt * 1.5), hf = Math.max(W2 / 2 + dt * 2, cs * .2) * f; /* 12/09 '화살표랑 선이 붙어 있어야지': 작은 판에서도 머리가 세모로 보이게 최소 크기 */
+    const T = [[hx + ux * t1, hy + uy * t1], [hx + ux * bk + qx * hf, hy + uy * bk + qy * hf], [hx + ux * bk - qx * hf, hy + uy * bk - qy * hf]];
+    const tri = (V3, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(V3[0][0], V3[0][1]); ctx.lineTo(V3[1][0], V3[1][1]); ctx.lineTo(V3[2][0], V3[2][1]); ctx.closePath(); ctx.fill(); };
+    const per = Math.hypot(T[0][0] - T[1][0], T[0][1] - T[1][1]) * 2 + hf * 2, inr = (t1 - bk) * hf * 2 / per, ic = [(T[0][0] * hf * 2 + (T[1][0] + T[2][0]) * (per / 2 - hf)) / per, (T[0][1] * hf * 2 + (T[1][1] + T[2][1]) * (per / 2 - hf)) / per], k1 = Math.max(.2, (inr - dt * 1.15) / inr), Ti = T.map(([x, y]) => [ic[0] + (x - ic[0]) * k1, ic[1] + (y - ic[1]) * k1]);
+    tri(T, darkC); strokePath(tail, W2, darkC); // 테두리(2도트면 이게 곧 선) — 선을 머리 가운데까지 그려 틈 없이 붙여요
+    if (wd >= 3) { tri(Ti, fillC); strokePath(pts, Math.max(dt, W2 - dt * 2), fillC); } // 색
+    if (wd > 4) { const ho = -((wd - 2) / 2) * dt + dt / 2; ctx.globalAlpha = .9; strokePath(trimHead(pts, s.d, .2), dt, lightC, ho, ho); ctx.fillStyle = lightC; ctx.fillRect(snap(hx + ux * cs * .08) - dt, snap(hy + uy * cs * .08) - dt, dt, dt); } // 밝은 줄·머리 반짝 점
+    snapD = 0; ctx.restore(); return; } // 선 화살표: 한 색 선 + 작은 세모 머리
+  ctx.globalAlpha = 1; strokePath(bp, w, rim); headTri(pts, s.d, 0, cs * .03, rim); // 진한 가장자리
+  let fill = body; if (PAT[ci]) { const p = PATC[ci] || (PATC[ci] = ctx.createPattern(PAT[ci], 'repeat')); try { p.setTransform(new DOMMatrix([1, 0, 0, 1, hash(s.i, 1) * 256 + DIRS[s.d][0] * s.off * cs, hash(s.i, 2) * 384 + DIRS[s.d][1] * s.off * cs])); } catch (e) {} fill = p; } // 젤리와 같이 움직이는 슬라임 무늬
+  ctx.globalAlpha = .93; strokePath(bp, PIX ? Math.max(dot, w - dot * 2) : w * .74, fill); headTri(pts, s.d, 0, -cs * .02, fill); // 말랑이 살
+  ctx.globalAlpha = .38; strokePath(bp, w * .3, core, -o, -o); headTri(pts, s.d, 0, -cs * .11, core, -o * 1.4, -o * 1.4); // 밝은 속
+  /* 속 반짝이 가루 */
+  const P = pathPts(s), L = s.cells.length; ctx.fillStyle = light; ctx.globalAlpha = .85;
+  for (let k = 0; k < (L - 1) * (PIX ? 1 : 2); k++) { const t = s.off + clamp(k / (PIX ? 1 : 2) + hash(s.i + 3, k) * .5, .05, L - 1.3), [gx, gy] = ctr(...ptAt(P, t)), x = gx + (hash(s.i, k + 9) - .5) * w * .45, y = gy + (hash(k + 5, s.i) - .5) * w * .45;
+    if (PIX) ctx.fillRect(x, y, dot, dot); else { ctx.beginPath(); ctx.arc(x, y, Math.max(.5, w * (.035 + hash(k, s.i) * .03)), 0, 7); ctx.fill(); } }
+  /* 짧은 흰 반짝: 곧은 구간마다 위(왼)쪽에 하나 + 작은 점 */
+  ctx.strokeStyle = '#fff'; ctx.globalAlpha = .95; ctx.lineWidth = Math.max(dot || 1, w * .17);
+  for (let i = 0; i < bp.length - 1;) { let j = i + 1; const dx = Math.sign(bp[j][0] - bp[i][0]), dy = Math.sign(bp[j][1] - bp[i][1]); while (j < bp.length - 1 && Math.sign(bp[j + 1][0] - bp[j][0]) === dx && Math.sign(bp[j + 1][1] - bp[j][1]) === dy) j++;
+    const len = Math.abs(bp[j][0] - bp[i][0]) + Math.abs(bp[j][1] - bp[i][1]), ox = dy ? -w * .2 : 0, oy = dx ? -w * .2 : 0, at = (t) => { const [x, y] = ctr(bp[i][0] + dx * t, bp[i][1] + dy * t); return [x + ox, y + oy]; };
+    const st0 = i ? .36 : .14; if (len > st0 + .28) { const e = Math.min(len - (j < bp.length - 1 ? .34 : .12), st0 + .46), [x0, y0] = at(st0), [x1, y1] = at(e); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); if (len > e + .5) { const [x2, y2] = at(e + .2); ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 + .01, y2); ctx.stroke(); } }
+    i = j; }
+  { const [hx, hy] = ctr(...pts[pts.length - 1]), [ux, uy] = DIRS[s.d]; ctx.beginPath(); ctx.moveTo(hx + ux * cs * .1 - cs * .06, hy + uy * cs * .1 - cs * .06); ctx.lineTo(hx + ux * cs * .1 - cs * .06 + .01, hy + uy * cs * .1 - cs * .06); ctx.lineWidth = Math.max(dot || 1.2, cs * .075); ctx.stroke(); } // 머리 반짝 점
+  ctx.restore(); }
+/* 12/09 사용자 '배경화면이랑 바탕 맘에 안 들어, 체크 싫어': 체크 무늬 없앰. 바탕 3가지 시험(?bg=dot·card·sky), 고르면 하나로 */
+const BGS = { dot: { page: ['#fff6fa', '#fff6fa'], card: null, dot: 'rgba(174,56,126,.26)' },
+  card: { page: ['#fbeef4', '#fbeef4'], card: '#ffffff', shadow: 'rgba(174,56,126,.14)', dot: 'rgba(174,56,126,.18)' },
+  sky: { page: ['#ffe8f2', '#ece6ff'], card: 'rgba(255,255,255,.72)', shadow: 'rgba(120,80,160,.12)', dot: 'rgba(140,90,170,.2)' } };
+const BGK = BGS[QS.get('bg')] ? QS.get('bg') : 'dot', /* 12/09 사용자 '연핑크' → 연분홍 단색 + 점만 */ BG = BGS[BGK];
+function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function draw() { const { W, H, dpr } = V, now = performance.now(); ctx = lo.getContext('2d'); ctx.setTransform(1 / V.k, 0, 0, 1 / V.k, 0, 0); ctx.imageSmoothingEnabled = false;
+  { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, BG.page[0]); g.addColorStop(1, BG.page[1]); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); } // 바탕(단색·은은한 그라데이션)
+  if (!G || !B) return blit(); const { cs } = B, bw = cs * G.C, bh = cs * G.R;
+  if (BG.card) { const pad = Math.max(4, Math.min(Math.max(10, cs * .45), B.x - 4)); ctx.fillStyle = BG.shadow; rrect(B.x - pad, B.y - pad + 5, bw + pad * 2, bh + pad * 2, 18); ctx.fill(); ctx.fillStyle = BG.card; rrect(B.x - pad, B.y - pad, bw + pad * 2, bh + pad * 2, 18); ctx.fill(); } // 판: 둥근 카드
+  ctx.fillStyle = BG.dot; const dz = Math.max(2, Math.round(cs * .09)); for (let r = 0; r < G.R; r++) for (let c = 0; c < G.C; c++) if ((!G.mask || G.mask[r * G.C + c]) && G.occ[r * G.C + c] !== -3) ctx.fillRect(Math.round(B.x + (c + .5) * cs - dz / 2), Math.round(B.y + (r + .5) * cs - dz / 2), dz, dz); // 점 격자(구해줄거냥처럼)
+  /* 판 밖으로 나가는 건 판 테두리에서 잘리지 않게 그대로 그려요(나가는 맛) */
+  drawRed(now); palBed();
+  if (PIX) { for (const s of G.sl) if (!s.gone) drawSlime(s, now, 0); const g0 = ctx; ctx = slx; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, slc.width, slc.height); ctx.setTransform(1 / V.k, 0, 0, 1 / V.k, 0, 0); for (const s of G.sl) if (!s.gone) drawSlime(s, now, 1); crisp(); ctx = g0; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(slc, 0, 0); ctx.restore(); }
+  blit(); if (!PIX) for (const s of G.sl) if (!s.gone) drawSlime(s, now); drawPal(now); // 젤리·친구는 또렷하게 큰 캔버스에
+  for (const p of fx) { const a = 1 - p.t / p.life; if (a <= 0) continue; ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillRect(p.x - p.s, p.y - p.s / 3, p.s * 2, p.s * .66); ctx.fillRect(p.x - p.s / 3, p.y - p.s, p.s * .66, p.s * 2); } ctx = lo.getContext('2d'); }
+/* 12/08 사용자 '저런 픽셀 화살표': 젤리 몸은 따로 작은 캔버스에 그린 뒤, 흐릿한 가장자리를 없애 도트가 딱 끊어지게 해요 */
+const slc = document.createElement('canvas'), slx = slc.getContext('2d', { willReadFrequently: true });
+function crisp() { if (!slc.width || !slc.height) return; let im; try { im = slx.getImageData(0, 0, slc.width, slc.height); } catch (e) { return; } const d = im.data; for (let i = 3; i < d.length; i += 4) d[i] = d[i] < 120 ? 0 : 255; slx.putImageData(im, 0, 0); }
+function blit() { const { dpr } = V; out2.setTransform(1, 0, 0, 1, 0, 0); out2.imageSmoothingEnabled = false; out2.drawImage(lo, 0, 0, lo.width * V.k * dpr, lo.height * V.k * dpr); out2.setTransform(dpr, 0, 0, dpr, 0, 0); ctx = out2; }
+/* 묶인 친구 + 젤리막(남은 판 수만큼) */
+function palBed() { return; /* 12/09 바탕을 바꾸며 가운데 분홍 네모는 뺐어요 */ const P = palCells(G.C, G.R), n = palN(G.C); ctx.fillStyle = '#ffe9f2'; ctx.fillRect(B.x + P[0][0] * B.cs + 2, B.y + P[0][1] * B.cs + 2, B.cs * n - 4, B.cs * n - 4); }
+/* 12/10 사용자 '화질이 별로 안 좋아': 디저트·뚜껑·접시는 도트 그림인데 부드럽게 늘려 그려서 뭉개져 보였어요.
+   그림을 먼저 정수배로(도트 그대로) 키운 다음 화면 크기로 살짝만 줄여요 → 도트가 또렷하고 칸 크기도 고르게 */
+const SHARP = new Map();
+function sharp(im, dev) { if (!im || !im.naturalWidth) return im; const k = Math.max(1, Math.min(6, Math.ceil(dev / im.naturalWidth))); if (k <= 1) return im;
+  const key = im.src + '|' + k; let c = SHARP.get(key); if (c) return c; c = document.createElement('canvas'); c.width = im.naturalWidth * k; c.height = im.naturalHeight * k;
+  const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(im, 0, 0, c.width, c.height); SHARP.set(key, c); return c; }
+/* 돔 자리(판 한가운데). 12/10 검토: 넓힌 자리(4×4)에 맞춘 돔 크기 — 돔 둘레에 빈 점 고리가 남던 것 */
+function domeBox(g) { const pb = palBox(g.C, g.R), n = Math.min(pb.w, pb.h), cs = B.cs * n / 2, cx = B.x + g.C / 2 * B.cs, cy = B.y + g.R / 2 * B.cs, S = cs * 1.9; return { cs, cx, cy, S, bx: cx - S / 2, by: cy - S / 2 + cs * .04 }; }
+/* 12/10 사용자 '디저트 뚜껑이 더 잘 열리면 좋을 듯': 뿌연 안개가 판마다 한 칸씩 눈에 띄게 아래로 걷혀요(디저트 위쪽부터 보여요).
+   안개 윗줄 = 돔 그림(256칸) 기준 y. 처음 판은 돔 전체, 2번째 판부터 디저트 꼭대기 바로 아래(104)→바닥(200)까지 12칸씩 내려가요(10번째 판엔 접시 둘레만 뿌예요) */
+const FOG_Y = sk => sk >= DPER ? 24 : 104 + 96 * (DPER - 1 - sk) / Math.max(1, DPER - 2), FOG_MS = 520, HOP_MS = 380, OPEN_SHAKE = 320, OPEN_MS = 1150;
+/* 안개 아래쪽만 남기는 자르기 길(그림 칸 2개 단위로 맞추고 화면 점에 딱 맞춰 또렷하게) */
+function fogClip(x, bx, by, k, line, px) { const sn = v => Math.round(v * px) / px; line = Math.round(line / 2) * 2; x.beginPath(); x.moveTo(sn(bx + 20 * k), sn(by + 240 * k));
+  for (let c = 0; c < 54; c++) { const u = 20 + c * 4, y = sn(by + (line - DRIP[c] * 2) * k); x.lineTo(sn(bx + u * k), y); x.lineTo(sn(bx + (u + 4) * k), y); } x.lineTo(sn(bx + 236 * k), sn(by + 240 * k)); x.closePath(); x.clip(); }
+const DRIP = [0, 1, 2, 1, 0, 0, 1, 0, 1, 2, 3, 2, 1, 0, 0, 1, 2, 1, 0, 1, 0, 0, 1, 2, 2, 1, 0, 1, 0, 0, 1, 2, 1, 0, 0, 1, 2, 1, 0, 1, 0, 1, 2, 1, 0, 0, 1, 2, 1, 0, 1, 0, 0, 1]; // 안개 끝이 물방울처럼 울퉁불퉁(2칸 단위)
+function drawPal(now) { const { cs, cx, cy, S, bx, by } = domeBox(G); /* cy: 아래 반짝 고리 */
+  const wob = G.pw ? clamp((now - G.pw) / 420, 0, 1) : 1, sq = wob < 1 ? Math.sin(wob * Math.PI * 4) * (1 - wob) * .08 : 0, ok = im => im && im.complete && im.naturalWidth;
+  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  const img = (im, x, y, w, h) => { if (ok(im)) ctx.drawImage(sharp(im, Math.max(w, h) * V.dpr), x, y, w, h); };
+  img(DOME.plate, bx, by, S, S); // 접시
+  const d = texImg(G.pal); if (ok(d)) { const w = S * (1 + sq), h = S * (1 - sq); ctx.drawImage(sharp(d, S * V.dpr), cx - w / 2, by + S - h, w, h); } // 디저트(말랑하게 눌림)
+  const k = S / 256, lid = (line, a) => { /* 뚜껑 = 옅은 유리 안개 + 윗줄 아래 짙은 안개 + 유리 테두리 */ ctx.globalAlpha = .14 * a; img(DOME.fog, bx, by, S, S);
+    ctx.save(); fogClip(ctx, bx, by, k, line, V.dpr);
+    ctx.globalAlpha = .95 * a; img(DOME.fog, bx, by, S, S); ctx.restore(); ctx.globalAlpha = a; img(DOME.glass, bx, by, S, S); ctx.globalAlpha = 1; };
+  if (G.skin) { /* 판을 깨면 안개 줄이 스르르 내려가고 뚜껑이 덜컹 들썩해요 */ const ft = G.fogT ? clamp((now - G.fogT) / FOG_MS, 0, 1) : 1, line = lerp(FOG_Y(G.skin + 1), FOG_Y(G.skin), ease(ft)), ht = G.fogT ? clamp((now - G.fogT) / HOP_MS, 0, 1) : 1;
+    ctx.translate(0, -Math.sin(ht * Math.PI) * S * .07); lid(line, 1); }
+  else if (G.open && now - G.open < OPEN_MS) { /* 10번째 판: 덜컹덜컹 흔들리다가 → 위로 쑥 날아가며 사라져요 */ const T = now - G.open; let dx, dy, r, a = 1;
+    if (T < OPEN_SHAKE) { const u = T / OPEN_SHAKE, w = Math.sin(u * Math.PI * 6); dx = w * S * .025; dy = -S * .03 * u; r = w * .04; }
+    else { const u = (T - OPEN_SHAKE) / (OPEN_MS - OPEN_SHAKE), e = ease(u); dx = S * .08 * e; dy = -S * .03 - S * .9 * e; r = -.14 * e; a = u < .55 ? 1 : 1 - (u - .55) / .45; }
+    const py = by + S * .6; ctx.translate(cx + dx, py + dy); ctx.rotate(r); ctx.translate(-cx, -py); lid(FOG_Y(1), a); }
+  ctx.restore();
+  if (G.pop) { const t = clamp((now - G.pop.t) / 420, 0, 1), r = cs * .9 * (1 + t * .5); ctx.save(); ctx.globalAlpha = 1 - t; ctx.lineWidth = cs * .08; ctx.strokeStyle = '#ff8fc0'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.stroke(); ctx.restore(); if (t >= 1) G.pop = null; } }
+/* 부딪힌 길: 머리 앞 칸들이 잠깐 빨갛게(구해줄거냥처럼) */
+function drawRed(now) { const R = G.red; if (!R) return; const t = (now - R.t) / 900; if (t >= 1) { G.red = null; return; } const cs = B.cs; ctx.save(); ctx.globalAlpha = .75 * (1 - t * t);
+  for (const [c, r] of R.cells) { ctx.fillStyle = '#ff5a6e'; ctx.fillRect(B.x + c * cs + cs * .3, B.y + r * cs + cs * .3, cs * .4, cs * .4); }
+  const [bc, br] = R.hit; ctx.strokeStyle = '#ff2d55'; ctx.lineWidth = cs * .12; ctx.strokeRect(B.x + bc * cs + cs * .08, B.y + br * cs + cs * .08, cs * .84, cs * .84); ctx.restore(); }
+
+/* ---- 움직임 ---- */
+let raf = 0, fx = [], lastT = 0, rafAt = 0;
+/* 12/10 '나갔다 들어오니 안 돼요' 검토: 부탁한 그리기가 한 번 안 오면 영영 멈췄어요 — 0.3초 넘게 안 오면 다시 부탁해요 */
+function kick() { const n = performance.now(); if (raf && n - rafAt > 300) { cancelAnimationFrame(raf); raf = 0; } if (!raf) { lastT = n; rafAt = n; raf = requestAnimationFrame(tick); } }
+const rekick = () => { if (document.hidden) return; if (raf) cancelAnimationFrame(raf); raf = 0; kick(); }; window.addEventListener('pageshow', rekick); window.addEventListener('focus', rekick); document.addEventListener('visibilitychange', rekick);
+function tick(now) { raf = 0; const dt = Math.min(.05, (now - lastT) / 1000); lastT = now; let busy = false;
+  for (const a of anims) { a.step(now); } anims = anims.filter(a => !a.done); if (anims.length) busy = true;
+  for (const p of fx) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 200 * dt; } fx = fx.filter(p => p.t < p.life); if (fx.length) busy = true;
+  if (hintI >= 0 || (G && (G.red || G.pop || (G.open && now - G.open < OPEN_MS + 40) || (G.fogT && now - G.fogT < FOG_MS + 40) || (G.pw && now - G.pw < 440) || G.sl.some(s => s.wob && now - s.wob < (s.wd || 360) + 20)))) busy = true;
+  draw(); if (busy && !raf) { rafAt = performance.now(); raf = requestAnimationFrame(tick); } }
+/* 12/08 가만히 있어도 젤리가 한 마리씩 말랑 — 1초쯤마다 하나만 살짝 떨어요(계속 그리지 않아 배터리 아낌) */
+setInterval(() => { if (phase !== 'play' || document.hidden || !G) return; const now = performance.now(), L = G.sl.filter(s => !s.gone && !s.busy && !(s.wob && now - s.wob < 900)); if (!L.length) return; const s = L[Math.random() * L.length | 0]; s.wob = now; s.wa = .2; s.wd = 640; kick(); }, 2600); /* 12/09 검토: 늘 다시 그려서 배터리를 써요 → 2.6초마다 한 마리만 */
+function burst(x, y, n) { for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = 50 + Math.random() * 110; fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, t: 0, life: .5 + Math.random() * .4, s: 3 + Math.random() * 3 }); } kick(); }
+function anim(dur, fn, done) { const t0 = performance.now(); anims.push({ step(now) { const t = clamp((now - t0) / dur, 0, 1); fn(t); if (t >= 1 && !this.done) { this.done = true; done && done(); } } }); kick(); }
+
+/* ---- 누르기 ---- */
+let moving = 0; window.slimeBusy = () => moving > 0; /* 12/10 검토: 화살표가 나가는 중엔 소리 엔진 새로고침을 기다려요(보낸 화살표가 되돌아오던 것) */
+function slimeAt(x, y) { if (!G || !B) return -1; const c = Math.floor((x - B.x) / B.cs), r = Math.floor((y - B.y) / B.cs); const v = cellAt(c, r); if (v >= 0) return v; if (v === -3) { G.pw = performance.now(); sfx('dome'); kick(); return -1; } /* 12/09 검토: 가운데 칸을 누르면 옆 화살표가 움직여 하트가 깎였어요 */
+  /* 가장자리 살짝 빗나가도 가장 가까운 슬라임 */
+  let best = -1, bd = B.cs * .75; for (const s of G.sl) { if (s.gone) continue; for (const [cc, rr] of s.cells) { const [px, py] = ctr(cc, rr), d = Math.hypot(px - x, py - y); if (d < bd) { bd = d; best = s.i; } } } return best; }
+function tapSlime(i) { if (phase !== 'play') return; const s = G.sl[i]; if (!s || s.gone || s.busy) return; const ray = rayOf(s); hintI = -1; s.wob = performance.now(); s.wa = .28; s.wd = 360; sfx('tap'); Hap.hit('LIGHT');
+  if (ray.free) { /* 판 밖으로 쭉 */
+    for (const [x, y] of s.cells) G.occ[y * G.C + x] = -1; s.busy = true; moving++; const pan = (s.cells[s.cells.length - 1][0] + .5) / G.C * 2 - 1; sfx('go', pan);
+    const far = ray.n + s.cells.length + 2, dur = 180 + far * 45; anim(dur, t => { s.off = ease(t) * far; }, () => { s.gone = true; s.busy = false; moving--; sfx('exit', pan); afterMove(); });
+  } else { /* 막힘: 앞까지 갔다가 쿵 → 되돌아와요, 하트 -1 */
+    const g0 = G, charge = !G.bumps; G.bumps = (G.bumps | 0) + 1; /* 12/09 검토: 막힌 화살표 연타로 0.4초 만에 실패하던 것 — 쿵 하는 중엔 하트 한 번만 */
+    s.busy = true; moving++; const go = ray.n + .28; anim(140 + ray.n * 40, t => { s.off = ease(t) * go; }, () => { sfx('bump'); Hap.hit('MEDIUM'); const o = G.sl[ray.by]; if (o) { o.wob = performance.now(); o.wa = .34; o.wd = 460; } if (ray.by === -3) G.pw = performance.now();
+      { const [hx, hy] = s.cells[s.cells.length - 1], [dx, dy] = DIRS[s.d], cells = []; for (let k = 1; k <= ray.n; k++) cells.push([hx + dx * k, hy + dy * k]); G.red = { i: s.i, cells, hit: [hx + dx * (ray.n + 1), hy + dy * (ray.n + 1)], t: performance.now() }; } const [px, py] = ctr(...ptAt(pathPts(s), s.off + s.cells.length - 1)); burst(px, py, 5);
+      anim(220 + ray.n * 30, t => { s.off = go * (1 - ease(t)); }, () => { s.off = 0; s.busy = false; moving--; if (G !== g0) return; G.bumps = Math.max(0, (G.bumps | 0) - 1); if (!charge) return; if (G.freeBump) { G.freeBump = false; return; } loseHeart(); }); });
+  } }
+function loseHeart() { if (phase !== 'play') return; hearts = Math.max(0, hearts - 1); G.lost++; setInfo(); saveProg(); if (!hearts) { phase = 'fail'; saveProg(); $('hint').hidden = true; $('more').hidden = !adOK() || G.lv < 4 || G.adUsed || G.replay; $('fail').hidden = false; sfx('fail'); } }
+function afterMove() { if (G.sl.every(s => s.gone) && !moving) win(); saveProg(); }
+/* 12/10 사용자 '게임 나갔다 들어오니 안 돼요': 소리 엔진을 고치느라 창이 다시 열려도 하던 판(빠진 화살표·하트·힌트) 그대로 이어서 해요 */
+const PROG_KEY = 'slimelab.slimeescape.prog';
+function saveProg() { try { if (!G || G.replay || phase !== 'play') { localStorage.removeItem(PROG_KEY); return; } localStorage.setItem(PROG_KEY, JSON.stringify({ lv: G.lv, n: G.sl.length, gone: G.sl.filter(s => s.gone).map(s => s.i), hearts, hints: G.hints | 0, lost: G.lost | 0, helped: !!G.helped, adUsed: !!G.adUsed, freeBump: !!G.freeBump })); } catch (e) {} }
+function readProg() { try { return JSON.parse(localStorage.getItem(PROG_KEY) || 'null'); } catch (e) { return null; } }
+function applyProg(p) { if (!p || !G || G.replay || p.lv !== G.lv || p.n !== G.sl.length || !Array.isArray(p.gone) || p.gone.length >= G.sl.length || !(p.hearts >= 1)) return; for (const i of p.gone) { const s = G.sl[i | 0]; if (!s || s.gone) continue; s.gone = true; for (const [x, y] of s.cells) G.occ[y * G.C + x] = -1; }
+  hearts = Math.min(MAXH, p.hearts | 0); G.hints = p.hints | 0; G.lost = p.lost | 0; G.helped = !!p.helped; G.adUsed = !!p.adUsed; G.freeBump = !!p.freeBump; $('hint').hidden = G.hints >= 1; setInfo(); saveProg(); kick(); }
+function win() { phase = 'win'; $('hint').hidden = true; { const d = readSaved(); Object.assign(saved.paid, d.paid); saved.earned = Math.max(saved.earned | 0, d.earned); saved.spent = Math.max(saved.spent | 0, d.spent | 0); saved.tiers = Math.max(saved.tiers | 0, d.tiers | 0); if (d.shelf && (!saved.shelf || d.shelf.length > saved.shelf.length)) saved.shelf = d.shelf; for (const p of d.pals) if (!saved.pals.some(q => q.lv === p.lv && q.id === p.id)) saved.pals.push(p); }
+  const st = 1 + (G.lost ? 0 : 1) + (G.helped ? 0 : 1), g = G, first = !saved.paid[g.lv], last = g.stage === DPER - 1, mine = last && saved.pals.find(p => p.lv === g.lv && p.id === g.pal.id);
+  const coins = first ? (last ? 3 : 1) : 0; /* 처음 깬 판만 동전(디저트 여는 10번째 판은 보너스 +2) */
+  saved.best[g.lv] = Math.max(saved.best[g.lv] || 0, st); if (!g.replay) saved.lv = g.lv + 1; if (first) { saved.paid[g.lv] = 1; saved.earned = (saved.earned | 0) + coins; }
+  if (last && !mine) { const shf = shelfOf(); saved.pals.push({ id: g.pal.id, lv: g.lv }); shf.push(g.pal.id); } /* 타워 목록을 먼저 만들고 넣어요(두 번 들어가던 문제) */ /* 12/09 케이크 타워: 연 디저트가 한 층씩 쌓여요(같은 것도 또) */ /* 연 상자 기록 */
+  persist();
+  try { const top = Math.max(0, ...Object.keys(saved.best).map(Number).filter(n => Number.isInteger(n) && n > 0)); if (top > 0) { localStorage.setItem('slimeescape-best', String(top)); const RK = (parent !== window && parent.SlimeRank) || window.SlimeRank; if (RK && last && !g.replay) RK.report('slimeescape_best', top); } } catch (e) {} /* 12/08 랭킹: 깬 가장 높은 판. 서버 쓰기를 아끼려고 디저트 여는 판(10판마다)에만 올려요 */
+  { const y = $('yay'), D = domeBox(g); y.classList.remove('go'); void y.offsetWidth; y.style.top = Math.round(Math.min(innerHeight - 70, D.by + D.S + 10)) + 'px'; y.classList.add('go'); } /* 접시 바로 아래(10번째 판엔 뚜껑이 위로 날아가니까) */
+  sfx('clear'); Hap.hit('HEAVY'); for (let k = 0; k < 6; k++) burst(B.x + Math.random() * B.cs * G.C, B.y + Math.random() * B.cs * G.R, 6);
+  /* 젤리막 한 겹 톡 */
+  setTimeout(() => { if (G !== g) return; const D = domeBox(g), n0 = performance.now(); g.skin = Math.max(0, g.skin - 1);
+    if (g.skin) { g.fogT = n0; g.pop = { t: n0 }; const y = D.by + FOG_Y(g.skin) * D.S / 256; for (const f of [.3, .5, .7]) burst(D.bx + D.S * f, y, 5); } /* 안개 줄이 내려간 자리에 반짝 */
+    else { g.open = n0; burst(D.cx, D.by + D.S * .45, 10); setTimeout(() => { if (G !== g) return; const n1 = performance.now(); g.pw = n1; g.pop = { t: n1 }; burst(D.cx, D.by + D.S * .55, 22); Hap.hit('MEDIUM'); kick(); }, OPEN_SHAKE); } /* 뚜껑이 날아가는 순간 디저트가 말랑 + 반짝 */
+    sfx(g.skin ? 'fog' : 'open'); kick(); }, 260);
+  const gotEl = (el) => { el.innerHTML = ''; el.hidden = !coins; if (coins) el.append(icon(COIN), Object.assign(document.createElement('b'), { textContent: '+' + coins })); };
+  if (last) { setTimeout(() => { if (G !== g || phase !== 'win') return; showRescue(g); gotEl($('resGot')); setInfo(); }, 1550); return; } /* 12/10 뚜껑이 날아가는 걸 다 보고 나서 창이 떠요 */
+  const S = $('stars'); S.innerHTML = ''; for (let k = 0; k < 3; k++) S.append(icon(k < st ? STAR_ON : STAR_OFF)); gotEl($('winGot')); soonEl();
+  setTimeout(() => { if (phase === 'win' && G === g) { $('win').hidden = false; setInfo(); drawLocks(); sfx('ting'); } }, 950); } /* 12/10 안개가 내려가는 걸 보고 나서 창이 떠요 */
+function showRescue(g) { $('palTitle').textContent = g.pal.name; $('palImg').src = g.pal.src; $('dots').textContent = SLIMES.filter(q => saved.pals.some(p => p.id === q.id)).length + ' / ' + SLIMES.length; /* 모은 슬라임 수 */
+  $('rescue').hidden = false; drawLocks(); sfx('reveal'); }
+let tapLock = 0; /* 12/09 검토: '다음 판' 두 번 누르면 둘째 터치가 새 판에 떨어져 하트가 깎였어요 */
+let pdAt = -1e9, tsAt = 0, tsXY = null;
+function tapAt(x, y) { if (phase !== 'play' || performance.now() < tapLock) return; const i = slimeAt(x, y); if (i >= 0) tapSlime(i); }
+cv.addEventListener('pointerdown', e => { pdAt = performance.now(); tapAt(e.clientX, e.clientY); });
+/* 12/10 '나갔다 들어오니 화살표가 안 눌려요' 검토: 손가락을 댄 채 창이 다시 열리면 그 뒤로 pointerdown이 안 오는 브라우저가 있어요 — 그땐 짧게 톡 한 터치를 대신 받아요 */
+cv.addEventListener('touchstart', e => { const t = e.changedTouches[0]; tsXY = t && e.touches.length === 1 ? [t.clientX, t.clientY] : null; tsAt = performance.now(); }, { passive: true });
+cv.addEventListener('touchend', e => { const t = e.changedTouches[0], xy = tsXY; tsXY = null; if (!t || !xy || pdAt > tsAt - 150) return; if (performance.now() - tsAt > 600 || Math.hypot(t.clientX - xy[0], t.clientY - xy[1]) > 24) return; tapAt(xy[0], xy[1]); }, { passive: true });
+
+/* ---- 힌트·광고 ---- */
+function hint() { if (phase !== 'play') return; const s = G.sl.find(s => !s.gone && !s.busy && rayOf(s).free); if (!s) return; hintI = s.i; hintT = performance.now(); G.helped = true; if (++G.hints >= 1) $('hint').hidden = true; saveProg(); sfx('hint'); clearTimeout(hintTO); hintTO = setTimeout(() => { hintI = -1; kick(); }, 2600); kick(); }
+function adHost() { try { return parent !== window ? parent : null; } catch (e) { return null; } }
+function adOK() { const P = adHost(); try { return !!P && ((P.SlimePremium && P.SlimePremium.active) || (P.slimeGiftAd && P.slimeAdsAvailable && P.slimeAdsAvailable())); } catch (e) { return false; } }
+async function adMore() { const P = adHost(); if (!P || adBusy || phase !== 'fail') return; const g = G; adBusy = true; let r = 'none';
+  try { r = (P.SlimePremium && P.SlimePremium.active) ? 'open' : P.slimeGiftAd ? await P.slimeGiftAd() : 'none'; } catch (e) {} adBusy = false;
+  if (r !== 'open' || G !== g || phase !== 'fail') return; hearts = MAXH; G.helped = true; G.adUsed = true; phase = 'play'; $('fail').hidden = true; $('hint').hidden = G.hints >= 1; setInfo(); saveProg(); sfx('ting'); }
+
+/* ---- 12/09 레벨 자물쇠 ----
+   구해줄거냥처럼 레벨 숫자가 다음 기능을 여는 열쇠. 닿은 판(saved.lv = 다음에 할 판)이 need 이상이면 열려요. */
+const PALS = [{ id: 'base', c: null }, // 기본(지금 색)
+  { id: 'candy', c: [['#c2185b', '#ff4fa3', '#ffc2e0'], ['#1b8a4b', '#34d27a', '#bff5d6'], ['#5b2fb0', '#9a63ff', '#e2d3ff'], ['#b77800', '#ffc21a', '#fff0a8'], ['#c4471c', '#ff7a3d', '#ffd8c2'], ['#1565c0', '#3fa3ff', '#cbe6ff']] },
+  { id: 'milk', c: [['#b06a8a', '#ffc6dc', '#fff1f6'], ['#5f9e7c', '#c3ecd4', '#f0fbf5'], ['#8a74b6', '#ddd0f7', '#f6f1ff'], ['#b59441', '#fbe6a6', '#fffaea'], ['#b97c5e', '#fbd2bd', '#fff3ec'], ['#5f8fb3', '#c5e3f7', '#f1f9ff']] },
+  { id: 'ink', c: Array.from({ length: 6 }, () => ['#2b2230', '#4a3b52', '#8c7b95']) }]; // 먹선(검은 선)
+const PAL_KEY = 'slimelab.slimeescape.pal';
+let palNow = 0; try { palNow = Math.max(0, Math.min(PALS.length - 1, parseInt(localStorage.getItem(PAL_KEY) || '0', 10) || 0)); } catch (e) {}
+const tub = (i) => SLIMES[i % SLIMES.length].src, trophySVG = () => { try { return window.SlimeRankArt ? SlimeRankArt.icon(1, 3) : ''; } catch (e) { return ''; } };
+const LOCKS = [
+  { id: 'past', need: 2, label: '지난 판', art: () => `<img src="img/thumb/slime-escape.jpg" alt="" style="width:40px;height:40px;object-fit:cover">`, open: () => openPast() },
+  { id: 'pal', need: 6, label: '선 색', art: () => `<img src="slimeshop/art/jar-purple.webp" alt="">`, open: openPals },
+  { id: 'dex', need: 11, label: '디저트 타워', art: () => `<img src="${tub(0)}" alt="">`, open: () => openTower() },
+  { id: 'rank', need: 15, label: '세계 랭킹', art: trophySVG, open: openRank }];
+const reached = () => { let m = saved.lv | 0; for (const k in saved.best) m = Math.max(m, (+k | 0) + 1); return Math.max(1, m); };
+const SEEN_KEY = 'slimelab.slimeescape.locks.seen';
+function drawLocks() { const el = $('locks'), r = reached(); let seen = {}; try { seen = JSON.parse(localStorage.getItem(SEEN_KEY) || '{}') || {}; } catch (e) {}
+  el.innerHTML = ''; let fresh = false;
+  for (const L of LOCKS) { const on = r >= L.need, b = document.createElement('button'); b.className = on ? '' : 'off'; b.setAttribute('aria-label', L.label + (on ? '' : ' · Lv.' + L.need));
+    b.innerHTML = `<span class="ic">${L.art()}</span><span class="lv">Lv.${L.need}</span>`;
+    if (on && !seen[L.id]) { b.classList.add('new'); seen[L.id] = 1; fresh = true; }
+    b.onclick = () => { if (performance.now() < tapLock) return; /* 12/10 검토: '지금 판으로'를 두 번 누르면 같은 자리 '지난 판'이 눌리던 것 */ if (!on) { b.animate && b.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(0)' }], { duration: 260 }); sfx('no'); return; } sfx('click'); L.open(); };
+    el.appendChild(b); }
+  if (fresh) { try { localStorage.setItem(SEEN_KEY, JSON.stringify(seen)); } catch (e) {} sfx('unlock'); } }
+function soonEl() { const el = $('soon'), r = reached(), L = LOCKS.find(L => r < L.need); el.hidden = !L; if (!L) return; const left = L.need - r, n = Math.min(left, 5);
+  el.innerHTML = `<span class="ic">${L.art()}</span><b>Lv.${L.need}</b>`; for (let k = 0; k < Math.min(L.need - (LOCKS[LOCKS.indexOf(L) - 1]?.need || 1), 5); k++) { const d = document.createElement('i'); if (k >= n) d.className = 'on'; el.appendChild(d); } }
+function sheet(id, on) { $(id).hidden = !on; if (on) phase === 'play' && (G.sheetWas = 1); }
+function openDex() { const got = new Set(saved.pals.map(p => p.id)), G2 = $('dexGrid'); G2.innerHTML = ''; $('dexT').textContent = SLIMES.filter(q => got.has(q.id)).length + ' / ' + SLIMES.length;
+  for (const sl of SLIMES) { const d = document.createElement('div'); if (!got.has(sl.id)) d.className = 'no'; d.innerHTML = `<img src="${sl.src}" alt="">`; if (got.has(sl.id)) d.title = sl.name; G2.appendChild(d); } sheet('dex', true); }
+function openPals() { const el = $('palList'); el.innerHTML = '';
+  PALS.forEach((P, i) => { const b = document.createElement('button'); b.className = i === palNow ? 'on' : ''; b.setAttribute('aria-label', '선 색 ' + (i + 1));
+    const cs = P.c ? P.c.map(c => c[0]) : COLS.map(c => c[1]); /* 12/09 검토: 가는 선은 진한 색으로 그려져서 견본도 진한 색 */ for (const c of cs.slice(0, P.id === 'ink' ? 1 : 6)) { const w = document.createElement('b'); w.style.background = c; b.appendChild(w); }
+    b.onclick = () => { palNow = i; try { localStorage.setItem(PAL_KEY, String(i)); } catch (e) {} sfx('pick'); openPals(); kick(); }; el.appendChild(b); }); sheet('pals', true); }
+/* ---- 12/10 지난 판 ---- 판은 판 번호로 늘 똑같이 만들어져서(genLevel) 깬 판을 그대로 다시 그려요 */
+const PAST = new Map(); let pastQ = [], pastJob = 0, pastTry = 0, pastIO = null, pastRedo = [];
+const pastLv = (lv) => { if (!PAST.has(lv)) PAST.set(lv, genLevel(lv) || genLevel(lv + 1)); return PAST.get(lv); };
+function drawThumb(lv, c) { const L = pastLv(lv); if (!L) return true; const px = +c.dataset.px || 110; if (c.width !== px) c.width = c.height = px; const x = c.getContext('2d'), W = c.width, pad = W * .05, cs = (W - pad * 2) / Math.max(L.C, L.R), ox = (W - cs * L.C) / 2, oy = (W - cs * L.R) / 2, PL = PALS[palNow] && PALS[palNow].c;
+  x.clearRect(0, 0, W, W); x.lineCap = 'round'; x.lineJoin = 'round';
+  for (const sl of L.sl) { const col = PL ? PL[sl.col % PL.length][0] : COLS[sl.col % COLS.length][1], [ux, uy] = DIRS[sl.d], P = sl.cells.map(([q, r]) => [ox + (q + .5) * cs, oy + (r + .5) * cs]), [hx, hy] = P[P.length - 1];
+    x.strokeStyle = x.fillStyle = col; x.lineWidth = Math.max(1.5, cs * .2); x.beginPath(); P.forEach(([px, py], k) => k ? x.lineTo(px, py) : x.moveTo(px, py)); x.lineTo(hx + ux * cs * .12, hy + uy * cs * .12); x.stroke();
+    const tx = hx + ux * cs * .46, ty = hy + uy * cs * .46, a = cs * .44, b = cs * .3; x.beginPath(); x.moveTo(tx, ty); x.lineTo(tx - ux * a - uy * b, ty - uy * a + ux * b); x.lineTo(tx - ux * a + uy * b, ty - uy * a - ux * b); x.closePath(); x.fill(); }
+  const pb = palBox(L.C, L.R), n = Math.min(pb.w, pb.h), S = cs * n / 2 * 1.9, cx = ox + L.C / 2 * cs, cy = oy + L.R / 2 * cs, bx = cx - S / 2, by = cy - S / 2 + cs * n / 2 * .04, ok = im => im && im.complete && im.naturalWidth, d = texImg(palOf(lv)), open = (saved.best[Math.ceil(lv / DPER) * DPER] | 0) > 0; /* 10번째 판까지 깨야 디저트가 다 보여요 */
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; if (ok(DOME.plate)) x.drawImage(DOME.plate, bx, by, S, S); if (ok(d)) x.drawImage(d, bx, by, S, S);
+  if (!open) { if (ok(DOME.fog)) { /* 12/10 판 안과 같게: 그 판을 깬 뒤 안개 줄 아래만 뿌옇게 */ const sk = Math.max(1, DPER - stageOf(lv) - ((saved.best[lv] | 0) > 0 ? 1 : 0)); x.globalAlpha = .14; x.drawImage(DOME.fog, bx, by, S, S); x.save(); fogClip(x, bx, by, S / 256, FOG_Y(sk), 1); x.globalAlpha = .95; x.drawImage(DOME.fog, bx, by, S, S); x.restore(); x.globalAlpha = 1; } if (ok(DOME.glass)) x.drawImage(DOME.glass, bx, by, S, S); }
+  return ok(d) && ok(DOME.plate) && (open || ok(DOME.glass)); }
+function pastStep() { pastJob = 0; if ($('past').hidden) return; const t0 = performance.now(); while (pastQ.length && performance.now() - t0 < 12) { const [lv, c] = pastQ.shift(); if (!drawThumb(lv, c)) pastRedo.push([lv, c]); }
+  if (pastQ.length) pastJob = setTimeout(pastStep, 16); else if (pastRedo.length && pastTry++ < 8) { pastQ = pastRedo.splice(0); pastJob = setTimeout(pastStep, 350); } } /* 디저트 그림이 아직 안 왔으면 조금 뒤 다시 */
+const pastKick = () => { if (!pastJob) pastJob = setTimeout(pastStep, 16); };
+function openPast() { const lvs = Object.keys(saved.best).map(Number).filter(n => Number.isInteger(n) && n > 0 && (saved.best[n] | 0) > 0).sort((a, b) => a - b), grid = $('pastGrid'), px = Math.round(Math.min(3, devicePixelRatio || 1) * 110), card = $('past').querySelector('.card');
+  grid.innerHTML = ''; $('pastT').textContent = lvs.length ? 'Lv.' + lvs[0] + (lvs.length > 1 ? ' ~ Lv.' + lvs[lvs.length - 1] : '') : ''; clearTimeout(pastJob); pastJob = 0; pastQ = []; pastRedo = []; pastTry = 0; if (pastIO) pastIO.disconnect();
+  const cvs = [];
+  for (const lv of lvs) { const b = document.createElement('button'), c = document.createElement('canvas'), t = document.createElement('b'), st = document.createElement('span'); b.setAttribute('aria-label', 'Lv.' + lv); if (G && G.replay && G.lv === lv) b.className = 'now';
+    c.width = c.height = 1; c.dataset.px = px; c.dataset.lv = lv; t.textContent = 'Lv.' + lv; if ((saved.best[Math.ceil(lv / DPER) * DPER] | 0) > 0) t.append(icon(palOf(lv).src)); /* 그 판 디저트(10판 다 깬 디저트만) */ st.className = 'st'; for (let k = 0; k < 3; k++) st.append(icon(k < saved.best[lv] ? STAR_ON : STAR_OFF)); b.append(c, t, st);
+    b.onclick = () => { sfx('click'); $('past').hidden = true; startLevel(lv, true); }; grid.append(b); cvs.push(c); }
+  sheet('past', true);
+  /* 12/10 검토·1000판: 깬 판이 많아도 멈칫하지 않게, 화면에 보이는(곧 보일) 카드만 그때그때 그려요 */
+  requestAnimationFrame(() => { card.scrollTop = card.scrollHeight; requestAnimationFrame(() => {
+    if (!('IntersectionObserver' in window)) { pastQ = cvs.slice().reverse().map(c => [+c.dataset.lv, c]); return pastKick(); }
+    pastIO = new IntersectionObserver((es) => { const add = es.filter(e => e.isIntersecting).map(e => e.target).sort((a, b) => b.dataset.lv - a.dataset.lv); for (const c of add) { pastIO.unobserve(c); pastQ.push([+c.dataset.lv, c]); } if (add.length) { pastTry = 0; pastKick(); } /* 12/10 검토: 오래 넘기면 다시 그리기 횟수가 바닥나 빈 접시로 남던 것 */ }, { root: card, rootMargin: '240px 0px' });
+    for (const c of cvs) pastIO.observe(c); }); }); }
+function openRank() { const u = 'rank.html?cat=slimeescape'; try { if (parent !== window && typeof parent.openBall === 'function') return parent.openBall(u); } catch (e) {} location.href = u; }
+$('towerBack').onclick = () => { sfx('click'); $('tower').hidden = true; }; $('towerDex').onclick = () => { sfx('click'); openDex(); };
+try { window.PixelIcons && PixelIcons.apply($('towerBack'), 'back'); } catch (e) {} $('towerDex').innerHTML = `<img src="${tub(0)}" alt="" style="width:34px;height:34px">`; $('twDI').src = tub(0); $('twCI').src = COIN;
+document.querySelectorAll('[data-close]').forEach(b => { try { window.PixelIcons && PixelIcons.apply(b, 'back'); } catch (e) {} b.onclick = () => { sfx('click'); b.closest('.sheet').hidden = true; }; });
+
+/* ---- 12/09 케이크 타워 ---- */
+const TW = { room: 'room', tier: 'tier', base: 'base', top: 'top', dome: 'dome', lock: 'lock' }; for (const k in TW) TW[k] = `img/escape/tower/${TW[k]}.webp`;
+const TIER_N = 5, tierPrice = (k) => Math.min(40, 10 + Math.max(0, k - 3) * 5); // 3층 10동전, 4층 15, 5층 20… 9층부터 40 (12/10 디저트 100가지: 끝까지 열어도 동전이 모자라지 않게)
+const DS_BOTTOM = .6; // 층 그림에서 디저트 밑면 높이(위에서부터 비율) — 그림 오면 맞춰요
+function shelfOf() { if (!saved.shelf) saved.shelf = saved.pals.filter(p => SLIMES.some(q => q.id === p.id)).sort((a, b) => a.lv - b.lv).map(p => p.id); return saved.shelf; }
+let towerNew = 0;
+const PER = 4; // 타워 하나 = 4층(시안 C처럼). 다 차면 옆으로 넘겨 새 타워
+function openTower(fresh) { const box = $('towerScroll'), sh = shelfOf().filter(id => SLIMES.some(q => q.id === id)), tiers = Math.max(2, saved.tiers | 0), cap = tiers * TIER_N, shown = Math.min(cap, sh.length);
+  const pages = Math.floor(tiers / PER) + 1; box.innerHTML = '';
+  const piece = (cls, src) => { const d = document.createElement('div'); d.className = 'pc ' + cls; const im = document.createElement('img'); im.src = src; im.alt = ''; d.appendChild(im); return d; };
+  let lastPage = 0;
+  for (let pg = 0; pg < pages; pg++) { const page = document.createElement('div'); page.className = 'page'; const col = document.createElement('div'); col.className = 'col'; page.appendChild(col);
+    const t0 = pg * PER, open = Math.min(PER, Math.max(0, tiers - t0)), hasLock = open < PER; // 이 타워에서 열린 층 수, 잠긴 층(한 층만 보여요)
+    col.appendChild(piece('top', TW.top));
+    if (hasLock) { lastPage = pg; const lk = piece('tier lock', TW.tier), price = tierPrice(tiers + 1); const dm = document.createElement('img'); dm.className = 'dome'; dm.src = TW.dome; dm.alt = ''; lk.appendChild(dm);
+      const b = document.createElement('button'); b.setAttribute('aria-label', '한 층 더 열기 ' + price); b.innerHTML = `<img class="lk" src="${TW.lock}" alt=""><img src="${COIN}" alt=""><b>${price}</b>`; if (coinsNow() < price) b.classList.add('poor');
+      b.onclick = () => { if (!spendCoins(price)) { b.animate && b.animate([{ transform: 'translateX(-50%)' }, { transform: 'translateX(calc(-50% - 5px))' }, { transform: 'translateX(calc(-50% + 5px))' }, { transform: 'translateX(-50%)' }], { duration: 260 }); sfx('no'); return; }
+        saved.tiers = tiers + 1; persist(); sfx('buy'); towerNew = Math.min(TIER_N, Math.max(0, sh.length - cap)); openTower(); setInfo(); };
+      lk.appendChild(b); if (sh.length > cap) { const w = document.createElement('div'); w.className = 'wait'; w.textContent = '+' + (sh.length - cap); lk.appendChild(w); } col.appendChild(lk); }
+    for (let t = t0 + open - 1; t >= t0; t--) { const tr = piece('tier', TW.tier), row = document.createElement('div'); row.className = 'ds'; row.style.bottom = (100 - DS_BOTTOM * 100) + '%';
+      for (let k = 0; k < TIER_N; k++) { const i = t * TIER_N + k; if (i < shown) { const im = document.createElement('img'), sl = SLIMES.find(q => q.id === sh[i]); im.src = sl.src; im.alt = sl.name; if (fresh && i === shown - 1 || towerNew && i >= shown - towerNew) im.className = 'new'; row.appendChild(im); } else row.appendChild(document.createElement('i')); }
+      tr.appendChild(row); col.appendChild(tr); }
+    col.appendChild(piece('base', TW.base)); box.appendChild(page); }
+  towerNew = 0; const dots = $('towerDots'); dots.innerHTML = ''; dots.hidden = pages < 2; for (let pg = 0; pg < pages; pg++) dots.appendChild(document.createElement('i'));
+  const mark = () => { const i = Math.round(box.scrollLeft / Math.max(1, box.clientWidth)); [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i)); }; box.onscroll = mark;
+  $('twN').textContent = sh.length; $('twC').textContent = coinsNow(); $('tower').hidden = false;
+  requestAnimationFrame(() => { box.scrollLeft = lastPage * box.clientWidth; const pg = box.children[lastPage]; if (pg) pg.scrollTop = pg.scrollHeight; mark(); }); }
+/* ---- 단추 ---- */
+$('home').onclick = () => { try { const P = parent; if (P !== window && typeof P.closeBall === 'function') return P.closeBall('home'); } catch (e) {} history.back(); };
+$('hint').onclick = hint; const goNext = () => { sfx('click'); if (G.replay) startLevel(saved.lv); else startLevel(G.lv + 1); }; /* 12/10 지난 판을 깨면 지금 판으로 돌아가요 */
+$('next').onclick = goNext; $('goOn').onclick = goNext; $('backNow').onclick = () => { if (performance.now() < tapLock) return; sfx('click'); startLevel(saved.lv); }; $('goOnX').onclick = () => $('goOn').click(); $('retry').onclick = () => { sfx('click'); startLevel(G.lv, G.replay); }; $('more').onclick = adMore;
+{ const I = window.PixelIcons; if (I) { I.apply($('home'), 'home'); I.apply($('backNow'), 'back'); } if (window.SlimeSound) SlimeSound.button($('snd'));
+  $('hint').append(icon(HINT_ICON, 28)); $('next').append(icon(NEXT_ICON, 30)); $('goOn').append(icon(NEXT_ICON, 30)); $('coinI').src = COIN; $('retry').append(icon(RETRY_ICON, 42)); { let prem = false; try { prem = !!(parent !== window && parent.SlimePremium && parent.SlimePremium.active); } catch (e) {} if (!prem) { const t = new Image(); t.src = 'img/emo/tv.png'; t.alt = ''; $('more').append(t); } $('more').append(icon(HEART, prem ? 34 : 22)); } }
+const q = parseInt(QS.get('lv'), 10), prog0 = readProg(); startLevel(Number.isInteger(q) ? q : saved.lv); if (!Number.isInteger(q)) applyProg(prog0); drawLocks();
+window.__escape = { openPast, palCells, palBox, get SFX() { return SFX; }, openTower, spendCoins, shelfOf, drawLocks, openDex, openPals, reached, get palNow() { return palNow; }, coinsNow, get saved() { return saved; }, get G() { return G; }, get phase() { return phase; }, get hearts() { return hearts; }, get B() { return B; }, genLevel, rayOf, tapSlime, startLevel, ctr,
+  solveOrder() { const occ = G.occ.slice(), alive = G.sl.filter(s => !s.gone).map(s => s.i), order = []; const at = (c, r) => c >= 0 && r >= 0 && c < G.C && r < G.R ? occ[r * G.C + c] : -2;
+    for (let guard = 0; alive.length && guard < 999; guard++) { const k = alive.findIndex(i => { const s = G.sl[i], [hx, hy] = s.cells[s.cells.length - 1], [dx, dy] = DIRS[s.d]; let c = hx, r = hy; for (;;) { c += dx; r += dy; const v = at(c, r); if (v === -2) return true; if (v >= 0 && v !== i) return false; } });
+      if (k < 0) return null; const i = alive.splice(k, 1)[0]; order.push(i); for (const [x, y] of G.sl[i].cells) occ[y * G.C + x] = -1; } return order; } };
+</script>
+</body>
+</html>

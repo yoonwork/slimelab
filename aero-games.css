@@ -1,0 +1,221 @@
+/* Frutiger Aero game controls. Drawn boards and touch regions keep their native geometry. */
+html.skinaero[data-aero-game] {
+  --game-ink: #103b54;
+  --game-edge: #52869e;
+  --game-chrome: linear-gradient(to bottom, #fff 0%, #eaf4fa 35%, #c2d8e6 50%, #98bcd0 52%, #d3eef5 90%, #f2fffd);
+  --game-glass: linear-gradient(to bottom, #fff 0%, #edfaff 36%, #c4e6f3 50%, #91c4d9 52%, #c5eef3 88%, #edfaf8);
+  --game-primary: linear-gradient(to bottom, #e6ffe5 0%, #cdf19d 43%, #9ed270 51%, #a6da73 80%, #d8f9ac);
+  --game-accent: #36751d;
+  --game-panel: linear-gradient(155deg, #f5fcff 0%, #e5f2f8 62%, #cdebe5 100%);
+  --game-lcd: linear-gradient(to bottom, #c3e3ed, #e6f7f7 26%, #dff2ed 82%, #c6e4dd);
+  --game-rim: inset 0 1px #fff, inset 0 -2px #7199b17d, 0 1px 2px #0e495d57;
+  color: var(--game-ink);
+}
+
+html[data-aero-game] body {
+  color: var(--game-ink);
+  background-color: #daeff0;
+}
+
+/* Use the original labelled controls. Their outlines suggest the silver MP3 transport. */
+html[data-aero-game] :is(.bar button, .ctl button, .pad button, .dpad button,
+  .kcc-row button, .wbtns button, .seg button, .over .card button:not(.cell), .over .box button:not(.tile),
+  #back, #snd, #boost, #dexB, #dexX, #kccAgain, #kccRank, #wrank, #gcr, #rclose, #pclose, #dclose,
+  #home, #sound, #nextFriend, #makeFirst, #tradePanel .receive, .ko-confirm button, .aero-result-home) {
+  color: var(--game-ink) !important;
+  text-shadow: 0 1px #fff !important;
+  border: 1px solid var(--game-edge) !important;
+  border-image: none !important;
+  border-radius: 18px !important;
+  background: var(--game-glass) !important;
+  box-shadow: var(--game-rim) !important;
+  padding: 4px 10px !important;
+}
+html[data-aero-game] :is(#back, #snd, #home, #sound, #rkb, .dpad button, #pad .kcap) {
+  border-radius: 50% !important;
+  padding: 2px !important;
+  background: radial-gradient(ellipse at 38% 22%, #fff 3%, #f4fcff 32%, #c7e8f3 60%, #93bfd4 85%, #d1e7ef) !important;
+}
+html[data-aero-game] :is(.over .modes #goNormal, .over #again, .over #retry, .over .primary, .over #next,
+  .seg .on, .kcap.on, .kcap.sel, #kccAgain, #makeFirst, #tradePanel .receive) {
+  color: #254f17 !important;
+  border-color: #668a56 !important;
+  background: var(--game-primary) !important;
+}
+html[data-aero-game] :is(.bar button, .over .card button, .over .box button,
+  .ctl button, .pad button, .kcc-row button, #dexB, #back, #snd):active {
+  box-shadow: inset 0 2px 3px #375e755c, inset 0 -1px #fff !important;
+  filter: brightness(.96);
+}
+html[data-aero-game] button:focus-visible { outline: 3px solid #165c97 !important; outline-offset: 2px; }
+html[data-aero-game] button:disabled { opacity: .58; }
+html[data-aero-game] :is(.aero-result-home, #over #goHome, #menu #exit) {
+  min-width: 44px;
+  min-height: 44px;
+}
+html[data-aero-game] .aero-result-home {
+  display: block;
+  margin: 8px auto 0;
+  font: inherit;
+  font-weight: 700;
+}
+
+/* The score window follows the space each game already reserves above its board. */
+html[data-aero-game] .bar .score,
+html[data-aero-game] .kcc-top,
+html[data-aero-game] #hud.hud,
+html[data-aero-game] #kcc .kcc-top {
+  color: var(--game-ink) !important;
+  text-shadow: 0 1px #efffff !important;
+  border: 1px solid #6e98ab !important;
+  border-radius: 10px !important;
+  background: var(--game-lcd) !important;
+  box-shadow: inset 0 2px 3px #6090a33d, inset 0 -1px #fff, 0 1px #fff9 !important;
+  font-variant-numeric: tabular-nums;
+}
+html[data-aero-game] .bar .score {
+  box-sizing: border-box;
+  padding: 3px clamp(5px, 1.8vw, 9px);
+  gap: clamp(4px, 2.3vw, 12px);
+}
+html[data-aero-game] :is(.bar .score, .kcc-top, #hud.hud) :is(b, span) { color: var(--game-ink) !important; }
+html[data-aero-game] .bar .score span { letter-spacing: 0; }
+html[data-aero-game] .hud .best,
+html[data-aero-game] .hud > div:has(#score) {
+  padding: 2px 8px; color: var(--game-ink); background: var(--game-lcd);
+  border: 1px solid var(--game-edge); border-radius: 8px; text-shadow: 0 1px #fff;
+}
+html[data-aero-game] :is(#pg, #progI, #kcc .prog i, #lvl #lvB) {
+  background: linear-gradient(#c8f498, #69b650) !important;
+}
+html[data-aero-game] :is(#hint.hint, .msg#msg) {
+  box-sizing: border-box;
+  max-width: 92vw;
+  white-space: normal;
+  text-align: center;
+  color: var(--game-ink) !important;
+  background: #eff9f8f5 !important;
+  border: 1px solid #89adaf !important;
+  border-radius: 11px !important;
+  text-shadow: none !important;
+}
+html[data-aero-game] :is(#hint.hint, .msg#msg):empty { visibility: hidden; }
+
+/* Dialog shells have a pearl bezel and an inset, blue glass title panel. */
+html[data-aero-game] :is(.over, #dex, #win, #rank.over, #pick, #dressp, .ko-confirm) {
+  background-color: rgb(12 44 62 / .42) !important;
+}
+html[data-aero-game] :is(.over > .card, .over > .box, #dex .dp, #kccEnd,
+  #win > .card, #rank > .card, #pick > .card, #dressp > .card, .ko-confirm > div) {
+  color: var(--game-ink) !important;
+  background: var(--game-panel) !important;
+  border: 2px solid #aec8d4 !important;
+  border-radius: 17px !important;
+  box-shadow: inset 0 1px #fff, inset 0 -2px #83afbb, 0 0 0 1px #497085, 0 6px 16px #124d6061 !important;
+  box-sizing: border-box;
+  max-width: calc(100vw - 24px);
+  max-height: 90vh;
+  max-height: calc(100dvh - max(12px, env(safe-area-inset-top)) - max(12px, env(safe-area-inset-bottom)));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+html[data-aero-game] :is(.over > .card, .over > .box, #win > .card, #rank > .card,
+  #pick > .card, #dressp > .card, #kccEnd, #dex .dp) > :is(h1, h2, h3) {
+  color: #164765 !important;
+  background: var(--game-chrome);
+  border: 1px solid #a2c0ce;
+  border-radius: 9px;
+  padding: 4px 10px;
+  text-shadow: 0 1px 0 white;
+  overflow-wrap: anywhere;
+}
+html[data-aero-game] :is(.over, #kccEnd, #win, #pick, #dressp) :is(.sub, .sub2, .logo-ko, .big, .kcc-big, .ep, .nudge, .rk, .rl, .rank, .stars) {
+  color: var(--game-ink) !important;
+}
+html[data-aero-game] .over :is(.nb, li.me) { color: var(--game-accent) !important; }
+html[data-aero-game] .over li.me { background-color: #d5ecd5; }
+html[data-aero-game] .over :is(.rk, .rank) li { border-color: #a0c6ce; }
+html[data-aero-game] #tradePanel, html[data-aero-game] #tradePanel .actions {
+  background: var(--game-panel) !important;
+  border-color: var(--game-edge) !important;
+  color: var(--game-ink) !important;
+}
+
+html[data-aero-game] #sel #grid .lock { opacity: .55; }
+html[data-aero-game] #sel #grid .cur,
+html[data-aero-game] :is(#skinGrid, #dexGrid) .it.sel {
+  outline: 2px solid #3a812c;
+  outline-offset: -2px;
+}
+html[data-aero-game] :is(#skinGrid, #dexGrid) .it {
+  background-color: #eff8f4; border-color: #9fbfbd; color: var(--game-ink);
+}
+html[data-aero-game="cook"] .over > :is(.card, .box) {
+  max-width: 94%; max-height: 92%;
+}
+html[data-aero-game="cook"] #result .nb {
+  background: #def0c3; color: #305c25 !important; border-color: #83a16b;
+}
+html[data-aero-game] :is(#resume, #kccAgain, #goResume) { background: var(--game-primary) !important; }
+
+/* The tower's touch controls retain their original thumb reach and pressed state. */
+html[data-aero-game] #joy {
+  background: #d6f0ef80 !important;
+  border-color: #a3c0c9 !important;
+  box-shadow: inset 0 0 0 8px #f2fcfa45, inset 0 1px #f3ffff !important;
+}
+html[data-aero-game] :is(#knob, #jump) {
+  background: radial-gradient(ellipse at 36% 22%, #fff 0%, #e6f6f7 28%, #b0d7df 65%, #76a5bc 100%) !important;
+  border-color: #7398a9 !important;
+  color: var(--game-ink) !important;
+  box-shadow: var(--game-rim) !important;
+  text-shadow: 0 1px #fff;
+}
+html[data-aero-game] #jump.down { box-shadow: inset 0 2px 5px #47778e99 !important; }
+html[data-aero-game] #load:has(.lbox) { background: #daeff0; }
+html[data-aero-game] #load .lbox { color: var(--game-ink); text-shadow: 0 1px #fff; }
+html[data-aero-game] #load .lbar { border-color: var(--game-edge); background: var(--game-lcd); }
+html[data-aero-game] #load .lbar i { background: #8abc65; }
+html[data-aero-game] :is(#eggs, #eggC, #newk b, #newk small, #dexG .dc small) { color: var(--game-ink); }
+html[data-aero-game] :is(#eggs #prog, #newk, #dexG .dc) {
+  border-color: #9cbcc4;
+  background: var(--game-panel);
+  border-radius: 8px;
+  box-shadow: inset 0 1px #fff;
+}
+html[data-aero-game] #eggs #prog i { background: linear-gradient(#c5ee94, #74af54); }
+html[data-aero-game] #dexG .dc.no { background: #d6e3e5; border-color: #bbcfd2; }
+html[data-aero-game] #dexG .dc.no :is(i, b) { color: #697e83; }
+html[data-aero-game] .kcc-top b { color: var(--game-ink); border-color: #92afb9; background: var(--game-chrome); border-radius: 7px; }
+
+html[data-aero-game] body.aero-cover > :not(canvas) { display: none !important; }
+
+/* The game uses both a score HUD and persistent camera keys. A native modal
+   keeps the result above both and prevents stray taps from changing the camera. */
+html[data-aero-game] #kccDialog {
+  box-sizing: border-box;
+  width: min(360px, calc(100vw - 32px));
+  max-width: none;
+  padding: 0; border: 0; background: transparent; overflow: visible;
+  max-height: calc(100dvh - max(12px, env(safe-area-inset-top)) - max(12px, env(safe-area-inset-bottom)));
+}
+html[data-aero-game] #kccDialog::backdrop { background: rgb(20 46 61 / .72); }
+html[data-aero-game] #kccDialog #kccEnd {
+  position: relative; inset: auto; transform: none; margin: 0; width: 100%;
+  padding: 16px; max-height: inherit; background: var(--game-panel) !important;
+}
+html[data-aero-game] body:has(#kccDialog[open]) :is(.orbit-reset, #racebar, .bar, .kcc-top, #hint) { visibility: hidden; }
+html[data-aero-game] :is(#racebar, #racebar .lst) {
+  border: 1px solid #81a3b4; border-radius: 10px; box-shadow: var(--game-rim); background: #e3eff4;
+}
+html[data-aero-game] :is(#racebar .pick, .orbit-reset) {
+  border: 1px solid var(--game-edge) !important; border-radius: 10px !important;
+  box-shadow: var(--game-rim) !important; background: var(--game-chrome) !important;
+  color: var(--game-ink) !important; text-shadow: 0 1px #fff !important;
+}
+html[data-aero-game] #racebar .pick.on,
+html[data-aero-game] .orbit-reset[aria-pressed="true"] {
+  border-color: #74925f !important; background: var(--game-primary) !important;
+}
+html[data-aero-game] #racebar .lst button { border-radius: 5px; overflow: hidden; }
+html[data-aero-game] #racebar .lst button.on { border-color: #64923c; box-shadow: 0 0 0 1px #bde59a; }

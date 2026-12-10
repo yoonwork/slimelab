@@ -1,0 +1,280 @@
+{
+ "size": [
+  620,
+  392
+ ],
+ "order": "free",
+ "base": {
+  "src": "art/places/objects/playground/base.webp",
+  "x": 0,
+  "y": 189,
+  "w": 620,
+  "h": 203
+ },
+ "objects": [
+  {
+   "id": "sand",
+   "task": 1,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/playground/sand-new.webp",
+    "x": 0,
+    "y": 187,
+    "w": 620,
+    "h": 205
+   },
+   "ground": 392,
+   "clean": true,
+   "note": "모래밭 전체. base(낡은 모래) 위에 그대로 덮어요.",
+   "front": false
+  },
+  {
+   "id": "tower",
+   "task": 3,
+   "old": {
+    "src": "art/places/objects/playground/tower-old.webp",
+    "x": 312,
+    "y": 2,
+    "w": 176,
+    "h": 237
+   },
+   "new": {
+    "src": "art/places/objects/playground/tower-new.webp",
+    "x": 312,
+    "y": 0,
+    "w": 177,
+    "h": 245
+   },
+   "ground": 245,
+   "clean": true,
+   "note": "미끄럼틀·그네 다리에 가려진 곳은 비어 있어요(탑→미끄럼틀→그네 순서로 그리면 안 보임). 발밑에 어두운 땅 조각이 조금 붙어 있어요.",
+   "front": false
+  },
+  {
+   "id": "slide",
+   "task": 4,
+   "old": {
+    "src": "art/places/objects/playground/slide-old.webp",
+    "x": 409,
+    "y": 125,
+    "w": 147,
+    "h": 156
+   },
+   "new": {
+    "src": "art/places/objects/playground/slide-new.webp",
+    "x": 408,
+    "y": 125,
+    "w": 154,
+    "h": 158
+   },
+   "ground": 282,
+   "clean": true,
+   "note": "new 옆 땅 그림자는 반투명.",
+   "front": false
+  },
+  {
+   "id": "swing",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/playground/swing-old.webp",
+    "x": 48,
+    "y": 80,
+    "w": 286,
+    "h": 218
+   },
+   "new": {
+    "src": "art/places/objects/playground/swing-new.webp",
+    "x": 52,
+    "y": 87,
+    "w": 284,
+    "h": 208
+   },
+   "ground": 295,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "seesaw",
+   "task": 5,
+   "old": {
+    "src": "art/places/objects/playground/seesaw-old.webp",
+    "x": 139,
+    "y": 271,
+    "w": 330,
+    "h": 86
+   },
+   "new": {
+    "src": "art/places/objects/playground/seesaw-new.webp",
+    "x": 173,
+    "y": 260,
+    "w": 282,
+    "h": 99
+   },
+   "ground": 356,
+   "clean": true,
+   "oldClearedBy": 0,
+   "note": "old = 부서진 판자+받침. 원래 그림에서는 0번 일(판자 치우기) 때 사라져요(oldClearedBy). new 의 바닥 그림자는 반투명.",
+   "front": false
+  },
+  {
+   "id": "weed-1",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/playground/weed-1-old.webp",
+    "x": 514,
+    "y": 188,
+    "w": 60,
+    "h": 37
+   },
+   "new": null,
+   "ground": 225,
+   "clean": true,
+   "group": "clutter",
+   "front": false
+  },
+  {
+   "id": "weed-2",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/playground/weed-2-old.webp",
+    "x": 253,
+    "y": 224,
+    "w": 25,
+    "h": 27
+   },
+   "new": null,
+   "ground": 251,
+   "clean": true,
+   "group": "clutter",
+   "front": false
+  },
+  {
+   "id": "weed-3",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/playground/weed-3-old.webp",
+    "x": 279,
+    "y": 229,
+    "w": 31,
+    "h": 35
+   },
+   "new": null,
+   "ground": 252,
+   "clean": true,
+   "group": "clutter",
+   "front": false
+  },
+  {
+   "id": "weed-4",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/playground/weed-4-old.webp",
+    "x": 316,
+    "y": 243,
+    "w": 30,
+    "h": 25
+   },
+   "new": null,
+   "ground": 268,
+   "clean": true,
+   "group": "clutter",
+   "front": false
+  },
+  {
+   "id": "weed-5",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/playground/weed-5-old.webp",
+    "x": 381,
+    "y": 209,
+    "w": 91,
+    "h": 66
+   },
+   "new": null,
+   "ground": 275,
+   "clean": true,
+   "group": "clutter",
+   "front": false
+  },
+  {
+   "id": "weed-6",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/playground/weed-6-old.webp",
+    "x": 16,
+    "y": 224,
+    "w": 76,
+    "h": 64
+   },
+   "new": null,
+   "ground": 288,
+   "clean": true,
+   "group": "clutter",
+   "front": false
+  },
+  {
+   "id": "weed-7",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/playground/weed-7-old.webp",
+    "x": 532,
+    "y": 243,
+    "w": 63,
+    "h": 48
+   },
+   "new": null,
+   "ground": 291,
+   "clean": true,
+   "group": "clutter",
+   "front": false
+  },
+  {
+   "id": "weed-8",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/playground/weed-8-old.webp",
+    "x": 246,
+    "y": 272,
+    "w": 45,
+    "h": 29
+   },
+   "new": null,
+   "ground": 301,
+   "clean": true,
+   "group": "clutter",
+   "front": false
+  },
+  {
+   "id": "weed-9",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/playground/weed-9-old.webp",
+    "x": 91,
+    "y": 268,
+    "w": 68,
+    "h": 43
+   },
+   "new": null,
+   "ground": 311,
+   "clean": true,
+   "group": "clutter",
+   "front": false
+  },
+  {
+   "id": "weed-10",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/playground/weed-10-old.webp",
+    "x": 484,
+    "y": 315,
+    "w": 45,
+    "h": 31
+   },
+   "new": null,
+   "ground": 346,
+   "clean": true,
+   "group": "clutter",
+   "front": false
+  }
+ ]
+}

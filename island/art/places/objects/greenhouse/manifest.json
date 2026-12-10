@@ -1,0 +1,1162 @@
+{
+ "size": [
+  520,
+  404
+ ],
+ "base": {
+  "src": "art/places/objects/greenhouse/base.webp",
+  "x": 0,
+  "y": 0,
+  "w": 520,
+  "h": 404
+ },
+ "objects": [
+  {
+   "id": "fix-under-0",
+   "task": 0,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/greenhouse/fix-under-0-new.webp",
+    "x": 55,
+    "y": 28,
+    "w": 409,
+    "h": 219
+   },
+   "ground": 247,
+   "clean": false,
+   "front": false,
+   "fix": true
+  },
+  {
+   "id": "roof-1",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/greenhouse/roof-1-old.webp",
+    "x": 54,
+    "y": 84,
+    "w": 64,
+    "h": 98
+   },
+   "new": {
+    "src": "art/places/objects/greenhouse/roof-1-new.webp",
+    "x": 54,
+    "y": 84,
+    "w": 64,
+    "h": 98
+   },
+   "ground": 182,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "roof-2",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/greenhouse/roof-2-old.webp",
+    "x": 116,
+    "y": 127,
+    "w": 57,
+    "h": 62
+   },
+   "new": {
+    "src": "art/places/objects/greenhouse/roof-2-new.webp",
+    "x": 116,
+    "y": 127,
+    "w": 57,
+    "h": 62
+   },
+   "ground": 189,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "roof-3",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/greenhouse/roof-3-old.webp",
+    "x": 132,
+    "y": 50,
+    "w": 56,
+    "h": 87
+   },
+   "new": {
+    "src": "art/places/objects/greenhouse/roof-3-new.webp",
+    "x": 132,
+    "y": 50,
+    "w": 56,
+    "h": 87
+   },
+   "ground": 137,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "roof-4",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/greenhouse/roof-4-old.webp",
+    "x": 184,
+    "y": 103,
+    "w": 56,
+    "h": 86
+   },
+   "new": {
+    "src": "art/places/objects/greenhouse/roof-4-new.webp",
+    "x": 184,
+    "y": 103,
+    "w": 56,
+    "h": 86
+   },
+   "ground": 189,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "roof-5",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/greenhouse/roof-5-old.webp",
+    "x": 201,
+    "y": 28,
+    "w": 65,
+    "h": 61
+   },
+   "new": {
+    "src": "art/places/objects/greenhouse/roof-5-new.webp",
+    "x": 201,
+    "y": 28,
+    "w": 65,
+    "h": 61
+   },
+   "ground": 89,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "roof-6",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/greenhouse/roof-6-old.webp",
+    "x": 224,
+    "y": 56,
+    "w": 51,
+    "h": 71
+   },
+   "new": {
+    "src": "art/places/objects/greenhouse/roof-6-new.webp",
+    "x": 224,
+    "y": 56,
+    "w": 51,
+    "h": 71
+   },
+   "ground": 127,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "roof-7",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/greenhouse/roof-7-old.webp",
+    "x": 251,
+    "y": 128,
+    "w": 50,
+    "h": 62
+   },
+   "new": {
+    "src": "art/places/objects/greenhouse/roof-7-new.webp",
+    "x": 251,
+    "y": 128,
+    "w": 50,
+    "h": 62
+   },
+   "ground": 190,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "roof-8",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/greenhouse/roof-8-old.webp",
+    "x": 286,
+    "y": 57,
+    "w": 73,
+    "h": 124
+   },
+   "new": {
+    "src": "art/places/objects/greenhouse/roof-8-new.webp",
+    "x": 286,
+    "y": 57,
+    "w": 73,
+    "h": 124
+   },
+   "ground": 181,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "roof-9",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/greenhouse/roof-9-old.webp",
+    "x": 294,
+    "y": 28,
+    "w": 65,
+    "h": 68
+   },
+   "new": {
+    "src": "art/places/objects/greenhouse/roof-9-new.webp",
+    "x": 294,
+    "y": 28,
+    "w": 65,
+    "h": 68
+   },
+   "ground": 96,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "roof-10",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/greenhouse/roof-10-old.webp",
+    "x": 370,
+    "y": 61,
+    "w": 42,
+    "h": 99
+   },
+   "new": {
+    "src": "art/places/objects/greenhouse/roof-10-new.webp",
+    "x": 370,
+    "y": 61,
+    "w": 42,
+    "h": 99
+   },
+   "ground": 160,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "roof-11",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/greenhouse/roof-11-old.webp",
+    "x": 424,
+    "y": 96,
+    "w": 45,
+    "h": 84
+   },
+   "new": {
+    "src": "art/places/objects/greenhouse/roof-11-new.webp",
+    "x": 424,
+    "y": 96,
+    "w": 45,
+    "h": 84
+   },
+   "ground": 180,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "wall-left-1",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/greenhouse/wall-left-1-old.webp",
+    "x": 50,
+    "y": 184,
+    "w": 19,
+    "h": 79
+   },
+   "new": {
+    "src": "art/places/objects/greenhouse/wall-left-1-new.webp",
+    "x": 50,
+    "y": 184,
+    "w": 19,
+    "h": 79
+   },
+   "ground": 263,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "wall-left-2",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/greenhouse/wall-left-2-old.webp",
+    "x": 79,
+    "y": 193,
+    "w": 23,
+    "h": 82
+   },
+   "new": {
+    "src": "art/places/objects/greenhouse/wall-left-2-new.webp",
+    "x": 79,
+    "y": 193,
+    "w": 23,
+    "h": 82
+   },
+   "ground": 275,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "wall-left-3",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/greenhouse/wall-left-3-old.webp",
+    "x": 51,
+    "y": 268,
+    "w": 19,
+    "h": 60
+   },
+   "new": {
+    "src": "art/places/objects/greenhouse/wall-left-3-new.webp",
+    "x": 51,
+    "y": 268,
+    "w": 19,
+    "h": 60
+   },
+   "ground": 328,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "wall-left-4",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/greenhouse/wall-left-4-old.webp",
+    "x": 80,
+    "y": 278,
+    "w": 22,
+    "h": 59
+   },
+   "new": {
+    "src": "art/places/objects/greenhouse/wall-left-4-new.webp",
+    "x": 80,
+    "y": 278,
+    "w": 22,
+    "h": 59
+   },
+   "ground": 337,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "wall-front-1",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/greenhouse/wall-front-1-old.webp",
+    "x": 118,
+    "y": 200,
+    "w": 54,
+    "h": 74
+   },
+   "new": {
+    "src": "art/places/objects/greenhouse/wall-front-1-new.webp",
+    "x": 118,
+    "y": 200,
+    "w": 54,
+    "h": 74
+   },
+   "ground": 274,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "wall-front-2",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/greenhouse/wall-front-2-old.webp",
+    "x": 184,
+    "y": 200,
+    "w": 55,
+    "h": 71
+   },
+   "new": {
+    "src": "art/places/objects/greenhouse/wall-front-2-new.webp",
+    "x": 184,
+    "y": 200,
+    "w": 55,
+    "h": 71
+   },
+   "ground": 271,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "wall-front-3",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/greenhouse/wall-front-3-old.webp",
+    "x": 254,
+    "y": 199,
+    "w": 54,
+    "h": 73
+   },
+   "new": {
+    "src": "art/places/objects/greenhouse/wall-front-3-new.webp",
+    "x": 254,
+    "y": 199,
+    "w": 54,
+    "h": 73
+   },
+   "ground": 272,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "wall-front-4",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/greenhouse/wall-front-4-old.webp",
+    "x": 118,
+    "y": 284,
+    "w": 54,
+    "h": 55
+   },
+   "new": {
+    "src": "art/places/objects/greenhouse/wall-front-4-new.webp",
+    "x": 118,
+    "y": 284,
+    "w": 54,
+    "h": 55
+   },
+   "ground": 339,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "wall-front-5",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/greenhouse/wall-front-5-old.webp",
+    "x": 185,
+    "y": 284,
+    "w": 55,
+    "h": 54
+   },
+   "new": {
+    "src": "art/places/objects/greenhouse/wall-front-5-new.webp",
+    "x": 185,
+    "y": 284,
+    "w": 55,
+    "h": 54
+   },
+   "ground": 338,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "wall-front-6",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/greenhouse/wall-front-6-old.webp",
+    "x": 252,
+    "y": 284,
+    "w": 52,
+    "h": 55
+   },
+   "new": {
+    "src": "art/places/objects/greenhouse/wall-front-6-new.webp",
+    "x": 252,
+    "y": 284,
+    "w": 52,
+    "h": 55
+   },
+   "ground": 339,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "wall-right-1",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/greenhouse/wall-right-1-old.webp",
+    "x": 440,
+    "y": 183,
+    "w": 30,
+    "h": 82
+   },
+   "new": {
+    "src": "art/places/objects/greenhouse/wall-right-1-new.webp",
+    "x": 440,
+    "y": 183,
+    "w": 30,
+    "h": 82
+   },
+   "ground": 265,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "wall-right-2",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/greenhouse/wall-right-2-old.webp",
+    "x": 442,
+    "y": 270,
+    "w": 28,
+    "h": 66
+   },
+   "new": {
+    "src": "art/places/objects/greenhouse/wall-right-2-new.webp",
+    "x": 442,
+    "y": 270,
+    "w": 28,
+    "h": 66
+   },
+   "ground": 336,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "door",
+   "task": 3,
+   "old": {
+    "src": "art/places/objects/greenhouse/door-old.webp",
+    "x": 336,
+    "y": 180,
+    "w": 77,
+    "h": 164
+   },
+   "new": {
+    "src": "art/places/objects/greenhouse/door-new.webp",
+    "x": 336,
+    "y": 180,
+    "w": 77,
+    "h": 164
+   },
+   "ground": 344,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "fix-old-5",
+   "task": 5,
+   "old": {
+    "src": "art/places/objects/greenhouse/fix-old-5-old.webp",
+    "x": 35,
+    "y": 1,
+    "w": 445,
+    "h": 403
+   },
+   "new": null,
+   "ground": 404,
+   "clean": false,
+   "front": true,
+   "fix": true
+  },
+  {
+   "id": "fix-old-2",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/greenhouse/fix-old-2-old.webp",
+    "x": 35,
+    "y": 1,
+    "w": 445,
+    "h": 402
+   },
+   "new": null,
+   "ground": 403,
+   "clean": false,
+   "front": true,
+   "fix": true
+  },
+  {
+   "id": "fix-old-1",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/greenhouse/fix-old-1-old.webp",
+    "x": 35,
+    "y": 0,
+    "w": 448,
+    "h": 399
+   },
+   "new": null,
+   "ground": 404,
+   "clean": false,
+   "front": true,
+   "fix": true
+  },
+  {
+   "id": "vine-roof-left",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/greenhouse/vine-roof-left-old.webp",
+    "x": 60,
+    "y": 29,
+    "w": 123,
+    "h": 134
+   },
+   "new": null,
+   "ground": 163,
+   "clean": false,
+   "front": true
+  },
+  {
+   "id": "vine-side-left",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/greenhouse/vine-side-left-old.webp",
+    "x": 15,
+    "y": 131,
+    "w": 40,
+    "h": 68
+   },
+   "new": null,
+   "ground": 199,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "vine-roof-right",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/greenhouse/vine-roof-right-old.webp",
+    "x": 356,
+    "y": 10,
+    "w": 117,
+    "h": 145
+   },
+   "new": null,
+   "ground": 155,
+   "clean": false,
+   "front": true
+  },
+  {
+   "id": "vine-door",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/greenhouse/vine-door-old.webp",
+    "x": 297,
+    "y": 127,
+    "w": 173,
+    "h": 120
+   },
+   "new": null,
+   "ground": 247,
+   "clean": false,
+   "front": true
+  },
+  {
+   "id": "weeds-right",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/greenhouse/weeds-right-old.webp",
+    "x": 424,
+    "y": 217,
+    "w": 95,
+    "h": 174
+   },
+   "new": null,
+   "ground": 391,
+   "clean": false,
+   "front": true
+  },
+  {
+   "id": "weeds-left",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/greenhouse/weeds-left-old.webp",
+    "x": 1,
+    "y": 232,
+    "w": 113,
+    "h": 161
+   },
+   "new": null,
+   "ground": 393,
+   "clean": false,
+   "front": true
+  },
+  {
+   "id": "weeds-front-1",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/greenhouse/weeds-front-1-old.webp",
+    "x": 109,
+    "y": 214,
+    "w": 71,
+    "h": 177
+   },
+   "new": null,
+   "ground": 391,
+   "clean": false,
+   "front": true
+  },
+  {
+   "id": "weeds-front-2",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/greenhouse/weeds-front-2-old.webp",
+    "x": 178,
+    "y": 271,
+    "w": 70,
+    "h": 127
+   },
+   "new": null,
+   "ground": 398,
+   "clean": false,
+   "front": true
+  },
+  {
+   "id": "weeds-front-3",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/greenhouse/weeds-front-3-old.webp",
+    "x": 248,
+    "y": 280,
+    "w": 65,
+    "h": 116
+   },
+   "new": null,
+   "ground": 397,
+   "clean": false,
+   "front": true
+  },
+  {
+   "id": "fix-0",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/greenhouse/fix-0-old.webp",
+    "x": 0,
+    "y": 0,
+    "w": 520,
+    "h": 404
+   },
+   "new": {
+    "src": "art/places/objects/greenhouse/fix-0-new.webp",
+    "x": 35,
+    "y": 0,
+    "w": 453,
+    "h": 404
+   },
+   "ground": 404,
+   "clean": false,
+   "front": true,
+   "fix": true
+  },
+  {
+   "id": "fix-new-1",
+   "task": 1,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/greenhouse/fix-new-1-new.webp",
+    "x": 30,
+    "y": 0,
+    "w": 458,
+    "h": 403
+   },
+   "ground": 404,
+   "clean": false,
+   "front": false,
+   "fix": true
+  },
+  {
+   "id": "fix-new-2",
+   "task": 2,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/greenhouse/fix-new-2-new.webp",
+    "x": 30,
+    "y": 1,
+    "w": 458,
+    "h": 402
+   },
+   "ground": 403,
+   "clean": false,
+   "front": false,
+   "fix": true
+  },
+  {
+   "id": "fix-new-3",
+   "task": 3,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/greenhouse/fix-new-3-new.webp",
+    "x": 34,
+    "y": 174,
+    "w": 454,
+    "h": 229
+   },
+   "ground": 403,
+   "clean": false,
+   "front": false,
+   "fix": true
+  },
+  {
+   "id": "flower-left-1",
+   "task": 4,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/greenhouse/flower-left-1-new.webp",
+    "x": 50,
+    "y": 184,
+    "w": 21,
+    "h": 81
+   },
+   "ground": 265,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "flower-left-2",
+   "task": 4,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/greenhouse/flower-left-2-new.webp",
+    "x": 79,
+    "y": 192,
+    "w": 23,
+    "h": 83
+   },
+   "ground": 275,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "flower-left-3",
+   "task": 4,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/greenhouse/flower-left-3-new.webp",
+    "x": 50,
+    "y": 268,
+    "w": 22,
+    "h": 62
+   },
+   "ground": 330,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "flower-left-4",
+   "task": 4,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/greenhouse/flower-left-4-new.webp",
+    "x": 81,
+    "y": 279,
+    "w": 21,
+    "h": 61
+   },
+   "ground": 340,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "flower-front-1",
+   "task": 4,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/greenhouse/flower-front-1-new.webp",
+    "x": 118,
+    "y": 199,
+    "w": 55,
+    "h": 75
+   },
+   "ground": 274,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "flower-front-2",
+   "task": 4,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/greenhouse/flower-front-2-new.webp",
+    "x": 184,
+    "y": 200,
+    "w": 56,
+    "h": 72
+   },
+   "ground": 272,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "flower-front-3",
+   "task": 4,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/greenhouse/flower-front-3-new.webp",
+    "x": 251,
+    "y": 200,
+    "w": 54,
+    "h": 74
+   },
+   "ground": 274,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "flower-front-box",
+   "task": 4,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/greenhouse/flower-front-box-new.webp",
+    "x": 117,
+    "y": 283,
+    "w": 188,
+    "h": 68
+   },
+   "ground": 351,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "flower-right",
+   "task": 4,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/greenhouse/flower-right-new.webp",
+    "x": 434,
+    "y": 182,
+    "w": 36,
+    "h": 157
+   },
+   "ground": 339,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "fix-new-4",
+   "task": 4,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/greenhouse/fix-new-4-new.webp",
+    "x": 30,
+    "y": 1,
+    "w": 458,
+    "h": 402
+   },
+   "ground": 403,
+   "clean": false,
+   "front": false,
+   "fix": true
+  },
+  {
+   "id": "pot",
+   "task": 5,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/greenhouse/pot-new.webp",
+    "x": 418,
+    "y": 274,
+    "w": 101,
+    "h": 117
+   },
+   "ground": 391,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "fix-new-5",
+   "task": 5,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/greenhouse/fix-new-5-new.webp",
+    "x": 31,
+    "y": 1,
+    "w": 461,
+    "h": 403
+   },
+   "ground": 404,
+   "clean": false,
+   "front": false,
+   "fix": true
+  },
+  {
+   "id": "fix-end-1-0",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/greenhouse/fix-end-1-0-old.webp",
+    "x": 35,
+    "y": 3,
+    "w": 444,
+    "h": 401
+   },
+   "new": {
+    "src": "art/places/objects/greenhouse/fix-end-1-0-new.webp",
+    "x": 35,
+    "y": 3,
+    "w": 444,
+    "h": 401
+   },
+   "ground": 403,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-1-1",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/greenhouse/fix-end-1-1-old.webp",
+    "x": 35,
+    "y": 0,
+    "w": 383,
+    "h": 398
+   },
+   "new": {
+    "src": "art/places/objects/greenhouse/fix-end-1-1-new.webp",
+    "x": 35,
+    "y": 0,
+    "w": 383,
+    "h": 398
+   },
+   "ground": 397,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-1-2",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/greenhouse/fix-end-1-2-old.webp",
+    "x": 36,
+    "y": 2,
+    "w": 443,
+    "h": 395
+   },
+   "new": {
+    "src": "art/places/objects/greenhouse/fix-end-1-2-new.webp",
+    "x": 36,
+    "y": 2,
+    "w": 443,
+    "h": 395
+   },
+   "ground": 396,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-1-4",
+   "task": 4,
+   "old": {
+    "src": "art/places/objects/greenhouse/fix-end-1-4-old.webp",
+    "x": 35,
+    "y": 0,
+    "w": 447,
+    "h": 392
+   },
+   "new": {
+    "src": "art/places/objects/greenhouse/fix-end-1-4-new.webp",
+    "x": 35,
+    "y": 0,
+    "w": 447,
+    "h": 392
+   },
+   "ground": 391,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-1-5",
+   "task": 5,
+   "old": {
+    "src": "art/places/objects/greenhouse/fix-end-1-5-old.webp",
+    "x": 86,
+    "y": 151,
+    "w": 397,
+    "h": 253
+   },
+   "new": {
+    "src": "art/places/objects/greenhouse/fix-end-1-5-new.webp",
+    "x": 86,
+    "y": 151,
+    "w": 402,
+    "h": 253
+   },
+   "ground": 403,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-2-0",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/greenhouse/fix-end-2-0-old.webp",
+    "x": 35,
+    "y": 30,
+    "w": 448,
+    "h": 367
+   },
+   "new": null,
+   "ground": 396,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-2-1",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/greenhouse/fix-end-2-1-old.webp",
+    "x": 441,
+    "y": 369,
+    "w": 42,
+    "h": 21
+   },
+   "new": null,
+   "ground": 390,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-2-3",
+   "task": 3,
+   "old": {
+    "src": "art/places/objects/greenhouse/fix-end-2-3-old.webp",
+    "x": 478,
+    "y": 385,
+    "w": 2,
+    "h": 1
+   },
+   "new": null,
+   "ground": 389,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-2-4",
+   "task": 4,
+   "old": {
+    "src": "art/places/objects/greenhouse/fix-end-2-4-old.webp",
+    "x": 480,
+    "y": 370,
+    "w": 2,
+    "h": 2
+   },
+   "new": null,
+   "ground": 371,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  }
+ ]
+}

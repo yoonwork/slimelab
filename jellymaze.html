@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>SLIME LAB</title>
+  <style>
+    html,body{margin:0;height:100%;overflow:hidden;background:#f9d3e6;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;font-family:ui-monospace,Consolas,"Noto Sans KR",monospace;color:#85255f}
+    *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+    canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+    body.thumb>*:not(canvas){display:none!important}
+    .bar{position:fixed;left:0;right:0;top:max(14px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:flex-start;padding:0 16px;pointer-events:none;z-index:5}
+    .bar button{pointer-events:auto;font:inherit;font-weight:800;border:3px solid #ae387e;background:#ff9fd0;color:#fff;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 4px 0 #c795cb;border-radius:0;padding:8px 12px;min-width:46px}
+    .bar .pixel-icon{width:22px;height:22px}
+    .score{display:flex;gap:16px;align-items:flex-end;font-family:'Galmuri11',system-ui,sans-serif;font-weight:700;color:#ae387e;text-shadow:0 2px 0 #fff;text-align:center}
+    .score b{display:block;font-size:30px;line-height:1}.score span{font-size:11px;letter-spacing:1px}.score .best b,.score .lv b{font-size:18px}
+    .maze-jellies{display:none}
+    html.skinaero .maze-jellies{display:flex;align-self:center;align-items:center;gap:3px;border-left:1px solid #a2c3cb;padding-left:5px}
+    .maze-jellies b{font-size:16px}
+    .maze-jelly-icon{position:relative;display:inline-block;width:14px;height:14px;flex:none;background:linear-gradient(#ffcb7c 0 28%,#ff9b42 28% 71%,#cc692a 71%);clip-path:polygon(29% 0,71% 0,71% 14%,86% 14%,86% 29%,100% 29%,100% 71%,86% 71%,86% 86%,71% 86%,71% 100%,29% 100%,29% 86%,14% 86%,14% 71%,0 71%,0 29%,14% 29%,14% 14%,29% 14%)}
+    .maze-jelly-icon::before{content:"";position:absolute;left:3px;top:3px;width:4px;height:2px;background:#fff1d9}
+    @media(max-width:380px){
+      html.skinaero .bar{padding-inline:8px}
+      html.skinaero .bar .score:has(.maze-jellies){gap:4px;padding-inline:4px}
+      html.skinaero .score #sc{font-size:23px}
+      html.skinaero .score :is(#bs,#lv,#jelliesLeft){font-size:15px}
+    }
+    .pad{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,70px);grid-template-rows:56px;gap:10px;z-index:5}
+    .pad button{width:100%;height:100%;touch-action:none;display:flex;align-items:center;justify-content:center}
+    .pad svg{width:22px;height:22px;display:block;shape-rendering:crispEdges}
+    .pad button.dn{transform:translateY(5px)!important;border-width:5px 8px 8px 8px!important;border-image:url(img/mk/kc-white-dn.png) 40 60 40 60 fill / 5px 8px 8px 8px stretch!important}
+    @media (orientation:landscape) and (max-height:560px){
+      .pad{left:auto;transform:none;right:max(18px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,54px);gap:4px}
+      #pU{grid-area:1/2}#pL{grid-area:2/1}#pR{grid-area:2/3}#pD{grid-area:3/2}
+      body .hint{bottom:14px;left:max(16px,env(safe-area-inset-left));transform:none;white-space:normal;width:150px;text-align:center}
+    }
+    .hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 80px);font:700 13px/1.2 'Galmuri11',system-ui,sans-serif;background:#fff;border:2px solid #ae387e;padding:6px 12px;white-space:nowrap;pointer-events:none;z-index:5}
+    .hint.off{display:none}
+    .over{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(120,30,80,.28);z-index:8}
+    .over.on{display:flex}
+    .card{background:#fff;border:3px solid #ae387e;box-shadow:inset -4px -4px #ffd1ea,0 6px 0 #c795cb;padding:22px 26px;text-align:center;font-family:'Galmuri11',system-ui,sans-serif;font-weight:700;color:#ae387e;min-width:230px}
+    .card h2{margin:0 0 10px;font-size:22px}.card .big{font-size:44px;line-height:1.1;margin:6px 0}.card .nb{color:#ff5aa5;min-height:18px;font-size:14px}.card .sub{font-size:13px;opacity:.8}
+    .card button{margin-top:14px;font:inherit;font-weight:800;border:3px solid #ae387e;background:#ff9fd0;color:#fff;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 4px 0 #c795cb;padding:10px 18px;font-size:16px}
+    @font-face{font-family:'Galmuri11';font-weight:700;src:url('fonts/Galmuri11-Bold.woff2') format('woff2')}
+  </style>
+  <script src="i18n-strings.js"></script><script src="i18n.js"></script><script src="sound-setting.js"></script><script src="continue.js"></script><script src="aero-board-art.js"></script><script src="audio-unmute.js"></script><script src="ad-retry.js"></script>
+  <link rel="stylesheet" href="keycap-btn.css">
+<style>/* 12/09 갤럭시 좁은 폭(300px, 화면 크기 설정 큰 노트10) 검토 */@media (max-width:340px){.score{gap:8px;white-space:nowrap}.score b{font-size:19px}.score span{font-size:10px;letter-spacing:0;white-space:nowrap}#pad{zoom:.93}}</style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="bar"><button id="back" aria-label="홈으로">⌂</button><div class="score"><div><b id="sc">0</b><span id="scL">점수</span></div><div class="best"><b id="bs">0</b><span id="bsL">최고</span></div><div class="lv"><b id="lv">1</b><span id="lvL">단계</span></div><div class="maze-jellies"><i class="maze-jelly-icon" role="img" aria-label="남은 젤리"></i><b id="jelliesLeft"></b></div></div><div><button id="snd" aria-label="소리">♫</button></div></div>
+  <div class="hint" id="hint">밀어서 길을 바꿔요!</div>
+  <div class="pad" id="pad"><button class="kcap" id="pL" data-d="2" aria-label="왼쪽"></button><button class="kcap" id="pU" data-d="3" aria-label="위"></button><button class="kcap" id="pD" data-d="1" aria-label="아래"></button><button class="kcap" id="pR" data-d="0" aria-label="오른쪽"></button></div>
+  <div class="over" id="over"><div class="card"><h2 id="ovT">게임 끝!</h2><div class="sub" id="ovS">점수</div><div class="big" id="ovN">0</div><div class="nb" id="ovB"></div><button id="again">다시 하기</button></div></div>
+<script src="pixel-icons.js"></script>
+<script>
+{ const I = window.PixelIcons; if (I) I.apply(document.getElementById('back'), 'home'); SlimeSound.button(document.getElementById('snd'));
+  window.JT = s => (window.I18N && I18N.lang !== 'ko' && I18N.t) ? I18N.t(s) : s;
+  for (const [id, s] of [['hint', '밀어서 길을 바꿔요!'], ['scL', '점수'], ['bsL', '최고'], ['lvL', '단계'], ['ovT', '게임 끝!'], ['ovS', '점수'], ['again', '다시 하기']]) { const e = document.getElementById(id); if (e) e.textContent = JT(s); }
+  document.getElementById('back').onclick = () => { try { if (parent !== window && parent.closeBall) return parent.closeBall('home'); } catch (e) {} history.back(); };
+  // 도트 화살표(오른쪽 기준을 돌려서 써요)
+  const AR = ['10000','11000','11100','11110','11111','11110','11100','11000','10000'].map((r, y) => [...r].map((v, x) => v === '1' ? `M${x} ${y}h1v1h-1z` : '').join('')).join('');
+  for (const b of document.querySelectorAll('.pad button')) b.innerHTML = `<svg viewBox="-2 0 9 9" style="transform:rotate(${(+b.dataset.d) * 90}deg)"><path fill="#ae387e" d="${AR}"/></svg>`; }
+</script>
+<script>
+// 고양이 미로: 왕관 고양이가 분홍 미로를 돌며 젤리 방울을 다 먹으면 다음 단계(더 빨라져요). 먼지 뭉치 셋이 쫓아와요 —
+// 하나는 곧장 쫓고, 하나는 고양이 앞길로 앞질러 오고, 하나는 제멋대로 돌아다녀요. 보라 사탕(4개)을 먹으면 먼지 뭉치가 겁먹고 도망가고, 그때 잡으면 큰 점수!
+// 화면 어디든 밀거나 아래 화살표 키를 누르면 방향을 바꿔요(미리 눌러 두면 다음 갈림길에서 꺾어요). 목숨 셋, 점수는 이 기기에만 저장돼요.
+(() => {
+const cv = document.getElementById('c'), cx = cv.getContext('2d'), $ = id => document.getElementById(id), T = window.JT;
+const coast = window.AeroBoardArt;
+const Q = new URLSearchParams(location.search), THUMB = Q.has('thumb'); if (THUMB) document.body.classList.add('thumb');
+var crRound = null, recDone = false, recNb = false; function CR_reset() { const c = !!(crRound && crRound.n); try { if (crRound) crRound.reset(); } catch (e) {} try { fin = false; } catch (e) {} recDone = recNb = false; return c; }
+const MAP = [ // # 벽, . 젤리, o 사탕, - 먼지집 문, H 먼지집 (13 x 15, 직접 그린 미로)
+  '#############',
+  '#o....#....o#',
+  '#.##.###.##.#',
+  '#...........#',
+  '#.#.##-##.#.#',
+  '#.#.#HHH#.#.#',
+  '#...#####...#',
+  '#.#.......#.#',
+  '#...#.#.#...#',
+  '#.#...#...#.#',
+  '#.#.#####.#.#',
+  '#...........#',
+  '#.##.###.##.#',
+  '#o.........o#',
+  '#############'];
+const COLS = 13, ROWS = 15, TS = 26, MX = 6, MY = 4, GW = COLS * TS + 12, GH = ROWS * TS + 34;
+const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1]; // 오른쪽 아래 왼쪽 위
+const HOME = [6, 5], DOOR_OUT = [6, 3], CAT0 = [6, 11];
+const DUST = [ // 몸 색, 테두리, 반짝 먼지
+  ['#b3a4cc', '#5b4777', '#e2d8f2'], ['#cfa4bb', '#74405c', '#f3dbe7'], ['#98aecb', '#3f5677', '#dbe7f5']];
+const BEST_KEY = 'jelly-maze-best';
+let S = 1, ox = 0, oy = 0, alive = true, paused = false, rafId = 0, last = 0, ac = null, AUTO = false;
+let grid, left, cat, ghosts, lives, score = 0, level, best = 0, phase, pt, fright, combo, mode, modeT, modeI, floats, parts, clock = 0, wantSince = 0;
+try { best = +localStorage.getItem(BEST_KEY) || 0; } catch (e) {}
+const cat0 = new Image(); cat0.src = 'img/mk/cat.png';
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5), w = innerWidth, h = innerHeight, land = w > h && h < 560;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  let top = land ? 58 : 74, bot = land ? 8 : 86, lf = land ? 8 : 6, rt = land ? 200 : 6; if (THUMB) top = bot = lf = rt = 0;
+  const aw = w - lf - rt, ah = h - top - bot, s = Math.min(aw / GW, ah / (THUMB ? GH - 30 : GH));
+  S = s * dpr; ox = (lf + (aw - GW * s) / 2) * dpr; oy = (top + Math.max(0, (ah - GH * s) * (land ? .5 : .38))) * dpr; if (THUMB) oy = (h - (GH - 30) * s) / 2 * dpr;
+}
+function blip(f, d = .07, v = .1, type = 'square', f2 = 1.5) { try { if (THUMB || !window.SlimeSound || !SlimeSound.on() || (window.slimeAudioActive && !window.slimeAudioActive())) return; ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * f2, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + .02); } catch (e) {} }
+
+const at = (x, y) => (x < 0 || y < 0 || x >= COLS || y >= ROWS) ? '#' : grid[y][x];
+function open(x, y, inside) { const c = at(x, y); if (c === '#') return false; if (c === '-' || c === 'H') return !!inside; return true; }
+const catSpd = () => Math.min(5.2 + (level - 1) * .25, 6.6);
+const dustSpd = () => Math.min(4.55 + (level - 1) * .35, 6.4);
+
+function newEnt(x, y, d) { return { x, y, nx: x, ny: y, t: 0, d: -1, face: d === 2 ? -1 : 1, want: -1 }; }
+function startMove(e, d) { e.d = d; e.nx = e.x + DX[d]; e.ny = e.y + DY[d]; e.t = 0; if (d === 0) e.face = 1; else if (d === 2) e.face = -1; }
+const pos = e => [e.x + (e.nx - e.x) * e.t, e.y + (e.ny - e.y) * e.t];
+
+function placeActors() {
+  cat = newEnt(CAT0[0], CAT0[1], 2); startMove(cat, 2); cat.t = .001;
+  ghosts = [0, 1, 2].map(k => { const g = newEnt(k === 0 ? DOOR_OUT[0] : 5 + (k - 1) * 2, k === 0 ? DOOR_OUT[1] : HOME[1]); g.k = k; g.m = k === 0 ? 'run' : 'home'; g.rel = k === 1 ? 1.5 : 4.5; g.scared = false; if (k === 0) startMove(g, 0); return g; });
+  fright = 0; combo = 0; mode = 'scatter'; modeI = 0; modeT = 5;
+}
+function buildLevel() { grid = MAP.map(r => r.split('')); left = 0; for (const r of grid) for (const c of r) if (c === '.' || c === 'o') left++; grid[CAT0[1]][CAT0[0]] = ' '; left--; }
+function reset() { const cont = CR_reset(); if (!cont && score > best) { best = score; try { localStorage.setItem(BEST_KEY, best); } catch (e) {} } level = 1; lives = 3; score = 0; floats = []; parts = []; buildLevel(); placeActors(); phase = 'ready'; pt = 1.6; $('over').classList.remove('on'); $('hint').classList.remove('off'); hud(); }
+function hud() {
+  $('sc').textContent = score; $('bs').textContent = Math.max(best, score); $('lv').textContent = level;
+  if (coast) $('jelliesLeft').textContent = left;
+}
+function addScore(n) { score += n; hud(); }
+
+function steer(d) { if (phase === 'over') return; cat.want = d; wantSince = clock; $('hint').classList.add('off'); if (phase === 'play' && cat.d >= 0 && d === (cat.d + 2) % 4) { [cat.x, cat.nx] = [cat.nx, cat.x]; [cat.y, cat.ny] = [cat.ny, cat.y]; cat.t = 1 - cat.t; cat.d = d; if (d === 0) cat.face = 1; else if (d === 2) cat.face = -1; } }
+
+function eat(x, y) {
+  const c = at(x, y);
+  if (c === '.') { grid[y][x] = ' '; left--; addScore(10); blip(cat.blipHi ? 660 : 560, .045, .06); cat.blipHi = !cat.blipHi; }
+  else if (c === 'o') { grid[y][x] = ' '; left--; addScore(50); blip(330, .3, .1, 'square', 2.4); fright = Math.max(2.6, 7 - (level - 1) * .6); combo = 0;
+    for (const g of ghosts) if (g.m === 'run') { g.scared = true; if (g.d >= 0) { [g.x, g.nx] = [g.nx, g.x]; [g.y, g.ny] = [g.ny, g.y]; g.t = 1 - g.t; g.d = (g.d + 2) % 4; } } }
+  if (left <= 0) { phase = 'clear'; pt = 1.6; blip(880, .3, .1, 'square', 1.5); }
+}
+
+// 고양이 자동 조종(테스트용): 가까운 젤리로, 무서운 먼지 근처는 피해서
+function autoDir() {
+  const danger = new Set(); for (const g of ghosts) if (g.m === 'run' && !g.scared) for (const [x, y] of [[g.x, g.y], [g.nx, g.ny]]) for (let d = -1; d < 4; d++) danger.add((x + (d < 0 ? 0 : DX[d])) + ',' + (y + (d < 0 ? 0 : DY[d])));
+  const seen = new Map([[cat.x + ',' + cat.y, -1]]), q = [[cat.x, cat.y, -1]];
+  while (q.length) { const [x, y, f] = q.shift(); const c = at(x, y); if (f >= 0 && (c === '.' || c === 'o')) return f;
+    for (let d = 0; d < 4; d++) { const a = x + DX[d], b = y + DY[d], k = a + ',' + b; if (!open(a, b) || seen.has(k) || danger.has(k)) continue; seen.set(k, 1); q.push([a, b, f < 0 ? d : f]); } }
+  for (let d = 0; d < 4; d++) if (open(cat.x + DX[d], cat.y + DY[d]) && !danger.has((cat.x + DX[d]) + ',' + (cat.y + DY[d]))) return d;
+  return cat.d;
+}
+
+function stepCat(dt) {
+  if (cat.d < 0) { const d = AUTO ? autoDir() : cat.want; if (d >= 0 && open(cat.x + DX[d], cat.y + DY[d])) startMove(cat, d); else return; }
+  let dist = catSpd() * dt;
+  while (dist > 0 && cat.d >= 0) {
+    const rem = 1 - cat.t; if (dist < rem) { cat.t += dist; break; }
+    dist -= rem; cat.x = cat.nx; cat.y = cat.ny; cat.t = 0; eat(cat.x, cat.y); if (phase !== 'play') return;
+    if (AUTO) cat.want = autoDir();
+    const w = cat.want; if (w >= 0 && open(cat.x + DX[w], cat.y + DY[w])) startMove(cat, w);
+    else if (open(cat.x + DX[cat.d], cat.y + DY[cat.d])) startMove(cat, cat.d); else { cat.nx = cat.x; cat.ny = cat.y; cat.d = -1; }
+  }
+}
+
+// 먼지집으로 돌아가는 길(눈만 남았을 때): 문 안까지 거리표
+let homeDist = null;
+function buildHomeDist() { homeDist = Array.from({ length: ROWS }, () => Array(COLS).fill(1e9)); const q = [HOME]; homeDist[HOME[1]][HOME[0]] = 0; while (q.length) { const [x, y] = q.shift(); for (let d = 0; d < 4; d++) { const a = x + DX[d], b = y + DY[d]; if (open(a, b, true) && homeDist[b][a] > homeDist[y][x] + 1) { homeDist[b][a] = homeDist[y][x] + 1; q.push([a, b]); } } } }
+function target(g) {
+  if (g.m === 'exit') return DOOR_OUT;
+  if (mode === 'scatter') return [[12, -2], [0, -2], [0, 16]][g.k];
+  const d = cat.d >= 0 ? cat.d : (cat.face < 0 ? 2 : 0);
+  if (g.k === 0) return [cat.x, cat.y];
+  if (g.k === 1) return [cat.x + DX[d] * 3, cat.y + DY[d] * 3];
+  return null; // 제멋대로
+}
+function chooseDir(g) {
+  const inside = g.m === 'exit' || g.m === 'eyes', opts = [];
+  for (let d = 0; d < 4; d++) { if (g.d >= 0 && d === (g.d + 2) % 4) continue; if (open(g.x + DX[d], g.y + DY[d], inside)) opts.push(d); }
+  if (!opts.length) { const r = g.d >= 0 ? (g.d + 2) % 4 : -1; return r >= 0 && open(g.x + DX[r], g.y + DY[r], inside) ? r : -1; }
+  if (g.m === 'eyes') return opts.reduce((a, b) => homeDist[g.y + DY[b]][g.x + DX[b]] < homeDist[g.y + DY[a]][g.x + DX[a]] ? b : a);
+  if (g.scared) { // 고양이한테서 멀어지는 쪽, 가끔 헷갈려요
+    if (Math.random() < .25) return opts[Math.floor(Math.random() * opts.length)];
+    return opts.reduce((a, b) => dist2(g.x + DX[b], g.y + DY[b], cat.x, cat.y) > dist2(g.x + DX[a], g.y + DY[a], cat.x, cat.y) ? b : a); }
+  const tg = target(g); if (!tg) return opts[Math.floor(Math.random() * opts.length)];
+  return opts.reduce((a, b) => dist2(g.x + DX[b], g.y + DY[b], tg[0], tg[1]) < dist2(g.x + DX[a], g.y + DY[a], tg[0], tg[1]) ? b : a);
+}
+const dist2 = (a, b, c, d) => (a - c) * (a - c) + (b - d) * (b - d);
+function stepGhost(g, dt) {
+  if (g.m === 'home') { g.rel -= dt; if (g.rel <= 0) { g.m = 'exit'; g.d = -1; } else return; }
+  const sp = g.m === 'eyes' ? 10 : g.m === 'exit' ? 3 : g.scared ? 2.7 : dustSpd() * (g.k === 2 ? .92 : 1);
+  if (g.d < 0) { const d = chooseDir(g); if (d < 0) return; startMove(g, d); }
+  let dist = sp * dt;
+  while (dist > 0 && g.d >= 0) {
+    const rem = 1 - g.t; if (dist < rem) { g.t += dist; break; }
+    dist -= rem; g.x = g.nx; g.y = g.ny; g.t = 0;
+    if (g.m === 'eyes' && g.x === HOME[0] && g.y === HOME[1]) { g.m = 'exit'; g.scared = false; g.d = -1; }
+    else if (g.m === 'exit' && g.x === DOOR_OUT[0] && g.y === DOOR_OUT[1]) { g.m = 'run'; g.d = -1; }
+    const d = chooseDir(g); if (d < 0) { g.d = -1; g.nx = g.x; g.ny = g.y; break; } startMove(g, d);
+  }
+}
+function burst(x, y, c, n = 8) { for (let i = 0; i < n; i++) parts.push({ x, y, vx: rnd(-70, 70), vy: rnd(-90, 30), l: rnd(.35, .6), c, s: rnd(2, 4) }); }
+function hits() {
+  const [cxp, cyp] = pos(cat);
+  for (const g of ghosts) { if (g.m !== 'run') continue; const [gx, gy] = pos(g); if (dist2(cxp, cyp, gx, gy) > .55 * .55) continue;
+    if (g.scared) { combo++; const pts = 200 * Math.pow(2, Math.min(combo - 1, 3)); addScore(pts); g.m = 'eyes'; g.scared = false; floats.push({ x: gx, y: gy, s: '' + pts, t: 1 }); burst(MX + (gx + .5) * TS, MY + (gy + .5) * TS, DUST[g.k][2], 10); blip(500, .22, .1, 'square', 3); }
+    else { phase = 'die'; pt = 1.5; blip(600, .9, .12, 'triangle', .25); return; } }
+}
+const CR = window.SlimeContinue && !THUMB ? SlimeContinue.round() : null; let fin = false; /* 11/26 이어하기 광고: 처음 끝난 점수만 최고 기록, 이어한 뒤 점수는 X */ crRound = CR;
+function finish() { phase = 'over'; if (!recDone) { recDone = true; recNb = false; if (score > best) { best = score; recNb = true; try { localStorage.setItem(BEST_KEY, best); } catch (e) {} } } if (CR && CR.gate({ score, best }, () => { lives = 1; placeActors(); phase = 'ready'; pt = 1.4; hud(); }, finish)) return; const nb = recNb && !(CR && CR.n); $('ovN').textContent = score; $('ovB').textContent = nb ? T('새 기록!') : ''; $('over').classList.add('on'); try { if (window.AdRetry && !document.hidden) $('again').dispatchEvent(new Event('prepare')); } catch (e) {} hud(); }
+
+function step(dt) {
+  clock += dt;
+  for (const f of floats) { f.t -= dt * .9; f.y -= dt * .6; } floats = floats.filter(f => f.t > 0);
+  for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; p.l -= dt; } parts = parts.filter(p => p.l > 0);
+  if (phase === 'ready') { pt -= dt; if (pt <= 0) phase = 'play'; return; }
+  if (phase === 'die') { pt -= dt; if (pt <= 0) { lives--; if (lives <= 0) { lives = 0; finish(); } else { placeActors(); phase = 'ready'; pt = 1.4; } } return; }
+  if (phase === 'clear') { pt -= dt; if (pt <= 0) { level++; buildLevel(); placeActors(); phase = 'ready'; pt = 1.4; hud(); } return; }
+  if (phase !== 'play') return;
+  if (fright > 0) { fright -= dt; if (fright <= 0) { fright = 0; for (const g of ghosts) g.scared = false; } }
+  else { modeT -= dt; if (modeT <= 0 && modeI < 3) { modeI++; mode = modeI % 2 ? 'chase' : 'scatter'; modeT = modeI % 2 ? 20 : 5; for (const g of ghosts) if (g.m === 'run' && g.d >= 0) { [g.x, g.nx] = [g.nx, g.x]; [g.y, g.ny] = [g.ny, g.y]; g.t = 1 - g.t; g.d = (g.d + 2) % 4; } } }
+  stepCat(dt); if (phase !== 'play') return; hits(); if (phase !== 'play') return;
+  for (const g of ghosts) stepGhost(g, dt); hits();
+}
+
+// ---- 그리기 ----
+function wallPass(m, col) {
+  cx.fillStyle = col; const h = TS / 2, w = TS - 2 * m, isW = (x, y) => at(x, y) === '#' && x >= 0 && y >= 0 && x < COLS && y < ROWS;
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { if (!isW(c, r)) continue; const x = MX + c * TS, y = MY + r * TS;
+    cx.fillRect(x + m + 2, y + m, w - 4, w); cx.fillRect(x + m, y + m + 2, w, w - 4); cx.fillRect(x + m + 1, y + m + 1, w - 2, w - 2);
+    if (isW(c + 1, r)) cx.fillRect(x + h, y + m, TS, w);
+    if (isW(c, r + 1)) cx.fillRect(x + m, y + h, w, TS);
+    if (isW(c + 1, r) && isW(c, r + 1) && isW(c + 1, r + 1)) cx.fillRect(x + h, y + h, TS, TS); }
+}
+function drawMaze(flash) {
+  if (coast) {
+    cx.fillStyle = '#e5f5f4';
+    cx.fillRect(MX, MY, COLS * TS, ROWS * TS);
+    for (let r = 0; r < ROWS; r++) for (let c = r % 2; c < COLS; c += 2) {
+      const x = MX + c * TS, y = MY + r * TS;
+      cx.fillStyle = '#daedef'; cx.fillRect(x, y, TS, TS);
+      cx.fillStyle = '#f2faf3'; cx.fillRect(x + 3, y + 4, 7, 1);
+    }
+    cx.fillStyle = '#d3e5ee'; cx.fillRect(MX + 5 * TS, MY + 5 * TS, TS * 3, TS);
+    cx.fillStyle = '#366f87'; cx.fillRect(MX + 6 * TS - 2, MY + 4.5 * TS - 2, TS + 4, 5);
+    cx.fillStyle = '#a9e7ec'; cx.fillRect(MX + 6 * TS - 1, MY + 4.5 * TS - 2, TS + 2, 2);
+    const celebrating = flash && Math.floor(clock * 4) % 2;
+    wallPass(3, celebrating ? '#5a998e' : '#348878');
+    wallPass(5, celebrating ? '#c0e4b1' : '#77bc74');
+    wallPass(9, celebrating ? '#dfefca' : '#a7d38c');
+    for (let r=0; r<ROWS; r++) for (let c=0; c<COLS; c++) {
+      if (at(c,r) !== '#' || (r + 2*c) % 4) continue;
+      const x = MX + c*TS + 13, y = MY + r*TS + 10;
+      cx.fillStyle = '#c7e3a5'; cx.fillRect(x-3,y,3,2); cx.fillRect(x,y-2,3,2);
+    }
+    return;
+  }
+  cx.fillStyle = '#fff4fa'; cx.fillRect(MX, MY, COLS * TS, ROWS * TS);
+  cx.fillStyle = '#ffe9f4'; for (let r = 0; r < ROWS; r++) for (let c = (r % 2); c < COLS; c += 2) cx.fillRect(MX + c * TS, MY + r * TS, TS, TS);
+  // 먼지집 바닥 + 문
+  cx.fillStyle = '#efe4ff'; cx.fillRect(MX + 5 * TS - 2, MY + 5 * TS - 4, TS * 3 + 4, TS + 8);
+  cx.fillStyle = '#c28bff'; cx.fillRect(MX + 6 * TS - 2, MY + 4 * TS + TS / 2 - 3, TS + 4, 6); cx.fillStyle = '#e4d1ff'; cx.fillRect(MX + 6 * TS, MY + 4 * TS + TS / 2 - 2, TS, 2);
+  const blink = flash && Math.floor(clock * 8) % 2;
+  wallPass(3, blink ? '#c28bff' : '#ae387e'); wallPass(6, blink ? '#fff' : '#ff9fd0'); wallPass(10, blink ? '#f3eaff' : '#ffc6e3');
+}
+function drop(x, y) { cx.fillStyle = coast ? '#a35b28' : '#d1307f'; cx.fillRect(x - 3, y - 2, 6, 5); cx.fillRect(x - 2, y - 3, 4, 7); cx.fillStyle = coast ? '#ffad52' : '#ff7fbf'; cx.fillRect(x - 2, y - 2, 4, 4); cx.fillStyle = '#fff'; cx.fillRect(x - 2, y - 2, 2, 1); }
+function candy(x, y) { const b = Math.floor(clock * 4) % 2;
+  cx.fillStyle = '#6a35d0'; cx.fillRect(x - 6, y - 5, 12, 10); cx.fillRect(x - 7, y - 4, 14, 8);
+  cx.fillRect(x - 12, y - 5, 4, 10); cx.fillRect(x - 9, y - 2, 3, 4); cx.fillRect(x + 8, y - 5, 4, 10); cx.fillRect(x + 6, y - 2, 3, 4);
+  cx.fillStyle = b ? '#e4d1ff' : '#ffd0ea'; cx.fillRect(x - 11, y - 4, 2, 8); cx.fillRect(x + 9, y - 4, 2, 8);
+  cx.fillStyle = '#c28bff'; cx.fillRect(x - 5, y - 4, 10, 8); cx.fillRect(x - 6, y - 3, 12, 6);
+  cx.fillStyle = '#ff9fd0'; cx.fillRect(x - 2, y - 4, 2, 8); cx.fillRect(x + 2, y - 4, 1, 8);
+  cx.fillStyle = '#fff'; cx.fillRect(x - 4, y - 3, 2, 2); }
+function dust(g) {
+  const [gx, gy] = pos(g), x0 = Math.round(MX + (gx + .5) * TS), y0 = Math.round(MY + (gy + .5) * TS), P = 2, N = 14;
+  const flashOn = g.scared && fright < 2 && Math.floor(clock * 6) % 2;
+  const pal = g.scared ? (flashOn ? ['#ffffff', '#ae387e', '#ffd0ea'] : ['#d6e9ff', '#5d7fb8', '#ffffff']) : DUST[g.k];
+  const ph = clock * 9 + g.k * 2, bob = g.m === 'home' ? Math.round(Math.sin(clock * 5 + g.k) * 2) : 0, ex = x0 - N, ey = y0 - N + bob;
+  if (g.m !== 'eyes') {
+    const inBody = (i, j) => { const a = Math.atan2(j - 6.5, i - 6.5), r = Math.hypot(i - 6.5, j - 6.5); return r < 5.4 + Math.sin(a * 7 + ph) * .75 + (j > 9 ? -.4 : 0); };
+    cx.fillStyle = pal[1];
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (!inBody(i, j) && (inBody(i - 1, j) || inBody(i + 1, j) || inBody(i, j - 1) || inBody(i, j + 1))) cx.fillRect(ex + i * P, ey + j * P, P, P);
+    cx.fillStyle = pal[0]; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (inBody(i, j)) cx.fillRect(ex + i * P, ey + j * P, P, P);
+    cx.fillStyle = pal[2]; for (const [i, j] of [[4, 3], [9, 4], [3, 8], [10, 9], [6, 11]]) if (inBody(i, j)) cx.fillRect(ex + i * P, ey + j * P, P, P);
+    if (!g.scared) { cx.fillStyle = pal[1]; for (const [i, j] of [[3, 13], [6, 13], [9, 13]]) cx.fillRect(ex + i * P + Math.round(Math.sin(ph + i)) , ey + j * P - 2, P * 2, P); }
+  }
+  // 눈
+  const d = g.d >= 0 ? g.d : 1, lx = DX[d] * 2, ly = DY[d] * 2;
+  if (g.scared) { cx.fillStyle = flashOn ? '#ae387e' : '#3f5677'; cx.fillRect(x0 - 6, y0 - 4 + bob, 3, 3); cx.fillRect(x0 + 3, y0 - 4 + bob, 3, 3);
+    for (let i = 0; i < 5; i++) cx.fillRect(x0 - 7 + i * 3, y0 + 3 + bob + (i % 2 ? 0 : 2), 2, 2); return; }
+  for (const s of [-1, 1]) { const ex2 = x0 + s * 5 - 3, ey2 = y0 - 6 + bob; cx.fillStyle = '#3b2340'; cx.fillRect(ex2 - 1, ey2 - 1, 8, 9); cx.fillStyle = '#fff'; cx.fillRect(ex2, ey2, 6, 7); cx.fillStyle = '#3b2340'; cx.fillRect(ex2 + 2 + lx, ey2 + 2 + ly, 3, 3); }
+}
+// The top-down slime keeps its face on the leading edge as it changes direction.
+function drawPoolSlime(x, y, direction, stride, scale = 1) {
+  const p = 2, wave = Math.sin(stride * Math.PI * 2);
+  const horizontal = direction === 0 || direction === 2;
+  const rx = 5.4 + wave * (horizontal ? .65 : -.35);
+  const ry = 4.7 + wave * (horizontal ? -.35 : .65);
+  const inside = (i,j) => ((i-6.5)/rx)**2 + ((j-6.3)/ry)**2 <= 1;
+  cx.save();
+  cx.translate(Math.round(x), Math.round(y)); cx.scale(scale,scale);
+  cx.translate(-14,-13);
+  for (let j=0; j<13; j++) for (let i=0; i<14; i++) {
+    if (inside(i,j)) cx.fillStyle = j<5 ? '#8ee5ef' : j<9 ? '#4bc5de' : '#27a3c7';
+    else if (inside(i-1,j) || inside(i+1,j) || inside(i,j-1) || inside(i,j+1)) cx.fillStyle='#1c5e77';
+    else continue;
+    cx.fillRect(i*p, j*p, p, p);
+  }
+  cx.fillStyle='#dcf8fa'; cx.fillRect(4*p,4*p,3*p,p); cx.fillRect(3*p,5*p,p,p);
+  if (direction !== 3) {
+    const shift = direction === 0 ? 2 : direction === 2 ? -2 : 0;
+    cx.fillStyle='#143e57';
+    cx.fillRect((4+shift)*p, 7*p, p, p+1);
+    cx.fillRect((8+shift)*p, 7*p, p, p+1);
+    cx.fillRect((6+shift)*p, 9*p, p, 1);
+  }
+  cx.restore();
+}
+function drawCat() {
+  const [px, py] = pos(cat), x = MX + (px + .5) * TS, y = MY + (py + .5) * TS;
+  let sc = 1, rot = 0; if (phase === 'die') { const k = Math.max(0, pt / 1.5); sc = .2 + k * .8; rot = (1 - k) * Math.PI * 3; }
+  if (coast) {
+    const dir = cat.d >= 0 ? cat.d : cat.want >= 0 ? cat.want : 1;
+    cx.save(); cx.translate(Math.round(x),Math.round(y)); cx.rotate(rot);
+    drawPoolSlime(0,0,dir,phase === 'play' && cat.d >= 0 ? cat.t : 0,sc);
+    cx.restore();
+    return;
+  }
+  const walk = phase === 'play' && cat.d >= 0 ? Math.floor(clock * 10) % 2 : 0;
+  cx.save(); cx.translate(Math.round(x), Math.round(y - walk)); cx.rotate(rot); cx.scale(cat.face * sc, sc);
+  cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
+  if (cat0.complete && cat0.naturalWidth) cx.drawImage(cat0, -16, -17, 32, 30); else { cx.fillStyle = '#fff'; cx.fillRect(-10, -10, 20, 20); }
+  cx.restore(); cx.imageSmoothingEnabled = false;
+}
+function label(s, x, y, size = 22, col = coast ? '#195c73' : '#ae387e') { cx.font = `700 ${size}px 'Galmuri11',monospace`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#fff'; for (const [a, b] of [[-2, 0], [2, 0], [0, -2], [0, 2], [2, 2]]) cx.fillText(s, x + a, y + b); cx.fillStyle = col; cx.fillText(s, x, y); }
+function draw() {
+  cx.setTransform(1, 0, 0, 1, 0, 0);
+  if (coast) coast.drawCoast(cx, cv.width, cv.height);
+  else { cx.fillStyle = '#f9d3e6'; cx.fillRect(0, 0, cv.width, cv.height); }
+  cx.setTransform(S, 0, 0, S, ox, oy); cx.imageSmoothingEnabled = false;
+  if (THUMB && !coast) { cx.fillStyle = '#ffd6ea'; for (let y = -200; y < GH + 200; y += 24) for (let x = -200 + ((y / 24) & 1) * 12; x < GW + 200; x += 24) cx.fillRect(x, y, 6, 6); }
+  drawMaze(phase === 'clear');
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const ch = grid[r][c], x = MX + c * TS + TS / 2, y = MY + r * TS + TS / 2; if (ch === '.') drop(x, y); else if (ch === 'o') candy(x, y); }
+  if (phase !== 'clear') for (const g of ghosts) if (!(phase === 'die' && pt < 1.1)) dust(g);
+  drawCat();
+  for (const p of parts) { cx.globalAlpha = Math.max(0, p.l * 2); cx.fillStyle = p.c; cx.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s); } cx.globalAlpha = 1;
+  for (const f of floats) { cx.globalAlpha = Math.min(1, f.t * 2); label(f.s, MX + (f.x + .5) * TS, MY + (f.y + .5) * TS, 14, '#6a35d0'); } cx.globalAlpha = 1;
+  const my = MY + 7 * TS + TS / 2;
+  if (phase === 'ready') label(level > 1 && lives === 3 && pt > 1 ? T('단계') + ' ' + level : T('준비!'), MX + COLS * TS / 2, my, 20);
+  if (phase === 'clear') label(T('다 먹었다!'), MX + COLS * TS / 2, my, 20);
+  if (!THUMB) { // 목숨: 작은 고양이 얼굴
+    if (coast) { for (let i=0; i<lives; i++) drawPoolSlime(MX+14+i*26, MY+ROWS*TS+16, 1, 0, .75); }
+    else {
+      cx.imageSmoothingEnabled = true; for (let i = 0; i < lives; i++) if (cat0.complete && cat0.naturalWidth) cx.drawImage(cat0, MX + 2 + i * 26, MY + ROWS * TS + 6, 24, 22); cx.imageSmoothingEnabled = false;
+      cx.font = "700 12px 'Galmuri11',monospace"; cx.textAlign = 'right'; cx.textBaseline = 'middle'; cx.fillStyle = '#ae387e'; cx.fillText(T('남은 젤리') + ' ' + left, MX + COLS * TS - 2, MY + ROWS * TS + 17);
+    }
+  }
+}
+function frame(now) { rafId = 0; if (!alive || document.hidden) return; const dt = Math.min(.033, last ? (now - last) / 1000 : .016); last = now; if (!paused) step(dt); draw(); if (phase !== 'over') rafId = requestAnimationFrame(frame); }
+function kick() { if (!rafId && alive) { last = 0; rafId = requestAnimationFrame(frame); } }
+
+// ---- 조작: 화면 어디든 밀기 / 화살표 키캡 / 키보드 ----
+let sw = null;
+document.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('button,.over')) return; sw = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
+document.addEventListener('pointermove', e => { if (!sw || e.pointerId !== sw.id) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y; if (Math.max(Math.abs(dx), Math.abs(dy)) < 16) return; steer(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3)); sw.x = e.clientX; sw.y = e.clientY; });
+const swEnd = e => { if (sw && e.pointerId === sw.id) sw = null; }; document.addEventListener('pointerup', swEnd); document.addEventListener('pointercancel', swEnd);
+for (const b of document.querySelectorAll('.pad button')) { const off = () => b.classList.remove('dn'); b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('dn'); steer(+b.dataset.d); }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, off); }
+addEventListener('keydown', e => { const k = { ArrowRight: 0, ArrowDown: 1, ArrowLeft: 2, ArrowUp: 3, d: 0, s: 1, a: 2, w: 3 }[e.key]; if (k !== undefined) { e.preventDefault(); steer(k); } });
+$('again').onclick = () => { try{parent!==window&&parent.slimeAdBreak&&parent.slimeAdBreak('retry')}catch(e){} reset(); kick(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) { paused = true; cancelAnimationFrame(rafId); rafId = 0; last = 0; if (phase !== 'over' && !(crRound && crRound.n) && score > best) { best = score; try { localStorage.setItem(BEST_KEY, best); } catch (e) {} } } else { paused = false; kick(); } });
+addEventListener('resize', () => { resize(); draw(); });
+window.slimeDispose = () => { alive = false; cancelAnimationFrame(rafId); rafId = 0; try { ac && ac.close(); } catch (e) {} if (!(crRound && crRound.n) && score > best) { try { localStorage.setItem(BEST_KEY, score); } catch (e) {} } };
+resize(); reset(); buildHomeDist();
+if (THUMB) { // 대표 장면: 아래쪽 젤리를 먹으며 가는 고양이, 겁먹은 먼지 하나, 쫓아오는 둘
+  for (const [y, a, b] of [[11, 2, 10], [13, 1, 6], [12, 4, 4], [10, 3, 3], [9, 3, 5]]) for (let x = a; x <= b; x++) if (grid[y][x] === '.' || grid[y][x] === 'o') { grid[y][x] = ' '; left--; }
+  cat.x = 3; cat.y = 11; cat.nx = 2; cat.ny = 11; cat.t = .4; cat.d = 2; cat.face = -1; phase = 'play'; fright = 5; clock = .1;
+  const set = (g, x, y, nx, ny, t, d, m, sc) => Object.assign(g, { x, y, nx, ny, t, d, m, scared: sc });
+  set(ghosts[0], 9, 7, 8, 7, .5, 2, 'run', false); set(ghosts[1], 1, 8, 1, 9, .3, 1, 'run', true); set(ghosts[2], 9, 3, 10, 3, .2, 0, 'run', false);
+  const go = () => { resize(); draw(); window.__thumbReady = true; }; (cat0.complete ? Promise.resolve() : new Promise(r => { cat0.onload = r; cat0.onerror = r; setTimeout(r, 900); })).then(() => (document.fonts ? document.fonts.ready : 0)).then(go);
+} else kick();
+window.__maze = { step, draw, get state() { return { phase, score, lives, level, left, fright, cat: { x: cat.x, y: cat.y, d: cat.d }, ghosts: ghosts.map(g => ({ k: g.k, m: g.m, x: g.x, y: g.y, scared: g.scared })) }; },
+  actions: { steer, set auto(v) { AUTO = !!v; }, get auto() { return AUTO; }, reset: () => { reset(); kick(); }, eatAllBut(n = 1) { for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (left > n && (grid[r][c] === '.' || grid[r][c] === 'o')) { grid[r][c] = ' '; left--; } }, grid: () => grid.map(r => r.join('')) } };
+})();
+</script>
+</body>
+</html>

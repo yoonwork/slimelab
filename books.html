@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
+<title>SLIME LAB</title>
+<!-- 12/06 사용자 "책꽂이 꽂는 그런 거도 좋을 듯" → 청소 게임과 따로 노는 '책꽂이 정리' 놀이.
+     흩어진 책을 집어 책꽂이 칸(점선 자리)에 꽂아요. 시간 제한 없음, 되돌리기 무료, 마지막 한 권 '딸깍' + 반짝.
+     12/06 사용자 "정리 할게 더 많은 책꽂이도 있으면 좋겠다" → 9~12판: 4층 큰 책꽂이·2칸 넓은 책장, 층마다 규칙
+     (높이순 / 무지개순 / 시리즈 점 개수순 / 소품은 빛나는 자리). 책꽂이가 화면보다 크면 빈 곳을 끌어 넘겨 보고,
+     책을 든 채 가장자리에 대면 저절로 넘어가요. 다 꽂으면 책꽂이 전체가 한눈에 보이게 줄어들어요.
+     그림은 전부 아스트라(~/Documents/Codex/책꽂이_그림_1206, 책꽂이_큰판_그림_1206) → books/*.webp. 코드는 배치·효과만 해요.
+     ?mute 소리 끔, ?lv=N 판 바로 열기(시험용). 게임 목록 연결은 메인 세션이 해요. -->
+<style>
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;font-family:ui-monospace,"Noto Sans KR",monospace;color:#85255f;background:#f6d3dc}
+#bg{position:fixed;inset:0;background:#f6d3dc url(books/bg_p.webp) center/cover no-repeat}
+@media (orientation:landscape){#bg{background-image:url(books/bg_l.webp)}}
+#stage{position:fixed;inset:0;overflow:hidden}
+#stage img{position:absolute;left:0;top:0;pointer-events:none;-webkit-user-drag:none}
+#sv{position:absolute;overflow:hidden;z-index:2}
+#svc{position:absolute;left:0;top:0;will-change:transform}
+#shelf,#shelf2{transform-origin:0 0}
+.deco{transform-origin:0 0}
+.fade{position:absolute;pointer-events:none;z-index:50;opacity:0;transition:opacity .2s}
+.fade.on{opacity:1}
+.fade.t,.fade.b{left:0;right:0;height:22px}.fade.l,.fade.r{top:0;bottom:0;width:22px}
+.fade.t{top:0;background:linear-gradient(rgba(133,37,95,.32),transparent)}.fade.b{bottom:0;background:linear-gradient(transparent,rgba(133,37,95,.32))}
+.fade.l{left:0;background:linear-gradient(90deg,rgba(133,37,95,.32),transparent)}.fade.r{right:0;background:linear-gradient(90deg,transparent,rgba(133,37,95,.32))}
+.book{pointer-events:auto!important;cursor:grab;transform-origin:50% 50%;will-change:transform;filter:drop-shadow(0 2px 0 rgba(120,40,70,.28))}
+.book.ease{transition:transform .26s cubic-bezier(.2,.9,.3,1.15)}
+.book.held{filter:drop-shadow(0 10px 6px rgba(120,40,70,.35));cursor:grabbing}
+.book.shake{animation:shake .32s steps(8)}
+@keyframes shake{0%,100%{translate:0 0}20%{translate:-4px 0}40%{translate:4px 0}60%{translate:-3px 0}80%{translate:2px 0}}
+.ghost{position:absolute;border:2px dashed rgba(174,56,126,.55);border-radius:3px;pointer-events:none;transition:opacity .2s;background-size:100% 100%}
+.ghost.spot{border:2px dashed rgba(255,255,255,.85);border-radius:45% 45% 10px 10px/30% 30% 10px 10px;background:radial-gradient(ellipse 60% 22% at 50% 96%,rgba(255,246,190,.95),rgba(255,214,150,.45) 60%,transparent 100%),radial-gradient(ellipse at 50% 70%,rgba(255,236,170,.45),rgba(255,190,225,.18) 60%,transparent 80%);animation:glow 1.4s steps(6) infinite}
+@keyframes glow{50%{filter:brightness(1.25)}}
+.ghost.can{border-color:#ff5fae;box-shadow:0 0 0 2px rgba(255,255,255,.7),0 0 10px 2px rgba(255,120,190,.55);animation:pulse .9s steps(4) infinite}
+.ghost.hot{border-style:solid;border-color:#fff;box-shadow:0 0 0 3px #ff5fae,0 0 16px 4px rgba(255,150,210,.8)}
+.ghost.full{opacity:0!important}
+@keyframes pulse{50%{opacity:.55}}
+.spark{position:absolute;pointer-events:none;image-rendering:pixelated;animation:spark .9s steps(9) forwards}
+@keyframes spark{0%{transform:scale(.2) rotate(0);opacity:0}25%{opacity:1}60%{transform:scale(1.15) rotate(20deg);opacity:1}100%{transform:scale(.3) rotate(40deg);opacity:0}}
+button{font:inherit;font-weight:700;color:#85255f;border:3px solid #ae387e;background:#fff3f8;box-shadow:inset 3px 3px #fff,inset -3px -3px #f6c7dc,0 4px 0 #c795cb;border-radius:0;min-width:48px;min-height:48px;padding:4px;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation;cursor:pointer}
+button:active{transform:translateY(2px);box-shadow:inset 3px 3px #fff,inset -3px -3px #f6c7dc,0 2px 0 #c795cb}
+button:disabled{opacity:.45}
+button img{image-rendering:pixelated;pointer-events:none;width:24px;height:24px}
+.bar{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));pointer-events:none;z-index:5}
+.bar>*{pointer-events:auto}
+.bar .pixel-icon{width:22px;height:22px}
+#prog{flex:1;height:22px;border:3px solid #ae387e;background:#fff7fb;box-shadow:inset 2px 2px #f6c7dc;position:relative;pointer-events:none}
+#prog i{position:absolute;left:0;top:0;bottom:0;width:0;background:#ff8fc0;box-shadow:inset 0 3px #ffc0dd;transition:width .25s steps(6)}
+#next{position:fixed;z-index:6;left:50%;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 8px);transform:translateX(-50%);min-width:76px;min-height:64px;background:#ff9fd0;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 5px 0 #c795cb;animation:bob 1s steps(6) infinite}
+#next img{width:34px;height:34px}
+#next:active{transform:translateX(-50%) translateY(2px)}
+@keyframes bob{0%,100%{translate:0 0}50%{translate:0 -6px}}
+@media (orientation:landscape){
+ .bar{right:auto;bottom:0;flex-direction:column;align-items:flex-start;width:auto;padding:max(10px,env(safe-area-inset-top)) 0 max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+ #prog{flex:none;width:22px;height:auto;flex:1}
+ #prog i{top:auto;right:0;width:auto!important;height:var(--p,0%);transition:height .25s steps(6)}
+}
+/* 와르르 판(책 100권): 책마다 그림자·레이어를 빼서 가볍게, 다른 책에 덮인 책은 살짝 어둡게(위 책을 치우면 밝아져요) */
+.heap .book{will-change:auto;filter:none}
+.heap .book.held{will-change:transform;filter:drop-shadow(0 10px 6px rgba(120,40,70,.35))}
+.heap .book.under{filter:brightness(.8) saturate(.92)}
+/* 와르르 판 시작: 책이 꽉 찬 책장이 가끔 들썩(눌러서 엎어 보라는 뜻), 누르면 기울며 와르르 */
+#sv.wob{transform-origin:50% 100%;animation:wob 1.5s steps(12) infinite}
+@keyframes wob{0%,55%,100%{transform:none}62%{transform:translateY(-10px) rotate(-3deg)}70%{transform:translateY(-4px) rotate(2.6deg)}78%{transform:translateY(-7px) rotate(-2deg)}86%{transform:rotate(1deg)}93%{transform:translateY(-2px)}}
+#sv.tip{transform-origin:50% 100%;animation:tip .55s steps(8) both}
+@keyframes tip{0%{transform:none}35%{transform:rotate(4deg) translateY(-6px)}70%{transform:rotate(-3deg)}100%{transform:none}}
+/* 자유 꽂기 칸: 들고 있는 책이 들어갈 수 있는 칸은 살짝 밝게, 손가락 아래 칸은 또렷하게 */
+.cpg{position:absolute;pointer-events:none;border-radius:4px;transition:background .15s}
+.cpg.can{background:rgba(255,244,250,.16);box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}
+.cpg.hot{background:rgba(255,205,232,.28);box-shadow:inset 0 0 0 3px #fff,0 0 0 3px #ff5fae,0 0 14px 4px rgba(255,150,210,.6)}
+/* 책장이 화면보다 넓으면 양옆에 넘기기 화살표 탭(누르면 한 칸씩, 끌어도 넘어가요) */
+.pg{position:fixed;z-index:3;min-width:34px;min-height:58px;width:34px;padding:0;background:#fff3f8e6;animation:pg 1.2s steps(4) infinite}
+.pg>*{width:20px;height:20px}.pg.r>*{transform:scaleX(-1)}
+.pg.l{animation-name:pgl}
+@keyframes pg{50%{translate:4px 0}}@keyframes pgl{50%{translate:-4px 0}}
+/* 다 꽂으면 전/후 사진 두 장 */
+#photos{position:fixed;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;gap:14px;background:rgba(255,236,245,.55)}
+#photos .pol{background:#fffaf6;padding:6px 6px 22px;border:3px solid #ae387e;box-shadow:inset 0 0 0 3px #fff,0 5px 0 #c795cb;animation:polin .45s steps(6) both}
+#photos .pol.a{rotate:-5deg}#photos .pol.b{rotate:4deg;animation-delay:.5s}
+#photos .ph{position:relative;overflow:hidden;background:#f6d3dc url(books/bg_p.webp) center/cover no-repeat;border:2px solid #e9b7cc}
+@media (orientation:landscape){#photos .ph{background-image:url(books/bg_l.webp)}}
+#photos .arw{width:34px;height:34px;image-rendering:pixelated;animation:polin .3s .35s steps(4) both}
+@keyframes polin{0%{transform:scale(.3) translateY(40px);opacity:0}100%{transform:none;opacity:1}}
+.shot{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
+.shot img{position:absolute;left:0;top:0}
+.shot [data-id=sv]{position:absolute;overflow:hidden}.shot [data-id=svc]{position:absolute;left:0;top:0}.shot [data-id=shelf],.shot [data-id=shelf2],.shot .deco{transform-origin:0 0}
+[hidden]{display:none!important}
+</style>
+<script src="sound-setting.js"></script><script src="audio-unmute.js"></script>
+</head>
+<body>
+<div id="bg"></div><div id="sb" style="position:fixed;left:0;bottom:0;width:1px;height:env(safe-area-inset-bottom);pointer-events:none;visibility:hidden"></div><div id="sr" style="position:fixed;right:0;top:0;height:1px;width:env(safe-area-inset-right);pointer-events:none;visibility:hidden"></div>
+<div id="stage"><div id="sv"><div id="svc"><img id="shelf" alt=""><img id="shelf2" alt="" hidden><div id="decos"></div><div id="ghosts"></div></div><i class="fade t"></i><i class="fade b"></i><i class="fade l"></i><i class="fade r"></i></div><div id="fx"></div></div>
+<div class="bar"><button id="home" aria-label="홈으로"></button><button id="pickBack" aria-label="판 고르기로" hidden></button><div id="prog"><i></i></div><button id="undo" aria-label="되돌리기" disabled></button><button id="snd" aria-label="소리">♫</button></div>
+<button id="next" aria-label="다음 책꽂이" hidden></button>
+<button class="pg l" id="pgL" aria-label="왼쪽으로 넘기기" hidden></button><button class="pg r" id="pgR" aria-label="오른쪽으로 넘기기" hidden></button>
+<div id="photos" hidden></div>
+<script src="pixel-icons.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = (id) => document.getElementById(id);
+const QS = new URLSearchParams(location.search), MUTE = QS.has('mute'), HEAPMODE = QS.has('heap'); // ?heap = 책 와르르 판만 하는 놀이(bookpile.html이 여기로 넘겨요)
+const A = 'books/';
+const COLORS = ['coral', 'yellow', 'green', 'mint', 'sky', 'blue', 'purple', 'pink']; // 무지개 순서
+const HS = ['s', 'm', 'l'];
+const SERIES = ['cherry', 'choco']; // 시리즈 책: 책등 메달 점 1~5개(키 m)
+const PROPN = ['plant', 'bunny', 'jar', 'frame', 'clock']; // 아무 '빛나는 자리'에나 놓는 소품
+const KINDS = ['pic', 'comic', 'dict', 'note']; // 종류 책(그림책·만화·사전·공책, 키 190, 책등 점 1~5)
+const ORG = ['perfume', 'compact', 'mirror', 'pencilcup', 'tapes', 'notepad']; // 제 모양 자리에만 놓는 정리 소품
+const KEY = HEAPMODE ? 'slime-books-heap' : 'slime-books';
+const BASE = (k) => { const i = k.indexOf('#'); return i < 0 ? k : k.slice(0, i); }; // 같은 책 여러 권: 'pink-s#2'처럼 번호를 붙여 따로 세요(그림·맞춤은 앞부분)
+
+/* ---- 판. 칸마다 자리 목록: '색-키' / '*-키'(그 키 아무 색) / 'ser-시리즈-번호' / 'prop'(빛나는 소품 자리) ----
+   배열만 있으면 기본 3층 책꽂이, {s:'big'}는 4층 큰 책꽂이, {s:'wide'}는 2칸 넓은 책장(칸 순서: 위 왼·위 오·가운데 왼·가운데 오·아래 왼·아래 오) */
+const RB = (h) => COLORS.map((c) => c + '-' + h);
+const SER = (n) => [1, 2, 3, 4, 5].map((k) => `ser-${n}-${k}`);
+const P = (n) => Array(n).fill('prop');
+const KV = (k, n = 5) => Array.from({ length: n }, (_, i) => `k-${k}-${i + 1}`);
+const N = (t, n) => Array(n).fill(t);
+const LEVELS = [
+  [[], [], ['pink-l', 'mint-l', 'yellow-l', 'sky-l']],
+  [[], [], ['purple-l', 'blue-l', 'sky-m', 'mint-m', 'green-s', 'yellow-s']],               // 키 큰 순
+  [[], [], RB('l')],                                                                          // 무지개
+  [['pink-s', 'coral-s', 'yellow-s', 'green-s'], ['mint-m', 'sky-m', 'blue-m', 'purple-m'], []],
+  [['*-s', '*-s', '*-s', '*-s', '*-s'], ['*-m', '*-m', '*-m', '*-m', '*-m'], ['*-l', '*-l', '*-l', '*-l', '*-l']], // 키만 맞추기
+  [['pink-s', 'purple-s', 'blue-s'], ['coral-m', 'yellow-m', 'green-m', 'mint-m'], ['pink-l', 'purple-l', 'blue-m', 'sky-m', 'mint-s', 'green-s', 'yellow-s']],
+  [RB('s').slice(0, 6), RB('m').slice(0, 6), RB('l').slice(0, 6)],
+  [RB('s'), RB('m'), RB('l')],                                                                // 24권 다
+  // 9~12: 정리할 게 훨씬 많은 판
+  { s: 'big', rows: [P(4), RB('m'), ['*-l', '*-l', '*-l', '*-l', '*-l', '*-s', '*-s', '*-s'], [...SER('cherry'), 'prop']] },
+  { s: 'big', rows: [RB('s'), [...SER('choco'), 'prop'], RB('l'), ['*-m', '*-m', '*-m', '*-m', 'prop', 'prop']] },
+  { s: 'wide', rows: [[...RB('s').slice(0, 4), 'prop'], [...RB('s').slice(4), 'prop'], [...SER('cherry'), 'prop'], [...SER('choco'), 'prop'],
+    ['*-l', '*-l', '*-l', '*-l', '*-m', '*-m', '*-m'], ['*-l', '*-l', '*-l', '*-l', '*-m', '*-m', 'prop']] },
+  { s: 'wide', rows: [P(3), RB('s'), RB('m'), [...SER('cherry'), 'prop'], RB('l'), [...SER('choco'), 'prop']] },
+  // 13~16: 섞인 책장 바로잡기(끝에 있는 책만 옮겨서 칸마다 한 종류만) · 정리 소품 제자리
+  { s: 'wide', mode: 'sort', groups: 4, cap: 5 },
+  { s: 'big', rows: [['p-perfume', 'p-compact', 'p-mirror', 'p-tapes'], [...KV('comic'), '*-m', '*-m', 'p-pencilcup'], ['*-l', '*-l', '*-l', '*-l', '*-m', '*-m', '*-s', '*-s'], [...KV('dict'), 'p-notepad']] },
+  { s: 'big', mode: 'sort', groups: 3, cap: 4 },
+  { s: 'wide', rows: [[...KV('note'), 'p-perfume'], RB('s'), [...KV('pic'), 'prop'], [...SER('cherry'), 'p-mirror'], RB('l'), [...KV('comic'), '*-m', '*-m', 'p-pencilcup']] },
+  // 17: 12/06 사용자 "책 막 백권 떨어져 있고 그런 거도 재밌겠다" → 바닥에 책 90권 와르르, 넓은 책장 두 개(칸 12개, 옆으로 넘김)
+  //     사용자 "그냥 치우는 규격 없이 알아서 치우면?" → 정해진 자리 없이, 칸 높이만 맞으면 아무 칸에나(작은 책 위층·중간 책 가운데층·큰 책 아래층)
+  { heap: true },
+];
+const HEAP_LV = 16;
+// 와르르 판(자유롭게 꽂기): 칸 높이로 세 무리(위층 ≤200·가운데층 ≤285·아래층)만 맞으면 아무 칸, 칸 안에선 왼쪽부터 딸깍.
+// 무리마다 책 폭 합이 '칸 수 × 가장 넓은 책'만큼 덜 차게 골라서, 어떻게 꽂아도 남은 책이 꼭 들어갈 자리가 있어요(막힘 없음)
+const CPX = 8, rowCls = (R) => (R.h < 240 ? 0 : R.h < 320 ? 1 : 2), bookCls = (hh) => (hh <= 200 ? 0 : hh <= 285 ? 1 : 2);
+function heapFree(first) {
+  const R = SHV.wall.rows, cols = first ? [...COLORS] : shuffle([...COLORS]), out = [];
+  const take = (k, pool) => { const rows = R.filter((r) => rowCls(r) === k), maxW = Math.max(...pool.map(itemW)) + GAP;
+    let left = rows.reduce((a, r) => a + r.w - CPX - 2 + GAP, 0) - rows.length * maxW; const got = [];
+    for (const t of pool) { const tw = itemW(t) + GAP; if (tw <= left) { got.push(t); left -= tw; } } return got; };
+  const rr = (h, n) => { const a = []; for (let k = 0; k < n; k++) cols.forEach((c) => a.push(c + '-' + h)); return a; };
+  const byColor = (a) => a.sort((x, y) => COLORS.indexOf(x.split('-')[0]) - COLORS.indexOf(y.split('-')[0]));
+  const kinds = first ? ['comic', 'note'] : shuffle(['comic', 'note', 'pic']).slice(0, 1 + rnd(2)), org = first ? 'tapes' : shuffle(['tapes', 'perfume', 'mirror', 'pencilcup'])[0];
+  const top = take(0, [...kinds.flatMap((k) => KV(k)), 'p-' + org, ...rr('s', 5)]);
+  const mid = take(1, [...SER(SERIES[0]), ...SER(SERIES[1]), ...rr('m', 5)]);
+  const bot = take(2, rr('l', 6));
+  const sortTop = [...byColor(top.filter((t) => /^[a-z]+-s$/.test(t))), ...top.filter((t) => !/^[a-z]+-s$/.test(t))];
+  const sortMid = [...mid.filter((t) => t.startsWith('ser-')), ...byColor(mid.filter((t) => !t.startsWith('ser-')))];
+  const cnt = {}; const items = [...sortTop, ...sortMid, ...byColor(bot)].map((k) => { cnt[k] = (cnt[k] || 0) + 1; return cnt[k] > 1 ? k + '#' + cnt[k] : k; });
+  return { s: 'wall', heap: true, free: true, items };
+}
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const rnd = (n) => (Math.random() * n) | 0;
+// 기본 책꽂이 무작위 판: 칸마다 0~7권, 무지개·키 순·키만 맞추기 중 하나
+function randomBase() {
+  const rows = [[], [], []], used = new Set(), mode = rnd(3);
+  const pick = (h) => { const free = COLORS.filter((c) => !used.has(c + '-' + h)); const c = free[rnd(free.length)]; used.add(c + '-' + h); return c; };
+  for (let r = 0; r < 3; r++) {
+    if (Math.random() < .25) continue;
+    const n = 3 + rnd(5), hs = r === 0 ? ['s'] : r === 1 ? ['m', 's'] : ['l', 'm', 's'];
+    const list = []; for (let k = 0; k < n; k++) { const h = hs[Math.min(hs.length - 1, Math.floor(k / Math.ceil(n / hs.length)))]; if (COLORS.every((c) => used.has(c + '-' + h))) continue; list.push(pick(h) + '-' + h); }
+    if (mode === 0) list.sort((a, b) => HS.indexOf(b.split('-')[1]) - HS.indexOf(a.split('-')[1]) || COLORS.indexOf(a.split('-')[0]) - COLORS.indexOf(b.split('-')[0]));
+    rows[r] = mode === 2 ? list.map((s) => '*-' + s.split('-')[1]) : list;
+  }
+  if (!rows.some((r) => r.length)) rows[2] = ['pink-l', 'sky-l', 'mint-l'];
+  return rows;
+}
+// 큰 책꽂이 무작위 판: 칸마다 규칙 하나(무지개 / 키 큰 순 / 시리즈 / 소품) + 남는 자리에 소품
+function randomBig(s) {
+  const SH = SHV[s], left = { s: 8, m: 8, l: 8 }, free = { s: [...COLORS], m: [...COLORS], l: [...COLORS] }, ser = shuffle([...SERIES]), kinds = shuffle([...KINDS]), org = shuffle([...ORG]);
+  let props = 5; const BW = 82, PW = PROP.w + GAP, TW = (t) => itemW(t) + GAP;
+  const rows = SH.rows.map((R) => {
+    const cap = R.w - 20, hs = R.h >= 350 ? ['l', 'm', 's'] : R.h >= 270 ? ['m', 's'] : ['s'];
+    const rules = ['rainbow', 'height', 'kind']; if (hs.includes('m') && ser.length) rules.push('series'); if (props >= 2) rules.push('props'); if (org.length >= 2) rules.push('org');
+    const rule = rules[rnd(rules.length)], out = []; let w = 0;
+    const add = (t, tw) => { if (w + tw > cap) return false; out.push(t); w += tw; return true; };
+    if (rule === 'series') for (const t of SER(ser.pop())) add(t, BW);
+    else if (rule === 'kind' && kinds.length) for (const t of KV(kinds.pop())) add(t, TW(t));
+    else if (rule === 'org') { const k = Math.min(org.length, 3 + rnd(2)); for (let i = 0; i < k; i++) { const t = 'p-' + org[org.length - 1]; if (add(t, TW(t))) org.pop(); } }
+    else if (rule === 'props') { const k = Math.min(props, 2 + rnd(2)); for (let i = 0; i < k; i++) if (add('prop', PW)) props--; }
+    else if (rule === 'rainbow') { const h = hs[0], n = Math.min(left[h], 4 + rnd(5)); const pickC = shuffle([...free[h]]).slice(0, n).sort((a, b) => COLORS.indexOf(a) - COLORS.indexOf(b));
+      for (const c of pickC) if (add(c + '-' + h, BW)) { left[h]--; free[h].splice(free[h].indexOf(c), 1); } }
+    else { const n = 5 + rnd(4), list = []; for (let i = 0; i < n; i++) { const h = hs[rnd(hs.length)]; if (left[h] > 0) { left[h]--; list.push(h); } }
+      list.sort((a, b) => HS.indexOf(b) - HS.indexOf(a)); for (const h of list) if (!add('*-' + h, BW)) left[h]++; }
+    if (props && Math.random() < .5) { if (add('prop', PW)) props--; }
+    else if (org.length && Math.random() < .5) { const t = 'p-' + org[org.length - 1]; if (add(t, TW(t))) org.pop(); }
+    return out;
+  });
+  // 무지개로 고른 색은 '*'가 못 가져가게: '*' 수가 남은 색보다 많으면 줄여요(위 left로 이미 맞춰져 있어요)
+  if (!rows.some((r) => r.length)) rows[0] = P(2);
+  return rows;
+}
+function levelSpec(n) {
+  if (HEAPMODE || n === HEAP_LV) return heapFree(n === HEAP_LV);
+  let sp; if (n < LEVELS.length) { const L0 = LEVELS[n]; sp = Array.isArray(L0) ? { s: 'base', rows: L0 } : L0; }
+  else { const k = (n - LEVELS.length) % 6; sp = k === 5 ? heapFree(false) : k === 0 ? { s: 'base', rows: randomBase() } : k === 1 ? { s: 'big', rows: randomBig('big') } : k === 2 ? { s: 'wide', mode: 'sort', groups: 3 + rnd(2), cap: 4 + rnd(2) } : k === 3 ? { s: 'wide', rows: randomBig('wide') } : { s: 'big', mode: 'sort', groups: 3, cap: 3 + rnd(2) }; }
+  if (sp.mode === 'sort') return { s: sp.s, mode: 'sort', cap: sp.cap, start: makeSort(sp.s, sp.groups, sp.cap) };
+  return sp;
+}
+// 섞인 책장: 다 정리된 모양에서 '거꾸로 해도 되는 옮기기'만 여러 번 해서 섞어요 → 언제나 풀 수 있어요
+const grpOf = (key) => key.split('-').slice(0, 2).join('-');
+function makeSort(s, groups, cap) {
+  const nC = SHV[s].rows.length; let best = null, bestMix = -1;
+  for (let tries = 0; tries < 30; tries++) {
+    const st = Array.from({ length: nC }, () => []), ks = shuffle([...KINDS]).slice(0, groups), at = shuffle([...Array(nC).keys()]);
+    ks.forEach((k, i) => { st[at[i]] = KV(k, cap); });
+    for (let t = 0; t < 600; t++) { const a = rnd(nC), b = rnd(nC); if (a === b || !st[a].length || st[b].length >= cap) continue;
+      const x = st[a][st[a].length - 1], rest = st[a].length - 1; if (rest > 0 && grpOf(st[a][rest - 1]) !== grpOf(x)) continue; st[b].push(st[a].pop()); }
+    let mix = 0; for (const c of st) for (let i = 1; i < c.length; i++) if (grpOf(c[i]) !== grpOf(c[i - 1])) mix++;
+    if (mix > bestMix) { bestMix = mix; best = st.map((c) => c.slice()); } if (mix >= groups * 2) break; }
+  return best;
+}
+// 자리 글자 → 자리 정보
+function parseTok(t, r) {
+  if (t === 'prop') return { r, kind: 'prop' };
+  if (t.startsWith('p-')) return { r, kind: 'prop', key: t };
+  if (t.startsWith('ser-') || t.startsWith('k-')) { const [, n] = t.split('-'); return { r, kind: 'book', c: grpOf(t), h: t.startsWith('k-') ? 'k' : 'm', key: t }; }
+  const [c, h] = t.split('-'); return { r, kind: 'book', c: c === '*' ? null : c, h };
+}
+// '*'·'prop'을 실제 물건으로 바꿔 물건 목록을 정해요(같은 물건은 한 번만)
+function resolve(rows) {
+  const slots = rows.map((row, r) => row.map((t) => parseTok(t, r))).flat();
+  const taken = new Set(slots.filter((s) => s.kind === 'book' && s.c).map((s) => s.key || s.c + '-' + s.h)), items = [], props = shuffle([...PROPN]);
+  for (const s of slots) {
+    if (s.kind === 'prop') { items.push(s.key || 'p-' + props.pop()); continue; }
+    if (s.key) { items.push(s.key); continue; }
+    let c = s.c; if (!c) { const free = shuffle(COLORS.filter((k) => !taken.has(k + '-' + s.h))); c = free[0]; } taken.add(c + '-' + s.h); items.push(c + '-' + s.h);
+  }
+  const cnt = {}; return { slots, items: items.map((k) => { cnt[k] = (cnt[k] || 0) + 1; return cnt[k] > 1 ? k + '#' + cnt[k] : k; }) };
+}
+
+/* ---- 소리·진동 (ringsort3d와 같은 방식) ---- */
+const SND = { pick: [1, 2, 3].map((n) => `fidget/sfx/paper_0${n}.m4a`), click: [1, 2, 3, 4, 5, 6].map((n) => `fidget/sfx/charm-click-${n}.wav`), thud: ['fidget/sfx/board_01.wav', 'fidget/sfx/board_02.wav'], nope: [1, 2, 3].map((n) => `fidget/sfx/pop_0${n}.wav`), ting: ['fidget/sfx/star_ting_01.m4a', 'fidget/sfx/star_ting_02.m4a'] };
+let ac = null, out = null, muted = MUTE; const bufs = {}, got = {}; /* 12/06 검토: 소리는 처음 쓸 때 만들고, 그 소리만 읽음(처음 열 때 한꺼번에 X). ?mute로 열어도 소리 단추를 켜면 소리 남 */
+function audio() { if (ac) return ac; try { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = .9; out.connect(ac.destination); } catch (e) { ac = null; } return ac; }
+function want(k) { if (got[k] || !ac || !SND[k]) return; got[k] = 1; bufs[k] = []; for (const f of SND[k]) fetch(f).then((r) => r.arrayBuffer()).then((b) => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then((x) => bufs[k].push(x)).catch(() => {}); }
+const sndOn = () => !muted && !(window.SlimeSound && !SlimeSound.on()) && !(window.slimeAudioActive && !slimeAudioActive());
+addEventListener('click', (e) => { if (e.target && e.target.closest && e.target.closest('#snd')) muted = false; }, true);
+addEventListener('pointerdown', () => { if (sndOn() && audio()) for (const k in SND) want(k); }, { capture: true, passive: true });
+const lastPlay = {};
+function play(k, vol = 1, rate = 1) { if (!sndOn() || !audio()) return; want(k); const L = bufs[k]; if (!L || !L.length) return; const now = performance.now(); if (now - (lastPlay[k] || 0) < 35) return; lastPlay[k] = now;
+  try { if (ac.state !== 'running') ac.resume(); const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = L[(Math.random() * L.length) | 0]; s.playbackRate.value = rate * (.95 + Math.random() * .1); g.gain.value = vol; s.connect(g).connect(out); s.start(); } catch (e) {} }
+const Hap = (() => { let H = null, lt = -1e9; try { H = parent.Capacitor?.isNativePlatform?.() ? parent.Capacitor.Plugins?.Haptics : null; } catch (e) {}
+  return { hit(style = 'LIGHT', gap = 45) { const n = performance.now(); if (!H || n - lt < gap) return; lt = n; try { H.impact({ style }).catch(() => {}); } catch (e) {} } }; })();
+
+/* ---- 그림 ---- */
+const IMG = {};
+const SHV = { // 책꽂이 세 가지. json이 없으면 아래 값(아스트라 주문 크기)으로
+  base: { img: 'shelf.webp', json: 'shelf.json', w: 860, h: 1240, rows: [{ x: 70, y: 98, w: 720, h: 210 }, { x: 70, y: 385, w: 720, h: 285 }, { x: 70, y: 750, w: 720, h: 365 }] },
+  big: { img: 'shelf_big.webp', json: 'shelf_big.json', w: 860, h: 1640, rows: [{ x: 70, y: 98, w: 720, h: 210 }, { x: 70, y: 385, w: 720, h: 285 }, { x: 70, y: 750, w: 720, h: 365 }, { x: 70, y: 1190, w: 720, h: 285 }] },
+  wide: { img: 'shelf_wide.webp', json: 'shelf_wide.json', w: 1560, h: 1240, rows: [{ x: 70, y: 98, w: 680, h: 210 }, { x: 810, y: 98, w: 680, h: 210 }, { x: 70, y: 385, w: 680, h: 285 }, { x: 810, y: 385, w: 680, h: 285 }, { x: 70, y: 750, w: 680, h: 365 }, { x: 810, y: 750, w: 680, h: 365 }] },
+  wall: { twin: 'wide', rows: [] }, // 넓은 책장 두 개를 나란히(그림은 wide를 두 번), 칸 12개
+};
+const syncWall = () => { const T = SHV.wide; Object.assign(SHV.wall, { im: T.im, w: T.w * 2, h: T.h, rows: [...T.rows, ...T.rows.map((r) => ({ ...r, x: r.x + T.w }))] }); };
+syncWall();
+const GAP = 6, PROP = { w: 166, h: 184 }; // 소품 자리 크기(소품 그림 중 가장 큰 것 + 여유)
+const load = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+// 그림은 필요한 것만 먼저: 첫 판 그림을 읽고 바로 시작, 나머지는 뒤에서 읽어요
+const srcOf = (k) => k === 'spark' ? 'sparkle.webp' : k.startsWith('shelf:') ? SHV[k.slice(6)].img : k.startsWith('p-') ? `props/${k.slice(2)}.webp` : `b/${k.replace(/-/g, '_')}.webp`;
+const pend = {};
+function need(k) { if (!pend[k]) pend[k] = load(A + srcOf(k)).then((i) => { if (k === 'spark') IMG.spark = i; else if (k.startsWith('shelf:')) { const S0 = SHV[k.slice(6)]; S0.im = i; if (i) { S0.w = i.naturalWidth; S0.h = i.naturalHeight; } } else IMG[k] = i; }); return pend[k]; }
+const allKeys = () => ['spark', ...Object.keys(SHV).filter((k) => !SHV[k].twin).map((k) => 'shelf:' + k), ...COLORS.flatMap((c) => HS.map((h) => c + '-' + h)), ...SERIES.flatMap((n) => SER(n)), ...KINDS.flatMap((n) => KV(n)), ...[...PROPN, ...ORG].map((p) => 'p-' + p)];
+function keysFor(sp) { const ks = new Set(['spark', 'shelf:' + (SHV[sp.s] && SHV[sp.s].twin || sp.s), ...PROPN.map((p) => 'p-' + p)]);
+  if (sp.mode === 'sort') sp.start.flat().forEach((k) => ks.add(k));
+  else if (sp.items) sp.items.forEach((k) => ks.add(BASE(k)));
+  else sp.rows.flat().forEach((t) => { if (t === 'prop') return; if (/^(p|ser|k)-/.test(t)) ks.add(t); else { const [c, h] = t.split('-'); (c === '*' ? COLORS : [c]).forEach((x) => ks.add(x + '-' + h)); } });
+  return [...ks]; }
+const loadJsons = () => Promise.all(Object.values(SHV).filter((S0) => S0.json).map((S0) => fetch(A + S0.json).then((r) => r.json()).then((j) => { if (j && Array.isArray(j.rows) && j.rows.length === S0.rows.length) S0.rows = j.rows; }).catch(() => {}))).then(syncWall);
+let ALL = null; const loadAll = () => ALL || (ALL = Promise.all(allKeys().map(need)));
+
+/* ---- 상태 ---- */
+const stage = $('stage'), sv = $('sv'), svc = $('svc'), ghostsEl = $('ghosts'), decosEl = $('decos'), fxEl = $('fx'), shelfEl = $('shelf'), shelf2 = $('shelf2');
+let lv = 0, spec = null, SH = SHV.base, SL = [], BK = [], DECO = [], HIST = [], done = false, L = null; // BK = 책·소품, L = 화면 배치(픽셀)
+const isProp = (key) => key.startsWith('p-');
+const itemW = (k) => { const key = BASE(k); return IMG[key] ? IMG[key].naturalWidth : isProp(key) ? 150 : 66; };
+const itemH = (k) => { const key = BASE(k); return (IMG[key] ? IMG[key].naturalHeight : isProp(key) ? 170 : key.startsWith('ser-') ? 250 : key.startsWith('k-') ? 190 : { s: 180, m: 250, l: 330 }[key.split('-')[1]]); };
+const meta = (k) => { const key = BASE(k); return isProp(key) ? { kind: 'prop', c: null, h: null } : key.startsWith('ser-') ? { kind: 'book', c: grpOf(key), h: 'm' } : key.startsWith('k-') ? { kind: 'book', c: grpOf(key), h: 'k' } : { kind: 'book', c: key.split('-')[0], h: key.split('-')[1] }; };
+const SORT = () => spec && spec.mode === 'sort';
+const FREE = () => !!(spec && spec.free);
+let CP = []; // 자유 꽂기: 칸마다 꽂힌 책(왼쪽부터)
+const cpUsed = (c) => c.list.reduce((a, b) => a + b.w + GAP, 0);
+const cpOk = (b, c) => rowCls(c.R) === bookCls(b.hh) && cpUsed(c) + b.w <= c.R.w - CPX - 2;
+function repack(c) { let x = c.R.x + CPX; for (const b of c.list) { b.fx = x + b.w / 2; x += b.w + GAP; } }
+function cpPut(b, c, i = c.list.length) { c.list.splice(i, 0, b); repack(c); b.where = 'slot'; b.slot = -1; b.cp = c.r; }
+function cpTake(b) { const c = CP[b.cp], i = c.list.indexOf(b); if (i >= 0) { c.list.splice(i, 1); repack(c); } return i; }
+// 처음 꽉 찬 책장: 무리마다 칸을 차례로 채워요(시험용 '거의 다 꽂기'도 같은 방법)
+function cpFill(list) { for (const b of list) { const c = CP.find((x) => cpOk(b, x)); if (c) cpPut(b, c); } }
+// 반짝일 자리(칸에 꽂힌 물건 하나): 고정 자리 판은 SL, 자유 꽂기 판은 책 자체
+const spotOf = (b) => { if (!FREE()) return SL[b.slot]; const R = SH.rows[b.cp], S = L.S; return { sx: L.sx + b.fx * S, sy: L.sy + (R.y + R.h) * S, sw: b.w * S, sh: b.hh * S, r: b.cp, x: b.fx, lx: b.fx * S, ly: (R.y + R.h) * S }; };
+const hotEl = (i) => (FREE() ? CP[i].g : SL[i].g);
+let held = null, off = [0, 0], hotSlot = -1, pan = null, edgeRAF = 0, spin = false, zTop = 10, preDump = false, dumping = false; // preDump: 와르르 판이 꽉 찬 책장으로 시작해 아직 안 엎은 때
+
+function save() { try { localStorage.setItem(KEY, JSON.stringify({ lv, s: spec.s, mode: spec.mode, cap: spec.cap, start: spec.start, rows: spec.rows, items: spec.items, heap: spec.heap, heap0: spec.heap0, free: spec.free, cps: FREE() && !preDump ? CP.map((c) => c.list.map((b) => b.key)) : null, placed: preDump ? SL.map(() => null) : SL.map((s) => (s.item ? s.item.key : null)) })); } catch (e) {} }
+function loadSaved() { try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!o || !Number.isInteger(o.lv)) return null;
+  const s = SHV[o.s] ? o.s : 'base', items = o.items || o.books; // 옛 저장(books)도 읽어요
+  if (o.free) { if (!Array.isArray(items) || !items.length) return null; return { lv: o.lv, s, free: true, heap: true, items, cps: Array.isArray(o.cps) && o.cps.length === SHV[s].rows.length ? o.cps : null, heap0: Array.isArray(o.heap0) && o.heap0.length === items.length ? o.heap0 : null }; }
+  if (o.mode === 'sort') { if (!Array.isArray(o.start) || o.start.length !== SHV[s].rows.length || !Number.isInteger(o.cap) || !Array.isArray(o.placed)) return null; return { lv: o.lv, s, mode: 'sort', cap: o.cap, start: o.start, placed: o.placed }; }
+  if (!Array.isArray(o.rows) || o.rows.length !== SHV[s].rows.length || !Array.isArray(items) || items.length !== o.rows.flat().length) return null;
+  return { lv: o.lv, s, rows: o.rows, items, placed: o.placed, heap: !!o.heap, heap0: Array.isArray(o.heap0) && o.heap0.length === items.length ? o.heap0 : null }; } catch (e) { return null; } }
+
+function buildLevel(n, saved, pre) {
+  lv = n; done = false; HIST = []; $('next').hidden = true; hidePhotos(); held = null; hotSlot = -1; pan = null;
+  const sp = saved || pre || levelSpec(n);
+  if (sp.s === 'wall') syncWall();
+  SH = SHV[sp.s] || SHV.base;
+  let r;
+  if (sp.mode === 'sort') r = { slots: SH.rows.map((R, ri) => Array.from({ length: sp.cap }, (_, i) => ({ r: ri, kind: 'sort', i }))).flat(), items: sp.start.flat() };
+  else if (sp.free) r = { slots: [], items: sp.items };
+  else r = saved ? { slots: sp.rows.map((row, ri) => row.map((t) => parseTok(t, ri))).flat(), items: saved.items } : resolve(sp.rows);
+  spec = sp.mode === 'sort' ? { s: sp.s, mode: 'sort', cap: sp.cap, start: sp.start, rows: null, items: r.items } : { s: sp.s, rows: sp.rows || null, items: r.items, heap: !!sp.heap, free: !!sp.free };
+  document.body.classList.toggle('heap', !!spec.heap);
+  BK.forEach((b) => b.el.remove()); DECO.forEach((p) => p.el.remove()); ghostsEl.innerHTML = ''; fxEl.innerHTML = ''; DECO = [];
+  BK = r.items.map((key, i) => { const el = new Image(); el.src = IMG[BASE(key)] ? IMG[BASE(key)].src : ''; el.className = 'book'; el.alt = ''; el.draggable = false; stage.insertBefore(el, fxEl);
+    return { key, ...meta(key), el, w: itemW(key), hh: itemH(key), where: 'floor', slot: -1, u: 0, v: 0, rot: 0, z: i, ps: null }; });
+  // 칸 자리: 칸마다 왼쪽부터 나란히
+  SL = []; const xs = SH.rows.map((R) => R.x + 10);
+  for (const s of r.slots) { const R = SH.rows[s.r]; let w, hh;
+    if (s.kind === 'sort') { w = Math.max(...r.items.map(itemW)); hh = Math.max(...r.items.map(itemH)); }
+    else if (s.kind === 'prop') { w = s.key ? itemW(s.key) : PROP.w; hh = s.key ? itemH(s.key) : PROP.h; }
+    else if (s.key || s.c) { w = itemW(s.key || s.c + '-' + s.h); hh = itemH(s.key || s.c + '-' + s.h); }
+    else { const cand = r.items.map(BASE).filter((k) => !isProp(k) && !k.startsWith('ser-') && k.endsWith('-' + s.h)); w = Math.max(...cand.map(itemW)); hh = Math.max(...cand.map(itemH)); }
+    SL.push({ ...s, x: xs[s.r] + w / 2, w, hh, item: null }); xs[s.r] += w + GAP; if (xs[s.r] - GAP > R.x + R.w + 2) console.warn('칸이 넘쳐요', lv, s.r); }
+  // 소품 자리가 없는 판만: 빈 칸·남는 자리에 소품을 장식으로
+  CP = sp.free ? SH.rows.map((R, i) => { const g = document.createElement('div'); g.className = 'cpg'; ghostsEl.append(g); return { r: i, R, list: [], g, bon: false }; }) : [];
+  if (!sp.free && !SL.some((s) => s.kind === 'prop' || s.kind === 'sort')) { const pool = shuffle([...PROPN]);
+    SH.rows.forEach((R, ri) => { const used = SL.filter((s) => s.r === ri), end = used.length ? Math.max(...used.map((s) => s.x + s.w / 2)) + GAP : R.x + 10;
+      let room = R.x + R.w - 8 - end, x = end; const want = used.length ? 1 : 2;
+      for (let k = 0; k < want && pool.length; k++) { const name = pool[0], im = IMG['p-' + name]; if (!im) { pool.shift(); continue; }
+        let sc = Math.min(1, (R.h - 14) / im.naturalHeight), w = im.naturalWidth * sc;
+        if (!used.length) x = R.x + (k === 0 ? R.w * .18 : R.w * .6); else if (w > room) { sc *= room / w; w = room; if (sc < .55) break; }
+        pool.shift(); const el = new Image(); el.src = im.src; el.className = 'deco'; el.alt = ''; decosEl.append(el);
+        DECO.push({ el, x, y: R.y + R.h, w, hgt: im.naturalHeight * sc }); x += w + 10; room -= w + 10; } }); }
+  // 점선 자리(색 칸은 그 색, 시리즈 칸은 흐린 책 그림, 소품 칸은 빛나는 자리)
+  SL.forEach((s) => { const g = document.createElement('div'); g.className = 'ghost' + (s.kind === 'prop' && !s.key ? ' spot' : '');
+    if (s.key && IMG[s.key]) g.style.backgroundImage = `linear-gradient(rgba(214,120,150,.55),rgba(214,120,150,.55)),url(${IMG[s.key].src})`;
+    else if (s.c && TINT[s.c]) g.style.background = TINT[s.c];
+    else if (s.kind === 'book') g.style.background = 'rgba(255,240,248,.16)';
+    if (s.key) g.style.opacity = '.5';
+    ghostsEl.append(g); s.g = g; });
+  if (spec.heap) { heapScatter(); const h0 = saved && saved.heap0; if (h0) BK.forEach((b, i) => { [b.u, b.v, b.rot, b.z] = h0[i]; }); zTop = Math.max(zTop, ...BK.map((b) => b.z)); spec.heap0 = BK.map((b) => [+b.u.toFixed(4), +b.v.toFixed(4), Math.round(b.rot), b.z]); }
+  else scatter(BK);
+  if (SORT()) { const pl = saved ? saved.placed : null; let i = 0;
+    if (pl && pl.length === SL.length) pl.forEach((key, si) => { const b = key && BK.find((x) => x.key === key && x.where === 'floor'); if (b) { b.where = 'slot'; b.slot = si; SL[si].item = b; } });
+    else sp.start.forEach((c, ri) => c.forEach((key, k) => { const si = SL.findIndex((x) => x.r === ri && x.i === k), b = BK.find((x) => x.key === key && x.where === 'floor'); b.where = 'slot'; b.slot = si; SL[si].item = b; }));
+    BK.forEach((b) => { if (b.where === 'floor') { const si = SL.findIndex((x) => !x.item); if (si >= 0) { b.where = 'slot'; b.slot = si; SL[si].item = b; } } }); }
+  else if (saved && Array.isArray(saved.placed)) saved.placed.forEach((key, i) => { const s = SL[i], b = key && BK.find((x) => x.key === key && x.where === 'floor'); if (s && b && fits(b, s)) { b.where = 'slot'; b.slot = i; s.item = b; } });
+  CLAIMED = new Set(SL.filter((x) => x.kind === 'book' && x.c && !x.key).map((x) => x.c + '-' + x.h)); // 색이 정해진 칸의 책은 '*' 칸에 못 들어가요
+  // 12/06 사용자가 보낸 '불안 해소 책장' 쇼츠처럼: 처음 연 와르르 판은 책이 꽉 찬 책장 → 누르면 엎어져 와르르
+  preDump = !!spec.heap && !saved; dumping = false; sv.classList.remove('tip'); sv.classList.toggle('wob', preDump);
+  if (FREE()) { if (preDump) cpFill(BK); else if (saved && saved.cps) saved.cps.forEach((keys, ci) => keys.forEach((k) => { const b = BK.find((x) => x.key === k && x.where === 'floor'); if (b && cpOk(b, CP[ci])) cpPut(b, CP[ci]); })); CP.forEach((c) => { c.bon = sameCp(c); }); }
+  else if (preDump) BK.forEach((b, i) => { b.where = 'slot'; b.slot = i; SL[i].item = b; SL[i].g.classList.add('full'); });
+  shelfEl.src = SH.im ? SH.im.src : ''; shelf2.hidden = !SH.twin; if (SH.twin) shelf2.src = shelfEl.src;
+  layout(false, true); render(false); prog(); save();
+}
+const TINT = { coral: 'rgba(255,150,130,.28)', yellow: 'rgba(255,220,110,.30)', green: 'rgba(160,220,110,.28)', mint: 'rgba(120,225,195,.28)', sky: 'rgba(130,200,255,.28)', blue: 'rgba(110,140,240,.26)', purple: 'rgba(185,140,240,.28)', pink: 'rgba(255,140,200,.28)' };
+const fits = (b, s) => s.kind === 'sort' ? b.kind === 'book' : s.kind === 'prop' ? b.kind === 'prop' && (s.key ? BASE(b.key) === s.key : PROPN.includes(BASE(b.key).slice(2))) : b.kind === 'book' && b.h === s.h && (s.key ? BASE(b.key) === s.key : s.c ? b.c === s.c : COLORS.includes(b.c) && !CLAIMED.has(BASE(b.key)));
+let CLAIMED = new Set();
+// 섞인 책장: 칸마다 물건 목록(왼쪽부터), 다 정리됐는지
+const comp = (r) => SL.filter((s) => s.r === r && s.item).sort((a, b) => a.i - b.i);
+const compOk = (r) => { const c = comp(r); return !c.length || (c.length === spec.cap && c.every((s) => s.item.c === c[0].item.c)); };
+const solved = () => FREE() ? BK.every((b) => b.where === 'slot') : SORT() ? SH.rows.every((_, r) => compOk(r)) : SL.every((x) => x.item);
+
+// 바닥 자리: 0~1 비율로 흩어 둬요(화면을 돌려도 같은 모양). 서로 너무 겹치지 않게 몇 번 다시 뽑아요
+const floorRot = (b, k = 22) => (b.kind === 'prop' ? Math.random() * 16 - 8 : -90 + (Math.random() * 2 * k - k));
+function scatter(list) {
+  const pts = BK.filter((b) => b.where === 'floor' && !list.includes(b)).map((b) => [b.u, b.v]);
+  for (const b of list) { let best = null, bd = -1;
+    for (let t = 0; t < 14; t++) { const u = .04 + Math.random() * .92, v = .08 + Math.random() * .84; let d = 9; for (const p of pts) d = Math.min(d, Math.hypot((u - p[0]) * 1.6, v - p[1])); if (d > bd) { bd = d; best = [u, v]; } }
+    b.u = best[0]; b.v = best[1]; b.rot = floorRot(b); b.where = 'floor'; b.slot = -1; b.z = ++zTop; pts.push(best); }
+}
+// 와르르: 책 더미 2~3개에 몰려 겹겹이(가운데일수록 많이), 아무렇게나 돌아가 있고 쌓인 순서도 뒤죽박죽
+function heapScatter() {
+  const g = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5, np = 2 + rnd(2), piles = Array.from({ length: np }, (_, i) => [.18 + (i + .5) / np * .64 + (Math.random() - .5) * .08, .35 + Math.random() * .3]);
+  shuffle([...BK]).forEach((b, i) => { const p = piles[rnd(piles.length)], loose = i % 6 === 5; // 여섯 권 중 하나는 멀리 흩어져 있어요
+    b.u = loose ? .03 + Math.random() * .94 : Math.min(1, Math.max(0, p[0] + g() * .3)); b.v = loose ? .05 + Math.random() * .9 : Math.min(1, Math.max(0, p[1] + g() * .42));
+    b.rot = b.kind === 'prop' ? Math.random() * 40 - 20 : -90 + (Math.random() * 130 - 65); b.where = 'floor'; b.slot = -1; b.z = ++zTop; });
+}
+
+/* ---- 배치: 세로는 위 책꽂이·아래 바닥, 가로는 왼쪽 책꽂이·오른쪽 바닥.
+   책꽂이가 너무 작아지면(책이 손가락보다 작아지면) 크게 두고 넘겨 보게 해요 ---- */
+function layout(ov = L ? L.ov : false, resetPan = false) {
+  const W = innerWidth, H = innerHeight, land = W > H * 1.05;
+  const top = $('home').getBoundingClientRect().bottom + 10, sb = Math.max(10, $('sb').offsetHeight); // 아래 안전 영역(홈 막대)
+  const SMIN = land ? .3 : .37, SMAX = land ? .38 : .46;
+  let V, S, floor;
+  const pickS = (vw, vh) => { const fit = Math.min(vw / SH.w, vh / SH.h); if (ov || fit >= SMIN * .92) return fit;
+    // 한쪽만 넘기게: 넘기지 않는 쪽을 꽉 채워요
+    let s = SMIN; if (SH.w * s <= vw && SH.h * s > vh) s = Math.min(vw / SH.w, SMAX); else if (SH.h * s <= vh && SH.w * s > vw) s = Math.min(vh / SH.h, SMAX);
+    else if (SH.w * s > vw && SH.h * s > vh) return Math.max(.24, vh / SH.h); // 양쪽 다 넘치면(작은 폰·두 책장) 높이에 맞추고 옆으로만 넘겨요
+    return Math.max(s, SMIN); };
+  if (!land) {
+    const floorMin = SORT() ? 92 : Math.max(ov ? 120 : 160, H * (ov ? .16 : spec && spec.heap ? .42 : .26)); // 와르르 판은 바닥(책 더미)을 크게 // 섞인 책장은 바닥이 필요 없어요(아래는 '다음' 버튼 자리)
+    V = { x: 8, y: top, w: W - 16, h: H - top - floorMin - sb }; S = pickS(V.w, V.h);
+    V.h = Math.min(V.h, SH.h * S);
+    if (ov) V.y = Math.max(top, (H - sb - 96 - V.h) / 2); // 다 꽂은 뒤엔 책꽂이 전체를 가운데에
+    const fy = V.y + V.h; floor = { x: 8, y: fy - 4, w: W - 16, h: H - fy - sb - 6 };
+  } else {
+    const left = $('home').getBoundingClientRect().right + 12, many = BK.length > 20, maxW = (W - left) * (SORT() ? .82 : ov ? .62 : many ? .42 : .52);
+    V = { x: left, y: 8, w: maxW, h: H - 16 - sb }; S = pickS(V.w, V.h);
+    V.w = Math.min(V.w, SH.w * S); if (SH.h * S < V.h) { V.y = (H - SH.h * S) / 2; V.h = SH.h * S; }
+    // 배경(1536×1024, cover)의 마루 시작선(55%) 아래에만 흩어요. 벽에 떠 보이지 않게.
+    const bs = Math.max(W / 1536, H / 1024), line = (H - 1024 * bs) / 2 + 1024 * bs * .55;
+    const sr = $('sr').offsetWidth, fx = V.x + V.w + 10, fy = Math.min(H * .6, Math.max(14, line - (many && !ov ? 60 : 26))); floor = { x: fx, y: fy, w: W - fx - 12 - sr, h: H - fy - 14 - sb }; // 오른쪽 안전 영역(노치) 피하기
+  }
+  const CW = SH.w * S, CH = SH.h * S;
+  const old = L; L = { S, V, floor, land, ov, CW, CH, ox: CW < V.w ? (V.w - CW) / 2 : 0, oy: CH < V.h ? (V.h - CH) / 2 : 0, scroll: CW > V.w + 1 || CH > V.h + 1, px: 0, py: 0, kf: 1 };
+  if (old && !resetPan && old.S) { L.px = old.px * S / old.S; L.py = old.py * S / old.S; }
+  // 바닥이 좁으면 바닥에 있는 동안만 조금 작게
+  let need = 0; for (const b of BK) need += b.w * b.hh * S * S; L.kf = need ? Math.max(spec && spec.heap ? .72 : .5, Math.min(1, Math.sqrt(floor.w * floor.h * (spec && spec.heap ? 1.7 : .8) / need))) : 1; // 와르르 판은 일부러 겹쳐 쌓여요
+  Object.assign(sv.style, { left: V.x + 'px', top: V.y + 'px', width: V.w + 'px', height: V.h + 'px' });
+  shelfEl.style.width = (SH.twin ? CW / 2 : CW) + 'px'; if (SH.twin) { shelf2.style.width = CW / 2 + 'px'; shelf2.style.transform = `translateX(${CW / 2}px)`; }
+  DECO.forEach((p) => { p.el.style.width = p.w * S + 'px'; p.el.style.transform = `translate(${p.x * S}px,${(p.y - p.hgt) * S}px)`; });
+  SL.forEach((s) => { const R = SH.rows[s.r]; s.lx = s.x * S; s.ly = (R.y + R.h) * S; s.sw = s.w * S; s.sh = s.hh * S;
+    Object.assign(s.g.style, { left: s.lx - s.sw / 2 - 1 + 'px', top: s.ly - s.sh - 1 + 'px', width: s.sw + 2 + 'px', height: s.sh + 1 + 'px' }); s.g.classList.toggle('full', !!s.item); });
+  CP.forEach((c) => Object.assign(c.g.style, { left: c.R.x * S + 'px', top: c.R.y * S + 'px', width: c.R.w * S + 'px', height: c.R.h * S + 'px' }));
+  BK.forEach((b) => { b.el.style.width = b.w * S + 'px'; b.el.style.height = b.hh * S + 'px'; });
+  $('next').style.left = (land ? floor.x + floor.w / 2 : W / 2) + 'px'; // 가로에선 책꽂이를 가리지 않게 바닥 가운데
+  applyPan();
+}
+function applyPan() {
+  const V = L.V; L.px = Math.max(0, Math.min(L.px, L.CW - V.w)); L.py = Math.max(0, Math.min(L.py, L.CH - V.h));
+  L.sx = V.x + L.ox - L.px; L.sy = V.y + L.oy - L.py; // 책꽂이 왼쪽 위의 화면 자리
+  svc.style.transform = `translate(${L.ox - L.px}px,${L.oy - L.py}px)`;
+  for (const s of SL) { s.sx = L.sx + s.lx; s.sy = L.sy + s.ly; }
+  pgShow();
+  const f = sv.children; f[1].classList.toggle('on', L.py > 1); f[2].classList.toggle('on', L.py < L.CH - V.h - 1); f[3].classList.toggle('on', L.px > 1); f[4].classList.toggle('on', L.px < L.CW - V.w - 1);
+}
+// 넘기기 화살표: 옆으로 넘길 게 남았을 때만, 책장 세로 가운데 양 끝에
+const pgL = $('pgL'), pgR = $('pgR');
+function pgShow() { const V = L.V, side = L.CW > V.w + 1 && !L.ov && !done, y = V.y + V.h / 2 - 29 + 'px';
+  pgL.hidden = !(side && L.px > 1); pgR.hidden = !(side && L.px < L.CW - V.w - 1);
+  pgL.style.top = pgR.style.top = y; pgL.style.left = V.x + 2 + 'px'; pgR.style.left = V.x + V.w - 36 + 'px'; }
+let glide = 0, touched = false; function panBy(dx) { cancelAnimationFrame(glide); const x0 = L.px, x1 = Math.max(0, Math.min(L.CW - L.V.w, L.px + dx)), t0 = performance.now();
+  const step = (t) => { const k = Math.min(1, (t - t0) / 320), e = 1 - Math.pow(1 - k, 3); L.px = x0 + (x1 - x0) * e; applyPan(); if (held) follow(held.lx, held.ly); if (k < 1) glide = requestAnimationFrame(step); }; glide = requestAnimationFrame(step); }
+pgL.onclick = () => { if (preDump) return dump(); panBy(-L.V.w * .8); play('pick', .3, 1.3); }; pgR.onclick = () => { if (preDump) return dump(); panBy(L.V.w * .8); play('pick', .3, 1.3); };
+function place(b) { // 물건 하나의 화면 위치(가운데 점·각도·배율)
+  const S = L.S;
+  if (b.where === 'slot') { if (FREE()) { const R = SH.rows[b.cp]; return { x: L.sx + b.fx * S, y: L.sy + (R.y + R.h) * S - b.hh * S / 2, r: 0, k: 1 }; } const s = SL[b.slot]; return { x: s.sx, y: s.sy - b.hh * S / 2, r: 0, k: 1 }; }
+  if (b.where === 'held') return { x: b.hx, y: b.hy, r: b.hr, k: 1.06 };
+  const f = L.floor, k = L.kf, lying = b.kind === 'book', lw = (lying ? b.hh : b.w) * S * k, lh = (lying ? b.w : b.hh) * S * k;
+  return { x: f.x + lw / 2 + 2 + b.u * Math.max(0, f.w - lw - 4), y: f.y + lh / 2 + 2 + b.v * Math.max(0, f.h - lh - 4), r: b.rot, k };
+}
+function setT(b, p, inSv) { const w = b.w * L.S, h = b.hh * L.S, x = inSv ? p.x - L.sx : p.x, y = inSv ? p.y - L.sy : p.y;
+  const t = `translate(${x - w / 2}px,${y - h / 2}px) rotate(${p.r}deg) scale(${p.k})`; if (b.tf !== t) { b.el.style.transform = t; b.tf = t; } b.ps = { x, y, r: p.r, k: p.k, sv: inSv }; } // 같은 값은 다시 안 써요(100권 가볍게)
+function renderOne(b, ease = true) { const p = place(b), inSv = b.where === 'slot', want = inSv ? svc : stage;
+  if (b.el.parentNode !== want) { // 책꽂이 안(넘겨지는 층) ↔ 바깥으로 옮길 때 튀지 않게 지금 자리에서 출발
+    const q = b.ps ? (b.ps.sv ? { x: b.ps.x + L.sx, y: b.ps.y + L.sy, r: b.ps.r, k: b.ps.k } : b.ps) : p;
+    if (inSv) svc.append(b.el); else stage.insertBefore(b.el, fxEl);
+    b.el.classList.remove('ease'); if (ease) { setT(b, q, inSv); void b.el.offsetWidth; } }
+  b.el.classList.toggle('ease', ease && b.where !== 'held');
+  setT(b, p, inSv);
+  const z = b.where === 'held' ? 9999 : b.where === 'slot' ? 5 : 100 + b.z; if (b.zi !== z) { b.el.style.zIndex = z; b.zi = z; } }
+function render(ease = true) { for (const b of BK) renderOne(b, ease); if (spec && spec.heap) shade(); }
+// 와르르 판: 가운데가 다른(더 위에 있는) 책에 덮인 책은 살짝 어둡게. 책을 집거나 놓을 때만 다시 재요(움직이는 동안은 X)
+function shade() { const F = BK.filter((b) => b.where === 'floor'), Q = F.map((b) => { const p = place(b), a = p.r * Math.PI / 180; return { b, x: p.x, y: p.y, c: Math.cos(a), s: Math.sin(a), hw: b.w * L.S * p.k / 2, hh: b.hh * L.S * p.k / 2 }; });
+  for (const A of Q) { let under = false; for (const B of Q) { if (B.b.z <= A.b.z) continue; const dx = A.x - B.x, dy = A.y - B.y, lx = dx * B.c + dy * B.s, ly = -dx * B.s + dy * B.c; if (Math.abs(lx) < B.hw * .9 && Math.abs(ly) < B.hh * .9) { under = true; break; } }
+    if (A.b.un !== under) { A.b.un = under; A.b.el.classList.toggle('under', under); } }
+  for (const b of BK) if (b.where !== 'floor' && b.un) { b.un = false; b.el.classList.remove('under'); } }
+function prog() { if (preDump) { $('prog').firstElementChild.style.width = '0%'; $('prog').style.setProperty('--p', '0%'); $('undo').disabled = true; return; } if (FREE()) { const f = BK.filter((b) => b.where === 'slot').length / BK.length; $('prog').firstElementChild.style.width = Math.round(f * 100) + '%'; $('prog').style.setProperty('--p', Math.round(f * 100) + '%'); $('undo').disabled = !HIST.length; return; } const n = SORT() ? SH.rows.reduce((a, _, r) => a + (compOk(r) ? comp(r).length : 0), 0) : SL.filter((s) => s.item).length, f = SL.length ? n / (SORT() ? spec.items.length : SL.length) : 0; $('prog').firstElementChild.style.width = Math.round(f * 100) + '%'; $('prog').style.setProperty('--p', Math.round(f * 100) + '%'); $('undo').disabled = !HIST.length; }
+function leaveOverview() { if (!L.ov) return; layout(false, true); render(false); }
+
+/* ---- 집기·옮기기·꽂기, 빈 곳 끌면 책꽂이 넘기기 ---- */
+const inV = (x, y, m = 0) => x > L.V.x - m && x < L.V.x + L.V.w + m && y > L.V.y - m && y < L.V.y + L.V.h + m;
+stage.addEventListener('pointerdown', (e) => {
+  /* 그림 읽는 동안은 아직 판(L)이 없어요 */ if (!L || held || pan || dumping) return; if (preDump) { e.preventDefault(); dump(); return; } cancelAnimationFrame(glide); touched = true; /* 손대면 저절로 넘기기는 멈춰요 */ const el = e.target.closest && e.target.closest('.book'); const b = el && BK.find((x) => x.el === el);
+  if (!b) { if (L.scroll && inV(e.clientX, e.clientY)) { pan = { pid: e.pointerId, x: e.clientX, y: e.clientY, px: L.px, py: L.py }; try { stage.setPointerCapture(e.pointerId); } catch (er) {} } return; }
+  e.preventDefault();
+  if (SORT() && b.where === 'slot') { const c = comp(SL[b.slot].r); if (c[c.length - 1].item !== b) { // 섞인 책장: 맨 끝 책만 꺼낼 수 있어요
+    play('nope', .35, .9); Hap.hit('LIGHT', 0); b.el.classList.remove('shake'); void b.el.offsetWidth; b.el.classList.add('shake'); return; } }
+  let recenter = false;
+  let from = b.where === 'slot' ? (FREE() ? { where: 'cp', r: b.cp } : { where: 'slot', slot: b.slot }) : { where: 'floor', u: b.u, v: b.v, rot: b.rot };
+  if (b.where === 'slot') { if (FREE()) from.i = CP[b.cp].list.indexOf(b); else { SL[b.slot].item = null; SL[b.slot].g.classList.remove('full'); }
+    if (done) { done = false; $('next').hidden = true; hidePhotos(); if (L.ov) { leaveOverview(); const q = FREE() ? spotOf(b) : SL[b.slot]; L.px = q.lx - L.V.w / 2; L.py = q.ly - q.sh / 2 - L.V.h / 2; applyPan(); render(false); recenter = true; } } }
+  const p = place(b); if (from.where === 'cp') { cpTake(b); CP[from.r].bon = sameCp(CP[from.r]); } held = { b, from, pid: e.pointerId, sx: e.clientX, sy: e.clientY };
+  b.where = 'held'; b.hx = recenter ? e.clientX : p.x; b.hy = recenter ? e.clientY : p.y; b.hr = p.r;
+  off = recenter ? [0, -b.hh * L.S * .2] : [p.x - e.clientX, p.y - e.clientY - Math.min(18, b.hh * L.S * .15)];
+  b.el.classList.add('held'); b.el.classList.remove('shake'); try { stage.setPointerCapture(e.pointerId); } catch (er) {}
+  if (SORT()) { SL.forEach((s) => s.g.classList.remove('can')); SH.rows.forEach((_, r) => { const n = sortNext(r, b); if (n.ok) SL[n.slot].g.classList.add('can'); }); }
+  else if (FREE()) CP.forEach((c) => c.g.classList.toggle('can', cpOk(b, c)));
+  else SL.forEach((s) => s.g.classList.toggle('can', !s.item && fits(b, s)));
+  play('pick', .55); Hap.hit('LIGHT'); follow(e.clientX, e.clientY); if (from.where === 'cp') render(); if (spec.heap) shade(); // 자유 꽂기: 빠진 자리는 옆 책들이 스르르 메워요
+});
+stage.addEventListener('pointermove', (e) => {
+  if (pan && e.pointerId === pan.pid) { L.px = pan.px - (e.clientX - pan.x); L.py = pan.py - (e.clientY - pan.y); applyPan(); return; }
+  if (!held || e.pointerId !== held.pid) return; e.preventDefault(); follow(e.clientX, e.clientY); });
+stage.addEventListener('wheel', (e) => { if (!L || !L.scroll) return; e.preventDefault(); L.px += e.deltaX || (L.CH <= L.V.h ? e.deltaY : 0); L.py += L.CH > L.V.h ? e.deltaY : 0; applyPan(); if (held) follow(held.lx, held.ly); }, { passive: false });
+function follow(x, y) { const b = held.b; held.lx = x; held.ly = y; b.hx = x + off[0]; b.hy = y + off[1]; b.hr += (0 - b.hr) * .35; if (Math.abs(b.hr) < 1) b.hr = 0;
+  const t = target(b); if (t.slot !== hotSlot) { if (hotSlot >= 0) hotEl(hotSlot).classList.remove('hot'); hotSlot = t.ok ? t.slot : -1; if (hotSlot >= 0) { hotEl(hotSlot).classList.add('hot'); Hap.hit('LIGHT', 90); } }
+  renderOne(b); if (b.hr !== 0 && !spin) { spin = true; requestAnimationFrame(() => { spin = false; if (held && held.b === b) follow(held.lx, held.ly); }); }
+  if (!edgeRAF) { const v = edgeV(x, y); if (v[0] || v[1]) edgeRAF = requestAnimationFrame(edgeTick); } }
+// 책을 든 채 책꽂이 가장자리 안쪽에 손가락을 대면 그쪽으로 넘어가요
+function edgeV(x, y) { if (!L.scroll) return [0, 0]; const V = L.V, Z = Math.min(48, V.h * .14, V.w * .14); let vx = 0, vy = 0;
+  if (x > V.x && x < V.x + V.w) { if (y > V.y && y < V.y + Z) vy = -(V.y + Z - y) / Z * 9; else if (y < V.y + V.h && y > V.y + V.h - Z) vy = (y - (V.y + V.h - Z)) / Z * 9; }
+  if (y > V.y && y < V.y + V.h) { if (x > V.x && x < V.x + Z) vx = -(V.x + Z - x) / Z * 9; else if (x < V.x + V.w && x > V.x + V.w - Z) vx = (x - (V.x + V.w - Z)) / Z * 9; }
+  if (L.CH <= V.h + 1) vy = 0; if (L.CW <= V.w + 1) vx = 0; return [vx, vy]; }
+function edgeTick() { if (!held) { edgeRAF = 0; return; } const [vx, vy] = edgeV(held.lx, held.ly); if (!vx && !vy) { edgeRAF = 0; return; }
+  edgeRAF = requestAnimationFrame(edgeTick); L.px += vx; L.py += vy; applyPan(); follow(held.lx, held.ly); }
+// 손을 뗄 자리: 물건 바닥 가운데가 닿은 칸(지금 보이는 칸만)
+// 섞인 책장: 그 칸의 다음 빈자리, 놓아도 되는지(비었거나 끝 책이 같은 종류, 자리 남음)
+function sortNext(r, b) { const c = comp(r), n = c.length; const sl = SL.findIndex((s) => s.r === r && s.i === Math.min(n, spec.cap - 1));
+  return { slot: sl, ok: n < spec.cap && (!n || c[n - 1].item.c === b.c) }; }
+function target(b) {
+  const S = L.S, bx = b.hx, by = b.hy + b.hh * S / 2, V = L.V; let best = -1, bd = 1e9, bestOk = -1, bdOk = 1e9;
+  if (!inV(bx, b.hy, 30)) return { slot: -1, ok: false };
+  if (FREE()) { let hit = -1; SH.rows.forEach((R, r) => { const x0 = L.sx + R.x * S, x1 = x0 + R.w * S, y0 = L.sy + R.y * S, y1 = y0 + R.h * S;
+      if (x1 < V.x || x0 > V.x + V.w || y1 < V.y || y0 > V.y + V.h) return; if (bx > x0 - 6 && bx < x1 + 6 && by > y0 - 10 && by < y1 + 60 * S + 10) hit = r; });
+    if (hit < 0) return { slot: -1, ok: false }; const c = CP[hit]; let idx = 0; for (const q of c.list) if (L.sx + q.fx * S < bx) idx++;
+    return { slot: hit, ok: cpOk(b, c), idx }; }
+  if (SORT()) { let hit = -1; SH.rows.forEach((R, r) => { const x0 = L.sx + R.x * S, x1 = x0 + R.w * S, y0 = L.sy + R.y * S, y1 = y0 + R.h * S;
+      if (x1 < V.x || x0 > V.x + V.w || y1 < V.y || y0 > V.y + V.h) return; if (bx > x0 && bx < x1 && by > y0 - 10 && by < y1 + 60 * S + 10) hit = r; });
+    return hit < 0 ? { slot: -1, ok: false } : sortNext(hit, b); }
+  SL.forEach((s, i) => { if (s.item) return; if (s.sx < V.x - 2 || s.sx > V.x + V.w + 2 || s.sy - s.sh * .5 > V.y + V.h || s.sy - s.sh * .5 < V.y) return;
+    const R = SH.rows[s.r], rowTop = L.sy + R.y * S, rowBot = s.sy;
+    const dx = Math.abs(bx - s.sx), dy = by < rowTop ? rowTop - by : by > rowBot + 40 * S ? by - rowBot : 0; if (dx > Math.max(s.sw * (s.kind === 'prop' ? .75 : 1.1), 24) || dy > 60 * S + 14) return;
+    const d = dx + dy; if (d < bd) { bd = d; best = i; } if (fits(b, s) && d < bdOk) { bdOk = d; bestOk = i; } });
+  if (bestOk >= 0) return { slot: bestOk, ok: true }; return { slot: best, ok: false };
+}
+function inFloor(x, y) { const f = L.floor; return x > f.x - 10 && x < f.x + f.w + 10 && y > f.y - 10 && y < f.y + f.h + 20; }
+function endHold() { if (hotSlot >= 0) hotEl(hotSlot).classList.remove('hot'); hotSlot = -1; SL.forEach((s) => s.g.classList.remove('can')); CP.forEach((c) => c.g.classList.remove('can')); held.b.el.classList.remove('held'); const h = held; held = null; return h; }
+function drop(e) {
+  if (pan && e && e.pointerId === pan.pid) { pan = null; return; }
+  if (!held || (e && e.pointerId !== held.pid)) return; const { b, from } = endHold();
+  const t = target(b), S = L.S;
+  if (t.ok && FREE()) { const c = CP[t.slot]; cpPut(b, c, t.idx); HIST.push({ key: b.key, from, to: { where: 'cp', r: c.r } });
+    play('click', .9); setTimeout(() => play('thud', .25, 1.3), 60); Hap.hit('MEDIUM', 0); render(); prog(); save();
+    if (solved()) finish(spotOf(b)); else bonus(c); return; }
+  if (t.ok) { const s = SL[t.slot]; b.where = 'slot'; b.slot = t.slot; s.item = b; s.g.classList.add('full');
+    HIST.push({ key: b.key, from, to: { where: 'slot', slot: t.slot } }); play('click', .9); setTimeout(() => play('thud', .25, 1.3), 60); Hap.hit('MEDIUM', 0);
+    render(); prog(); save(); if (solved()) finish(s); else if (SORT() && compOk(s.r) && comp(s.r).length) { play('ting', .45, 1.3); for (const q of comp(s.r)) sparkle(q.sx, q.sy - q.sh * .5, 24); } return; }
+  if (t.slot >= 0) { // 맞지 않는 칸: 살짝 흔들고 원래 자리로
+    restore(b, from); play('nope', .45, .8); Hap.hit('LIGHT', 0); render(); b.el.classList.remove('shake'); void b.el.offsetWidth; b.el.classList.add('shake'); prog(); save(); refinish(b); return; }
+  const y = b.hy + b.hh * S / 2;
+  if (!SORT() && inFloor(b.hx, y)) { const f = L.floor, k = L.kf, lying = b.kind === 'book', lw = (lying ? b.hh : b.w) * S * k, lh = (lying ? b.w : b.hh) * S * k;
+    b.where = 'floor'; b.slot = -1; b.u = Math.min(1, Math.max(0, (b.hx - f.x - lw / 2 - 2) / Math.max(1, f.w - lw - 4))); b.v = Math.min(1, Math.max(0, (b.hy - f.y - lh / 2 - 2) / Math.max(1, f.h - lh - 4)));
+    b.rot = floorRot(b, 15); b.z = ++zTop; HIST.push({ key: b.key, from, to: { where: 'floor', u: b.u, v: b.v, rot: b.rot } }); play('thud', .35, 1.1); Hap.hit('LIGHT', 0); render(); prog(); save(); return; }
+  restore(b, from); render(); prog(); save(); refinish(b);
+}
+// 다 꽂은 판에서 하나 뺐다가 제자리로 돌아오면 다시 끝(다음 버튼)
+function refinish(b) { if (!done && b.where === 'slot' && (SL.length || FREE()) && solved()) finish(spotOf(b)); }
+// 자유 꽂기 덤: 한 칸을 같은 색(같은 시리즈)으로 4권 넘게 채우면 반짝 + 띵(규칙은 아니에요)
+const sameCp = (c) => c.list.length >= 4 && c.list.every((q) => q.kind === 'book' && q.c === c.list[0].c);
+function bonus(c) { const now = sameCp(c); if (now && !c.bon) { setTimeout(() => play('ting', .5, 1.25), 90); for (const q of c.list) { const p = spotOf(q); if (inV(p.sx, p.sy - p.sh / 2)) sparkle(p.sx, p.sy - p.sh * (.3 + Math.random() * .5), 20 + Math.random() * 12); } } c.bon = now; }
+function restore(b, from) { if (from.where === 'cp') { const c = CP[from.r]; cpPut(b, c, Math.min(from.i, c.list.length)); c.bon = sameCp(c); return; }
+  if (from.where === 'slot' && !SL[from.slot].item) { b.where = 'slot'; b.slot = from.slot; SL[from.slot].item = b; SL[from.slot].g.classList.add('full'); }
+  else { b.where = 'floor'; b.slot = -1; b.u = from.u != null ? from.u : .5; b.v = from.v != null ? from.v : .5; b.rot = from.rot != null ? from.rot : floorRot(b); b.z = ++zTop; } }
+stage.addEventListener('pointerup', drop);
+stage.addEventListener('pointercancel', (e) => { if (pan && e.pointerId === pan.pid) { pan = null; return; }
+  if (!held || e.pointerId !== held.pid) return; const { b, from } = endHold(); restore(b, from); render(); prog(); save(); refinish(b); }); // 시스템이 터치를 끊으면 놓지 말고 원래 자리로
+stage.addEventListener('lostpointercapture', (e) => { if (pan && e.pointerId === pan.pid) pan = null; else if (held) drop(e); });
+addEventListener('contextmenu', (e) => e.preventDefault());
+
+/* ---- 되돌리기(무료) ---- */
+$('undo').onclick = () => { if (held || !HIST.length) return; const h = HIST.pop(), b = BK.find((x) => x.key === h.key); if (!b) return;
+  if (b.where === 'slot') { if (FREE()) { cpTake(b); CP[b.cp].bon = sameCp(CP[b.cp]); } else { SL[b.slot].item = null; SL[b.slot].g.classList.remove('full'); } }
+  if (done) { done = false; $('next').hidden = true; hidePhotos(); leaveOverview(); }
+  restore(b, h.from); play('pick', .4, .85); render(); prog(); save(); refinish(b); };
+
+/* ---- 와르르: 책장을 엎으면 아래 칸부터 책이 쏟아져 바닥 더미(처음 자리 heap0)로 ---- */
+// 책장 엎기: 화면 어디를 톡 눌러도(포인터든 터치든) 바로 — 단추(홈·소리 등)만 빼고
+['pointerdown', 'touchstart'].forEach((n) => addEventListener(n, (e) => { if (!preDump || !L || dumping) return; const t = e.target; if (t && t.closest && t.closest('button:not(.pg)')) return; if (e.cancelable) e.preventDefault(); dump(); }, { capture: true, passive: false }));
+function dump() { if (!preDump || dumping) return; preDump = false; dumping = true; sv.classList.remove('wob'); void sv.offsetWidth; sv.classList.add('tip');
+  play('thud', .7, .8); Hap.hit('HEAVY', 0);
+  const rowY = (b) => SH.rows[FREE() ? b.cp : SL[b.slot].r].y, order = BK.filter((b) => b.where === 'slot').sort((a, b) => rowY(b) - rowY(a) || Math.random() - .5), step = Math.min(14, 1000 / order.length);
+  order.forEach((b, k) => setTimeout(() => { if (b.where !== 'slot' || !BK.includes(b)) return;
+    if (FREE()) { const c = CP[b.cp]; c.list.splice(c.list.indexOf(b), 1); c.bon = false; } else { const s = SL[b.slot]; s.item = null; s.g.classList.remove('full'); }
+    const h = spec.heap0[BK.indexOf(b)]; b.where = 'floor'; b.slot = -1; [b.u, b.v, b.rot, b.z] = h; renderOne(b, true);
+    if (k % 4 === 0) play('thud', .22 + Math.random() * .1, 1.1 + Math.random() * .4); if (k % 6 === 0) Hap.hit('LIGHT', 40); }, 220 + k * step));
+  setTimeout(() => { dumping = false; sv.classList.remove('tip'); render(false); prog(); save(); nudge(); }, 220 + order.length * step + 320); }
+// 넘길 수 있는 책장이면 살짝 밀었다 돌아와서 옆에 더 있다는 걸 보여 줘요
+function nudge() { touched = false; if (!L || !L.scroll || L.ov || held || L.px > 1) return; const d = Math.min(L.V.w * .35, L.CW - L.V.w); panBy(d); setTimeout(() => { if (!held && !pan && !touched) panBy(-d); }, 650); }
+
+/* ---- 다 꽂았을 때: 마지막 한 권 딸깍 + 반짝, 큰 책꽂이는 한눈에 보이게 ---- */
+let finId = 0;
+function finish(last) {
+  const id = ++finId, live = () => done && id === finId;
+  done = true; setTimeout(() => { play('click', 1, .8); play('ting', .8); Hap.hit('HEAVY', 0); }, 140);
+  sparkle(last.sx, last.sy - last.sh * .5, 46);
+  const order = (FREE() ? BK.filter((b) => b.where === 'slot').map(spotOf) : SL.filter((s) => s.item)).sort((a, b) => a.r - b.r || a.x - b.x), step = Math.min(55, 1300 / order.length), zoom = L.scroll;
+  const run = () => { const V = L.V; let i = 0;
+    for (const s of order) { const d = 120 + i++ * step; setTimeout(() => { if (!live()) return; const x = s.sx + (Math.random() - .5) * s.sw, y = s.sy - s.sh * (.25 + Math.random() * .6); if (inV(x, y)) sparkle(x, y, 22 + Math.random() * 16); }, d); }
+    setTimeout(() => { for (let k = 0; k < 16; k++) setTimeout(() => live() && sparkle(V.x + Math.random() * V.w, V.y + Math.random() * V.h, 18 + Math.random() * 26), k * 60); }, 200 + order.length * step);
+    setTimeout(() => { if (live()) { $('next').hidden = false; play('ting', .5, 1.2); if (spec.heap && !held) setTimeout(() => live() && !held && showPhotos(), 500); } }, 600 + order.length * step); };
+  if (zoom) setTimeout(() => { if (!live() || held) return; layout(true, true); render(false); run(); }, 520); else run();
+}
+// 전/후 사진: '처음 와르르'는 처음 자리로 잠깐 되돌려 찍고(한 번에 해서 화면엔 안 보여요), '다 꽂은 뒤'는 지금 화면을 찍어요
+function snap() { const c = stage.cloneNode(true); c.querySelectorAll('[id]').forEach((e) => { e.dataset.id = e.id; e.removeAttribute('id'); });
+  c.removeAttribute('id'); c.className = 'shot'; c.querySelectorAll('.spark,.fade').forEach((e) => e.remove()); c.querySelectorAll('.ease,.held,.can,.hot,.shake').forEach((e) => e.classList.remove('ease', 'held', 'can', 'hot', 'shake')); return c; }
+function showPhotos() { const ph = $('photos'); if (!spec.heap || !spec.heap0) return;
+  const W = innerWidth, H = innerHeight, ov = L.ov, keep = BK.map((b) => [b.where, b.slot, b.u, b.v, b.rot, b.z, b.cp, b.fx]);
+  const after = snap();
+  layout(false, true); SL.forEach((s) => s.g.classList.remove('full')); BK.forEach((b, i) => { b.where = 'floor'; [b.u, b.v, b.rot, b.z] = spec.heap0[i]; }); render(false);
+  const before = snap();
+  BK.forEach((b, i) => { [b.where, b.slot, b.u, b.v, b.rot, b.z, b.cp, b.fx] = keep[i]; }); SL.forEach((s) => s.g.classList.toggle('full', !!s.item)); layout(ov, true); render(false);
+  const land = L.land, padL = land ? $('home').getBoundingClientRect().right + 8 : 0, avail = W - padL - $('sr').offsetWidth; // 가로에선 왼쪽 단추 줄을 피해요
+  const pw = Math.min((avail - 148) / 2, W * (H - (land ? 130 : 220)) / H), k = pw / W; // 화살표 34 + 틈 28 + 테두리 36 + 기울어진 모서리 50 ph.innerHTML = ''; ph.style.paddingLeft = padL + 'px'; ph.style.paddingBottom = land ? '70px' : '60px';
+  const frame = (shot, cl) => { const f = document.createElement('div'), box = document.createElement('div'); f.className = 'pol ' + cl; box.className = 'ph'; Object.assign(box.style, { width: pw + 'px', height: H * k + 'px' });
+    Object.assign(shot.style, { width: W + 'px', height: H + 'px', transform: `scale(${k})` }); box.append(shot); f.append(box); return f; };
+  const arw = Object.assign(new Image(), { src: ARW, alt: '', className: 'arw' });
+  ph.append(frame(before, 'a'), arw, frame(after, 'b')); ph.hidden = false; play('pick', .5, 1.2); setTimeout(() => done && !ph.hidden && play('ting', .5, 1.4), 520); }
+let ARW = '';
+function hidePhotos() { const ph = $('photos'); if (!ph.hidden) { ph.hidden = true; ph.innerHTML = ''; } }
+$('photos').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); hidePhotos(); }); // 사진을 누르면 닫혀서 책장을 다시 볼 수 있어요
+function sparkle(x, y, size) { if (!IMG.spark) return; const im = new Image(); im.src = IMG.spark.src; im.className = 'spark'; Object.assign(im.style, { left: x - size / 2 + 'px', top: y - size / 2 + 'px', width: size + 'px', height: size + 'px' }); fxEl.append(im); setTimeout(() => im.remove(), 1000); }
+let going = false;
+$('next').onclick = async () => { if (!done || held || going) return; going = true; try { parent !== window && parent.slimeAdBreak && parent.slimeAdBreak('next'); } catch (e) {} if (/[?&]from=clean/.test(location.search)) return void location.replace('clean.html?relay' + (/[?&]mute/.test(location.search) || (window.SlimeSound && !SlimeSound.on()) ? '&mute' : '')); /* 12/07 랜덤 릴레이: 청소에서 왔으면 다 끝낸 뒤 '다음'은 청소의 다음 랜덤 판으로 */ /* 한 판 다 끝내고 '다음'을 누를 때만 광고 자리(reform과 같음) */
+  play('thud', .5); Hap.hit('MEDIUM', 0); await loadAll(); going = false; if (!done || held) return; buildLevel(lv + 1); tumble(); };
+function tumble() { // 새 물건이 위에서 툭툭 떨어져 흩어져요
+  const step = Math.min(45, 1100 / BK.length);
+  [...BK].sort((a, b) => a.z - b.z).forEach((b, i) => { if (b.where !== 'floor') return; const p = place(b), w = b.w * L.S, h = b.hh * L.S; b.el.classList.remove('ease'); b.el.style.transform = `translate(${p.x - w / 2}px,${-h - 40}px) rotate(${p.r + 60}deg)`; b.tf = ''; b.el.style.opacity = '0';
+    setTimeout(() => { b.el.style.opacity = ''; if (b.where !== 'floor' || !BK.includes(b)) return; b.el.classList.add('ease'); setT(b, place(b), false); if (i % 3 === 0) play('thud', .22, 1.2 + Math.random() * .3); }, 60 + i * step); });
+}
+
+/* ---- 앱 뒤로가기·청소 게임에서 왔을 때·터치 안전망 ---- */
+// 안드로이드 뒤로가기(index.html slimeBack): 게임 안에서 닫을 게 있으면 닫고 true. 책을 들고 있으면 제자리로 돌려놓는 것만 해요
+window.slimeBackSoft = () => { if (held) { const { b, from } = endHold(); restore(b, from); render(); prog(); save(); refinish(b); return true; } return false; };
+if (QS.get('from') === 'clean') { const pb = $('pickBack'); pb.hidden = false; if (window.PixelIcons) PixelIcons.apply(pb, 'back');
+  pb.onclick = () => location.replace('clean.html?pick' + (muted || (window.SlimeSound && !SlimeSound.on()) ? '&mute' : ''));
+  window.slimeBack = () => { if (window.slimeBackSoft && window.slimeBackSoft()) return true; pb.onclick(); return true; }; /* 12/07 점검: 앱 뒤로가기도 청소 판 고르기로(없으면 청소 게임이 통째로 닫혔음) */ }
+// location으로 넘어온 문서엔 index의 안전망이 안 붙어서 여기서 직접: 길게 누르기 메뉴·글자 선택·확대 몸짓·놀이판 스크롤 막기
+stage.addEventListener('touchstart', (e) => { if (!e.target.closest('button,a,input,textarea')) e.preventDefault(); }, { passive: false });
+['contextmenu', 'selectstart', 'gesturestart'].forEach((n) => document.addEventListener(n, (e) => { if (!e.target.closest?.('input,textarea')) e.preventDefault(); }));
+
+/* ---- 시작 ---- */
+addEventListener('resize', () => { if (!L) return; layout(); render(false); });
+$('home').onclick = () => { try { const P = parent; if (P !== window && typeof P.closeBall === 'function') { P.closeBall('home'); try { if (P.__toyGalOpen && P.__toyGalOpen()) P.__toyBack && P.__toyBack(); } catch (e) {} return; } } catch (e) {} history.back(); };
+(async () => {
+  const I = window.PixelIcons; if (I) { I.apply($('home'), 'home'); I.apply(pgL, 'back'); I.apply(pgR, 'back'); } if (window.SlimeSound) SlimeSound.button($('snd'));
+  const pix = (rows, fill) => { let r = ''; rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === 'k') r += `<rect x="${x}" y="${y}" width="1" height="1"/>`; })); return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><g fill="${fill}">${r}</g></svg>`); };
+  const ic = (src) => Object.assign(new Image(), { src, alt: '' });
+  $('undo').append(ic(pix(['................', '................', '....k...........', '...kk...........', '..kkkkkkkk......', '.kkkkkkkkkk.....', '..kkkkkkkkkk....', '...kk.....kkk...', '....k......kk...', '...........kk...', '...........kk...', '..........kk....', '........kkk.....', '................', '................', '................'], '#85255f')));
+  const AR = ['................', '................', '.......k........', '.......kk.......', '.......kkk......', '.kkkkkkkkkk.....', '.kkkkkkkkkkk....', '.kkkkkkkkkkkk...', '.kkkkkkkkkkk....', '.kkkkkkkkkk.....', '.......kkk......', '.......kk.......', '.......k........', '................', '................', '................']; $('next').append(ic(pix(AR, '#fff'))); ARW = pix(AR, '#ae387e');
+  await loadJsons();
+  const wantLv = QS.get('lv'), saved = wantLv == null ? loadSaved() : null, n0 = saved ? saved.lv : HEAPMODE && wantLv == null ? HEAP_LV : Math.max(0, (+wantLv || 1) - 1);
+  const freeLv = !saved && (HEAPMODE || n0 === HEAP_LV);
+  if (freeLv) await Promise.all(['spark', 'shelf:wide', ...COLORS.flatMap((c) => HS.map((h) => c + '-' + h)), ...SERIES.flatMap(SER), ...KINDS.flatMap((k) => KV(k)), ...ORG.map((o) => 'p-' + o)].map(need)); // 와르르 판은 책 폭을 재서 고르니 책 그림부터
+  const pre = saved ? null : freeLv || n0 < LEVELS.length ? levelSpec(n0) : null; // 무작위 판은 책 폭이 필요해서 그림을 다 읽고 만들어요
+  if (saved || pre) await Promise.all(keysFor(saved || pre).map(need)); else await loadAll();
+  buildLevel(n0, saved, pre); loadAll();
+  if ((SL.length || FREE()) && !preDump && solved()) finish(FREE() ? spotOf(BK[BK.length - 1]) : SL.filter((s) => s.item).pop()); // 다 꽂은 판을 다시 열면 바로 '다음' 버튼
+  window.__books = { get lv() { return lv; }, get done() { return done; }, get scroll() { return L.scroll; }, get ov() { return L.ov; }, get px() { return L.px; }, get py() { return L.py; }, slots: () => SL.length, items: () => BK.length,
+    overflow: () => SL.filter((s) => { const R = SH.rows[s.r]; return s.x - s.w / 2 < R.x - 1 || s.x + s.w / 2 > R.x + R.w + 1 || s.hh > R.h + 1; }).length,
+    solveAllButOne() { /* 시험용: 마지막 하나만 남기고 꽂기 */
+      if (FREE()) { cpFill(BK.filter((b) => b.where === 'floor').slice(0, -1)); render(false); prog(); save(); return; }
+      SL.slice(0, -1).forEach((s, i) => { if (s.item) return; const b = BK.find((x) => x.where === 'floor' && fits(x, s)); if (b) { b.where = 'slot'; b.slot = i; s.item = b; s.g.classList.add('full'); } }); render(false); prog(); save(); },
+    panTo(x, y) { cancelAnimationFrame(glide); touched = true; L.px = x; L.py = y; applyPan(); },
+    dump() { dump(); }, get pre() { return preDump; }, get free() { return FREE(); },
+    cps: () => CP.map((c) => ({ r: c.r, n: c.list.length, can: c.g.classList.contains('can'), x: L.sx + (c.R.x + c.R.w / 2) * L.S, y: L.sy + (c.R.y + c.R.h * .6) * L.S, room: c.R.w - CPX - 2 - cpUsed(c) })),
+    revealCp(r) { cancelAnimationFrame(glide); touched = true; const R = SH.rows[r]; L.px = (R.x + R.w / 2) * L.S - L.V.w / 2; L.py = (R.y + R.h / 2) * L.S - L.V.h / 2; applyPan(); },
+    solveSome(n) { /* 시험용: 바닥 물건 n개를 맞는 칸에 */ if (FREE()) { const f = BK.filter((b) => b.where === 'floor').sort((x, y) => y.z - x.z).slice(0, n); cpFill(f); render(false); prog(); save(); return f.length; } let k = 0; for (const b of [...BK].sort((x, y) => y.z - x.z)) { if (k >= n) break; if (b.where !== 'floor') continue; const i = SL.findIndex((s) => !s.item && fits(b, s)); if (i < 0) continue; b.where = 'slot'; b.slot = i; SL[i].item = b; SL[i].g.classList.add('full'); k++; } render(false); prog(); save(); return k; },
+    get kf() { return L.kf; }, get S() { return L.S; }, under: () => BK.filter((b) => b.un).length, floor: () => BK.filter((b) => b.where === 'floor').length, photos: () => !$('photos').hidden && $('photos').querySelectorAll('.pol').length,
+    get cap() { return spec.cap; }, info: () => SL.map((s) => ({ r: s.r, i: s.i, key: s.item ? s.item.key : null, x: s.sx, y: s.sy, w: s.sw, h: s.sh })), el: (key) => BK.find((b) => b.key === key).el,
+    reveal(i) { cancelAnimationFrame(glide); touched = true; const s = SL[i]; L.px = s.lx - L.V.w / 2; L.py = s.ly - s.sh / 2 - L.V.h / 2; applyPan(); },
+    sortAlmost() { /* 시험용(섞인 책장): 다 정리한 뒤 한 권만 빈 칸으로 옮겨 둬요 → 그 책을 돌려놓으면 끝 */
+      const groups = [...new Set(BK.map((b) => b.c))]; SL.forEach((s) => (s.item = null)); let r = 0;
+      groups.forEach((g) => { BK.filter((b) => b.c === g).forEach((b, i) => { const si = SL.findIndex((x) => x.r === r && x.i === i); b.where = 'slot'; b.slot = si; SL[si].item = b; }); r++; });
+      const last = comp(0).pop(), er = SH.rows.findIndex((_, k) => !comp(k).length), si = SL.findIndex((x) => x.r === er && x.i === 0);
+      const it = last.item; last.item = null; it.slot = si; SL[si].item = it; SL.forEach((s) => s.g.classList.toggle('full', !!s.item)); render(false); prog(); save(); return { from: er, to: 0 }; } };
+})();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <script>try{const v=localStorage.getItem('slime-skin');if(v==='aqua')document.documentElement.classList.add('skinaqua');else if(v==='98')document.documentElement.classList.add('skin98')}catch(e){}</script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>SLIME LAB</title>
+  <style>
+    @font-face{font-family:'Galmuri11';font-weight:700;src:url('fonts/Galmuri11-Bold.woff2') format('woff2')}
+    html,body{margin:0;height:100%;background:#fbe4ef;color:#85255f;font-family:'Galmuri11',system-ui,sans-serif;font-weight:700;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    body{background-image:linear-gradient(45deg,#f7d3e4 25%,transparent 25%,transparent 75%,#f7d3e4 75%),linear-gradient(45deg,#f7d3e4 25%,transparent 25%,transparent 75%,#f7d3e4 75%);background-size:48px 48px;background-position:0 0,24px 24px;overflow:hidden;display:flex;flex-direction:column}
+    .bar{display:flex;align-items:center;gap:12px;padding:max(14px,env(safe-area-inset-top)) 16px 10px}
+    .bar button{font:inherit;border:3px solid #ae387e;background:#ff9fd0;color:#fff;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 4px 0 #c795cb;border-radius:0;min-width:46px;min-height:46px;display:flex;align-items:center;justify-content:center;padding:0 10px}
+    .bar .pixel-icon{width:22px;height:22px}
+    h1{margin:0;font-size:24px;color:#ae387e;text-shadow:0 2px 0 #fff;flex:1}
+    .tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 16px 10px;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+    .tabs button{flex:none;font:inherit;font-size:14px;border:3px solid #ae387e;background:#fff;color:#ae387e;padding:8px 12px;border-radius:0;box-shadow:0 3px 0 #c795cb}
+    .tabs button.on{background:#ff7fbf;color:#fff;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e0479a,0 3px 0 #c795cb}
+    .sheet{flex:1;min-height:0;margin:0 12px max(12px,env(safe-area-inset-bottom));background:#fff;border:3px solid #ae387e;box-shadow:inset -4px -4px #ffd1ea,0 6px 0 #c795cb;display:flex;flex-direction:column}
+    .time{display:flex;margin:12px 12px 8px;border:3px solid #f3c0dc;background:#fdf0f6}
+    .time button{flex:1;font:inherit;font-size:14px;border:0;background:none;color:#c27aa5;padding:9px 0}
+    .time button.on{background:#b48cff;color:#fff;box-shadow:inset 3px 3px #d9c6ff,inset -3px -3px #8a5fe0}
+    .meta{display:flex;justify-content:space-between;align-items:center;padding:0 14px 8px;font-size:12px;color:#b5689a}
+    .pct{background:#efe6ff;color:#7a4fd6;border:2px solid #c9b3ff;padding:3px 8px;font-size:12px}
+    .list{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;padding:0 16px 12px} /* 1위 칸 반짝이·색종이가 옆으로 삐져나와 목록이 좌우로 흔들렸어요(사용자 11/12): 위아래로만 */
+    .champ{position:relative;display:flex;align-items:center;gap:12px;padding:16px 14px 14px;margin:50px 0 10px;background:linear-gradient(#fff,#ffeaf4);border:5px solid transparent;box-shadow:inset 0 0 0 3px #fff,0 6px 0 #c2267a;animation:chG 1.4s ease-in-out infinite}
+.champ::before{content:"";position:absolute;inset:-5px;padding:5px;pointer-events:none;background:repeating-linear-gradient(90deg,#ff5fa8 0 10px,#ff9fd0 10px 20px,#ffd23f 20px 30px,#ffc4e1 30px 40px,#e05cff 40px 50px,#ff7fbf 50px 60px);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:chR 1.4s steps(6) infinite}
+@keyframes chR{to{background-position:60px 0}}@keyframes chG{50%{filter:drop-shadow(0 0 10px rgba(255,95,168,.8))}}
+.champ .crown{position:absolute;left:50%;top:-44px;transform:translateX(-50%);line-height:0;animation:chB .9s steps(2) infinite;pointer-events:none}@keyframes chB{50%{transform:translate(-50%,-3px)}}
+.champ .cf{position:absolute;width:5px;height:5px;pointer-events:none;opacity:0;animation:chF 1.8s linear infinite}@keyframes chF{0%{opacity:0;transform:translate(0,0) rotate(0)}10%{opacity:1}100%{opacity:0;transform:translate(var(--dx),40px) rotate(180deg)}}
+.champ .tw{position:absolute;line-height:0;pointer-events:none;animation:chT 1.2s steps(1) infinite}@keyframes chT{50%{opacity:.15}}
+.champ .no1{position:absolute;left:10px;top:-14px;font-size:11px;color:#fff;background:#ed328f;padding:3px 7px 2px;border:2px solid #fff;box-shadow:0 0 0 2px #ae387e;letter-spacing:1px}
+@media(prefers-reduced-motion:reduce){.champ,.champ::before,.champ .crown,.champ .cf,.champ .tw{animation:none}.champ .cf{display:none}}
+.row .rk svg{display:block;margin:0 auto}
+    .champ .cup{width:52px;height:52px;flex:none;display:flex;align-items:center;justify-content:center;background:#fff;border:3px solid #ff7fbf;line-height:0}
+    .champ small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;color:#d0498f}.champ b{display:block;font-size:17px;color:#c2267a;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .champ .sc{margin-left:auto;text-align:right;font-size:20px;color:#ed328f;white-space:nowrap;text-shadow:0 2px 0 #ffd0e8}.champ .sc small{color:#a98be6}
+    .row{display:flex;align-items:center;gap:10px;padding:11px 12px;margin-bottom:6px;background:#fdf0f6;border:2px solid #f3c0dc;font-size:15px}
+    .row .rk{width:46px;flex:none;white-space:nowrap;letter-spacing:-.5px;color:#c27aa5;font-size:13px;text-align:center}.row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#85255f}.row .sc{color:#ae387e}
+    .row.me{background:#ffe1f0;border-color:#ff7fbf}.row.me .nm{color:#e0287c}
+    .mine{margin:0 12px 12px;padding:10px 12px;background:#ffe1f0;border:3px solid #ff7fbf;display:flex;justify-content:space-between;gap:10px;font-size:14px;color:#e0287c}
+    .msg{padding:22px 14px;text-align:center;color:#b5689a;font-size:14px;line-height:1.6}
+    html[lang=ko] .msg,html[lang=ko] .note{word-break:keep-all}
+    .msg button{margin-top:12px;font:inherit;border:3px solid #ae387e;background:#ff9fd0;color:#fff;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 4px 0 #c795cb;padding:10px 16px;font-size:15px}
+    .note{padding:0 14px 10px;text-align:center;font-size:11px;color:#c99ab8}
+    .where{display:flex;margin:12px 12px 0;border:3px solid #f3c0dc;background:#fdf0f6}
+    .where button{flex:1;min-width:0;font:inherit;font-size:14px;border:0;background:none;color:#c27aa5;padding:9px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .where button small{font-size:11px;opacity:.85;margin-left:4px}
+    .where button.on{background:#ff7fbf;color:#fff;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e0479a}
+    .where+.time{margin-top:6px}
+    .row .cc{flex:none;font-size:11px;color:#c99ab8;margin-left:-4px}
+    .foot{display:flex;align-items:center;gap:8px;padding:0 12px 10px}
+    .foot .note{flex:1;min-width:0;padding:0;text-align:left}
+    .nkbtn{flex:none;margin-left:auto;font:inherit;font-size:12px;border:2px solid #ae387e;background:#fff;color:#ae387e;padding:6px 10px;box-shadow:0 2px 0 #c795cb}
+    .nk{position:fixed;inset:0;z-index:20;background:rgba(133,37,95,.38);display:flex;align-items:flex-end;justify-content:center}
+    .nk[hidden]{display:none}
+    .nkc{width:100%;max-width:520px;max-height:100%;overflow:auto;background:#fff;border:3px solid #ae387e;border-bottom:0;box-shadow:inset 3px 3px #ffd1ea;padding:16px 14px max(14px,env(safe-area-inset-bottom))}
+    .nkc h2{margin:0 0 10px;font-size:16px;color:#ae387e;text-align:center}
+    .nkp{margin:0 0 12px;padding:12px 10px;text-align:center;font-size:20px;color:#e0287c;background:#ffe1f0;border:3px solid #ff7fbf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .nkl{font-size:12px;color:#b5689a;margin:0 0 6px}
+    .chips{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);gap:6px;overflow-x:auto;padding:0 0 8px;margin:0 0 6px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+    .chips button{font:inherit;font-size:14px;border:2px solid #f3c0dc;background:#fdf0f6;color:#85255f;padding:8px 12px;white-space:nowrap}
+    .chips button.on{background:#ff7fbf;border-color:#ae387e;color:#fff}
+    .nkb{display:flex;gap:8px;margin:4px 0 10px}
+    .nkb button{flex:1;font:inherit;font-size:14px;border:3px solid #b48cff;background:#f3ecff;color:#7a4fd6;padding:10px 6px}
+    .nko{display:block;width:100%;font:inherit;font-size:16px;border:3px solid #ae387e;background:#ff9fd0;color:#fff;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 4px 0 #c795cb;padding:12px}
+    /* 11/16 닉네임 고르기 버튼도 스킨 색(아쿠아·클래식에서 분홍·보라 테두리가 남던 것) */
+    html.skinaqua .nkb button{border:1px solid #2a86c8!important;border-radius:12px;background:linear-gradient(#fff,#dff3ff)!important;color:#0b4f8a!important}html.skinaqua .nkp{border:2px solid #4fb3ef!important;background:#eef9ff!important;color:#0b4f8a!important;border-radius:12px}
+    html.skin98 .nkb button{border:0!important;background:#c0c0c0!important;color:#000!important;box-shadow:inset -1px -1px #000,inset 1px 1px #fff,inset -2px -2px #808080,inset 2px 2px #dfdfdf}html.skin98 .nkp{border:0!important;background:#fff!important;color:#000080!important;box-shadow:inset 1px 1px #808080,inset 2px 2px #000,inset -1px -1px #fff}
+    .nks{margin:12px 0 0;font-size:11px;line-height:1.5;color:#c99ab8;text-align:center}
+    .champ b.notranslate{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
+  
+    /* 12/09 마감: 안내 줄이 낱말 중간에서 끊기지 않게 */.nks{word-break:keep-all}
+</style>
+  <script src="sound-setting.js"></script><script src="i18n-strings.js"></script><script src="i18n.js"></script><script src="game-center.js"></script><script src="slime-rank.js"></script>
+<style>/* 12/09 갤럭시 좁은 폭: '우리나라 대한민국'이 잘리던 것·내 이름 줄 */@media (max-width:340px){#where button small{display:none}#mine span{white-space:normal!important}}</style>
+</head>
+<body>
+  <div class="bar"><button id="back" aria-label="홈으로">⌂</button><h1 id="ttl">세계 랭킹</h1></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="sheet">
+    <div class="where" id="where"></div>
+    <div class="time" id="time"></div>
+    <div class="meta"><span id="sub"></span><span class="pct" id="pct" hidden></span></div>
+    <div class="list" id="list"></div>
+    <div class="mine" id="mine"></div>
+    <div class="foot"><div class="note" id="note"></div><button class="nkbtn" id="nkBtn"></button></div>
+  </div>
+  <div class="nk" id="nk" hidden><div class="nkc" role="dialog" aria-modal="true">
+    <h2 id="nkTitle"></h2><div class="nkp notranslate" id="nkPrev"></div>
+    <div class="nkl" id="nkLA"></div><div class="chips notranslate" id="nkA"></div>
+    <div class="nkl" id="nkLN"></div><div class="chips notranslate" id="nkN"></div>
+    <div class="nkb"><button id="nkNum"></button><button id="nkRnd"></button></div>
+    <button class="nko" id="nkOk"></button><p class="nks" id="nkPriv"></p>
+  </div></div>
+<script src="pixel-icons.js"></script><script src="rank-badge.js"></script>
+<script>
+// 세계 랭킹(사용자 11/11 '닉네임으로 내 랭킹', '자기 나라 랭킹, 세계 랭킹'): 아이폰·안드로이드 모두 우리 랭킹 서버(slime-rank.js)에서 받아와요.
+// 한 사람마다 게임마다 최고 기록 한 개만 보여요. 게임 센터 점수 올리기(아이폰)는 게임 쪽에서 그대로 해요.
+// 인터넷이 안 되거나 서버가 아직 없으면 내 기록만 보여요.
+(() => {
+const $ = id => document.getElementById(id), T = s => (window.I18N && I18N.lang !== 'ko' && I18N.t) ? I18N.t(s) : s, P0 = window.parent !== window ? window.parent : null;
+const R = window.SlimeRank, say = k => R ? R.say(k) : k;
+const CATS = [
+  /* 랭킹은 게임만(사용자 11/11): 장난감 누른 횟수 탭(왁뿌볼·말랑이·슬라임·뽁뽁이·썰기)은 뺐어요 */
+  { id: 'key', name: '키캡 많이 누르기', toy: 1, only: 'all' }, { id: 'keycap10s', name: '키캡 스피드', best: 'keycap-10s-best' }, { id: 'egg', name: '계란 깨기', board: 'egg_tap_total', best: 'egg-tap-total', only: 'all' }, { id: 'tower', name: '왁뿌 타워', board: 'tower_wax_time', time: 1 },
+  { id: 'jellyfish', name: '젤리 물고기', best: 'jelly-fish-best' }, { id: 'jellymerge', name: '젤리 합치기', best: 'jelly-merge-best' }, { id: 'jellyblock', name: '젤리 블록', best: 'jelly-block-best' },
+  { id: 'jellyworm', name: '젤리 꿈틀이', best: 'jelly-worm-best' }, { id: 'jellystack', name: '젤리 쌓기', best: 'jelly-stack-best' }, { id: 'waterstack', name: '물풍선 쌓기', best: 'water-stack-best' },
+  { id: 'jellybrick', name: '젤리 벽돌깨기', best: 'jelly-brick-best' }, { id: 'jellyfly', name: '젤리 날기', best: 'jelly-fly-best' }, { id: 'jellymatch', name: '팡팡 매치', best: 'jelly-match-best' }, { id: 'nyamface', name: '냠냠페이스 과자먹기', best: 'nyamface-best' },
+  { id: 'slimeescape', name: '디저트 오픈', best: 'slimeescape-best', lv: 1, only: 'all' }]; /* 판 번호는 주마다 0이 되지 않아서 '전체'만 */ /* 12/08 슬라임 탈출: 깬 판 번호로 겨뤄요 */
+/* 12/08 사용자 '나라별 국기가 있는 것도 좋은 방법': 나라 코드 두 글자를 국기 글자로(그림 파일 없이 기기 글꼴이 그려요) */
+const flag = cc => /^[A-Z]{2}$/.test(cc || '') ? String.fromCodePoint(...[...cc].map(ch => 0x1F1E6 + ch.charCodeAt(0) - 65)) : '';
+const q = new URLSearchParams(location.search), WHERE_KEY = 'slime-rank-where';
+const lsx = () => { try { return (P0 && P0.localStorage) || localStorage; } catch (e) { return null; } };
+let cat = CATS.find(c => c.id === q.get('cat')) || CATS[0], scope = 'all', seq = 0, synced = null; // 처음엔 '전체'(내 최고 기록 하나가 바로 보이게)
+let where = (() => { try { return lsx().getItem(WHERE_KEY) === 'world' ? 'world' : 'home'; } catch (e) { return 'home'; } })();
+const CC = R ? R.country() : '', CNAME = CC && R ? R.countryName(CC) : '';
+if (!CC) where = 'world';
+const KO = !(window.I18N && I18N.lang && I18N.lang !== 'ko'), unit = () => cat.time ? (KO ? '초' : 's') : cat.lv ? (KO ? '판' : ' Lv') : KO ? (cat.toy ? '개' : '점') : (cat.toy ? '' : ' pts'), rkTxt = n => KO ? n + '등' : '#' + n;
+const fmt = n => cat.time ? (n ? (n / 100).toFixed(2) : '-') : Number(n || 0).toLocaleString(); // 타워는 1/100초 단위 기록이라 초로 보여요
+const lsNum = k => { try { return +lsx().getItem(k) || 0; } catch (e) { return 0; } };
+const towerBest = () => { try { const l = JSON.parse(lsx().getItem('slime-asmr-tower-best') || '[]'); const g = (Array.isArray(l) ? l : []).filter(e => e && e.t >= 3000).sort((a, b) => a.t - b.t)[0]; return g ? Math.round(g.t / 10) : 0; /* 3초 안 되는 시험용 가짜 기록은 빼요(11/12) */ } catch (e) { return 0; } };
+const keyTotal = () => { try { const tc = P0 && P0.ToyCount; return tc ? tc.get('key').total : 0; } catch (e) { return 0; } };
+const localOf = c => c.toy ? keyTotal() : c.time ? towerBest() : lsNum(c.best); // 기기에는 역대 최고만 있어요
+const boardOf = c => c.board ? c.board : c.toy ? 'toy_' + c.id + '_total' : c.id + '_best';
+const period = () => cat.only || scope;
+
+function tabs() { const el = $('tabs'); el.innerHTML = ''; CATS.forEach(c => { const b = document.createElement('button'); b.textContent = T(c.name); b.className = c === cat ? 'on' : ''; b.onclick = () => { const was = cat; cat = c; if (was.only && !c.only) scope = 'all'; tabs(); times(); load(); }; el.appendChild(b); if (c === cat) setTimeout(() => b.scrollIntoView({ inline: 'center', block: 'nearest' }), 0); }); }
+function wheres() { const el = $('where'); el.innerHTML = ''; el.hidden = !CC; if (!CC) return;
+  [['home', KO ? say('home') : CNAME, KO ? CNAME : ''], ['world', say('world'), '']].forEach(([k, n, sub]) => { const b = document.createElement('button'); b.textContent = (k === 'home' && flag(CC) ? flag(CC) + ' ' : '') + n; if (k === 'home') b.setAttribute('aria-label', say('home') + ' ' + CNAME); /* 다른 언어는 나라 이름만(버튼이 좁아서) */ if (sub && sub !== n) { const s = document.createElement('small'); s.className = 'notranslate'; s.textContent = sub; b.appendChild(s); } b.className = k === where ? 'on' : ''; b.onclick = () => { where = k; try { lsx().setItem(WHERE_KEY, k); } catch (e) {} wheres(); load(); }; el.appendChild(b); }); }
+function times() { const el = $('time'); el.innerHTML = ''; if (cat.only) { scope = cat.only; el.hidden = true; return; } el.hidden = false; [['week', say('week')], ['all', T('전체')]].forEach(([k, n]) => { const b = document.createElement('button'); b.textContent = n; b.className = k === scope ? 'on' : ''; b.onclick = () => { scope = k; times(); load(); }; el.appendChild(b); }); }
+// 내 줄: 순위 · 내 닉네임 | 내 최고 기록 하나
+function mine(rank, score) { const v = score != null ? score : localOf(cat); $('mine').innerHTML = ''; const a = document.createElement('span'), b = document.createElement('span');
+  a.style.cssText = 'min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'; b.style.whiteSpace = 'nowrap';
+  a.textContent = rank ? rkTxt(rank) + ' · ' : '';
+  const n = document.createElement('b'); n.className = 'notranslate'; n.textContent = R ? R.name(R.nick()) : ''; a.appendChild(n);
+  const none = !rank && !(v > 0); // 기록이 없으면 '-초' 대신 '아직 기록 없음'
+  if (!rank && !none) a.appendChild(document.createTextNode(' · ' + (period() === 'week' && score == null ? say('allBest') : T('내 기록')))); // 이번 주 탭에서 보이는 건 기기의 역대 최고예요
+  b.textContent = none ? say('none') : fmt(v) + unit(); $('mine').append(a, b); }
+let lastSig = ''; /* 같은 순위를 또 그리지 않게(렉 줄이기 11/14) */
+function msg(text, btn, fn) { lastSig = ''; const l = $('list'); l.innerHTML = ''; const d = document.createElement('div'); d.className = 'msg'; d.textContent = text; if (btn) { const b = document.createElement('button'); b.textContent = btn; b.onclick = fn; d.appendChild(document.createElement('br')); d.appendChild(b); } l.appendChild(d); }
+const nm = e => R ? R.name(e.nickname) : '?';
+function rowEl(e) { const r = document.createElement('div'); r.className = 'row' + (e.me ? ' me' : ''); const rk = document.createElement('span'); rk.className = 'rk'; const A2 = window.SlimeRankArt; if (A2 && e.rank >= 2 && e.rank <= 10) { rk.innerHTML = A2.icon(e.rank, e.rank === 2 ? 4 : e.rank === 3 ? 2 : 3); rk.title = rkTxt(e.rank); const nn = document.createElement('small'); nn.textContent = rkTxt(e.rank); nn.style.cssText = 'display:block;font-size:10px;margin-top:2px'; rk.appendChild(nn); } else rk.textContent = rkTxt(e.rank); /* 2~10위도 픽셀 그림(이모지 대신) */
+  const n = document.createElement('span'); n.className = 'nm notranslate'; n.textContent = nm(e); const sc = document.createElement('span'); sc.className = 'sc'; sc.textContent = fmt(e.score) + unit(); r.append(rk, n);
+  if (where === 'world' && e.country) { const c = document.createElement('span'); c.className = 'cc notranslate'; let cn = ''; try { cn = R && R.countryName ? R.countryName(e.country) : ''; } catch (er) {} c.textContent = (flag(e.country) ? flag(e.country) + ' ' : '') + (cn && cn !== e.country ? cn : e.country); c.title = e.country; r.appendChild(c); } /* 'DE' 대신 '독일'처럼 나라 이름으로(사용자 11/12: 어느 나라 사람인지 안 나와요) */ r.appendChild(sc); return r; }
+function champ(e) { const c = document.createElement('div'); c.className = 'champ' + (e.me ? ' me' : ''); const A = window.SlimeRankArt; c.innerHTML = '<div class="cup">' + (A ? A.icon(3, 3) : '') + '</div><div style="min-width:0"><small></small><b class="notranslate"></b></div><div class="sc"></div>';
+  if (A) { const cr = document.createElement('div'); cr.className = 'crown'; cr.innerHTML = A.icon(1, 5); c.appendChild(cr); const n1 = document.createElement('div'); n1.className = 'no1'; n1.textContent = 'No.1'; c.appendChild(n1); /* 1위 칸을 화려하게(사용자 11/12): 큰 금관·무지개 띠·빛·색종이·반짝이 */
+    const CF = ['#ff5fa8', '#ffd23f', '#7fd0ff', '#a77bff', '#5fd38a', '#ff9f4a']; for (let i = 0; i < 14; i++) { const f = document.createElement('div'); f.className = 'cf'; f.style.background = CF[i % CF.length]; f.style.left = (3 + (i * 53) % 94) + '%'; f.style.top = (i % 2 ? -4 : 55) + '%'; f.style.setProperty('--dx', ((i % 5) - 2) * 7 + 'px'); f.style.animationDelay = (i * .19 % 1.8).toFixed(2) + 's'; c.appendChild(f); }
+    [['-6px', '-18px'], ['calc(100% - 14px)', '-20px'], ['-6px', 'calc(100% - 10px)'], ['calc(100% - 14px)', 'calc(100% - 10px)']].forEach(([l, t], i) => { const d = document.createElement('div'); d.className = 'tw'; d.innerHTML = A.px(A.spark, { o: 'rgba(0,0,0,0)', X: i % 2 ? '#ff7fbf' : '#ffd23f', W: '#fff' }, 3); d.style.left = l; d.style.top = t; d.style.animationDelay = (i * .3) + 's'; c.appendChild(d); }); }
+  const top = period() === 'week' ? say('weekTop') : T('전체 1위'), place = where === 'home' ? CNAME : say('world');
+  c.querySelector('small').textContent = top + ' · ' + place + ' · ' + T(cat.name); c.querySelector('b').textContent = nm(e); if (where === 'world' && e.country) { let cn = ''; try { cn = R && R.countryName ? R.countryName(e.country) : ''; } catch (er) {} const k = document.createElement('span'); k.className = 'cc notranslate'; k.style.cssText = 'display:block;margin:2px 0 0;font-size:12px'; k.textContent = (flag(e.country) ? flag(e.country) + ' ' : '') + (cn && cn !== e.country ? cn : e.country); c.querySelector('b').after(k); } /* 1위 칸에도 나라(사용자 11/12: 용감한 푸딩 나라가 안 나와요) */ c.querySelector('.sc').textContent = fmt(e.score) + unit(); return c; }
+// 랭킹 화면을 열면 기기에 있는 최고 기록을 한 번 올려요(역대 기록으로만, 이번 주에는 게임이 끝날 때 올라가요)
+// 실패하면 이 화면에서는 60초가 지나야 다시 보내요(탭을 바꿀 때마다 POST /score 를 다시 보내지 않게). '다시 확인'은 바로 다시 해요
+let syncFailAt = 0; const SYNC_WAIT = 60000;
+function syncOnce() { if (!synced) { if (syncFailAt && Date.now() - syncFailAt < SYNC_WAIT) return Promise.resolve(null);
+  synced = R.sync(CATS.map(c => ({ board: boardOf(c), score: localOf(c) }))).then(r => { if (!r || !r.ok) { synced = null; syncFailAt = Date.now(); } return r; }, () => { synced = null; syncFailAt = Date.now(); }); } return synced; }
+function retry() { syncFailAt = 0; if (R && R.retryNow) R.retryNow(); load(); }
+const offMsg = () => msg(say('offline'), T('다시 확인'), retry);
+// 빨리 보이게(사용자 11/12 '랭킹 불러오는 거 너무 오래 걸려'): 지난번에 본 순위를 바로 그려 두고, 기록 올리기와 순위 받기를 동시에 해서 바뀐 것만 다시 그려요
+const RKC = 'slime-rank-cache:'; const ckey = () => RKC + boardOf(cat) + ':' + period() + ':' + (where === 'home' ? CC : 'w');
+function draw(r) { const list = r.entries || [], l = $('list'); const sig = where + '|' + boardOf(cat) + '|' + period() + '|' + JSON.stringify(list);
+  if (sig !== lastSig) { /* 처음 30명이 그대로면 다시 안 그려요(이어 불러온 줄과 스크롤 위치도 그대로) */ lastSig = sig; l.innerHTML = '';
+    if (!list.length) { msg(T('아직 순위가 없어요. 첫 1등이 되어 보세요!')); lastSig = ''; }
+    else { l.appendChild(champ(list[0])); list.slice(1).forEach(e => l.appendChild(rowEl(e))); moreInit(r); } }
+  if (r.mine && r.mine.rank) { mine(r.mine.rank, r.mine.score); if (r.total > 1) { const p = Math.max(1, Math.ceil(r.mine.rank / r.total * 100)); if (p <= 50) { $('pct').textContent = T('상위') + ' ' + p + '%'; $('pct').hidden = false; } } /* '상위 100%'처럼 어색한 건 안 보여요(사용자 11/12) */ } }
+// 쭉쭉 더 보기: 맨 아래까지 내려가면 30명씩 이어서 불러와요(서버가 offset 을 모르는 옛 버전이면 첫 30명에서 멈춰요)
+let more = { n: 0, total: 0, busy: false, done: true, io: null };
+function moreInit(r) { if (more.io) { more.io.disconnect(); more.io = null; } const l = $('list'), old = l.querySelector('.sentinel'); if (old) old.remove();
+  more.n = (r.entries || []).length; more.total = r.total || 0; more.busy = false; more.done = more.n < 30 || more.n >= more.total;
+  if (more.done || !('IntersectionObserver' in window)) return;
+  const s = document.createElement('div'); s.className = 'sentinel'; s.style.cssText = 'height:44px;text-align:center;color:#a86a99;font-size:12px;line-height:44px'; s.textContent = '…'; l.appendChild(s);
+  more.io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) loadMore(); }, { rootMargin: '240px' }); more.io.observe(s); }
+async function loadMore() { if (more.busy || more.done) return; more.busy = true; const my = seq, s0 = $('list').querySelector('.sentinel');
+  let r = null; try { r = await R.top(boardOf(cat), period(), where === 'home' ? CC : '', more.n); } catch (e) {}
+  more.busy = false; if (my !== seq) return; const l = $('list'), s = l.querySelector('.sentinel');
+  if (!r || !r.ok) { setTimeout(() => { if (more.io && s && s.isConnected) { more.io.unobserve(s); more.io.observe(s); } }, 3000); return; } // 끊겼으면 잠시 뒤 다시 시도
+  const es = r.entries || [];
+  if (!es.length || es[0].rank <= more.n) { more.done = true; if (s) s.remove(); if (more.io) more.io.disconnect(); return; } // 더 없거나 옛 서버면 끝
+  es.forEach(e => l.insertBefore(rowEl(e), s)); more.n += es.length;
+  if (es.length < 30 || more.n >= (r.total || more.total)) { more.done = true; if (s) s.remove(); if (more.io) more.io.disconnect(); } }
+async function load() { const my = ++seq; $('pct').hidden = true;
+  const wk = period() === 'week';
+  $('sub').textContent = cat.time ? (wk ? say('weekFast') : T('역대 가장 빠른 기록')) : cat.lv ? T('가장 높이 깬 판') : cat.toy ? T('누적 누른 횟수 랭킹') : (wk ? say('weekBest') : T('역대 최고 점수'));
+  $('note').textContent = wk ? say('note') : '';
+  mine(0);
+  if (!R || !R.configured) { msg(say('soon')); return; }
+  let cached = null; try { cached = JSON.parse(localStorage.getItem(ckey()) || 'null'); } catch (e) {}
+  if (cached && cached.entries) draw(cached); else if (R.offline) { offMsg(); return; } else msg(T('불러오는 중…'));
+  const key = ckey(), get = () => R.top(boardOf(cat), period(), where === 'home' ? CC : '');
+  const sy = syncOnce(); let r = await get(); if (my !== seq) return;
+  if (r && r.ok) { draw(r); try { localStorage.setItem(key, JSON.stringify({ entries: r.entries, mine: r.mine, total: r.total })); } catch (e) {} }
+  else if (!cached) { if (r && r.error === 'bad_board') { msg(say('soon')); return; } /* 서버가 아직 모르는 새 종목: '준비하고 있어요' */ msg(r && r.slow ? say('slow') : r && r.offline ? say('offline') : T('순위를 불러오지 못했어요. 잠시 후 다시 열어 주세요'), T('다시 확인'), retry); return; }
+  const sr = await sy; if (my !== seq) return; if (sr && sr.ok && !sr.empty) { r = await get(); if (my !== seq) return; if (r && r.ok) { draw(r); try { localStorage.setItem(key, JSON.stringify({ entries: r.entries, mine: r.mine, total: r.total })); } catch (e) {} } } /* 내 기록이 막 올라갔으면 한 번 더 받아요 */
+}
+
+// ---- 닉네임 고르기: 낱말만 골라요(글자 쓰는 칸 없음) ----
+let pick = null;
+function chips(el, count, label, key) { el.innerHTML = ''; for (let i = 0; i < count; i++) { const b = document.createElement('button'); b.textContent = label(i); b.className = pick[key] === i ? 'on' : ''; b.onclick = () => { pick[key] = i; drawPick(); }; el.appendChild(b); } }
+function drawPick(scroll) { $('nkPrev').textContent = R.name(pick); chips($('nkA'), R.adjCount, i => R.adjLabel(i), 'a'); chips($('nkN'), R.nounCount, i => R.nounLabel(i), 'n');
+  if (scroll) ['nkA', 'nkN'].forEach(id => { const on = $(id).querySelector('.on'); if (on) $(id).scrollLeft = Math.max(0, on.offsetLeft - $(id).clientWidth / 2 + on.offsetWidth / 2); }); }
+function openPick(first) { if (!R) return; pick = Object.assign({}, R.nick()); $('nkTitle').textContent = first ? say('first') : say('title'); $('nk').hidden = false; drawPick(true); }
+function closePick(save) { $('nk').hidden = true; if (!R) return; if (save) R.markAsked(); /* 바깥을 눌러 닫으면 '물어봤음'으로 치지 않아요(다음에 다시 물어봐요) */ if (save && pick) { const was = R.code(R.nick()); R.setNick(pick); mine(0); if (R.code(pick) !== was && R.configured) R.flush().then(() => load()); else load(); } }
+$('nkLA').textContent = say('adj'); $('nkLN').textContent = say('noun'); $('nkNum').textContent = say('num'); $('nkRnd').textContent = say('rnd'); $('nkOk').textContent = say('ok'); $('nkPriv').textContent = say('privacy'); $('nkBtn').textContent = say('change');
+$('nkNum').onclick = () => { pick.d = R.randomNick().d; drawPick(); };
+$('nkRnd').onclick = () => { pick = R.randomNick(); R.markAsked(); drawPick(true); }; // '아무거나'도 고른 걸로 쳐요
+$('nkOk').onclick = () => closePick(true);
+$('nk').onclick = e => { if (e.target === $('nk')) closePick(false); };
+$('nkBtn').onclick = () => openPick(false);
+if (!R) $('nkBtn').hidden = true;
+
+if (window.PixelIcons) PixelIcons.apply($('back'), 'home');
+$('back').onclick = () => { try { if (P0 && P0.closeBall) return P0.closeBall('home'); } catch (e) {} history.back(); };
+$('ttl').textContent = T('세계 랭킹');
+tabs(); wheres(); times(); load();
+if (R && !R.asked) openPick(true); // 랭킹 화면을 처음 열 때 한 번만 물어봐요(앱 시작은 막지 않아요)
+try { P0 && P0.slimeToyReady && P0.slimeToyReady(); } catch (e) {}
+window.addEventListener('slime-nick-changed', () => { try { mine(0); load(); } catch (e) {} }); /* 닉네임이 겹쳐서 번호가 바뀌면 바로 다시 보여 줘요(11/12) */
+if (q.has('dev')) window.__rank = { set(c, s, w) { cat = CATS.find(x => x.id === c) || cat; scope = s || scope; if (w) where = w; tabs(); wheres(); times(); load(); }, pick: openPick, close: closePick };
+})();
+</script>
+<script src="emoji-art.js"></script>
+</body>
+</html>

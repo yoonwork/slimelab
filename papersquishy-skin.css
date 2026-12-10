@@ -1,0 +1,146 @@
+/* 11/15 종이 스퀴시 만들기 화면 정리: 한 화면에 다 보이게(종이 작게·제목 작게), 단계 탭 크게, 버튼은 도트 키캡, 아래 '다음' 줄이 내용을 안 가리게 */
+.heading{padding:6px 8px 6px!important}.heading .eyebrow,.heading .paper-star{display:none!important}.heading h1{margin:0!important;font-size:20px!important}
+.tabs{margin:6px auto 8px!important;width:min(94%,420px)!important}
+#workspace:has(#maker:not([hidden])){height:auto!important;min-height:0!important;display:flex;flex-direction:column;gap:10px}
+#workspace:has(#maker:not([hidden])) .desk{height:clamp(200px,29dvh,300px)!important;border-radius:16px!important}
+#maker{padding:12px 12px 0!important;border-radius:0!important;border:3px solid #a3245f!important;background:#fff7fb!important}
+/* 단계 줄: 크고 또렷하게(지나간 단계는 분홍 채움, 지금은 진한 분홍, 앞은 흐리게) */
+.steps{gap:4px!important;margin:0 0 12px!important}
+.steps span{font-size:11px!important;padding:8px 2px!important;border:2px solid #e8b3d0!important;background:#fff!important;color:#b0708f!important;border-radius:8px!important;font-weight:700}
+.steps span.done{background:#ffe0f0!important;color:#8a1a55!important;border-color:#e63a96!important}
+.steps span.on{background:#ff6fb5!important;color:#fff!important;border-color:#a3245f!important;box-shadow:0 3px 0 #a3245f}
+/* 키캡 버튼 */
+.mats button,.shapes button,.actions button,.photo-fill button,.tools button{border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important;color:#7a1f55!important;image-rendering:pixelated;
+ border-style:solid!important;border-width:5px 8px 13px 8px!important;border-image:url(img/mk/kc-white.png) 40 60 85 60 fill / 5px 8px 13px 8px stretch!important;min-height:0!important}
+.mats button.selected,.shapes button.selected,.actions button.primary,.tools button.selected{color:#fff!important;border-image-source:url(img/mk/kc-pink.png)!important;border-image-slice:40 60 95 60 fill!important}
+.shapes{grid-template-columns:repeat(4,1fr)!important;gap:6px!important}
+.shapes button{padding:0!important;min-height:52px!important}.shapes canvas{width:34px!important;height:34px!important}
+.shapes button.draw-own{grid-column:1/-1!important}
+.mats button{font-size:15px!important;padding:6px 0 0!important}
+.actions{display:flex!important;flex-wrap:wrap!important;gap:8px!important;max-width:none!important;margin:10px 0 0!important;padding:8px 0 calc(8px + env(safe-area-inset-bottom))!important;position:sticky;bottom:0;background:#fff7fb;box-shadow:0 -2px 0 #f3c6dc;z-index:4} /* 11/19 아래 고정 줄 뒤로 위 버튼이 반쯤 비쳐 보이던 것: 꽉 찬 바탕 + 윗줄 */
+.actions button{font-size:15px!important;padding:6px 0 0!important}
+.actions button{flex:1 1 40%!important}.actions button[hidden]{display:none!important}
+.control-label{display:block!important;font-size:12px!important;font-weight:700;color:#8a1a55!important;margin:2px 0 6px!important}
+.s0.control-label,.control-label.s0{margin-top:6px!important}
+.tabs button,.tabs button.selected{border-radius:0!important}
+
+/* 이미 고른 재료는 다시 안 보여요 */
+.premat .s0:has(#mats),.premat #mats{display:none!important}
+/* 11/26 그림판에서 그려 온 그림: 모양은 이미 정해졌으니 모양 고르기·사진으로 만들기를 다시 묻지 않아요 */
+#maker.drawn-in .control-label[data-t="모양"],#maker.drawn-in #shapes,#maker.drawn-in #photoFill{display:none!important}
+/* 11/15 완성 화면 친구 초대하기 버튼 숨김(사용자 요청) */
+#finished #shareCard{display:none!important}
+/* 11/26 사용자 '돌려 보기 없어도 될 것 같고 보관하기랑 왁스에 넣기만': 완성 화면은 두 버튼만(스퀴시 바깥을 끌면 여전히 돌아가고, 교환은 위 탭, 새로 만들기는 위 '만들기' 탭) */
+#finished #spin,#finished #goTrade,#finished #new{display:none!important}
+
+/* 11/15 사용자 "선을 오버했어": 도트 키캡 틀을 작게 줄일 때 가까운 점만 골라 그리면 테두리 선이 끊기거나 삐져나와요 → 부드럽게 줄여서 선이 고르게 */
+button,.native-button-face,.today-tag,.chal-tag,.px,.kc{image-rendering:auto!important}
+
+/* Glass exchange table overlooking the coast in the Aero arcade. */
+html.skinaero[data-aero-game] body.trade-view {
+  --table-ink: #224b61;
+  background: linear-gradient(#c3f0f994, #d8f5ef78 55%, #83d6d5bd),
+    url("img/aero/reef-strip.webp") center bottom / auto 62% repeat-x, #94d5e5;
+  color: var(--table-ink);
+}
+html.skinaero[data-aero-game] .trade-view .desk.trading::before {
+  background: linear-gradient(117deg, #f5ffffeb, #dcefebf2 34%, #f3fbf2f2 75%, #b8e1e3ed);
+  border: 2px solid #d9f6f8;
+  border-radius: 22px;
+  box-shadow: inset 0 0 0 2px #8ebcc7, inset 0 -7px 0 #c3dcdf, 0 4px 0 #5d97a7;
+}
+html.skinaero[data-aero-game] .trade-view :is(.wordmark, #tradeHint, #tradeSceneLabels) {
+  color: var(--table-ink);
+  text-shadow: 0 1px white;
+}
+html.skinaero[data-aero-game] .trade-view :is(.tabs, #tradePanel) {
+  background: var(--game-panel) !important;
+  border: 1px solid var(--game-edge) !important;
+  border-radius: 13px;
+  box-shadow: var(--game-rim);
+}
+html.skinaero[data-aero-game] .trade-view .tabs button {
+  border: 0;
+  color: var(--table-ink);
+  border-radius: 10px !important;
+}
+html.skinaero[data-aero-game] .trade-view :is(.tabs button.selected, .offers button.selected) {
+  background: var(--game-primary) !important;
+  border: 1px solid #78a460 !important;
+  border-image: none !important;
+  box-shadow: inset 0 1px white, 0 1px #84a787 !important;
+  color: #274822 !important;
+}
+html.skinaero[data-aero-game] .trade-view :is(#friendName, .my-side, #tradeButtons button span, .offers button) {
+  color: var(--table-ink);
+  border: 1px solid var(--game-edge);
+  border-radius: 9px;
+  background: var(--game-chrome);
+  box-shadow: inset 0 1px white, 0 2px #92adb7;
+}
+html.skinaero[data-aero-game] .trade-view #yes span { background: var(--game-primary); }
+html.skinaero[data-aero-game] .trade-view #no span { background: linear-gradient(#fff4db, #ffd8a6); }
+html.skinaero[data-aero-game] .trade-view #friendWords {
+  -webkit-text-stroke-color: #254b63;
+  text-shadow: 0 2px #254b63;
+}
+html.skinaero[data-aero-game] .trade-view #friendBubble.answer #friendWords { color: #d9ffab; }
+html.skinaero[data-aero-game] .trade-view #friendBubble.declined #friendWords { color: #ffcc90; }
+html.skinaero[data-aero-game] .trade-view #tradePanel .actions { box-shadow: none; }
+html.skinaero[data-aero-game] .trade-view #tradePanel .actions button {
+  border: 1px solid var(--game-edge) !important;
+  border-image: none !important;
+  border-radius: 9px !important;
+  padding: 4px 8px !important;
+  color: var(--table-ink) !important;
+  background: var(--game-chrome) !important;
+}
+html.skinaero[data-aero-game] body.thumb .desk {
+  background: linear-gradient(#e0f7f772, #c0e5e23b), url("img/aero/reef-strip.webp") center / cover;
+}
+html.skinaero[data-aero-game] body.thumb .desk::before {
+  background: linear-gradient(120deg, #f5ffffed, #ceebdded 70%, #b4dbdeee);
+  border-color: #eafeff;
+  box-shadow: inset 0 0 0 2px #a0c2c6, 0 4px 12px #507c8a55;
+}
+html.skinaero[data-aero-game] body.thumb #workspace #desk {
+  height: 100vh !important;
+  border-radius: 0 !important;
+}
+
+/* 11/25 교환 화면: 키캡 버튼이 들어가게 아래 칸을 키우고, 화면 높이 안에 다 들어오게 */
+body.trade-view{--tray:132px;display:flex;flex-direction:column;height:100vh;height:100svh;min-height:0;overflow:hidden}
+.trade-view main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;width:100%}
+.trade-view #workspace{flex:1 1 auto;height:auto!important;min-height:0!important}
+.trade-view #tradePanel{grid-template-columns:minmax(0,1fr) minmax(0,46%)}
+.trade-view #tradePanel .actions{position:static!important;margin:0!important;padding:0!important;background:none!important;box-shadow:none!important;flex-direction:column!important;flex-wrap:nowrap!important;gap:4px!important;max-width:none!important;justify-content:center}
+.trade-view #tradePanel .actions button{flex:none!important;font-size:13px!important;min-height:44px;white-space:nowrap;padding:4px 0 0!important}
+.trade-view #friendWords{word-break:keep-all}
+@media(max-height:650px){body.trade-view{--tray:118px}.trade-view #tradePanel .actions button{min-height:40px;font-size:12px!important}}
+.trade-view #friendWords.empty{left:4%;width:48%;top:36%;font-size:clamp(15px,4.3vw,24px);-webkit-text-stroke-width:4px;letter-spacing:0;line-height:1.25}
+
+/* 11/25 하얀 스퀴시가 하얀 판에 묻히지 않게 */
+html:not(.skinaero) .trade-view .desk:before{background:linear-gradient(117deg,#f6d3e4,#fde6f0 24%,#fde6f0 65%,#f7d6e6)}
+.trade-view .top{width:100%;margin-left:auto;margin-right:auto}
+
+/* 11/25 사용자: 위쪽 메뉴도 키보드 키로, 스킨마다 같이 */
+.tabs,.trade-view .tabs{border:0!important;background:none!important;box-shadow:none!important;padding:0!important;gap:4px!important;width:min(96%,460px)!important}
+.tabs button,.trade-view .tabs button{flex:1 1 0;min-width:0;min-height:48px!important;padding:3px 0 0!important;border-style:solid!important;border-color:transparent!important;border-width:5px 7px 13px!important;border-radius:0!important;border-image:url(img/mk/kc-white.png) 40 60 85 60 fill / 5px 7px 13px stretch!important;background:none!important;box-shadow:none!important;color:#7a1f55!important;text-shadow:none!important;font-size:clamp(11px,3.2vw,15px)!important;white-space:nowrap;image-rendering:pixelated}
+.tabs button.selected,.trade-view .tabs button.selected{color:#fff!important;text-shadow:0 1px 0 #b0306f!important;border-image-source:url(img/mk/kc-pink.png)!important;border-image-slice:40 60 95 60 fill!important;background:none!important;box-shadow:none!important}
+.tabs button:active{transform:translateY(3px)!important}
+html.skin98 .tabs button,html.skin98 body.trade-view .tabs button{border-image:none!important;border:0!important;background:#c0c0c0!important;color:#000!important;box-shadow:inset -2px -2px #808080,inset 2px 2px #fff,inset -3px -3px #404040!important;min-height:42px!important}
+html.skin98 .tabs button.selected,html.skin98 body.trade-view .tabs button.selected{background:#c2267a!important;color:#fff!important;text-shadow:none!important;box-shadow:inset 2px 2px #404040,inset -2px -2px #fff!important}
+html.skinaqua .tabs button,html.skinaero .tabs button,html.skinaqua body.trade-view .tabs button{border-image:none!important;border:1.5px solid rgba(40,120,190,.5)!important;border-radius:16px!important;min-height:42px!important;background:linear-gradient(180deg,#fff 0%,#e3f5ff 48%,#bfe6fb 52%,#e9f9ff 100%)!important;color:#0b4f86!important;box-shadow:inset 0 1px 0 #fff,0 3px 0 rgba(40,120,190,.35)!important}
+html.skinaqua .tabs button.selected,html.skinaero .tabs button.selected,html.skinaqua body.trade-view .tabs button.selected,html.skinaero[data-aero-game] body.trade-view .tabs button.selected{border-radius:16px!important;color:#fff!important;text-shadow:0 1px 1px #0b4f86!important;background:linear-gradient(180deg,#9fdcff 0%,#4fb3ef 48%,#1f8fdc 52%,#5fc4ff 100%)!important}
+html.skin98 body.trade-view{background:#3a6ea5!important}
+html.skin98 .trade-view .desk:before{background:#f4f4f4!important}
+html.skinaqua body.trade-view{background:linear-gradient(180deg,#d8f1ff,#9fd6f5)!important}
+html.skinaqua .trade-view .desk:before{background:linear-gradient(117deg,#e2f4ff,#f5fcff 24%,#f5fcff 65%,#e2f4ff)!important}
+html.skin98 .trade-view #tradePanel{border-color:#808080!important;background:#c0c0c0!important}
+html.skinaqua .trade-view #tradePanel{border-color:#4fa6dc!important}
+html.skin98 .trade-view #tradePanel .actions button{border-image:none!important;border:0!important;background:#c0c0c0!important;color:#000!important;text-shadow:none!important;min-height:42px!important;box-shadow:inset -2px -2px #808080,inset 2px 2px #fff!important}
+html.skin98 .trade-view #tradePanel .actions button.primary{background:#c2267a!important;color:#fff!important}
+html.skin98 .trade-view .wordmark{color:#fff!important}
+html.skinaqua .trade-view #tradePanel .actions button{border-image:none!important;border:1.5px solid rgba(40,120,190,.5)!important;border-radius:16px!important;min-height:42px!important;color:#0b4f86!important;background:linear-gradient(180deg,#fff,#e3f5ff 48%,#bfe6fb 52%,#e9f9ff)!important}
+html.skinaqua .trade-view #tradePanel .actions button.primary{color:#fff!important;background:linear-gradient(180deg,#9fdcff,#4fb3ef 48%,#1f8fdc 52%,#5fc4ff)!important}
+html.skin98 body.trade-view .tabs button.selected,html.skin98 .tabs button.selected{background:#c2267a!important}

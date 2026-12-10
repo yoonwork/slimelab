@@ -1,0 +1,363 @@
+{
+ "size": [
+  260,
+  444
+ ],
+ "base": {
+  "src": "art/places/objects/lighthouse/base.webp",
+  "x": 0,
+  "y": 0,
+  "w": 260,
+  "h": 444
+ },
+ "notes": "Lighthouse stages are full re-renders, not edits: stage 0 is a different drawing (leaning ruin with rocks), and stages 1-6 are separately lossy-encoded, so every job also shifts thousands of pixels by a few levels. Layout: base.webp is fully transparent (no pixel is shared by all 7 stages). Job 0 swaps the whole building: 'tower' old (leaning ruin, rocks cut out) -> new (upright building, stage 1), plus 8 loose rocks (old only). Jobs 1-5 only ADD new patches on top of the tower (old = null): an old sprite of a later job would be drawn at stage 0 and show through the leaning ruin's transparent parts, so the 'old look' of walls/window/roof/lamp is simply the layers underneath. Flags: \"helper\": true = not a real object, swap it silently at the moment of its job (no pop effect). \"touchup\": true (always also helper) = pure re-compression noise of that job, spread over the building; needed only for the pixel-exact rebuild and may be skipped by the game. 'window-arch' (helper, NOT touchup, required): the real job-3 change around the window that is not the window itself = the strip above the new arch where the taller old window is covered by wall + the soft red shadow the new window casts on the wall (under the sill and along its sides); 'window' is the frame and sill alone. 'ground' = y of the row just below the object's lowest pixel. lantern and lamp are solid rectangles, so their sprites carry a 1px transparent rim (bbox 1px larger each side) to stay RGBA files. tower old has bites at its bottom corners where the rocks covered it (no art exists there). Moss is painted into the stones and is still there after job 0, so it is not a separate object. Stages have hard alpha only (0/255); sprites are pasted with alpha as a hard mask. The stage files carry junk RGB under fully transparent pixels that differs per stage; no sprite can reproduce that (alpha 0 is not pasted), so compare visible pixels / premultiplied RGBA. base.webp keeps stage 0's hidden RGB so stage 0 also matches raw. Touchup strength vs the previous stage: touchup-1: 21811 px, max change 14 levels, 18 px above 10; touchup-2: 35125 px, max change 65 levels, 25 px above 10; touchup-3: 9502 px, max change 10 levels, 0 px above 10; touchup-4: 36907 px, max change 11 levels, 3 px above 10; touchup-5: 40880 px, max change 14 levels, 7 px above 10.",
+ "objects": [
+  {
+   "id": "tower",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/lighthouse/tower-old.webp",
+    "x": 22,
+    "y": 0,
+    "w": 210,
+    "h": 438
+   },
+   "new": {
+    "src": "art/places/objects/lighthouse/tower-new.webp",
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 444
+   },
+   "ground": 444,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "rock-1",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/lighthouse/rock-1-old.webp",
+    "x": 0,
+    "y": 376,
+    "w": 30,
+    "h": 32
+   },
+   "new": null,
+   "ground": 408,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "rock-8",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/lighthouse/rock-8-old.webp",
+    "x": 228,
+    "y": 374,
+    "w": 20,
+    "h": 20
+   },
+   "new": null,
+   "ground": 394,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "rock-3",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/lighthouse/rock-3-old.webp",
+    "x": 4,
+    "y": 412,
+    "w": 14,
+    "h": 18
+   },
+   "new": null,
+   "ground": 430,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "rock-2",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/lighthouse/rock-2-old.webp",
+    "x": 10,
+    "y": 396,
+    "w": 56,
+    "h": 38
+   },
+   "new": null,
+   "ground": 434,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "rock-7",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/lighthouse/rock-7-old.webp",
+    "x": 210,
+    "y": 394,
+    "w": 50,
+    "h": 36
+   },
+   "new": null,
+   "ground": 430,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "rock-6",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/lighthouse/rock-6-old.webp",
+    "x": 202,
+    "y": 416,
+    "w": 26,
+    "h": 18
+   },
+   "new": null,
+   "ground": 434,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "rock-4",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/lighthouse/rock-4-old.webp",
+    "x": 54,
+    "y": 422,
+    "w": 34,
+    "h": 22
+   },
+   "new": null,
+   "ground": 444,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "rock-5",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/lighthouse/rock-5-old.webp",
+    "x": 168,
+    "y": 422,
+    "w": 38,
+    "h": 22
+   },
+   "new": null,
+   "ground": 444,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "touchup-1",
+   "task": 1,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/lighthouse/touchup-1-new.webp",
+    "x": 15,
+    "y": 104,
+    "w": 245,
+    "h": 340
+   },
+   "ground": 444,
+   "clean": false,
+   "front": false,
+   "touchup": true,
+   "helper": true
+  },
+  {
+   "id": "wall-lower",
+   "task": 1,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/lighthouse/wall-lower-new.webp",
+    "x": 42,
+    "y": 300,
+    "w": 176,
+    "h": 88
+   },
+   "ground": 388,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "touchup-2",
+   "task": 2,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/lighthouse/touchup-2-new.webp",
+    "x": 0,
+    "y": 24,
+    "w": 260,
+    "h": 420
+   },
+   "ground": 444,
+   "clean": false,
+   "front": false,
+   "touchup": true,
+   "helper": true
+  },
+  {
+   "id": "wall-upper",
+   "task": 2,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/lighthouse/wall-upper-new.webp",
+    "x": 50,
+    "y": 158,
+    "w": 158,
+    "h": 154
+   },
+   "ground": 312,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "touchup-3",
+   "task": 3,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/lighthouse/touchup-3-new.webp",
+    "x": 20,
+    "y": 202,
+    "w": 240,
+    "h": 242
+   },
+   "ground": 444,
+   "clean": false,
+   "front": false,
+   "touchup": true,
+   "helper": true
+  },
+  {
+   "id": "window-arch",
+   "task": 3,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/lighthouse/window-arch-new.webp",
+    "x": 101,
+    "y": 211,
+    "w": 58,
+    "h": 75
+   },
+   "ground": 286,
+   "clean": false,
+   "front": false,
+   "helper": true
+  },
+  {
+   "id": "window",
+   "task": 3,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/lighthouse/window-new.webp",
+    "x": 104,
+    "y": 214,
+    "w": 52,
+    "h": 67
+   },
+   "ground": 281,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "touchup-4",
+   "task": 4,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/lighthouse/touchup-4-new.webp",
+    "x": 0,
+    "y": 164,
+    "w": 260,
+    "h": 280
+   },
+   "ground": 444,
+   "clean": false,
+   "front": false,
+   "touchup": true,
+   "helper": true
+  },
+  {
+   "id": "gallery",
+   "task": 4,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/lighthouse/gallery-new.webp",
+    "x": 48,
+    "y": 104,
+    "w": 164,
+    "h": 60
+   },
+   "ground": 164,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "lantern",
+   "task": 4,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/lighthouse/lantern-new.webp",
+    "x": 75,
+    "y": 61,
+    "w": 110,
+    "h": 52
+   },
+   "ground": 112,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "roof",
+   "task": 4,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/lighthouse/roof-new.webp",
+    "x": 66,
+    "y": 0,
+    "w": 128,
+    "h": 62
+   },
+   "ground": 62,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "touchup-5",
+   "task": 5,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/lighthouse/touchup-5-new.webp",
+    "x": 8,
+    "y": 28,
+    "w": 252,
+    "h": 416
+   },
+   "ground": 444,
+   "clean": false,
+   "front": false,
+   "touchup": true,
+   "helper": true
+  },
+  {
+   "id": "lamp",
+   "task": 5,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/lighthouse/lamp-new.webp",
+    "x": 79,
+    "y": 59,
+    "w": 104,
+    "h": 55
+   },
+   "ground": 113,
+   "clean": true,
+   "front": false
+  }
+ ]
+}

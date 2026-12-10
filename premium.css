@@ -1,0 +1,119 @@
+/* Banner ad space and the PREMIUM sheet, in the app's pink pixel-window style. */
+:root{--ad-h:0px}
+body.has-banner .shell{padding-bottom:calc(var(--ad-h) + 24px)!important}
+body.has-banner .toast{bottom:calc(var(--ad-h) + 28px)}
+
+/* Locked charms: dimmed, with a small pixel "play" badge (watch an ad to open). */
+#parts .part.premium-locked{position:relative}
+#parts .part.premium-locked .catalog-icon,#parts .part.premium-locked>span:first-child{opacity:.45;filter:saturate(.6)}
+#parts .part.premium-locked::after{content:"";position:absolute;top:6px;left:6px;width:22px;height:22px;background:#ed328f;
+ box-shadow:0 0 0 2px #fff;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,0 0,30% 22%,30% 78%,78% 50%,30% 22%)}
+
+/* Home button */
+.native-game-button.premium-home .native-button-face{background:linear-gradient(135deg,#d9b8ff 0%,#b58cff 52%,#cfa8ff 100%);border-color:#7b3fc4}
+.native-game-button.premium-home .native-button-plinth{background:#4f2a7f}
+body.is-premium .premium-home{display:none}
+
+/* Sheet */
+.premium-sheet{position:fixed;inset:0;z-index:3000;display:grid;place-items:center;padding:20px;
+ padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(20px,env(safe-area-inset-bottom));background:#3b1d4a8c}
+.premium-card{width:min(100%,380px);max-height:100%;overflow:auto;background:#fff0f9;border:4px solid #ed328f;
+ box-shadow:inset 3px 3px #fff,0 5px #ffd0e9,6px 12px #2a0f3555;display:grid;gap:14px;padding:0 18px 18px;text-align:center;color:#803063}
+.premium-bar{margin:4px -14px 0;height:38px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;background:linear-gradient(90deg,#ffb8dc,#ff9fd1)}
+.premium-gem{width:20px;height:20px;background:conic-gradient(from 45deg,#ff8ccc,#b58cff,#7fd8ff,#ff8ccc);clip-path:polygon(50% 0,100% 38%,80% 100%,20% 100%,0 38%)}
+.premium-close{width:34px;height:30px;padding:0;font:700 22px/1 system-ui,sans-serif;min-height:0!important;box-shadow:none!important;border-width:2px!important}
+.premium-title{margin:6px 0 0;color:#d4287f;line-height:1}
+.premium-title .pixel-text{height:30px;max-width:100%}
+.premium-perks{list-style:none;margin:0;padding:0;display:grid;gap:10px;text-align:left}
+.premium-perks li{display:grid;gap:2px;padding:10px 12px;background:#fff;border:3px solid #f1b6d8}
+.premium-perks b{font:800 15px/1.3 system-ui,sans-serif;color:#a02a6c}
+.premium-perks span{font:500 13px/1.4 system-ui,sans-serif;color:#97658d}
+/* 12/09 광고 없애기: 광고 줄을 앞세우고 나머지는 '덤으로' */
+.premium-perks li.premium-main{border-color:#ed328f;background:#ffe3f2}
+.premium-perks li.premium-extra-head{display:block;padding:2px 2px 0;margin-bottom:-4px;background:none;border:0;font:800 12px/1.2 system-ui,sans-serif;color:#d4287f}
+/* 12/09 클래식(98) 스킨: 회색 칸 사이에서 광고 줄이 묻히지 않게 흰 바탕+남색 테두리 */
+html.skin98 .premium-sheet:not(.checkin-sheet) .premium-card .premium-perks li.premium-main{background-color:#fff;border-color:#000080!important}
+html.skin98 .premium-sheet:not(.checkin-sheet) .premium-card .premium-perks li.premium-extra-head{color:#000080!important}
+.premium-once{margin:0;font:600 12px/1.4 system-ui,sans-serif;color:#97658d}
+.premium-buy{width:100%;height:72px;margin:0 auto}
+.premium-buy .pixel-text{height:22px}
+.premium-price{margin:-6px 0 0;min-height:1.4em;font:800 18px/1.4 system-ui,sans-serif;color:#d4287f}
+.premium-restore{justify-self:center;min-height:40px!important;padding:6px 16px!important;font:700 13px/1 system-ui,sans-serif}
+.premium-sheet.busy .premium-buy,.premium-sheet.busy .premium-restore{opacity:.5;pointer-events:none}
+@media (prefers-reduced-motion:no-preference){.premium-card{animation:premiumPop .18s ease-out}@keyframes premiumPop{from{transform:translateY(12px);opacity:0}}}
+
+/* Unlock dialog */
+.unlock-charm{display:grid;place-items:center;height:96px}
+.unlock-charm img,.unlock-charm span{width:88px;height:88px;object-fit:contain;display:block}
+.unlock-name{margin:-6px 0 0;font:800 17px/1.3 system-ui,sans-serif;color:#a02a6c}
+.unlock-sheet .premium-title .pixel-text{height:26px}
+
+/* 잠긴 패키지 카드: 파츠와 같은 ▶ 표시 */
+.pack-card.premium-locked{position:relative}
+.pack-card.premium-locked img{opacity:.45;filter:saturate(.6)}
+.pack-card.premium-locked::after{content:"";position:absolute;top:6px;left:6px;width:22px;height:22px;background:#ed328f;
+ box-shadow:0 0 0 2px #fff;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,0 0,30% 22%,30% 78%,78% 50%,30% 22%)}
+
+/* Plan picker: monthly subscription or lifetime */
+.premium-plans{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.premium-plans[hidden],.premium-once[hidden],.premium-legal[hidden]{display:none}
+.premium-plan{display:grid;gap:4px;justify-items:center;padding:12px 8px!important;min-height:0!important;background:#fff!important;border:3px solid #f1b6d8!important;box-shadow:none!important;color:#a02a6c}
+.premium-plan b{font:800 15px/1.2 system-ui,sans-serif}
+.premium-plan .premium-plan-price{font:800 17px/1.2 system-ui,sans-serif;color:#d4287f;min-height:1.2em}
+.premium-plan small{font:500 11px/1.3 system-ui,sans-serif;color:#97658d}
+.premium-plan.selected{background:#ffe3f2!important;border-color:#ed328f!important;box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #ffb8dc!important}
+.premium-legal{margin:0;font:500 10.5px/1.45 system-ui,sans-serif;color:#a07a96}
+.premium-legal a{color:#d4287f}
+/* 안드로이드(오프라인·무결제): PREMIUM 버튼 없이 4개. 다섯 개일 때처럼 한 화면에 들어가게, 마지막(MY BOX)도 다른 버튼과 같은 크기로 */
+.native-home-scene:has(.native-home-buttons.no-premium){padding-top:clamp(24px,5dvh,81px);padding-bottom:clamp(24px,5dvh,81px);gap:clamp(18px,3.5dvh,48px)}
+/* :has()를 모르는 옛 웹뷰(안드로이드 시스템 WebView 105 미만 등)용: monetization.js가 장면에도 no-premium-scene을 달아요. 같은 목록에 쓰면 :has()를 모르는 브라우저가 규칙 전체를 버려서 따로 써요 */
+.native-home-scene.no-premium-scene{padding-top:clamp(24px,5dvh,81px);padding-bottom:clamp(24px,5dvh,81px);gap:clamp(18px,3.5dvh,48px)}
+.native-home-buttons.no-premium{gap:clamp(16px,3dvh,36px)}
+.native-home-buttons.no-premium button.native-game-button{height:clamp(66px,10dvh,104px)}
+.native-home-buttons.no-premium button:last-child{width:min(84%,356px)}
+.native-home-buttons.no-premium button:last-child .pixel-text{height:clamp(22px,3.4dvh,32px)}
+/* 출석 체크(checkin.js) */
+.checkin-card{text-align:center;display:grid;gap:10px}
+.checkin-day{margin:0;font-weight:800;color:#a52770;font-size:18px}
+.checkin-stamps{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:4px 0}
+.checkin-stamps i{font-style:normal;aspect-ratio:1;display:grid;place-items:center;border:3px solid #f1b6d8;background:#fff;color:#d99cc0;font-weight:800;font-size:13px}
+.checkin-stamps i.on{border-radius:50%;border:3px double #e0336f;background:radial-gradient(circle,#fff4f7 55%,#ffe0ea);color:#e0336f;font-size:15px;transform:rotate(-12deg);box-shadow:inset 0 0 0 2px #fff}
+.checkin-stamps i.big:not(.on){font-size:9px;line-height:1.05;color:#ed328f;background:#fff0f7}
+.checkin-stamps i.big{border-color:#ed328f}
+.checkin-gift{margin:0;font-weight:800;color:#85255f;font-size:16px}
+.checkin-sub,.checkin-hint{margin:0;color:#9a6a8a;font-size:12px}
+html[lang=ko] .checkin-sheet{word-break:keep-all;overflow-wrap:break-word} /* 한국어는 낱말 중간에서 줄이 꺾이지 않게('빠져/도') */
+@media (prefers-reduced-motion:no-preference){.checkin-stamps i.new{animation:stampPop .4s cubic-bezier(.2,1.6,.4,1)}@keyframes stampPop{from{transform:scale(2.2) rotate(-12deg);opacity:0}to{transform:rotate(-12deg);opacity:1}}}
+
+/* 광고를 기다리는 판: 터치는 처음부터 막고, 글자는 0.25초 뒤에 떠요(받아 둔 광고가 바로 뜨면 안 보여요). 닫기는 6초 뒤에 나와요 */
+.ad-wait{position:fixed;inset:0;z-index:3100;display:grid;place-items:center;padding:20px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;animation:adWaitDim .12s .25s both}
+.ad-wait-card{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(100%,280px);padding:18px 16px 16px;box-sizing:border-box;background:#fff2fa;border:3px solid #ae387e;box-shadow:inset 3px 3px #fff9,inset -3px -3px #ed9ccd,0 4px 0 #853779;color:#85255f;font:800 14px ui-monospace,Consolas,"Noto Sans KR",monospace;text-align:center;animation:adWaitIn .12s .25s both}
+.ad-wait-card p{margin:0;line-height:1.45}
+.ad-wait-dots{display:flex;gap:8px}.ad-wait-dots i{display:block;width:10px;height:10px;background:#f473bd;box-shadow:inset 2px 2px #fff8,inset -2px -2px #a52770;animation:adWaitDot .9s steps(1) infinite}.ad-wait-dots i:nth-child(2){animation-delay:.3s}.ad-wait-dots i:nth-child(3){animation-delay:.6s}
+.ad-wait-late{height:0;margin-top:-12px;overflow:hidden;animation:adWaitLate 0s 6s forwards}.ad-wait-card button{min-height:40px;padding:0 18px;font:inherit}
+.ad-wait[data-mode=toss] .ad-wait-late{display:none}.ad-wait[data-mode=hold]{animation:none}.ad-wait[data-mode=hold] .ad-wait-card{display:none}
+@keyframes adWaitDim{from{background:transparent}to{background:rgba(70,20,55,.32)}}@keyframes adWaitIn{from{opacity:0}to{opacity:1}}@keyframes adWaitDot{0%{opacity:1;transform:translateY(-3px)}34%,100%{opacity:.35;transform:none}}@keyframes adWaitLate{to{height:50px;margin-top:0}}
+
+/* 프리미엄 배지(홈): 프리미엄이면 로고 아래에 왕관 */
+.premium-crown{display:none}
+.is-premium .premium-crown{display:block;align-self:center;margin:-6px auto 0;padding:5px 12px 6px;font:800 13px/1 ui-monospace,Consolas,monospace;letter-spacing:1px;color:#7a4a00;background:linear-gradient(#ffe68a,#ffc23d);border:3px solid #b8820f;box-shadow:inset 2px 2px #fff6c9,inset -2px -2px #e0a020,0 3px 0 #b8820f;position:relative;z-index:2}
+
+/* 출석 창의 '오늘의 장난감' 줄: 누르면 그 장난감으로 바로 가요 */
+.checkin-today{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:3px solid #ae387e;background:#fff8d9;box-shadow:0 3px 0 #853779,inset 2px 2px #fff;color:#85255f;text-align:left;cursor:pointer;font:inherit;border-radius:0}
+.checkin-today:active{transform:translateY(2px);box-shadow:0 1px 0 #853779,inset 2px 2px #fff}
+.checkin-today img{width:52px;height:52px;object-fit:cover;border:2px solid #ae387e;flex:none;background:#fff}
+.checkin-today span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.checkin-today small{font-weight:800;font-size:11px;color:#e0348c}
+.checkin-today b{font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.checkin-today em{font-style:normal;font-size:11px;color:#9a6a8a}
+/* 홈 아래 작은 칸 줄: 랭킹·라디오·젤리·PREMIUM */
+.home-mini{display:flex;gap:8px;width:min(91%,386px);justify-content:center}
+button.mini-tile{position:relative;flex:1 1 0;min-width:0;height:60px;min-height:0!important;padding:0!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:#ffd3ea!important;border:3px solid #b8266d!important;border-radius:0!important;box-shadow:0 4px 0 #7a1f55!important;color:#b8266d!important;font:800 10px/1 "Galmuri11",system-ui,sans-serif;cursor:pointer}
+button.mini-tile:active{transform:translateY(3px)!important;box-shadow:0 1px 0 #7a1f55!important}
+.mini-tile svg{width:24px;height:22px}.mini-tile .mt{letter-spacing:0}
+button.mini-pm{background:#d9b8ff!important;border-color:#7b3fc4!important;box-shadow:0 4px 0 #4f2a7f!important;color:#4f2a7f!important}
+.mini-tile .mdot{position:absolute;top:-7px;right:-6px;width:12px;height:12px;border-radius:50%;background:#ff3b6b;border:2px solid #fff}
+.mini-tile .mdot[hidden]{display:none}
+body.is-premium .mini-pm{display:none}
+.native-home-buttons.has-duo .native-game-button{height:clamp(66px,10dvh,104px)}
+.native-home-buttons>.premium-home{display:none!important}

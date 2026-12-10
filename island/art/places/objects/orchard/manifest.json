@@ -1,0 +1,1291 @@
+{
+ "size": [
+  620,
+  413
+ ],
+ "base": {
+  "src": "art/places/objects/orchard/base.webp",
+  "x": 15,
+  "y": 159,
+  "w": 595,
+  "h": 253
+ },
+ "objects": [
+  {
+   "id": "tree-1",
+   "task": 5,
+   "old": {
+    "src": "art/places/objects/orchard/tree-1-old.webp",
+    "x": 45,
+    "y": 13,
+    "w": 169,
+    "h": 167
+   },
+   "new": {
+    "src": "art/places/objects/orchard/tree-1-new.webp",
+    "x": 42,
+    "y": 1,
+    "w": 177,
+    "h": 180
+   },
+   "ground": 180,
+   "clean": true,
+   "front": false,
+   "kind": "object"
+  },
+  {
+   "id": "tree-2",
+   "task": 5,
+   "old": {
+    "src": "art/places/objects/orchard/tree-2-old.webp",
+    "x": 232,
+    "y": 15,
+    "w": 169,
+    "h": 167
+   },
+   "new": {
+    "src": "art/places/objects/orchard/tree-2-new.webp",
+    "x": 228,
+    "y": 0,
+    "w": 174,
+    "h": 181
+   },
+   "ground": 180,
+   "clean": true,
+   "front": false,
+   "kind": "object"
+  },
+  {
+   "id": "tree-3",
+   "task": 5,
+   "old": {
+    "src": "art/places/objects/orchard/tree-3-old.webp",
+    "x": 416,
+    "y": 16,
+    "w": 167,
+    "h": 166
+   },
+   "new": {
+    "src": "art/places/objects/orchard/tree-3-new.webp",
+    "x": 410,
+    "y": 1,
+    "w": 175,
+    "h": 180
+   },
+   "ground": 180,
+   "clean": true,
+   "front": false,
+   "kind": "object"
+  },
+  {
+   "id": "ground-0",
+   "task": 0,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard/ground-0-new.webp",
+    "x": 21,
+    "y": 148,
+    "w": 579,
+    "h": 261
+   },
+   "ground": 408,
+   "clean": false,
+   "front": false,
+   "kind": "patch",
+   "helper": true
+  },
+  {
+   "id": "ground-1-field",
+   "task": 1,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard/ground-1-field-new.webp",
+    "x": 76,
+    "y": 294,
+    "w": 474,
+    "h": 43
+   },
+   "ground": 336,
+   "clean": false,
+   "front": false,
+   "kind": "patch",
+   "helper": true
+  },
+  {
+   "id": "grain-1-field",
+   "task": 1,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard/grain-1-field-new.webp",
+    "x": 76,
+    "y": 176,
+    "w": 476,
+    "h": 159
+   },
+   "ground": 334,
+   "clean": false,
+   "front": false,
+   "kind": "grain",
+   "helper": true
+  },
+  {
+   "id": "plot-1",
+   "task": 2,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard/plot-1-new.webp",
+    "x": 76,
+    "y": 187,
+    "w": 122,
+    "h": 148
+   },
+   "ground": 334,
+   "clean": true,
+   "front": false,
+   "kind": "object"
+  },
+  {
+   "id": "plot-2",
+   "task": 2,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard/plot-2-new.webp",
+    "x": 198,
+    "y": 187,
+    "w": 111,
+    "h": 148
+   },
+   "ground": 334,
+   "clean": true,
+   "front": false,
+   "kind": "object"
+  },
+  {
+   "id": "plot-3",
+   "task": 2,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard/plot-3-new.webp",
+    "x": 315,
+    "y": 187,
+    "w": 115,
+    "h": 150
+   },
+   "ground": 336,
+   "clean": true,
+   "front": false,
+   "kind": "object"
+  },
+  {
+   "id": "plot-4",
+   "task": 2,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard/plot-4-new.webp",
+    "x": 434,
+    "y": 187,
+    "w": 118,
+    "h": 148
+   },
+   "ground": 334,
+   "clean": true,
+   "front": false,
+   "kind": "object"
+  },
+  {
+   "id": "ground-2-field",
+   "task": 2,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard/ground-2-field-new.webp",
+    "x": 108,
+    "y": 180,
+    "w": 419,
+    "h": 11
+   },
+   "ground": 190,
+   "clean": false,
+   "front": false,
+   "kind": "patch",
+   "helper": true
+  },
+  {
+   "id": "grain-2-field",
+   "task": 2,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard/grain-2-field-new.webp",
+    "x": 390,
+    "y": 175,
+    "w": 109,
+    "h": 12
+   },
+   "ground": 186,
+   "clean": false,
+   "front": false,
+   "kind": "grain",
+   "helper": true
+  },
+  {
+   "id": "bed-cabbage",
+   "task": 3,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard/bed-cabbage-new.webp",
+    "x": 76,
+    "y": 184,
+    "w": 122,
+    "h": 151
+   },
+   "ground": 334,
+   "clean": true,
+   "front": false,
+   "kind": "object"
+  },
+  {
+   "id": "bed-carrot",
+   "task": 3,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard/bed-carrot-new.webp",
+    "x": 198,
+    "y": 181,
+    "w": 111,
+    "h": 154
+   },
+   "ground": 334,
+   "clean": true,
+   "front": false,
+   "kind": "object"
+  },
+  {
+   "id": "ground-3-field",
+   "task": 3,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard/ground-3-field-new.webp",
+    "x": 76,
+    "y": 187,
+    "w": 227,
+    "h": 135
+   },
+   "ground": 321,
+   "clean": false,
+   "front": false,
+   "kind": "patch",
+   "helper": true
+  },
+  {
+   "id": "grain-3-field",
+   "task": 3,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard/grain-3-field-new.webp",
+    "x": 315,
+    "y": 175,
+    "w": 237,
+    "h": 162
+   },
+   "ground": 336,
+   "clean": false,
+   "front": false,
+   "kind": "grain",
+   "helper": true
+  },
+  {
+   "id": "bed-tomato",
+   "task": 4,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard/bed-tomato-new.webp",
+    "x": 315,
+    "y": 175,
+    "w": 115,
+    "h": 162
+   },
+   "ground": 336,
+   "clean": true,
+   "front": false,
+   "kind": "object"
+  },
+  {
+   "id": "bed-spinach",
+   "task": 4,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard/bed-spinach-new.webp",
+    "x": 434,
+    "y": 181,
+    "w": 118,
+    "h": 154
+   },
+   "ground": 334,
+   "clean": true,
+   "front": false,
+   "kind": "object"
+  },
+  {
+   "id": "fence-left",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/orchard/fence-left-old.webp",
+    "x": 7,
+    "y": 148,
+    "w": 70,
+    "h": 219
+   },
+   "new": {
+    "src": "art/places/objects/orchard/fence-left-new.webp",
+    "x": 32,
+    "y": 148,
+    "w": 40,
+    "h": 245
+   },
+   "ground": 392,
+   "clean": true,
+   "front": true,
+   "kind": "object"
+  },
+  {
+   "id": "fence-right",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/orchard/fence-right-old.webp",
+    "x": 550,
+    "y": 179,
+    "w": 64,
+    "h": 224
+   },
+   "new": {
+    "src": "art/places/objects/orchard/fence-right-new.webp",
+    "x": 558,
+    "y": 148,
+    "w": 39,
+    "h": 242
+   },
+   "ground": 389,
+   "clean": true,
+   "front": true,
+   "kind": "object"
+  },
+  {
+   "id": "fence-front-left",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/orchard/fence-front-left-old.webp",
+    "x": 47,
+    "y": 314,
+    "w": 209,
+    "h": 99
+   },
+   "new": {
+    "src": "art/places/objects/orchard/fence-front-left-new.webp",
+    "x": 67,
+    "y": 320,
+    "w": 201,
+    "h": 71
+   },
+   "ground": 390,
+   "clean": true,
+   "front": true,
+   "kind": "object"
+  },
+  {
+   "id": "fence-front-right",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/orchard/fence-front-right-old.webp",
+    "x": 334,
+    "y": 328,
+    "w": 220,
+    "h": 85
+   },
+   "new": {
+    "src": "art/places/objects/orchard/fence-front-right-new.webp",
+    "x": 360,
+    "y": 320,
+    "w": 201,
+    "h": 75
+   },
+   "ground": 394,
+   "clean": true,
+   "front": true,
+   "kind": "object"
+  },
+  {
+   "id": "gate",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/orchard/gate-old.webp",
+    "x": 268,
+    "y": 310,
+    "w": 30,
+    "h": 97
+   },
+   "new": {
+    "src": "art/places/objects/orchard/gate-new.webp",
+    "x": 268,
+    "y": 296,
+    "w": 92,
+    "h": 104
+   },
+   "ground": 399,
+   "clean": true,
+   "front": true,
+   "kind": "object"
+  },
+  {
+   "id": "stone-left",
+   "task": 1,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard/stone-left-new.webp",
+    "x": 163,
+    "y": 369,
+    "w": 60,
+    "h": 41
+   },
+   "ground": 409,
+   "clean": true,
+   "front": true,
+   "kind": "object"
+  },
+  {
+   "id": "stone-right",
+   "task": 1,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard/stone-right-new.webp",
+    "x": 468,
+    "y": 376,
+    "w": 61,
+    "h": 34
+   },
+   "ground": 409,
+   "clean": true,
+   "front": true,
+   "kind": "object"
+  },
+  {
+   "id": "bush",
+   "task": 1,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard/bush-new.webp",
+    "x": 369,
+    "y": 365,
+    "w": 55,
+    "h": 42
+   },
+   "ground": 406,
+   "clean": true,
+   "front": true,
+   "kind": "object"
+  },
+  {
+   "id": "ground-1",
+   "task": 1,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard/ground-1-new.webp",
+    "x": 10,
+    "y": 155,
+    "w": 607,
+    "h": 258
+   },
+   "ground": 412,
+   "clean": false,
+   "front": false,
+   "kind": "patch",
+   "helper": true
+  },
+  {
+   "id": "grain-1",
+   "task": 1,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard/grain-1-new.webp",
+    "x": 74,
+    "y": 160,
+    "w": 480,
+    "h": 221
+   },
+   "ground": 380,
+   "clean": false,
+   "front": false,
+   "kind": "grain",
+   "helper": true
+  },
+  {
+   "id": "ground-2",
+   "task": 2,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard/ground-2-new.webp",
+    "x": 72,
+    "y": 164,
+    "w": 486,
+    "h": 180
+   },
+   "ground": 343,
+   "clean": false,
+   "front": false,
+   "kind": "patch",
+   "helper": true
+  },
+  {
+   "id": "grain-2",
+   "task": 2,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard/grain-2-new.webp",
+    "x": 10,
+    "y": 148,
+    "w": 607,
+    "h": 264
+   },
+   "ground": 411,
+   "clean": false,
+   "front": false,
+   "kind": "grain",
+   "helper": true
+  },
+  {
+   "id": "ground-3",
+   "task": 3,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard/ground-3-new.webp",
+    "x": 70,
+    "y": 164,
+    "w": 367,
+    "h": 170
+   },
+   "ground": 333,
+   "clean": false,
+   "front": false,
+   "kind": "patch",
+   "helper": true
+  },
+  {
+   "id": "grain-3",
+   "task": 3,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard/grain-3-new.webp",
+    "x": 10,
+    "y": 148,
+    "w": 607,
+    "h": 264
+   },
+   "ground": 411,
+   "clean": false,
+   "front": false,
+   "kind": "grain",
+   "helper": true
+  },
+  {
+   "id": "ground-4",
+   "task": 4,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard/ground-4-new.webp",
+    "x": 113,
+    "y": 164,
+    "w": 445,
+    "h": 174
+   },
+   "ground": 337,
+   "clean": false,
+   "front": false,
+   "kind": "patch",
+   "helper": true
+  },
+  {
+   "id": "grain-4",
+   "task": 4,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard/grain-4-new.webp",
+    "x": 10,
+    "y": 148,
+    "w": 607,
+    "h": 264
+   },
+   "ground": 411,
+   "clean": false,
+   "front": false,
+   "kind": "grain",
+   "helper": true
+  },
+  {
+   "id": "ground-5",
+   "task": 5,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard/ground-5-new.webp",
+    "x": 49,
+    "y": 145,
+    "w": 532,
+    "h": 44
+   },
+   "ground": 188,
+   "clean": false,
+   "front": false,
+   "kind": "patch",
+   "helper": true
+  },
+  {
+   "id": "grain-5",
+   "task": 5,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard/grain-5-new.webp",
+    "x": 10,
+    "y": 150,
+    "w": 607,
+    "h": 262
+   },
+   "ground": 411,
+   "clean": false,
+   "front": false,
+   "kind": "grain",
+   "helper": true
+  },
+  {
+   "id": "oldground-5",
+   "task": 5,
+   "old": {
+    "src": "art/places/objects/orchard/oldground-5-old.webp",
+    "x": 114,
+    "y": 163,
+    "w": 1,
+    "h": 1
+   },
+   "new": null,
+   "ground": 163,
+   "clean": false,
+   "front": false,
+   "kind": "patch",
+   "helper": true
+  },
+  {
+   "id": "oldgrain-4",
+   "task": 4,
+   "old": {
+    "src": "art/places/objects/orchard/oldgrain-4-old.webp",
+    "x": 46,
+    "y": 15,
+    "w": 536,
+    "h": 167
+   },
+   "new": null,
+   "ground": 181,
+   "clean": false,
+   "front": false,
+   "kind": "grain",
+   "helper": true
+  },
+  {
+   "id": "oldground-3",
+   "task": 3,
+   "old": {
+    "src": "art/places/objects/orchard/oldground-3-old.webp",
+    "x": 87,
+    "y": 181,
+    "w": 1,
+    "h": 1
+   },
+   "new": null,
+   "ground": 182,
+   "clean": false,
+   "front": false,
+   "kind": "patch",
+   "helper": true
+  },
+  {
+   "id": "oldgrain-3",
+   "task": 3,
+   "old": {
+    "src": "art/places/objects/orchard/oldgrain-3-old.webp",
+    "x": 46,
+    "y": 15,
+    "w": 536,
+    "h": 167
+   },
+   "new": null,
+   "ground": 183,
+   "clean": false,
+   "front": false,
+   "kind": "grain",
+   "helper": true
+  },
+  {
+   "id": "oldgrain-2",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/orchard/oldgrain-2-old.webp",
+    "x": 46,
+    "y": 20,
+    "w": 523,
+    "h": 162
+   },
+   "new": null,
+   "ground": 181,
+   "clean": false,
+   "front": false,
+   "kind": "grain",
+   "helper": true
+  },
+  {
+   "id": "oldground-1",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/orchard/oldground-1-old.webp",
+    "x": 7,
+    "y": 169,
+    "w": 606,
+    "h": 244
+   },
+   "new": null,
+   "ground": 412,
+   "clean": false,
+   "front": false,
+   "kind": "patch",
+   "helper": true
+  },
+  {
+   "id": "oldgrain-1",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/orchard/oldgrain-1-old.webp",
+    "x": 46,
+    "y": 15,
+    "w": 536,
+    "h": 167
+   },
+   "new": null,
+   "ground": 183,
+   "clean": false,
+   "front": false,
+   "kind": "grain",
+   "helper": true
+  },
+  {
+   "id": "grass-back-1",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/orchard/grass-back-1-old.webp",
+    "x": 69,
+    "y": 151,
+    "w": 66,
+    "h": 43
+   },
+   "new": null,
+   "ground": 193,
+   "clean": false,
+   "front": false,
+   "kind": "object"
+  },
+  {
+   "id": "grass-back-2",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/orchard/grass-back-2-old.webp",
+    "x": 135,
+    "y": 144,
+    "w": 180,
+    "h": 52
+   },
+   "new": null,
+   "ground": 195,
+   "clean": false,
+   "front": false,
+   "kind": "object"
+  },
+  {
+   "id": "grass-back-3",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/orchard/grass-back-3-old.webp",
+    "x": 315,
+    "y": 144,
+    "w": 182,
+    "h": 52
+   },
+   "new": null,
+   "ground": 195,
+   "clean": false,
+   "front": false,
+   "kind": "object"
+  },
+  {
+   "id": "grass-back-4",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/orchard/grass-back-4-old.webp",
+    "x": 497,
+    "y": 150,
+    "w": 65,
+    "h": 46
+   },
+   "new": null,
+   "ground": 195,
+   "clean": false,
+   "front": false,
+   "kind": "object"
+  },
+  {
+   "id": "grass-left",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/orchard/grass-left-old.webp",
+    "x": 0,
+    "y": 186,
+    "w": 95,
+    "h": 221
+   },
+   "new": null,
+   "ground": 401,
+   "clean": false,
+   "front": false,
+   "kind": "object"
+  },
+  {
+   "id": "grass-right",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/orchard/grass-right-old.webp",
+    "x": 537,
+    "y": 191,
+    "w": 83,
+    "h": 219
+   },
+   "new": null,
+   "ground": 408,
+   "clean": false,
+   "front": false,
+   "kind": "object"
+  },
+  {
+   "id": "grass-plot-1",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/orchard/grass-plot-1-old.webp",
+    "x": 81,
+    "y": 183,
+    "w": 133,
+    "h": 172
+   },
+   "new": null,
+   "ground": 354,
+   "clean": false,
+   "front": false,
+   "kind": "object"
+  },
+  {
+   "id": "grass-plot-2",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/orchard/grass-plot-2-old.webp",
+    "x": 196,
+    "y": 183,
+    "w": 116,
+    "h": 172
+   },
+   "new": null,
+   "ground": 354,
+   "clean": false,
+   "front": false,
+   "kind": "object"
+  },
+  {
+   "id": "grass-plot-3",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/orchard/grass-plot-3-old.webp",
+    "x": 307,
+    "y": 182,
+    "w": 133,
+    "h": 173
+   },
+   "new": null,
+   "ground": 354,
+   "clean": false,
+   "front": false,
+   "kind": "object"
+  },
+  {
+   "id": "grass-plot-4",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/orchard/grass-plot-4-old.webp",
+    "x": 420,
+    "y": 184,
+    "w": 133,
+    "h": 171
+   },
+   "new": null,
+   "ground": 354,
+   "clean": false,
+   "front": false,
+   "kind": "object"
+  },
+  {
+   "id": "grass-front-1",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/orchard/grass-front-1-old.webp",
+    "x": 75,
+    "y": 345,
+    "w": 140,
+    "h": 68
+   },
+   "new": null,
+   "ground": 411,
+   "clean": false,
+   "front": false,
+   "kind": "object"
+  },
+  {
+   "id": "grass-front-2",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/orchard/grass-front-2-old.webp",
+    "x": 210,
+    "y": 343,
+    "w": 112,
+    "h": 67
+   },
+   "new": null,
+   "ground": 408,
+   "clean": false,
+   "front": false,
+   "kind": "object"
+  },
+  {
+   "id": "grass-front-3",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/orchard/grass-front-3-old.webp",
+    "x": 307,
+    "y": 342,
+    "w": 133,
+    "h": 71
+   },
+   "new": null,
+   "ground": 410,
+   "clean": false,
+   "front": false,
+   "kind": "object"
+  },
+  {
+   "id": "grass-front-4",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/orchard/grass-front-4-old.webp",
+    "x": 424,
+    "y": 347,
+    "w": 129,
+    "h": 66
+   },
+   "new": null,
+   "ground": 411,
+   "clean": false,
+   "front": false,
+   "kind": "object"
+  },
+  {
+   "id": "oldground-0",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/orchard/oldground-0-old.webp",
+    "x": 21,
+    "y": 50,
+    "w": 587,
+    "h": 363
+   },
+   "new": null,
+   "ground": 412,
+   "clean": false,
+   "front": false,
+   "kind": "patch",
+   "helper": true
+  },
+  {
+   "id": "oldgrain-0",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/orchard/oldgrain-0-old.webp",
+    "x": 7,
+    "y": 15,
+    "w": 607,
+    "h": 397
+   },
+   "new": null,
+   "ground": 411,
+   "clean": false,
+   "front": false,
+   "kind": "grain",
+   "helper": true
+  },
+  {
+   "id": "fix-end-1-0",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/orchard/fix-end-1-0-old.webp",
+    "x": 9,
+    "y": 20,
+    "w": 610,
+    "h": 393
+   },
+   "new": {
+    "src": "art/places/objects/orchard/fix-end-1-0-new.webp",
+    "x": 9,
+    "y": 20,
+    "w": 610,
+    "h": 393
+   },
+   "ground": 412,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-1-1",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/orchard/fix-end-1-1-old.webp",
+    "x": 18,
+    "y": 29,
+    "w": 593,
+    "h": 384
+   },
+   "new": {
+    "src": "art/places/objects/orchard/fix-end-1-1-new.webp",
+    "x": 9,
+    "y": 29,
+    "w": 609,
+    "h": 384
+   },
+   "ground": 412,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-1-2",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/orchard/fix-end-1-2-old.webp",
+    "x": 29,
+    "y": 92,
+    "w": 577,
+    "h": 320
+   },
+   "new": {
+    "src": "art/places/objects/orchard/fix-end-1-2-new.webp",
+    "x": 29,
+    "y": 92,
+    "w": 577,
+    "h": 320
+   },
+   "ground": 411,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-1-3",
+   "task": 3,
+   "old": {
+    "src": "art/places/objects/orchard/fix-end-1-3-old.webp",
+    "x": 12,
+    "y": 28,
+    "w": 599,
+    "h": 384
+   },
+   "new": {
+    "src": "art/places/objects/orchard/fix-end-1-3-new.webp",
+    "x": 12,
+    "y": 28,
+    "w": 599,
+    "h": 384
+   },
+   "ground": 411,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-1-4",
+   "task": 4,
+   "old": {
+    "src": "art/places/objects/orchard/fix-end-1-4-old.webp",
+    "x": 12,
+    "y": 27,
+    "w": 599,
+    "h": 385
+   },
+   "new": {
+    "src": "art/places/objects/orchard/fix-end-1-4-new.webp",
+    "x": 12,
+    "y": 27,
+    "w": 599,
+    "h": 385
+   },
+   "ground": 411,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-1-5",
+   "task": 5,
+   "old": {
+    "src": "art/places/objects/orchard/fix-end-1-5-old.webp",
+    "x": 11,
+    "y": 37,
+    "w": 599,
+    "h": 375
+   },
+   "new": {
+    "src": "art/places/objects/orchard/fix-end-1-5-new.webp",
+    "x": 11,
+    "y": 37,
+    "w": 599,
+    "h": 375
+   },
+   "ground": 411,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-2-0",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/orchard/fix-end-2-0-old.webp",
+    "x": 10,
+    "y": 160,
+    "w": 608,
+    "h": 252
+   },
+   "new": null,
+   "ground": 411,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-2-1",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/orchard/fix-end-2-1-old.webp",
+    "x": 11,
+    "y": 167,
+    "w": 600,
+    "h": 245
+   },
+   "new": {
+    "src": "art/places/objects/orchard/fix-end-2-1-new.webp",
+    "x": 21,
+    "y": 180,
+    "w": 559,
+    "h": 224
+   },
+   "ground": 411,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-2-2",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/orchard/fix-end-2-2-old.webp",
+    "x": 429,
+    "y": 179,
+    "w": 6,
+    "h": 5
+   },
+   "new": null,
+   "ground": 183,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-2-3",
+   "task": 3,
+   "old": {
+    "src": "art/places/objects/orchard/fix-end-2-3-old.webp",
+    "x": 431,
+    "y": 180,
+    "w": 1,
+    "h": 1
+   },
+   "new": null,
+   "ground": 180,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-2-4",
+   "task": 4,
+   "old": {
+    "src": "art/places/objects/orchard/fix-end-2-4-old.webp",
+    "x": 430,
+    "y": 180,
+    "w": 1,
+    "h": 1
+   },
+   "new": null,
+   "ground": 180,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-2-5",
+   "task": 5,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard/fix-end-2-5-new.webp",
+    "x": 51,
+    "y": 20,
+    "w": 530,
+    "h": 176
+   },
+   "ground": 195,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  }
+ ]
+}

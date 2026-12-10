@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><script src="../compat.js"></script><script src="lang.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>연구실 · SLIME LAB</title>
+<!-- 11/24 내 방 옆에 새로 지은 연구실(코덱스 옆방-연구실 원화). 작업대를 누르면 슬라임 연구소(머지), 나오면 다시 여기로 -->
+<style>
+@font-face{font-family:'Galmuri11';font-weight:700;src:url('../fonts/Galmuri11-Bold.woff2') format('woff2')}
+html,body{margin:0;height:100%;background:#f9e4ec;color:#733b57;font:700 14px/1.4 Galmuri11,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overflow:hidden}
+button{font:inherit;color:#7a1f55;-webkit-tap-highlight-color:transparent;touch-action:manipulation;cursor:pointer}
+.key{border:solid transparent;border-width:5px 8px 12px;border-image:url(../img/mk/kc-white.png) 40 60 85 60 fill stretch;background:#f7eef2 content-box;padding:3px 8px 1px;min-height:44px;min-width:46px}
+.key:active{transform:translateY(3px);border-image-source:url(../img/mk/kc-white-dn.png)}
+.key:not(.pink):active{border-image-slice:40 60 50 60 fill}
+body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.key.pink{border-image-source:url(../img/mk/kc-pink.png);color:#541b3e}
+.key.pink:active{border-image-source:url(../img/mk/kc-pink-dn.png)}
+.wrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));box-sizing:border-box}
+.bar{width:100%;max-width:440px;display:flex;align-items:center;gap:6px}
+.bar h1{flex:1;margin:0;font-size:17px}
+.bar h1::before{content:"♥ ";font-size:14px}
+.bar svg{display:block;width:17px;height:17px;fill:currentColor}
+.room{position:relative;width:min(100%,440px,calc(100dvh - 210px));aspect-ratio:1;border-radius:6px;overflow:hidden;box-shadow:0 0 0 3px #95536d,0 6px 0 rgba(0,0,0,.12);flex:none}
+.room img{width:100%;height:100%;display:block;image-rendering:pixelated;-webkit-user-drag:none}
+.bench{position:absolute;left:27%;top:14%;width:56%;height:26%;border:0;background:transparent;border-radius:10px}
+.bench:active{background:#ffffff40}
+.door{position:absolute;left:79%;top:3%;width:15%;height:20%;border:0;background:transparent;border-radius:30% 30% 6px 6px}
+.door:active{background:#ffffff55}
+.acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.acts .key{min-width:130px;font-size:15px}
+@media(orientation:landscape){.wrap{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}.room{width:min(95dvh,56vw)}.acts .key{min-width:0}.bar{align-self:start}}
+@media(orientation:portrait){.room{width:min(100%,calc(100dvh - 138px));margin-block:auto}.bar{max-width:none}}
+@media(orientation:landscape){.room{width:min(calc(100dvh - 26px),calc(100vw - 200px))}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="bar">
+    <button class="key" id="home" type="button" aria-label="홈으로"><svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path d="M7 1h2v1h1v1h1v1h1v1h1v1h1v1h1v2h-1v6H9v-4H7v4H2V9H1V7h1V6h1V5h1V4h1V3h1V2h1z"/></svg></button>
+    <h1>연구실</h1>
+  </header>
+  <div class="room">
+    <img src="art/lab-room.webp" alt="분홍 타일 연구실. 위쪽에 플라스크가 놓인 작업대">
+    <button class="bench" id="bench" type="button" aria-label="작업대에서 슬라임 연구하기"></button>
+    <button class="door" id="room" type="button" aria-label="문으로 나가서 내 방으로"></button>
+  </div>
+  <div class="acts">
+    <button class="key pink" id="work" type="button">작업대</button>
+  </div>
+</div>
+<script src="economy.js"></script><script src="season.js"></script><script src="life.js"></script><script src="state.js"></script>
+<script>
+(function () {
+  try { if (parent !== window && parent.slimeOrient) parent.slimeOrient(true); } catch (e) {}
+  if (!window.SlimeIsland.built()) { location.replace('../myroom-topdown/index.html'); return; }
+  const merge = () => { location.href = '../slimeresearch.html?from=lab'; };
+  document.getElementById('bench').onclick = merge;
+  document.getElementById('work').onclick = merge;
+  document.getElementById('room').onclick = () => { location.href = '../myroom-topdown/index.html?from=lab'; };
+  document.getElementById('home').onclick = () => { try { if (parent !== window && parent.closeBall) return parent.closeBall('home'); } catch (e) {} location.href = '../index.html'; };
+  let backGo = false; window.slimeBackSoft = () => { if (!backGo) { backGo = true; location.replace(new URL(/[?&]from=room(&|$)/.test(location.search) ? '../myroom-topdown/index.html?from=lab' : 'index.html', location.href).href); } return true; }; /* 12/09 갤럭시 뒤로가기: 방에서 왔으면 방, 아니면 섬 마당으로. 홈(부모)이 부르면 상대 주소가 홈 기준으로 풀려서 이 페이지 주소로 바꿔 넣어요 */
+})();
+</script>
+</body>
+</html>

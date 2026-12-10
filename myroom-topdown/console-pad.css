@@ -1,0 +1,24 @@
+/* 11/28 사용자: 집안 조작판도 섬처럼(분홍 게임기: 십자키 + X·Y·A·B) */
+#visits.console{display:flex!important;justify-content:space-between;align-items:center;gap:10px;max-width:420px;margin:10px auto 0;padding:12px 26px 14px;box-sizing:border-box;border-radius:30px 30px 44px 44px;background:linear-gradient(#fcd9e2,#f6bfcd);box-shadow:inset 0 3px 0 #fff0f4,inset 0 -5px 0 #e7a2b5,0 4px 0 rgba(149,83,109,.22)}
+#visits.console .direction-keys{display:grid!important;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px);gap:0;filter:drop-shadow(0 4px 0 #c9677f)}
+#visits.console .direction-keys button{all:unset;box-sizing:border-box;width:46px;height:46px;display:grid;place-items:center;background:#ef8ea4!important;border:0!important;border-image:none!important;color:#b54f6b;font:700 13px/1 system-ui,sans-serif;-webkit-tap-highlight-color:transparent;touch-action:none;cursor:pointer;transform:none!important;box-shadow:none!important}
+#visits.console .direction-keys button.on,#visits.console .direction-keys button:active{background:#e47b93!important}
+#visits.console .direction-keys button[data-walk=up]{grid-column:2;grid-row:1;border-radius:12px 12px 0 0!important}
+#visits.console .direction-keys button[data-walk=left]{grid-column:1;grid-row:2;border-radius:12px 0 0 12px!important}
+#visits.console .direction-keys button[data-walk=right]{grid-column:3;grid-row:2;border-radius:0 12px 12px 0!important}
+#visits.console .direction-keys button[data-walk=down]{grid-column:2;grid-row:3;border-radius:0 0 12px 12px!important}
+#visits.console .dmid{grid-column:2;grid-row:2;background:#ef8ea4;display:grid;place-items:center}
+#visits.console .dmid::after{content:"";width:15px;height:15px;border-radius:50%;background:#e9839a;box-shadow:inset 0 2px 0 #dd7189}
+#visits.console .abxy{position:relative;display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px)}
+#visits.console .abxy button{all:unset;box-sizing:border-box;width:46px;height:46px;align-self:center;justify-self:center;display:grid;place-items:center;border-radius:50%;background:#ee8aa1;color:#a53d5a;font:700 19px/1 system-ui,sans-serif;box-shadow:0 4px 0 #c9677f,inset 0 2px 0 #f8afc0;-webkit-tap-highlight-color:transparent;touch-action:none;cursor:pointer}
+#visits.console .abxy button.down,#visits.console .abxy button:active{transform:translateY(3px);box-shadow:0 1px 0 #c9677f,inset 0 2px 0 #f8afc0}
+#visits.console .abxy button.px{grid-column:2;grid-row:1}#visits.console .abxy button.py{grid-column:1;grid-row:2}#visits.console .abxy button.pa{grid-column:3;grid-row:2;background:#ff6aa2;color:#fff;box-shadow:0 4px 0 #c2456d,inset 0 2px 0 #ffa6c6,0 0 0 3px rgba(255,255,255,.75)}#visits.console .abxy button.pb{grid-column:2;grid-row:3}
+#visits.console .ahint{grid-column:3;grid-row:1;align-self:end;justify-self:center;margin-bottom:1px;padding:2px 6px;border-radius:8px;background:#fff7fa;color:#a8336a;font-size:10px;line-height:1.2;white-space:nowrap;box-shadow:0 2px 0 #e7a2b5;pointer-events:none}
+#visits.console .ahint:empty{display:none}
+
+/* 12/09 갤럭시 360·300 폭: X·Y·A·B가 십자키 아래로 내려가 화면 밖으로 나가던 것 */
+#visits.console{flex-wrap:nowrap!important;gap:4px;padding-left:clamp(6px,4vw,26px);padding-right:clamp(6px,4vw,26px)}
+/* 처음 온 친구의 '첫 슬라임 만들기'는 가운데 틈이 좁아 세로로 쌓였어요 → 조작판 맨 위 한 줄로 */
+#visits.console:has(>button){flex-wrap:wrap!important;row-gap:8px}
+#visits.console>button{order:-1;flex:1 0 100%;min-width:0;min-height:38px;white-space:nowrap;font-size:13px}
+@media (max-width:340px){#visits.console{padding-left:6px;padding-right:6px}#visits.console .direction-keys{grid-template-columns:repeat(3,38px);grid-template-rows:repeat(3,38px)}#visits.console .direction-keys button{width:38px;height:38px}#visits.console .abxy{grid-template-columns:repeat(3,38px);grid-template-rows:repeat(3,38px)}#visits.console .abxy button{width:38px;height:38px;font-size:16px}}

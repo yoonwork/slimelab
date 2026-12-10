@@ -1,0 +1,2 @@
+/* Translated charm names can be longer than the Korean ones: wrap onto two lines instead of clipping. */
+#parts .part b{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere;hyphens:auto;line-height:1.15;text-align:center;display:block;max-width:100%}

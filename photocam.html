@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>SLIME LAB</title>
+  <style>
+    *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;box-sizing:border-box}
+    html,body{margin:0;height:100%;overflow:hidden;background:#fbe3ee;font-family:'Galmuri11',ui-monospace,Consolas,"Noto Sans KR",monospace;color:#85255f;touch-action:manipulation}
+    body{background:radial-gradient(ellipse at 50% 30%,#fff0f7 0%,#fbd9ea 60%,#f6c3dc 100%)}
+    @font-face{font-family:'Galmuri11';font-weight:700;src:url('fonts/Galmuri11-Bold.woff2') format('woff2')}
+    .bar{position:fixed;left:0;right:0;top:max(14px,env(safe-area-inset-top));display:flex;justify-content:space-between;padding:0 16px;z-index:5;pointer-events:none}
+    .bar button,.dock button{pointer-events:auto;font:700 14px/1 'Galmuri11',system-ui,sans-serif;border:3px solid #ae387e;background:#ff9fd0;color:#fff;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 4px 0 #c795cb;border-radius:0;padding:8px 12px;min-width:46px;min-height:46px;cursor:pointer}
+    .bar button:active,.dock button:active{transform:translateY(3px);box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 1px 0 #c795cb}
+    .stage{position:fixed;left:50%;top:max(72px,calc(env(safe-area-inset-top) + 64px));transform:translateX(-50%);width:min(94vw,560px);z-index:2}
+    .cam{position:relative;width:100%;filter:drop-shadow(0 12px 14px rgba(120,30,80,.28))}
+    .cam .scr{position:absolute;overflow:hidden;background:#161014}
+    .cam img.body{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;-webkit-user-drag:none}
+    .scr video,.scr img,.scr canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+    #shotImg{object-fit:contain;background:#161014}
+    .scr video.mirror{transform:scaleX(-1)}
+    .scr .msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:8%;color:#fff;font:700 clamp(11px,3.2vw,18px)/1.5 'Galmuri11',system-ui,sans-serif;text-shadow:0 1px 0 rgba(0,0,0,.6);white-space:pre-line;word-break:keep-all}
+    .scr .tag{position:absolute;left:5%;top:5%;color:#fff;font:700 clamp(9px,2.6vw,14px)/1 'Galmuri11',system-ui,sans-serif;text-shadow:0 1px 0 rgba(0,0,0,.7);letter-spacing:.04em}
+    .scr .rec{position:absolute;right:5%;top:5%;width:2.2vw;max-width:12px;height:2.2vw;max-height:12px;border-radius:50%;background:#ff3b6b;box-shadow:0 0 0 2px rgba(255,255,255,.7)}
+    #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:9}
+    .hit{position:absolute;border:0;padding:0;margin:0;background:transparent;border-radius:50%;cursor:pointer;transform:translate(-50%,-50%);z-index:3}
+    .hit:active{background:rgba(255,255,255,.28)}
+    .chips{position:fixed;left:0;right:0;display:flex;justify-content:center;gap:14px;z-index:4}
+    .chip{width:54px;height:40px;padding:0;border:3px solid #ae387e;background:#fff center/contain no-repeat;box-shadow:0 3px 0 #c795cb;cursor:pointer;border-radius:0}
+    .chip.on{border-color:#ff2f8f;box-shadow:0 0 0 3px #fff,0 0 0 6px #ff2f8f}
+    .strip{position:fixed;left:0;right:0;display:flex;gap:8px;overflow-x:auto;padding:4px 16px 8px;z-index:4;scrollbar-width:none}
+    .strip::-webkit-scrollbar{display:none}
+    .strip button{flex:none;width:72px;height:54px;padding:0;border:3px solid #ae387e;background:#fff center/cover no-repeat;box-shadow:0 3px 0 #c795cb;cursor:pointer;border-radius:0}
+    .strip button.on{border-color:#ff2f8f;box-shadow:0 0 0 3px #fff,0 0 0 6px #ff2f8f}
+    .strip .empty{flex:none;font:700 12px/1.4 'Galmuri11',system-ui,sans-serif;color:#a04a86;padding:8px 4px;white-space:nowrap}
+    .dock{position:fixed;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;z-index:5;pointer-events:none;min-height:56px}
+    .dock button.shot{min-width:150px;min-height:56px;font-size:17px;background:#ff5fae;box-shadow:inset 3px 3px #ffc4e3,inset -3px -3px #d6338a,0 5px 0 #b64a8e}
+    .dock button.ghost{background:#fff;color:#85255f;box-shadow:inset -3px -3px #f3d3e4,0 4px 0 #c795cb}
+    html.skinaqua body{background:radial-gradient(ellipse at 50% 30%,#f4fbff 0%,#cfeaff 60%,#9fd2f4 100%)}
+    html.skinaqua .bar button,html.skinaqua .dock button{border:1px solid #2a86c8;border-radius:999px;color:#0b4f86;background:linear-gradient(180deg,#fff 0%,#e1f4ff 48%,#bfe6fb 52%,#e6f7ff 100%);box-shadow:0 2px 6px rgba(30,110,180,.25),inset 0 1px 0 #fff}
+    html.skinaqua .dock button.shot{color:#fff;text-shadow:0 1px 1px rgba(0,60,120,.6);border-color:#1f78c0;background:linear-gradient(180deg,#9fdcff 0%,#4fb3ef 48%,#1f8fdc 52%,#5cc4ff 100%)}
+    html.skinaqua .strip button{border:1px solid #2a86c8;box-shadow:0 2px 6px rgba(30,110,180,.25)}html.skinaqua .strip .empty{color:#0b4f86}
+    html.skin98 body{background:#008080}
+    html.skin98 .bar button,html.skin98 .dock button{border:0;background:#c0c0c0;color:#000;box-shadow:inset -2px -2px #000,inset 2px 2px #fff,inset -4px -4px #808080,inset 4px 4px #dfdfdf}
+    html.skin98 .dock button.shot{color:#000080}
+    html.skin98 .strip button{border:0;box-shadow:inset 1px 1px #808080,0 0 0 2px #c0c0c0}html.skin98 .strip .empty{color:#fff}
+    /* 11/17 사용자 '카메라 Y2K 느낌': 옛날 디카 액정처럼 초점 모서리·AUTO·배터리·번호·날짜가 화면 위에 떠요 */
+    .scr .vg,.scr .lcd,.scr .osd{position:absolute;inset:0;pointer-events:none;display:none}
+    .scr.live .vg,.scr.live .lcd,.scr.live .osd{display:block}
+    .scr .vg{background:radial-gradient(ellipse at 50% 45%,rgba(255,255,255,0) 52%,rgba(70,25,80,.30) 100%)}
+    .scr .lcd{background:repeating-linear-gradient(0deg,rgba(0,0,0,.06) 0 1px,rgba(0,0,0,0) 1px 3px);mix-blend-mode:multiply}
+    .scr .osd{font:700 clamp(8px,2.5vw,12px)/1 'Galmuri11',ui-monospace,monospace;color:#fff;text-shadow:1px 1px 0 rgba(0,0,0,.7)}
+    .osd .foc{position:absolute;left:50%;top:47%;width:34%;aspect-ratio:1/.85;transform:translate(-50%,-50%);
+      background:linear-gradient(#fff,#fff) 0 0/24% 2px no-repeat,linear-gradient(#fff,#fff) 0 0/2px 24% no-repeat,linear-gradient(#fff,#fff) 100% 0/24% 2px no-repeat,linear-gradient(#fff,#fff) 100% 0/2px 24% no-repeat,
+      linear-gradient(#fff,#fff) 0 100%/24% 2px no-repeat,linear-gradient(#fff,#fff) 0 100%/2px 24% no-repeat,linear-gradient(#fff,#fff) 100% 100%/24% 2px no-repeat,linear-gradient(#fff,#fff) 100% 100%/2px 24% no-repeat;filter:drop-shadow(1px 1px 0 rgba(0,0,0,.6))}
+    .osd .o1{position:absolute;left:5%;top:13%;letter-spacing:.08em}
+    .osd .bat{position:absolute;right:13%;top:5%;display:flex;gap:1px;border:1.5px solid #fff;padding:1px;border-radius:1px;box-shadow:1px 1px 0 rgba(0,0,0,.6)}
+    .osd .bat b{width:.5em;height:.85em;background:#7dffb0}.osd .bat::after{content:"";position:absolute;right:-4px;top:30%;width:2px;height:40%;background:#fff}
+    .osd .fl{position:absolute;left:5%;top:22%;width:.95em;height:1.35em;background:#ffe85a;clip-path:polygon(62% 0,12% 56%,44% 56%,28% 100%,88% 38%,56% 38%);filter:drop-shadow(1px 1px 0 rgba(0,0,0,.6))}
+    .osd .o3{position:absolute;left:5%;bottom:5%;letter-spacing:.06em}
+    .osd .o4{position:absolute;right:5%;bottom:5%;color:#ffb347;letter-spacing:.06em}
+    .osd .o5{position:absolute;left:5%;bottom:13%;font-size:.85em;letter-spacing:.06em;color:#e8f4ff}
+    /* 11/17 사용자 '처음부터 가로모드로, 핸드폰도': 폰을 눕히면 왼쪽에 앨범 줄, 가운데 카메라, 오른쪽에 찰칵 버튼 */
+    @media (orientation:landscape){
+      .strip{left:max(8px,env(safe-area-inset-left));right:auto;top:56px!important;bottom:10px;width:84px;flex-direction:column;overflow-x:hidden;overflow-y:auto;padding:4px 4px 8px}
+      .strip .empty{white-space:normal;width:72px;font-size:11px}
+      .dock{left:auto;right:max(14px,env(safe-area-inset-right));top:56px;bottom:max(14px,env(safe-area-inset-bottom));width:150px;flex-direction:column;justify-content:flex-end;align-items:stretch}
+      .dock button,.dock button.shot{min-width:0;width:100%;white-space:normal;word-break:keep-all;line-height:1.25;padding:9px 8px}
+      #shot{display:none}   /* 11/17 가로 화면에서는 카메라의 큰 조작판이 찰칵이라서 따로 버튼을 두지 않아요(앨범 사진을 볼 때는 돌아가기 버튼으로 다시 나와요) */
+      body.viewing #shot{display:block}
+      .bar{top:max(8px,env(safe-area-inset-top))}
+    }
+    [hidden]{display:none!important}
+  </style>
+  <script src="pixel-icons.js"></script><script src="i18n-strings.js"></script><script src="i18n.js"></script><script src="sound-setting.js"></script><script src="audio-unmute.js"></script>
+  <link rel="stylesheet" href="keycap-btn.css">
+</head>
+<body>
+  <div class="bar"><button id="back" aria-label="홈으로">⌂</button><button id="flip" aria-label="소리 켜기·끄기"></button></div>
+  <div class="stage" id="stage">
+    <div class="cam" id="cam">
+      <div class="scr" id="scr"><video id="vid" playsinline muted autoplay></video><img id="shotImg" alt="" hidden><div class="msg" id="msg"></div><div class="tag" id="tag"></div><div class="rec" id="recDot" hidden></div><div class="vg"></div><div class="lcd"></div><div class="osd"><i class="foc"></i><span class="o1">AUTO</span><span class="bat"><b></b><b></b><b></b></span><i class="fl"></i><span class="o5">3M · FINE</span><span class="o3" id="osdN">0001</span><span class="o4" id="osdD"></span></div></div>
+      <img class="body" id="body" alt="" src="img/cam/cam-pink.png">
+      <button class="hit" id="dial" aria-label="찰칵"></button>
+      <button class="hit" id="b1" aria-label="앞뒤 카메라 바꾸기"></button>
+      <button class="hit" id="b2" aria-label="필터 바꾸기"></button>
+    </div>
+  </div>
+    <div class="strip" id="strip"></div>
+  <div class="dock"><button id="save" type="button" hidden>폰에 저장</button><button id="del" type="button" class="ghost" hidden>지우기</button><button id="shot" type="button" class="shot">찰칵</button></div>
+  <div id="flash"></div>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const T = s => { try { return window.I18N && I18N.t ? I18N.t(s) : s; } catch (e) { return s; } };
+{ const I = window.PixelIcons; if (I) I.apply($('back'), 'home'); try { SlimeSound.button($('flip')); } catch (e) {}
+  $('back').onclick = () => { try { if (parent !== window && parent.closeBall) return parent.closeBall('home'); } catch (e) {} history.back(); }; }
+
+// ---- 카메라 3종(은색·분홍·파랑): 화면 자리·버튼 자리는 사진 크기에 대한 비율
+const CAMS = { /* 11/17 가로형 디카(ChatGPT가 새로 그린 그림): 화면 자리·버튼 자리는 사진 크기에 대한 비율, 셔터=큰 방향 조작판, b1=카메라 아이콘(앞뒤 바꾸기), b2=꽃 아이콘(필터 바꾸기) */
+  pink: { name: '분홍', w: 1400, h: 906, screen: [0.0755, 0.1921, 0.5996, 0.6829], dial: [0.8300, 0.5795, 0.1860], b1: [0.7724, 0.3667, 0.1000], b2: [0.7597, 0.8192, 0.1000] },
+  aqua: { name: '하늘', w: 1400, h: 906, screen: [0.0755, 0.1921, 0.5996, 0.6829], dial: [0.8300, 0.5795, 0.1860], b1: [0.7724, 0.3667, 0.1000], b2: [0.7597, 0.8192, 0.1000] },
+  '98': { name: '은색', w: 1400, h: 906, screen: [0.0755, 0.1921, 0.5996, 0.6829], dial: [0.8300, 0.5795, 0.1860], b1: [0.7724, 0.3667, 0.1000], b2: [0.7597, 0.8192, 0.1000] }
+};
+const FILTERS = [['기본', 'none'], ['핑크 소프트', 'sepia(.18) saturate(1.25) hue-rotate(-12deg) brightness(1.07)'], ['필름', 'sepia(.35) contrast(1.1) saturate(.9) brightness(1.02)'], ['흑백', 'grayscale(1) contrast(1.1)'], ['Y2K 디카', 'contrast(1.28) saturate(1.38) brightness(1.06)', 'y2k']];
+let cur = 'pink'; try { const sk = localStorage.getItem('slime-skin'); if (sk === 'aqua' || sk === '98') cur = sk; document.documentElement.classList.add(sk === 'aqua' ? 'skinaqua' : sk === '98' ? 'skin98' : 'skinpink'); } catch (e) {} try { const v = localStorage.getItem('photocam-body'); if (CAMS[v]) cur = v; } catch (e) {}
+let front = true, filt = 0, on = false, stream = null, photos = [], view = null /* 앨범에서 보는 사진 */, busy = false, camErr = '';
+try { const sv = localStorage.getItem('photocam-filter'); filt = sv === null ? FILTERS.length - 1 : Math.min(FILTERS.length - 1, Math.max(0, +sv || 0)); } catch (e) { filt = FILTERS.length - 1; }   /* 11/17 처음 켜면 Y2K 디카 */
+const vid = $('vid'), scr = $('scr'), msg = $('msg'), tag = $('tag'), shotImg = $('shotImg');
+
+function layout() { const c = CAMS[cur], [x, y, w, h] = c.screen, cam = $('cam');
+  cam.style.aspectRatio = c.w + '/' + c.h; $('body').src = 'img/cam/cam-' + cur + '.png';
+  Object.assign(scr.style, { left: x * 100 + '%', top: y * 100 + '%', width: w * 100 + '%', height: h * 100 + '%' });
+  for (const [id, k] of [['dial', 'dial'], ['b1', 'b1'], ['b2', 'b2']]) { const [px, py, r] = c[k], el = $(id); el.style.left = px * 100 + '%'; el.style.top = py * 100 + '%'; el.style.width = r * 100 + '%'; el.style.aspectRatio = '1'; }
+  place(); }
+function place() { /* 11/17 폰을 눕혔을 때(가로·낮은 화면): 카메라는 왼쪽 앨범 줄과 오른쪽 버튼 사이 가운데, 남는 높이에 꽉 차게 */
+  if (innerWidth > innerHeight) { const st = $('stage'), ratio = CAMS[cur].w / CAMS[cur].h, w = Math.max(160, Math.min(innerWidth - 2 * 184, (innerHeight - 72) * ratio)), h = w / ratio; st.style.width = Math.floor(w) + 'px'; st.style.top = Math.round(56 + Math.max(0, (innerHeight - 56 - 14 - h) / 2)) + 'px'; return; }
+  // 11/16 사용자 '사진이 떨어져 있는 게': 앨범 줄은 찰칵 버튼 바로 위에, 카메라는 그 위 남은 칸 가운데에(작은 폰이면 카메라를 줄여요)
+  const stage = $('stage'), top0 = 64, dockTop = document.querySelector('.dock').getBoundingClientRect().top || (innerHeight - 70);
+  const stripTop = Math.round(dockTop - 66 - 10); $('strip').style.top = stripTop + 'px';
+  stage.style.width = ''; let h = $('cam').offsetHeight; const room = stripTop - 14 - top0;
+  if (h > room && h > 0) { stage.style.width = Math.floor(stage.offsetWidth * room / h) + 'px'; h = $('cam').offsetHeight; }
+  stage.style.top = Math.round(top0 + Math.max(0, (room - h) / 2)) + 'px'; }
+addEventListener('resize', place); $('body').addEventListener('load', place);
+
+// ---- 화면 글자
+function osd() { const live = on && !camErr && !view; scr.classList.toggle('live', live); $('osdN').textContent = String(photos.length + 1).padStart(4, '0'); $('osdD').textContent = dateStr(); }
+function status() { osd(); msg.textContent = ''; tag.textContent = ''; $('recDot').hidden = true;
+  if (view) { tag.textContent = '앨범'; return; }
+  if (!on) { msg.textContent = ''; return; }
+  if (camErr) { msg.textContent = camErr === 'denied' ? T('카메라 권한을 허용해 주세요\n(설정에서 켤 수 있어요)') : T('이 기기에서는\n카메라를 쓸 수 없어요'); return; }
+  tag.textContent = FILTERS[filt][0]; $('recDot').hidden = true; /* 11/17 빨간 동그라미(녹화 점)는 동영상 캠코더 느낌이라 뺐어요 */ }
+function applyFilter() { vid.style.filter = FILTERS[filt][1]; try { localStorage.setItem('photocam-filter', String(filt)); } catch (e) {} }
+
+// ---- 진짜 카메라
+let tryN = 0;
+async function start() { const my = ++tryN; stop(); camErr = ''; on = true; status();
+  const md = navigator.mediaDevices; if (!md || !md.getUserMedia) { camErr = 'nodev'; status(); return; }
+  let st = null; try { st = await md.getUserMedia({ audio: false, video: { facingMode: front ? 'user' : 'environment', width: { ideal: 1920 }, height: { ideal: 1440 } } }); }
+  catch (e) { try { st = await md.getUserMedia({ audio: false, video: true }); } catch (e2) { if (my === tryN) { camErr = e2 && (e2.name === 'NotAllowedError' || e2.name === 'SecurityError') ? 'denied' : 'nodev'; status(); } return; } }
+  if (my !== tryN) { st.getTracks().forEach(t => t.stop()); return; }
+  stream = st; vid.srcObject = st; vid.classList.toggle('mirror', front); applyFilter(); try { await vid.play(); } catch (e) {} status(); }
+function stop() { if (stream) { stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} }); stream = null; } try { vid.srcObject = null; } catch (e) {} }
+addEventListener('pagehide', stop); document.addEventListener('visibilitychange', () => { if (document.hidden) { stop(); } else if (on && !view && !stream) start(); });
+
+// ---- 소리
+let ac = null;
+function click(f = 1800, d = .05, g = .25) { try { if (window.SlimeSound && SlimeSound.enabled === false) return; ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const n = ac.sampleRate * d, b = ac.createBuffer(1, n, ac.sampleRate), a = b.getChannelData(0); for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); const s = ac.createBufferSource(); s.buffer = b; const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; const v = ac.createGain(); v.gain.value = g; s.connect(bp); bp.connect(v); v.connect(ac.destination); s.start(); } catch (e) {} }
+const shutterSound = () => { click(2400, .035, .5); setTimeout(() => click(900, .09, .45), 70); };
+
+// ---- 앨범(폰 안에만: IndexedDB, 예전 분홍 디카와 같은 보관함)
+const DB = (() => { let dbp = null, mem = [];
+  const open = () => dbp || (dbp = new Promise((ok, no) => { try { const r = indexedDB.open('slime-pinkcam', 1); r.onupgradeneeded = () => r.result.createObjectStore('p', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); } catch (e) { no(e); } }));
+  const tx = async (mode, fn) => { const db = await open(); return new Promise((ok, no) => { const t = db.transaction('p', mode), r = fn(t.objectStore('p')); t.oncomplete = () => ok(r && r.result); t.onerror = () => no(t.error); }); };
+  return { async all() { try { return await tx('readonly', s => s.getAll()); } catch (e) { return mem.slice(); } },
+    async put(rec) { try { await tx('readwrite', s => s.put(rec)); } catch (e) { mem.push(rec); } },
+    async del(id) { try { await tx('readwrite', s => s.delete(id)); } catch (e) { mem = mem.filter(r => r.id !== id); } } }; })();
+const MAXP = 30;
+function drawStrip() { const box = $('strip'); box.innerHTML = '';
+  if (!photos.length) return; /* 11/19 사용자: 빈 칸 안내 글 없이 */
+  for (const r of photos) { const b = document.createElement('button'); b.style.backgroundImage = `url(${r.thumb})`; b.classList.toggle('on', view === r); b.setAttribute('aria-label', '사진 보기'); b.onclick = () => showPhoto(view === r ? null : r); box.append(b); } }
+let viewURL = '';
+function showPhoto(r) { view = r; if (viewURL) { URL.revokeObjectURL(viewURL); viewURL = ''; }
+  if (r) { viewURL = URL.createObjectURL(r.blob); shotImg.src = viewURL; shotImg.hidden = false; vid.style.visibility = 'hidden'; } else { shotImg.hidden = true; vid.style.visibility = ''; if (on && !stream && !camErr) start(); }
+  $('save').hidden = $('del').hidden = !r; delArm = 0; $('del').textContent = T('지우기'); $('shot').textContent = r ? T('돌아가기') : T('찰칵'); document.body.classList.toggle('viewing', !!r); status(); drawStrip(); }
+
+// ---- 찍기: 화면에 보이는 그대로(4:3), 옛날 디카 색 + 날짜 도장
+const dateStr = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `'${p(d.getFullYear() % 100)} ${p(d.getMonth() + 1)} ${p(d.getDate())}`; };
+/* 11/17 Y2K 디카: 오렌지 7칸 숫자 도장 + 옛날 작은 센서 느낌(640폭으로 줄였다 키워서 살짝 번짐) + 핑크빛·플래시 번쩍임·모서리 어두움·잡음 */
+const SEG7 = { '0': 'abcdef', '1': 'bc', '2': 'abdeg', '3': 'abcdg', '4': 'bcfg', '5': 'acdfg', '6': 'acdefg', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg' };
+function stamp7(g, txt, xR, yB, h) { g.save(); g.fillStyle = '#ff8a1e'; g.shadowColor = 'rgba(255,110,0,.75)'; g.shadowBlur = h * .45; g.translate(0, yB); g.transform(1, 0, -.14, 1, 0, 0); g.translate(0, -yB);
+  const w = h * .56, t = h * .14, gap = h * .24, y0 = yB - h; let x = xR;
+  for (let i = txt.length - 1; i >= 0; i--) { const ch = txt[i];
+    if (ch === "'") { x -= t * 2; g.beginPath(); g.moveTo(x, y0); g.lineTo(x + t * 1.3, y0); g.lineTo(x + t * .1, y0 + h * .3); g.closePath(); g.fill(); x -= gap; continue; }
+    if (ch === ' ') { x -= w * .7; continue; }
+    x -= w; const on = SEG7[ch] || '', R = (a, b, c, d) => g.fillRect(a, b, c, d);
+    if (on.includes('a')) R(x + t * .6, y0, w - t * 1.2, t); if (on.includes('d')) R(x + t * .6, y0 + h - t, w - t * 1.2, t); if (on.includes('g')) R(x + t * .6, y0 + h / 2 - t / 2, w - t * 1.2, t);
+    if (on.includes('f')) R(x, y0 + t * .6, t, h / 2 - t * 1.0); if (on.includes('b')) R(x + w - t, y0 + t * .6, t, h / 2 - t * 1.0);
+    if (on.includes('e')) R(x, y0 + h / 2 + t * .4, t, h / 2 - t * 1.0); if (on.includes('c')) R(x + w - t, y0 + h / 2 + t * .4, t, h / 2 - t * 1.0);
+    x -= gap; }
+  g.restore(); }
+let noiseTile = null, chromaTile = null;
+function noisePat(g, color) { const key = color ? 'c' : 'l'; let t = color ? chromaTile : noiseTile;
+  if (!t) { t = document.createElement('canvas'); t.width = t.height = 128; const n = t.getContext('2d'), im = n.createImageData(128, 128), d = im.data;
+    for (let k = 0; k < d.length; k += 4) { if (color) { d[k] = Math.random() * 255; d[k + 1] = Math.random() * 255; d[k + 2] = Math.random() * 255; } else { const v = Math.random() * 255; d[k] = d[k + 1] = d[k + 2] = v; } d[k + 3] = 255; }
+    n.putImageData(im, 0, 0); if (color) chromaTile = t; else noiseTile = t; } return g.createPattern(t, 'repeat'); }
+/* 11/17 v2: 조사한 2000년대 초 컴팩트 디카 특징 — 직접 플래시(가운데 날아가고 가장자리 어두움), 센 대비·채도, 그림자 청록·하이라이트 따뜻, 밝기+색 잡음, 가장자리 색 번짐, 살짝 빛 번짐, 작은 센서의 부드러움 */
+function sharpen(g, W, H, amt) { try { const im = g.getImageData(0, 0, W, H), d = im.data, o = new Uint8ClampedArray(d), r = W * 4;
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * r + x * 4; for (let c = 0; c < 3; c++) { const k = i + c, v = 5 * o[k] - o[k - 4] - o[k + 4] - o[k - r] - o[k + r]; d[k] = o[k] + amt * (v - o[k]); } }
+    g.putImageData(im, 0, 0); } catch (e) {} }
+function y2kProcess(src, sx, sy, sw, sh, W, H) {
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.filter = FILTERS[FILTERS.length - 1][1]; g.drawImage(src, sx, sy, sw, sh, 0, 0, W, H); g.filter = 'none';
+  sharpen(g, W, H, .75);   /* 11/17 화질: 흐리게 줄이지 않고, 싼 디카처럼 윤곽을 살짝 세게 */
+  /* 빛 번짐: 밝은 곳만 뽑아 작게 줄였다 키워서 살짝 번지게 */
+  { const b = document.createElement('canvas'); b.width = 96; b.height = Math.round(96 * H / W); const bg = b.getContext('2d'); bg.filter = 'brightness(.8) contrast(2.4)'; bg.drawImage(c, 0, 0, b.width, b.height); bg.filter = 'none';
+    g.globalCompositeOperation = 'screen'; g.globalAlpha = .26; g.drawImage(b, 0, 0, W, H); g.globalAlpha = 1; }
+  /* 그림자는 청록으로, 하이라이트는 따뜻하게 */
+  g.globalCompositeOperation = 'lighten'; g.fillStyle = 'rgba(18,64,74,.30)'; g.fillRect(0, 0, W, H);
+  g.globalCompositeOperation = 'screen'; g.fillStyle = 'rgba(255,196,150,.05)'; g.fillRect(0, 0, W, H);
+  /* 직접 플래시: 가운데는 하얗게 날리고 가장자리는 확 어둡게 */
+  let rg = g.createRadialGradient(W / 2, H * .44, 0, W / 2, H * .44, Math.max(W, H) * .52); rg.addColorStop(0, 'rgba(255,255,255,.26)'); rg.addColorStop(.6, 'rgba(255,255,255,.07)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = rg; g.fillRect(0, 0, W, H);
+  g.globalCompositeOperation = 'multiply'; rg = g.createRadialGradient(W / 2, H * .46, Math.min(W, H) * .30, W / 2, H / 2, Math.hypot(W, H) * .56); rg.addColorStop(0, 'rgb(255,255,255)'); rg.addColorStop(1, 'rgb(64,52,84)'); g.fillStyle = rg; g.fillRect(0, 0, W, H);
+  /* 잡음: 밝기 잡음 + 색 잡음 */
+  g.globalCompositeOperation = 'overlay'; g.globalAlpha = .17; g.fillStyle = noisePat(g, false); g.fillRect(0, 0, W, H); g.globalAlpha = .10; g.fillStyle = noisePat(g, true); g.fillRect(0, 0, W, H); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  /* 싼 렌즈의 색 번짐: 빨강은 오른쪽, 파랑은 왼쪽으로 2픽셀 */
+  try { const im = g.getImageData(0, 0, W, H), d = im.data, o = new Uint8ClampedArray(d), k = W >= 1400 ? 2 : 1;
+    for (let y = 0; y < H; y++) { const row = y * W * 4; for (let x = 0; x < W; x++) { const i = row + x * 4, xr = Math.max(0, x - k), xb = Math.min(W - 1, x + k); d[i] = o[row + xr * 4]; d[i + 2] = o[row + xb * 4 + 2]; } }
+    g.putImageData(im, 0, 0); } catch (e) {}
+  return c; }
+window.PhotoCamFx = { y2kProcess, stamp7 };
+async function shoot() { if (busy) return; if (view) { showPhoto(null); return; }
+  if (!on || camErr) { click(1500, .04, .3); await start(); return; }
+  if (!stream || !vid.videoWidth) return; busy = true; shutterSound(); try { /* 11/16 검토: 무엇이 실패해도 셔터가 잠기지 않게 */
+  const aw = scr.clientWidth || 300, ah = scr.clientHeight || 400, ar = aw / ah, vw = vid.videoWidth, vh = vid.videoHeight; let sw = vw, sh = vh; if (sw / sh > ar) sw = sh * ar; else sh = sw / ar;
+  const W = Math.max(640, Math.min(Math.round(sw), 2048)), H = Math.round(W / ar), y2k = FILTERS[filt][2] === 'y2k', c = y2k ? y2kProcess(vid, (vw - sw) / 2, (vh - sh) / 2, sw, sh, W, H) : document.createElement('canvas'); if (!y2k) { c.width = W; c.height = H; } const g = c.getContext('2d');
+  if (!y2k) { g.filter = FILTERS[filt][1]; g.save(); /* 11/16 검토: 셀카도 저장은 거울 아닌 원래 방향(폰 카메라 앱처럼 글자가 바로 보여요). 화면 미리보기만 거울 */ g.drawImage(vid, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, W, H); g.restore(); g.filter = 'none'; }
+  stamp7(g, dateStr(), W - H * .05, H - H * .06, H * .06);
+  const f = $('flash'); f.style.transition = 'none'; f.style.opacity = '.85'; requestAnimationFrame(() => { f.style.transition = 'opacity .45s'; f.style.opacity = '0'; });
+  const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .95)); if (!blob) return; const th = document.createElement('canvas'); th.width = 216; th.height = Math.max(60, Math.round(216 / ar)); { const tg = th.getContext('2d'); tg.drawImage(c, 0, 0, W, H, 0, 0, th.width, th.height); }
+  const t = Date.now(), rec = { id: t, t, blob, thumb: th.toDataURL('image/jpeg', .82) }; photos.unshift(rec);
+  if (photos.length > MAXP) { const old = photos.pop(); DB.del(old.id); } DB.put(rec); showPhoto(rec); } catch (e) {} finally { busy = false; } }
+
+let delArm = 0;
+$('save').onclick = async () => { const rec = view; if (!rec) return; click(1500, .03, .3); const d = new Date(rec.t), p = n => String(n).padStart(2, '0'), name = `slimecam-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.jpg`;
+  try { let C = null; try { C = (parent && parent.Capacitor) || window.Capacitor; } catch (e) {} const P = C && C.Plugins;
+    if (C && C.isNativePlatform && C.isNativePlatform() && P && P.Filesystem && P.Share) { const data = await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.readAsDataURL(rec.blob); }); const f = await P.Filesystem.writeFile({ path: name, data, directory: 'CACHE' }); try { await P.Share.share({ title: 'SLIME CAM', files: [f.uri] }); } catch (e) {} return; }
+    try { const file = new File([rec.blob], name, { type: 'image/jpeg' }); if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'SLIME CAM' }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(rec.blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  } catch (e) { msg.textContent = T('저장하지 못했어요'); setTimeout(status, 1500); } };
+$('del').onclick = async () => { const rec = view; if (!rec) return; /* 11/19 사용자: 한 번에 지워요 */ photos = photos.filter(r => r !== rec); await DB.del(rec.id); showPhoto(null); };
+
+// ---- 버튼
+$('shot').onclick = shoot; $('dial').onclick = shoot;
+const flipCam = () => { front = !front; click(1500, .03, .3); if (on && !view) start(); }; $('b1').onclick = flipCam; /* 11/16: 오른쪽 위 버튼은 소리 버튼만(누르면 소리+카메라가 같이 바뀌던 것 고침) */
+$('b2').onclick = () => { filt = (filt + 1) % FILTERS.length; click(1200, .03, .3); applyFilter(); status(); };
+
+layout(); status(); drawStrip();
+DB.all().then(a => { photos = (a || []).sort((x, y) => y.t - x.t).filter(r => r && r.blob && r.thumb); drawStrip(); });
+window.__photocam = { get state() { return { cur, on, front, filt, photos: photos.length, view: !!view, err: camErr }; }, shoot, start };
+})();
+</script>
+</body>
+</html>

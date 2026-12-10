@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <script>/* iOS 15(사파리 15)에는 그림판 roundRect가 없어요. 없을 때만 같은 모양으로 채워 줘요 */(()=>{const C=typeof CanvasRenderingContext2D!=='undefined'&&CanvasRenderingContext2D.prototype;if(!C||C.roundRect)return;C.roundRect=function(x,y,w,h,r){let a=(Array.isArray(r)?r:[r===undefined?0:r]).map(v=>typeof v==='number'?v:(v&&v.x)||0);a=a.length===1?[a[0],a[0],a[0],a[0]]:a.length===2?[a[0],a[1],a[0],a[1]]:a.length===3?[a[0],a[1],a[2],a[1]]:a.slice(0,4);if(w<0){x+=w;w=-w;}if(h<0){y+=h;h=-h;}const m=Math.min(w,h)/2,[tl,tr,br,bl]=a.map(v=>Math.max(0,Math.min(v,m)));this.moveTo(x+tl,y);this.lineTo(x+w-tr,y);this.arcTo(x+w,y,x+w,y+tr,tr);this.lineTo(x+w,y+h-br);this.arcTo(x+w,y+h,x+w-br,y+h,br);this.lineTo(x+bl,y+h);this.arcTo(x,y+h,x,y+h-bl,bl);this.lineTo(x,y+tl);this.arcTo(x,y,x+tl,y,tl);this.closePath();};})();</script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>SLIME LAB</title>
+  <style>
+    html,body{margin:0;height:100%;overflow:hidden;background:#fdeef2;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;font-family:ui-monospace,Consolas,"Noto Sans KR",monospace;color:#85255f}
+    *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+    canvas{display:block;width:100%;height:100%;touch-action:none}
+    body.thumb>*:not(canvas){display:none!important}
+    .bar{position:fixed;left:0;right:0;top:max(14px,env(safe-area-inset-top));display:flex;justify-content:space-between;padding:0 16px;pointer-events:none;z-index:5}
+    .bar button{pointer-events:auto;font:inherit;font-weight:800;border:3px solid #ae387e;background:#ff9fd0;color:#fff;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 4px 0 #c795cb;border-radius:0;padding:8px 12px;min-width:46px;min-height:46px;display:flex;align-items:center;justify-content:center}
+    .bar .pixel-icon{width:22px;height:22px}
+    .hud{position:fixed;left:0;right:0;top:calc(max(14px,env(safe-area-inset-top)) + 4px);display:flex;justify-content:center;gap:14px;pointer-events:none;z-index:4;font-family:'Galmuri11',system-ui,sans-serif;font-weight:700;color:#ae387e;text-shadow:0 2px 0 #fff}
+    .hud div{text-align:center;line-height:1.05}.hud b{display:block;font-size:30px}.hud span{font-size:11px;letter-spacing:1px}
+    .hud .best b{font-size:16px;margin-top:8px}
+    .hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 10px);font:700 13px/1.2 'Galmuri11',system-ui,sans-serif;background:#fff;border:2px solid #ae387e;padding:6px 12px;white-space:nowrap;transition:opacity .4s;pointer-events:none;z-index:4}
+    .over{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:8;background:rgba(120,40,80,.28)}
+    .over.on{display:flex}
+    .over .box{background:#fff;border:4px solid #ae387e;box-shadow:0 6px 0 #c795cb;padding:22px 26px;text-align:center;font-family:'Galmuri11',system-ui,sans-serif;font-weight:700;color:#ae387e;min-width:220px}
+    .over h2{margin:0 0 10px;font-size:24px}.over p{margin:4px 0;font-size:15px}.over .nb{color:#ff5aa5;display:none}.over .nb.on{display:block}
+    .over button{margin-top:14px;font:inherit;font-weight:800;font-size:16px;border:3px solid #ae387e;background:#ff9fd0;color:#fff;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 4px 0 #c795cb;padding:10px 22px}
+    .over .rk{margin:12px 0 4px;font-size:14px}.rank{list-style:none;margin:0;padding:0;font-size:14px;min-width:200px;max-height:46vh;overflow:auto}.rank li{display:flex;justify-content:space-between;gap:12px;padding:4px 8px;border-bottom:1px dashed #f0c4dc}.rank li.me{background:#ffe1ef;color:#d6247a}.rank li i{font-style:normal;opacity:.6;font-size:12px}.rank .em{opacity:.6;justify-content:center;border:0}
+    .logo{font-family:ui-rounded,'SF Pro Rounded','Arial Rounded MT Bold','Trebuchet MS',system-ui,sans-serif;font-weight:900;font-size:46px;line-height:1;letter-spacing:1px;white-space:nowrap;filter:drop-shadow(0 4px 0 rgba(174,56,126,.35)) drop-shadow(0 8px 10px rgba(120,40,80,.18))}
+    .logo span{display:inline-block;color:var(--c);background:linear-gradient(180deg,#fff 0%,#fff 16%,var(--c) 46%,var(--d) 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;-webkit-text-stroke:2px rgba(255,255,255,.95);paint-order:stroke fill;transform:rotate(var(--r,0deg)) translateY(var(--y,0px));animation:wob 2.4s ease-in-out infinite;animation-delay:var(--dl,0s)}
+    .logo.sm{font-size:30px}.logo.sm span{-webkit-text-stroke:1px rgba(255,255,255,.9)}.logo-ko{font-family:'Galmuri11',system-ui,sans-serif;font-weight:700;font-size:13px;color:#ae387e;letter-spacing:3px;margin-top:4px}
+    @keyframes wob{0%,100%{transform:rotate(var(--r,0deg)) translateY(var(--y,0px)) scale(1,1)}50%{transform:rotate(var(--r,0deg)) translateY(calc(var(--y,0px) - 3px)) scale(1.04,.96)}}
+    .start .box{min-width:260px;padding:22px 20px}.start .modes{display:flex;flex-direction:column;gap:8px;margin-top:16px}.start .modes button{margin-top:0;width:100%}.start .sub2{font-size:12px;margin-top:6px;opacity:.8}
+    #skinBtn,#pts,#stPts{display:none!important} /* 스킨·보석 포인트 없앰(사용자 11/14 '스킨 별로, 없애 줘') */
+    .pts{pointer-events:none;font-family:'Galmuri11',system-ui,sans-serif;font-weight:700;font-size:11px;color:#ae387e;background:#fff;border:2px solid #ae387e;padding:4px 6px;white-space:nowrap}
+    .bar button.sm{font-size:18px;padding:0 6px;min-width:40px;min-height:40px;margin-left:6px}
+    .over .ep{color:#2f9a5a}.over .nudge{color:#d6247a;font-size:13px;margin-top:8px}.over .dy{font-size:13px}
+    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0 4px;max-height:52vh;overflow:auto}.grid .it{border:2px solid #f0c4dc;background:#fff7fb;padding:6px 2px 4px;font-size:10px;line-height:1.2;color:#ae387e;cursor:pointer}.grid .it.prem{border-color:#f2c14e;background:#fffaf0}.crown{font-style:normal;font-size:16px;margin-left:2px;vertical-align:top}.pcrown{font-style:normal;font-size:.55em;margin-left:4px;vertical-align:top}.grid .it canvas{width:52px;height:52px;display:block;margin:0 auto 3px}.grid .it.sel{border-color:#ff5aa5;background:#ffe1ef}.grid .it.lock{opacity:.85}.grid .it i{font-style:normal;display:block;opacity:.7}
+    .over .box.wide{min-width:0;width:min(92vw,360px);padding:16px 12px}
+    @font-face{font-family:'Galmuri11';font-weight:700;src:url('fonts/Galmuri11-Bold.woff2') format('woff2')}
+  </style>
+  <script src="i18n-strings.js"></script><script src="i18n.js"></script><script src="sound-setting.js"></script><script src="aero-game-coast.js"></script><script src="audio-unmute.js"></script><script src="ad-retry.js"></script><script src="continue.js"></script><script src="game-center.js"></script>
+  <link rel="stylesheet" href="keycap-btn.css">
+  <style>/* 11/14 도트 제목 그림 위에 프리미엄 왕관을 오른쪽 위에 */.logo{position:relative}.logo .pcrown{position:absolute!important;right:4%;top:-14px;margin:0!important;font-size:26px;transform:rotate(14deg)}</style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="bar"><button id="back" aria-label="홈으로">⌂</button><div style="display:flex;align-items:center;gap:6px"><span class="pts" id="pts">💎 0</span><button id="snd" aria-label="소리">♫</button></div></div>
+  <div class="bar" style="top:calc(max(14px,env(safe-area-inset-top)) + 58px);justify-content:flex-start"><button id="rankBtn" aria-label="랭킹" style="font-size:20px;padding:0 8px">🏆</button><button id="skinBtn" class="sm" aria-label="물풍선 스킨">🎨</button><button id="dexBtn" class="sm" aria-label="도감">📖</button><button id="shakeBtn" aria-label="흔들기" style="margin-left:6px;font-size:13px;padding:0 8px;gap:4px"></button></div>
+  <div class="hud"><div><b id="score">0</b><em id="crown" class="crown" hidden>👑</em><span data-t="점수">점수</span></div><div class="best"><b id="best">0</b><span data-t="최고">최고</span></div></div>
+  <div class="hint" id="hint" data-t="같은 젤리끼리 닿으면 합쳐져요">같은 젤리끼리 닿으면 합쳐져요</div>
+  <div class="over" id="rankPanel"><div class="box"><h2 data-t="랭킹">랭킹</h2><ol class="rank" id="rankList2"></ol><button id="rankClose" data-t="닫기">닫기</button></div></div>
+  <div class="over start on" id="startP"><div class="box"><div class="logo" id="logo1"></div><div class="logo-ko" data-t="젤리 합치기">젤리 합치기</div><p class="sub2" id="stPts"></p><div class="modes"><button id="goNormal" data-t="시작">시작</button><button id="goDaily">☀️ <span data-t="오늘의 도전">오늘의 도전</span></button></div><p class="sub2" id="stDaily"></p></div></div>
+  <div class="over" id="skinP"><div class="box wide"><h2 data-t="물풍선 스킨">물풍선 스킨</h2><p class="sub2" id="skPts"></p><div class="grid" id="skinGrid"></div><button id="skinClose" data-t="닫기">닫기</button></div></div>
+  <div class="over" id="dexP"><div class="box wide"><h2 data-t="도감">도감</h2><p class="sub2" id="dxCnt"></p><div class="grid" id="dexGrid"></div><button id="dexClose" data-t="닫기">닫기</button></div></div>
+  <div class="over" id="over"><div class="box"><div class="logo sm" id="logo2"></div><h2 data-t="게임 끝!" style="margin-top:8px">게임 끝!</h2><p><span data-t="점수">점수</span> <b id="fs">0</b></p><p class="nb" id="nb" data-t="새 최고 점수!">새 최고 점수!</p><p class="ep" id="ep"></p><p class="dy" id="dy"></p><p class="nudge" id="nudge"></p><p class="rk" data-t="랭킹">랭킹</p><ol class="rank" id="rankList"></ol><button id="retry" data-t="다시 하기">다시 하기</button><button id="goHome" class="gohome" data-t="홈으로">홈으로</button></div></div>
+<script src="pixel-icons.js"></script>
+<script>
+{ const I = window.PixelIcons; if (I) I.apply(document.getElementById('back'), 'home'); SlimeSound.button(document.getElementById('snd'));
+  if (window.I18N && I18N.lang !== 'ko' && I18N.t) document.querySelectorAll('[data-t]').forEach(e => { e.textContent = I18N.t(e.dataset.t); });
+  document.getElementById('back').onclick = () => { try { window.__saveGame && window.__saveGame(); } catch (e) {} try { if (parent !== window && parent.closeBall) return parent.closeBall('home'); } catch (e) {} history.back(); }; }
+</script>
+<script>
+// 젤리 합치기: 위에서 말랑한 젤리를 떨어뜨려요. 같은 젤리 두 개가 닿으면 한 단계 큰 젤리로 합쳐지고, 제일 큰 건 수박 젤리예요.
+// 물리는 단단한 원으로 계산하고(안정적), 모양은 원 둘레 점 18개가 용수철처럼 눌렸다 돌아와서 탱글하게 출렁여요(부피는 그대로라 눌리면 옆으로 퍼져요).
+(() => {
+const P0 = window.parent !== window ? window.parent : null, cv = document.getElementById('c'), gMain = cv.getContext('2d'); let g = gMain; // g는 지금 그리는 곳(진짜 젤리 모드에선 배경·두께·색 지도로 번갈아 바꿔요)
+const coast = window.AeroGameCoast;
+const THUMB = new URLSearchParams(location.search).has('thumb'); if (THUMB) document.body.classList.add('thumb');
+function toyFail(msg) { if (toyFail.done) return; toyFail.done = 1; try { if (P0 && P0.slimeToyFail) return P0.slimeToyFail(msg); } catch (e) {} try { if (P0 && P0.closeBall) return P0.closeBall(); } catch (e) {} }
+if (!g) { toyFail('장난감을 열지 못했어요'); return; }
+const T = s => (window.I18N && I18N.lang !== 'ko' && I18N.t) ? I18N.t(s) : s;
+// ---- 젤리 단계: 작은 블루베리 젤리부터 커다란 수박 젤리까지 ----
+// 11/16 사용자 '젤리팝 색도': 판 위 선·다음 칸 색을 스킨에 맞게(과일 색은 그대로)
+const UIC = (() => { let v = ''; try { v = localStorage.getItem('slime-skin'); } catch (e) {} const r = coast ? '44,100,124' : v === 'aqua' ? '29,116,184' : v === '98' ? '0,0,128' : '174,56,126'; return { s: 'rgb(' + r + ')', a: x => 'rgba(' + r + ',' + x + ')' }; })();
+const TIERS = [ // 진짜 과일 젤리: c 몸 색, d 두꺼운 가운데·테두리, l 빛이 빠져나오는 아래쪽
+  { r: .052, c: '#3b2fb8', d: '#160f5a', l: '#8f86ff', k: 'berry' },
+  { r: .066, c: '#d9112e', d: '#5e0010', l: '#ff6b7c', k: 'cherry' },
+  { r: .082, c: '#f0204e', d: '#7a0020', l: '#ff8aa2', k: 'straw' },
+  { r: .1, c: '#7a1fc4', d: '#2e0656', l: '#c98bff', k: 'grape' },
+  { r: .12, c: '#ff7a00', d: '#a83a00', l: '#ffc266', k: 'orange' },
+  { r: .14, c: '#ffd000', d: '#b87f00', l: '#fff38a', k: 'lemon' },
+  { r: .163, c: '#5fcf2a', d: '#1f6e0c', l: '#c6ff86', k: 'apple' },
+  { r: .188, c: '#ff8f6b', d: '#c0402a', l: '#ffd2bd', k: 'peach' },
+  { r: .214, c: '#ffbf1f', d: '#b06d00', l: '#fff0a0', k: 'pine' },
+  { r: .242, c: '#8fd84a', d: '#3f8a17', l: '#e6ffb3', k: 'melon' },
+  { r: .275, c: '#3fae45', d: '#0d4f1a', l: '#c4f7a0', k: 'water' }];
+const MOBILE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, N = 18, SUB = MOBILE ? 3 : 4, ITER = MOBILE ? 5 : 6;
+let W = 0, H = 0, dpr = 1, S = 1, jar = { x0: 0, x1: 0, y0: 0, y1: 0, line: 0 };
+let blobs = [], parts = [], score = 0, best = 0, cur = 0, next = 0, aimX = 0, aiming = false, cool = 0, over = false, danger = 0, nextId = 1, rafId = 0, last = 0, alive = true, warnT = 0, rng = Math.random;
+try { best = +localStorage.getItem('jelly-merge-best') || 0; } catch (e) {}
+const $ = id => document.getElementById(id), scoreEl = $('score'), bestEl = $('best'), hint = $('hint');
+bestEl.textContent = best;
+function resize() { W = innerWidth || 1; H = innerHeight || 1; dpr = Math.min(MOBILE ? 1.5 : 2, devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const top = (Math.max(14,parseFloat(getComputedStyle(document.querySelector('.bar')).top)||14)) + 120, bot = 70, jw = THUMB ? Math.min(W, H) * .78 : Math.min(W * .92, (H - top - bot) * .78); S = jw; jar = { x0: (W - jw) / 2, x1: (W + jw) / 2, y0: THUMB ? (H - jw) / 2 : top, y1: THUMB ? (H + jw) / 2 : H - bot, line: top + jw * .2 };
+  if (!aimX) aimX = W / 2; sizeGL(); kick(); }
+let seqRng = Math.random, daily = false; const rad = t => TIERS[t].r * S, pick = () => (picks++, (seqRng() * 5) | 0); let picks = 0; // 떨어질 젤리 순서는 오늘의 도전이면 날짜로 정해져서 모두 같아요
+function mk(t, x, y, vx = 0, vy = 0) { const b = { id: nextId++, t, x, y, vx, vy, r: rad(t), m: 1, d: new Float32Array(N), v: new Float32Array(N), f: new Float32Array(N), born: performance.now(), tilt: 0, pop: 0, gone: false }; b.m = b.r * b.r; return b; }
+const PREVIEW_D = new Float32Array(N), preview = (t, x, y, r) => ({ t, x, y, r, d: PREVIEW_D, pop: 0, tilt: 0 });
+// ---- 소리: 실제 녹음만(떨어뜨릴 때 퐁, 닿을 때 말랑, 합칠 때 뽁) ----
+let ac = null, out = null; const bufs = { plop: [], squish: [], pop: [] };
+try { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = .9; out.connect(ac.destination);
+  const load = (k, f) => fetch(f).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(x => { if (ac && ac.state !== 'closed') bufs[k].push(x); }).catch(() => {});
+  ['sfx/real/plop_01.m4a', 'sfx/real/plop_02.m4a'].forEach(f => load('plop', f)); [1, 2, 3].forEach(i => load('squish', `slime-squish-${i}.wav`)); for (let i = 1; i <= 12; i++) load('pop', `sfx/popit/pop_${String(i).padStart(2, '0')}.wav`); } catch (e) { ac = null; }
+['pointerdown', 'touchend', 'click'].forEach(t => document.addEventListener(t, () => { if (ac && ac.state !== 'running') ac.resume().catch(() => {}); }, { capture: true, passive: true }));
+let lastSq = 0; function play(k, rate = 1, gain = .8) { if (!ac || ac.state === 'closed' || (window.slimeAudioActive && !window.slimeAudioActive()) || !SlimeSound.on()) return; if (ac.state !== 'running') { ac.resume().catch(() => {}); return; } const set = bufs[k]; if (!set.length) return; const s = ac.createBufferSource(), gn = ac.createGain(); s.buffer = set[(rng() * set.length) | 0]; s.playbackRate.value = rate; gn.gain.value = gain; s.connect(gn).connect(out); s.start(); }
+const Hap = (() => { let Hh = null, lt = -1e9; try { Hh = parent.Capacitor?.isNativePlatform?.() ? parent.Capacitor.Plugins?.Haptics : null; } catch (e) {} return { hit(style, gap) { const n = performance.now(); if (!Hh || n - lt < gap) return; lt = n; try { Hh.impact({ style }).catch(() => {}); } catch (e) {} } }; })();
+// ---- 물리 ----
+const DIRS = Array.from({ length: N }, (_, k) => [Math.cos(k / N * Math.PI * 2), Math.sin(k / N * Math.PI * 2)]);
+function press(b, nx, ny, pen) { if (pen <= 0) return; const amt = Math.min(.35, pen / b.r * 1.6); for (let k = 0; k < N; k++) { const c = DIRS[k][0] * nx + DIRS[k][1] * ny; if (c > .35) b.f[k] -= amt * (c - .35) / .65 * 60; } }
+function solve(h) { const L = jar.x0, R = jar.x1, B = jar.y1;
+  for (const b of blobs) { b.px = b.x; b.py = b.y; b.vy += 5.2 * S * h; b.vx *= .9995; b.vy *= .9995; b.x += b.vx * h; b.y += b.vy * h; }
+  for (let it = 0; it < ITER; it++) {
+    for (let i = 0; i < blobs.length; i++) { const a = blobs[i];
+      for (let j = i + 1; j < blobs.length; j++) { const b = blobs[j], dx = b.x - a.x, dy = b.y - a.y, rr = a.r + b.r; if (dx > rr || dx < -rr || dy > rr || dy < -rr) continue; const d2 = dx * dx + dy * dy; if (d2 >= rr * rr) continue;
+        const d = Math.sqrt(d2) || .001, nx = dx / d, ny = dy / d, ov = rr - d, ia = 1 / a.m, ib = 1 / b.m, sm = ia + ib; a.x -= nx * ov * ia / sm; a.y -= ny * ov * ia / sm; b.x += nx * ov * ib / sm; b.y += ny * ov * ib / sm;
+        const vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny; if (vn < 0) { const jn = -(1.08) * vn / sm; a.vx -= jn * ia * nx; a.vy -= jn * ia * ny; b.vx += jn * ib * nx; b.vy += jn * ib * ny; if (vn < -160 * S / 360 * 1.0 && it === 0) bump(a, b, -vn); }
+        const tx = -ny, ty = nx, vt = (b.vx - a.vx) * tx + (b.vy - a.vy) * ty, jt = -vt * .02 / sm; a.vx -= jt * ia * tx; a.vy -= jt * ia * ty; b.vx += jt * ib * tx; b.vy += jt * ib * ty;
+        if (it === ITER - 1) { press(a, nx, ny, ov + 1.2); press(b, -nx, -ny, ov + 1.2); } } }
+    for (const b of blobs) { if (b.x - b.r < L) { const p = L - (b.x - b.r); b.x += p; if (b.vx < 0) b.vx *= -.15; if (it === ITER - 1) press(b, -1, 0, p + 1); } if (b.x + b.r > R) { const p = b.x + b.r - R; b.x -= p; if (b.vx > 0) b.vx *= -.15; if (it === ITER - 1) press(b, 1, 0, p + 1); }
+      if (b.y + b.r > B) { const p = b.y + b.r - B; b.y -= p; if (b.vy > 0) { if (b.vy > 220 && it === 0) land(b, b.vy); b.vy *= -.12; } b.vx *= .985; if (it === ITER - 1) press(b, 0, 1, p + 1.5); } } }
+  const VM = 5 * S; for (const b of blobs) { b.vx = (b.x - b.px) / h; b.vy = (b.y - b.py) / h; const sp = Math.hypot(b.vx, b.vy); if (sp > VM) { b.vx *= VM / sp; b.vy *= VM / sp; } if (b.y + b.r >= B - .5) b.vx *= .97; } } // 위치를 맞춘 만큼 속도도 맞춰요: 쌓인 젤리가 떨지 않고 가만히 쉬어요
+function land(b, v) { const k = Math.min(1, v / 1400); for (let i = 0; i < N; i++) b.v[i] += (DIRS[i][1] > .3 ? -1 : .4) * k * 3.2; if (performance.now() - lastSq > 90) { lastSq = performance.now(); play('squish', 1.15 - b.t * .03, .18 + k * .35); } }
+function bump(a, b, v) { const k = Math.min(1, v / 1200); for (const q of [a, b]) for (let i = 0; i < N; i++) q.v[i] += (rng() - .5) * k * 2; if (k > .25 && performance.now() - lastSq > 120) { lastSq = performance.now(); play('squish', 1.2 - Math.min(a.t, b.t) * .03, .12 + k * .25); } }
+function ring(b, dt) { // 둘레 용수철: 눌린 만큼 들어가고, 부피는 지켜서 옆이 볼록해졌다가 출렁이며 돌아와요
+  /* 출렁임 줄이기(주인 요청 "뾰용 느낌만"): 용수철·눌림을 같은 배수로 키워 가만히 눌린 모양은 그대로, 더 빠르고 크게 덜 흔들리게 + 강한 감쇠로 한 번 뾰용 하고 0.3초 안에 멈춰요(계속 꿀렁 X) */
+  const KQ = 6.5, CQ = 24, nn = Math.ceil(dt * 60 - 1e-6) || 1, hq = dt / nn;
+  for (let q = 0; q < nn; q++) { let mean = 0; for (let k = 0; k < N; k++) { const l = b.d[(k + N - 1) % N], r = b.d[(k + 1) % N]; b.v[k] += (KQ * (b.f[k] - 88 * b.d[k] + 55 * (l + r - 2 * b.d[k])) - CQ * b.v[k]) * hq; } for (let k = 0; k < N; k++) { b.d[k] += b.v[k] * hq; mean += b.d[k]; } mean /= N; for (let k = 0; k < N; k++) b.d[k] = Math.max(-.32, Math.min(.25, b.d[k] - mean)); } for (let k = 0; k < N; k++) b.f[k] = 0;
+  b.pop *= Math.exp(-dt * 8); { const ax = ((b.vx - (b.pvx || 0)) / dt), ay = ((b.vy - (b.pvy || 0)) / dt); b.pvx = b.vx; b.pvy = b.vy; b.svx = (b.svx || 0) + (-60 * (b.sx || 0) - 2.2 * (b.svx || 0) - Math.max(-4e3, Math.min(4e3, ax)) * .00045) * dt; b.svy = (b.svy || 0) + (-60 * (b.sy || 0) - 2.2 * (b.svy || 0) - Math.max(-4e3, Math.min(4e3, ay)) * .00045) * dt; b.sx = Math.max(-.35, Math.min(.35, (b.sx || 0) + b.svx * dt)); b.sy = Math.max(-.35, Math.min(.35, (b.sy || 0) + b.svy * dt)); } /* 물풍선 속 물이 늦게 따라와 출렁 */ if (b.R && b.r < b.R) { b.r = Math.min(b.R, b.r + (b.R - b.r) * Math.min(1, dt * 9) + .2); b.m = b.r * b.r; } b.tilt += ((Math.max(-.5, Math.min(.5, b.vx * .0012))) - b.tilt) * Math.min(1, dt * 6); }
+function merges() { if (over) return; const now = performance.now(); // 끝난 뒤엔 점수가 더 안 바뀌어요
+  for (let i = 0; i < blobs.length; i++) { const a = blobs[i]; if (a.gone) continue; for (let j = i + 1; j < blobs.length; j++) { const b = blobs[j]; if (b.gone || b.t !== a.t) continue; const dx = b.x - a.x, dy = b.y - a.y, rr = a.r + b.r + 1.5; if (dx * dx + dy * dy > rr * rr) continue;
+    a.gone = b.gone = true; const x = (a.x * a.m + b.x * b.m) / (a.m + b.m), y = (a.y * a.m + b.y * b.m) / (a.m + b.m), t = a.t + 1; score += (a.t + 1) * (a.t + 2);
+    if (t === TIERS.length - 1) melons++; if (t >= TIERS.length) melons += 2; /* 수박 보너스 */ if (t < TIERS.length) dexMark(t); if (t < TIERS.length) { const n = mk(t, x, y, (a.vx + b.vx) * .4, Math.min(0, (a.vy + b.vy) * .3) - 60); n.R = n.r; n.r = a.r * 1.05; n.m = n.r * n.r; n.born = now - 1000; n.pop = 1; for (let k = 0; k < N; k++) n.v[k] = (k % 2 ? 1 : -1) * 1.5 + DIRS[k][1] * .8; /* 합쳐질 때 끈적하게 꿀렁 */ blobs.push(n); } else score += 500; // 수박 젤리 두 개는 와르르 터져요
+    burst(x, y, TIERS[a.t], a.r * 1.4, t >= TIERS.length ? 70 : 16 + a.t * 3); play('squish', .92 - a.t * .025, .7); play('pop', 1.05 - a.t * .04, .16); /* 젖은 말랑 소리 위주 */ Hap.hit(a.t > 6 ? 'HEAVY' : a.t > 3 ? 'MEDIUM' : 'LIGHT', 50); break; } }
+  if (blobs.some(b => b.gone)) { blobs = blobs.filter(b => !b.gone); scoreEl.textContent = score; } }
+function burst(x, y, tr, r, n) { if (MOBILE) n = Math.ceil(n * .65); for (let i = 0; i < n; i++) { const a = rng() * Math.PI * 2, sp = (.4 + rng()) * r * 4.2; parts.push({ x: x + Math.cos(a) * r * .3, y: y + Math.sin(a) * r * .3, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - r * 2, s: (2 + rng() * 5) * S / 360, life: 1, c: rng() < .3 ? tr.l : tr.c }); } parts.push({ ring: 1, x, y, r: r * .7, life: 1, c: tr.l }); }
+// ---- 입력 ----
+const clampAim = x => { const r = rad(cur); return Math.max(jar.x0 + r + 2, Math.min(jar.x1 - r - 2, x)); };
+cv.addEventListener('pointerdown', e => { if (over) return; aiming = true; aimX = clampAim(e.clientX); hint.style.opacity = 0; try { cv.setPointerCapture(e.pointerId); } catch (er) {} kick(); });
+cv.addEventListener('pointermove', e => { if (aiming) { aimX = clampAim(e.clientX); kick(); } });
+const release = () => { if (!aiming) return; aiming = false; drop(aimX); }; cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', () => { aiming = false; });
+function drop(x) { if (over || cool > 0) return false; setTimeout(() => window.__saveGame && window.__saveGame(), 1500); const r = rad(cur), b = mk(cur, clampAim(x), jar.y0 + r + 6, 0, 120); for (let k = 0; k < N; k++) b.d[k] = DIRS[k][1] * .06; blobs.push(b); dexMark(b.t); play('plop', 1.12 - cur * .04, .55); Hap.hit('LIGHT', 60); cur = next; next = pick(); cool = .45; kick(); return true; }
+// ---- 그리기 ----
+function blobPath(b, sc = 1) { const pts = []; for (let k = 0; k < N; k++) { const rr = b.r * (1 + b.d[k] + b.pop * .12) * sc; pts.push([b.x + DIRS[k][0] * rr, b.y + DIRS[k][1] * rr]); } g.beginPath(); const m0 = [(pts[N - 1][0] + pts[0][0]) / 2, (pts[N - 1][1] + pts[0][1]) / 2]; g.moveTo(m0[0], m0[1]); for (let k = 0; k < N; k++) { const p = pts[k], q = pts[(k + 1) % N]; g.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); } g.closePath(); }
+// 젤리 한 알 그림(티어마다 한 번 그려 두고, 눌린 모양으로 잘라 붙여요): 빛이 통과해 아래쪽이 환하고, 두꺼운 가운데는 짙고, 테두리는 굴절로 어둡게
+let SPR = {}, sprDpr = 0, sprS = 0;
+const hex = (h, a = 1) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+function premCheck() { const k = SKINS.find(q => q.id === skin); if (k && k.prem && !isPremium()) { skin = 'basic'; } }
+function sprite(t, sk = skin) { if (sprDpr !== dpr || sprS !== S) { SPR = {}; sprDpr = dpr; sprS = S; } const key = sk + ':' + t; if (SPR[key]) return SPR[key];
+  const tr = TIERS[t], R0 = Math.max(24, Math.ceil(rad(t) * dpr * 1.05)), Z = R0 * 2, c = document.createElement('canvas'); c.width = c.height = Z; const x = c.getContext('2d'), r = R0, X = r, Y = r, rs = (() => { let s0 = t * 977 + 13; return () => (s0 = (s0 * 16807) % 2147483647) / 2147483647; })();
+  x.save(); x.beginPath(); x.arc(X, Y, r, 0, Math.PI * 2); x.clip();
+  x.fillStyle = tr.c; x.fillRect(0, 0, Z, Z);
+  let gr = x.createRadialGradient(X + r * .05, Y - r * .05, 0, X, Y, r * .85); gr.addColorStop(0, hex(tr.d, .55)); gr.addColorStop(.6, hex(tr.d, .18)); gr.addColorStop(1, hex(tr.d, 0)); x.fillStyle = gr; x.fillRect(0, 0, Z, Z); // 두꺼운 가운데는 짙게
+  inner(x, tr, X, Y, r, rs);
+  gr = x.createRadialGradient(X, Y + r * .72, 0, X, Y + r * .55, r * .78); gr.addColorStop(0, hex(tr.l, .95)); gr.addColorStop(.45, hex(tr.l, .45)); gr.addColorStop(1, hex(tr.l, 0)); x.globalCompositeOperation = 'screen'; x.fillStyle = gr; x.fillRect(0, 0, Z, Z); // 빛이 빠져나오는 아래쪽
+  gr = x.createRadialGradient(X - r * .1, Y - r * .25, r * .6, X, Y + r * .1, r * 1.02); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.8, 'rgba(255,255,255,0)'); gr.addColorStop(.93, hex(tr.l, .55)); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, Z, Z); // 아래 안쪽 테두리를 도는 빛의 초승달
+  x.globalCompositeOperation = 'source-over';
+  gr = x.createRadialGradient(X, Y, r * .74, X, Y, r); gr.addColorStop(0, hex(tr.d, 0)); gr.addColorStop(.75, hex(tr.d, .35)); gr.addColorStop(1, hex(tr.d, .85)); x.fillStyle = gr; x.fillRect(0, 0, Z, Z); // 테두리는 굴절로 어두운 띠
+  for (let i = 0; i < 6 + t * 2; i++) { const a = rs() * 6.283, q = Math.sqrt(rs()) * r * .78, bx = X + Math.cos(a) * q, by = Y + Math.sin(a) * q, br = r * (.012 + rs() * .03); x.fillStyle = hex(tr.l, .25); x.beginPath(); x.arc(bx, by, br, 0, 6.283); x.fill(); x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = Math.max(.6, br * .35); x.beginPath(); x.arc(bx, by, br, 3.6, 5.4); x.stroke(); } // 젤리 속에 갇힌 작은 기포
+  skinFx(x, sk, t, X, Y, r, rs); x.restore(); return SPR[key] = c; }
+// ---- 물풍선 스킨: 같은 물풍선 그림 위에 무늬·색을 한 겹 더 입혀요 ----
+const SKINS = [{ id: 'basic', n: '기본 과일', cost: 0 }, { id: 'glitter', n: '반짝이', cost: 100 }, { id: 'stars', n: '별무늬', cost: 150 }, { id: 'pastel', n: '파스텔', cost: 200 }, { id: 'ice', n: '얼음', cost: 300 }, { id: 'candy', n: '젤리빈', cost: 400 }, { id: 'galaxy', n: '우주', cost: 600 }, { id: 'rainbow', n: '무지개', cost: 800 }, { id: 'gold', n: '골드', cost: 0, prem: 1 }, { id: 'diamond', n: '다이아', cost: 0, prem: 1 }, { id: 'aurora', n: '오로라', cost: 0, prem: 1 }]; // prem: 프리미엄 전용(포인트로 못 사요)
+let fakePremium = false; const isPremium = () => { if (fakePremium) return true; try { if (P0 && P0.SlimePremium && P0.SlimePremium.active) return true; } catch (e) {} try { return localStorage.getItem('slime-premium') === '1'; } catch (e) { return false; } };
+const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+let skin = LS.get('jelly-pop-skin', 'basic'), owned = LS.get('jelly-pop-owned', ['basic']); if (!Array.isArray(owned)) owned = ['basic']; if (!owned.includes('basic')) owned.push('basic'); skin = 'basic'; /* 스킨 없앰(11/14): 늘 기본 과일 */
+function star(x, cx, cy, R0, r0) { x.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r0 : R0; x.lineTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q); } x.closePath(); x.fill(); }
+function skinFx(x, sk, t, X, Y, r, rs) { if (sk === 'basic') return; const Z = r * 2; x.save();
+  if (sk === 'glitter') { for (let i = 0; i < 40 + t * 10; i++) { const a = rs() * 6.283, q = Math.sqrt(rs()) * r * .92, s0 = r * (.01 + rs() * .022); x.fillStyle = rs() < .5 ? 'rgba(255,255,255,.95)' : 'rgba(255,226,140,.95)'; x.beginPath(); x.arc(X + Math.cos(a) * q, Y + Math.sin(a) * q, s0, 0, 6.283); x.fill(); } x.globalCompositeOperation = 'screen'; x.fillStyle = 'rgba(255,240,250,.12)'; x.fillRect(0, 0, Z, Z); }
+  else if (sk === 'stars') { x.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 7 + t; i++) { const a = i * 2.39996 + .4, q = r * .82 * Math.sqrt((i + .5) / (7 + t)); star(x, X + Math.cos(a) * q, Y + Math.sin(a) * q, r * .11, r * .05); } }
+  else if (sk === 'pastel') { x.globalCompositeOperation = 'screen'; x.fillStyle = 'rgba(255,236,246,.42)'; x.fillRect(0, 0, Z, Z); x.globalCompositeOperation = 'source-over'; x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(0, 0, Z, Z); }
+  else if (sk === 'ice') { x.globalCompositeOperation = 'saturation'; x.fillStyle = 'rgba(128,128,128,.82)'; x.fillRect(0, 0, Z, Z); x.globalCompositeOperation = 'screen'; x.fillStyle = 'rgba(170,215,255,.42)'; x.fillRect(0, 0, Z, Z); x.globalCompositeOperation = 'source-over'; for (let i = 0; i < 18 + t * 3; i++) { const a = rs() * 6.283, q = Math.sqrt(rs()) * r * .8; x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = Math.max(1, r * .012); x.beginPath(); x.arc(X + Math.cos(a) * q, Y + Math.sin(a) * q, r * (.015 + rs() * .03), 0, 6.283); x.stroke(); } }
+  else if (sk === 'candy') { x.translate(X, Y); x.rotate(-.6); x.fillStyle = 'rgba(255,255,255,.38)'; const w = r * .16; for (let i = -8; i <= 8; i++) x.fillRect(i * w * 2.2, -Z, w, Z * 2); }
+  else if (sk === 'galaxy') { x.globalCompositeOperation = 'multiply'; x.fillStyle = 'rgba(70,50,140,.62)'; x.fillRect(0, 0, Z, Z); x.globalCompositeOperation = 'screen'; let gr = x.createRadialGradient(X - r * .3, Y + r * .1, 0, X - r * .3, Y + r * .1, r * .8); gr.addColorStop(0, 'rgba(255,110,200,.55)'); gr.addColorStop(1, 'rgba(255,110,200,0)'); x.fillStyle = gr; x.fillRect(0, 0, Z, Z); gr = x.createRadialGradient(X + r * .35, Y - r * .2, 0, X + r * .35, Y - r * .2, r * .7); gr.addColorStop(0, 'rgba(110,190,255,.5)'); gr.addColorStop(1, 'rgba(110,190,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, Z, Z); x.globalCompositeOperation = 'source-over'; for (let i = 0; i < 30 + t * 6; i++) { const a = rs() * 6.283, q = Math.sqrt(rs()) * r * .9; x.fillStyle = `rgba(255,255,255,${.5 + rs() * .5})`; x.beginPath(); x.arc(X + Math.cos(a) * q, Y + Math.sin(a) * q, r * (.006 + rs() * .014), 0, 6.283); x.fill(); } x.fillStyle = 'rgba(255,255,255,.9)'; star(x, X + r * .3, Y + r * .35, r * .08, r * .03); }
+  else if (sk === 'gold') { x.globalCompositeOperation = 'saturation'; x.fillStyle = 'rgba(128,128,128,1)'; x.fillRect(0, 0, Z, Z); x.globalCompositeOperation = 'multiply'; x.fillStyle = '#f2c14e'; x.fillRect(0, 0, Z, Z); x.globalCompositeOperation = 'screen'; let gr = x.createLinearGradient(X - r, Y - r, X + r, Y + r); gr.addColorStop(0, 'rgba(255,248,210,.75)'); gr.addColorStop(.45, 'rgba(255,220,120,.15)'); gr.addColorStop(.55, 'rgba(255,240,190,.55)'); gr.addColorStop(1, 'rgba(160,100,10,0)'); x.fillStyle = gr; x.fillRect(0, 0, Z, Z); x.globalCompositeOperation = 'source-over'; x.fillStyle = 'rgba(255,255,235,.95)'; for (let i = 0; i < 6 + t; i++) { const a = rs() * 6.283, q = Math.sqrt(rs()) * r * .8; star(x, X + Math.cos(a) * q, Y + Math.sin(a) * q, r * (.05 + rs() * .05), r * .015); } }
+  else if (sk === 'diamond') { x.globalCompositeOperation = 'saturation'; x.fillStyle = 'rgba(128,128,128,.9)'; x.fillRect(0, 0, Z, Z); x.globalCompositeOperation = 'screen'; x.fillStyle = 'rgba(205,235,255,.55)'; x.fillRect(0, 0, Z, Z); x.globalCompositeOperation = 'source-over'; const n = 9; for (let i = 0; i < n; i++) { const a0 = i / n * 6.283, a1 = (i + 1) / n * 6.283; x.fillStyle = i % 2 ? 'rgba(255,255,255,.22)' : 'rgba(150,200,255,.16)'; x.beginPath(); x.moveTo(X, Y); x.lineTo(X + Math.cos(a0) * r, Y + Math.sin(a0) * r); x.lineTo(X + Math.cos(a1) * r, Y + Math.sin(a1) * r); x.closePath(); x.fill(); } x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = Math.max(1, r * .018); x.beginPath(); for (let i = 0; i < n; i++) { const a0 = i / n * 6.283; x.moveTo(X + Math.cos(a0) * r * .45, Y + Math.sin(a0) * r * .45); x.lineTo(X + Math.cos(a0) * r, Y + Math.sin(a0) * r); } x.arc(X, Y, r * .45, 0, 6.283); x.stroke(); x.fillStyle = '#fff'; for (let i = 0; i < 5 + t; i++) { const a = rs() * 6.283, q = Math.sqrt(rs()) * r * .8, L = r * (.06 + rs() * .07), cx = X + Math.cos(a) * q, cy = Y + Math.sin(a) * q; x.beginPath(); x.moveTo(cx, cy - L); x.lineTo(cx + L * .18, cy); x.lineTo(cx, cy + L); x.lineTo(cx - L * .18, cy); x.closePath(); x.fill(); x.beginPath(); x.moveTo(cx - L, cy); x.lineTo(cx, cy + L * .18); x.lineTo(cx + L, cy); x.lineTo(cx, cy - L * .18); x.closePath(); x.fill(); } }
+  else if (sk === 'aurora') { const gr = x.createLinearGradient(X - r, Y + r, X + r, Y - r); ['#ffb3e0', '#c7b3ff', '#9fe7ff', '#b8ffd9', '#fff2a8', '#ffc4d8'].forEach((c, i, a) => gr.addColorStop(i / (a.length - 1), c)); x.globalCompositeOperation = 'color'; x.globalAlpha = .75; x.fillStyle = gr; x.fillRect(0, 0, Z, Z); x.globalAlpha = 1; x.globalCompositeOperation = 'screen'; x.fillStyle = 'rgba(255,255,255,.28)'; x.fillRect(0, 0, Z, Z); x.globalCompositeOperation = 'source-over'; }
+  else if (sk === 'rainbow') { const gr = x.createLinearGradient(X - r, Y - r, X + r, Y + r); ['#ff4d6d', '#ffa53d', '#ffe14d', '#5fd36b', '#4db8ff', '#9a6bff'].forEach((c, i, a) => gr.addColorStop(i / (a.length - 1), c)); x.globalCompositeOperation = 'hue'; x.globalAlpha = .9; x.fillStyle = gr; x.fillRect(0, 0, Z, Z); x.globalAlpha = 1; x.globalCompositeOperation = 'saturation'; x.fillStyle = 'rgba(255,0,0,.25)'; x.fillRect(0, 0, Z, Z); }
+  x.restore(); }
+// ---- 젤리 포인트(앱 전체에서 같이 써요)·도감·오늘의 도전 ----
+const PKEY = 'slime-jelly-points', getPts = () => { const v = +LS.get(PKEY, 0); return Number.isFinite(v) && v > 0 ? Math.floor(v) : 0; }, setPts = v => { LS.set(PKEY, Math.max(0, Math.floor(v))); showPts(); };
+function showPts() { const p = getPts(); $('pts').textContent = '💎 ' + p; const sp = $('stPts'); if (sp) sp.textContent = T('보석 포인트') + ' 💎 ' + p; const kp = $('skPts'); if (kp) kp.textContent = T('보석 포인트') + ' 💎 ' + p; }
+let dex = LS.get('jelly-pop-dex', {}); if (!dex || typeof dex !== 'object') dex = {};
+function dexMark(t) { if (t < 0 || t >= TIERS.length || dex[t]) return; dex[t] = Date.now(); LS.set('jelly-pop-dex', dex); }
+const FRUIT = ['블루베리', '체리', '딸기', '포도', '오렌지', '레몬', '사과', '복숭아', '파인애플', '멜론', '수박'];
+const today = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+function seeded(n) { let a = n >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let x = a; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; } // 날짜가 같으면 순서도 같아요
+const dailyRec = () => { const d = LS.get('jelly-pop-daily', null); return d && d.d === today() ? d : { d: today(), best: 0, played: 0 }; };
+let melons = 0;
+function inner(x, tr, X, Y, r, rs) { const k = tr.k; x.save(); // 얇은 막 너머로 비치는 통과일 껍질 무늬(물에 비쳐 살짝 번져요)
+  const dot = (n, col, sz, q0 = .1, q1 = .9) => { x.fillStyle = col; for (let i = 0; i < n; i++) { const a = i * 2.39996 + .5, q = r * (q0 + (q1 - q0) * Math.sqrt((i + .5) / n)); x.beginPath(); x.arc(X + Math.cos(a) * q, Y + Math.sin(a) * q, r * sz * (.7 + rs() * .6), 0, 6.283); x.fill(); } };
+  if (k === 'water') { x.fillStyle = 'rgba(8,52,18,.72)'; for (let i = -3; i <= 3; i++) { x.beginPath(); for (let t = -1; t <= 1.001; t += .05) { const yy = Y + t * r, w = r * .1 * (1 - t * t * .5), xx = X + i * r * .3 + Math.sin(t * 9 + i * 2) * r * .05; t === -1 ? x.moveTo(xx - w, yy) : x.lineTo(xx - w, yy); } for (let t = 1; t >= -1.001; t -= .05) { const yy = Y + t * r, w = r * .1 * (1 - t * t * .5), xx = X + i * r * .3 + Math.sin(t * 9 + i * 2) * r * .05; x.lineTo(xx + w, yy); } x.fill(); } } // 수박 줄무늬
+  if (k === 'orange' || k === 'lemon') dot(90, 'rgba(255,255,255,.13)', .018); // 귤껍질 오돌토돌
+  if (k === 'straw') dot(30, 'rgba(255,230,140,.9)', .028, .18, .92); // 딸기 씨
+  if (k === 'berry') { x.fillStyle = 'rgba(160,170,255,.22)'; x.beginPath(); x.arc(X - r * .1, Y + r * .1, r * .7, 0, 6.283); x.fill(); } // 블루베리 분
+  if (k === 'apple') { const gg = x.createRadialGradient(X + r * .35, Y - r * .2, 0, X + r * .35, Y - r * .2, r * .9); gg.addColorStop(0, 'rgba(220,40,30,.55)'); gg.addColorStop(1, 'rgba(220,40,30,0)'); x.fillStyle = gg; x.fillRect(X - r, Y - r, 2 * r, 2 * r); dot(40, 'rgba(255,255,210,.35)', .012); } // 볼그레한 사과
+  if (k === 'peach') { const gg = x.createRadialGradient(X + r * .3, Y - r * .25, 0, X + r * .3, Y - r * .25, r); gg.addColorStop(0, 'rgba(235,40,70,.55)'); gg.addColorStop(1, 'rgba(235,40,70,0)'); x.fillStyle = gg; x.fillRect(X - r, Y - r, 2 * r, 2 * r); x.strokeStyle = 'rgba(170,50,50,.35)'; x.lineWidth = r * .04; x.beginPath(); x.moveTo(X - r * .05, Y - r * .95); x.quadraticCurveTo(X - r * .22, Y, X - r * .05, Y + r * .6); x.stroke(); } // 복숭아 볼터치·골
+  if (k === 'pine') { x.strokeStyle = 'rgba(140,80,0,.4)'; x.lineWidth = r * .035; for (let i = -6; i <= 6; i++) { x.beginPath(); x.moveTo(X + i * r * .26 - r, Y - r); x.lineTo(X + i * r * .26 + r, Y + r); x.stroke(); x.beginPath(); x.moveTo(X + i * r * .26 + r, Y - r); x.lineTo(X + i * r * .26 - r, Y + r); x.stroke(); } dot(40, 'rgba(110,60,0,.35)', .02); } // 파인애플 비늘
+  if (k === 'melon') { const P = []; for (let i = 0; i < 70; i++) { const a = rs() * 6.283, q = Math.sqrt(rs()) * r; P.push([X + Math.cos(a) * q, Y + Math.sin(a) * q]); } x.strokeStyle = 'rgba(240,245,215,.6)'; x.lineWidth = r * .022; x.lineJoin = 'round'; for (const p of P) { const nb = P.filter(q => q !== p).sort((u, v) => Math.hypot(u[0] - p[0], u[1] - p[1]) - Math.hypot(v[0] - p[0], v[1] - p[1])).slice(0, 3); for (const q of nb) { x.beginPath(); x.moveTo(p[0], p[1]); x.quadraticCurveTo((p[0] + q[0]) / 2 + (rs() - .5) * r * .05, (p[1] + q[1]) / 2 + (rs() - .5) * r * .05, q[0], q[1]); x.stroke(); } } } // 멜론 그물망
+  if (k === 'grape') { x.fillStyle = 'rgba(210,180,255,.18)'; x.beginPath(); x.arc(X - r * .15, Y + r * .1, r * .62, 0, 6.283); x.fill(); }
+  if (k === 'cherry') { x.fillStyle = 'rgba(80,0,15,.25)'; x.beginPath(); x.arc(X + r * .1, Y + r * .05, r * .55, 0, 6.283); x.fill(); }
+  x.restore(); }
+function crown(b, tr, x, y, r) { const k = tr.k, tx = x + b.tilt * r * .2, ty = y - r * (.96 + Math.min(b.d[13], b.d[14]) * .9); g.save(); g.translate(tx, ty); g.rotate(b.tilt * .5);
+  const leaf = (ang, len, w, col) => { g.save(); g.rotate(ang); g.fillStyle = col; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(w, -len * .5, 0, -len); g.quadraticCurveTo(-w, -len * .5, 0, 0); g.fill(); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1; g.stroke(); g.restore(); };
+  if (k === 'berry') { g.fillStyle = '#20195e'; for (let i = 0; i < 5; i++) { g.save(); g.rotate(i / 5 * 6.283); g.beginPath(); g.moveTo(-r * .07, r * .06); g.lineTo(0, -r * .1); g.lineTo(r * .07, r * .06); g.fill(); g.restore(); } g.fillStyle = '#100c3a'; g.beginPath(); g.ellipse(0, r * .05, r * .09, r * .05, 0, 0, 6.283); g.fill(); } // 블루베리 왕관
+  else if (k === 'straw') { for (let i = 0; i < 6; i++) leaf(i / 6 * 6.283 + .2, r * .32, r * .1, '#2e8a2e'); g.fillStyle = '#3a6b1e'; g.fillRect(-r * .03, -r * .22, r * .06, r * .22); } // 딸기 꽃받침
+  else if (k === 'orange' || k === 'lemon') { g.fillStyle = k === 'lemon' ? 'rgba(200,160,0,.9)' : '#3d7a22'; g.beginPath(); g.ellipse(0, r * .04, r * .06, r * .04, 0, 0, 6.283); g.fill(); if (k === 'orange') leaf(.6, r * .3, r * .1, '#3e9a2c'); }
+  else if (k === 'pine') { for (let i = -3; i <= 3; i++) leaf(i * .32, r * (.5 - Math.abs(i) * .07), r * .07, i % 2 ? '#3f8f3a' : '#2f7a33'); }
+  else if (k === 'melon' || k === 'water') { g.strokeStyle = '#5a6b22'; g.lineWidth = Math.max(1.5, r * .045); g.beginPath(); g.moveTo(0, r * .03); g.lineTo(0, -r * .1); g.moveTo(-r * .07, -r * .1); g.lineTo(r * .07, -r * .1); g.stroke(); }
+  else if (k !== 'peach') { g.strokeStyle = '#5b3a1e'; g.lineWidth = Math.max(1.5, r * .06); g.beginPath(); g.moveTo(0, r * .05); g.quadraticCurveTo(-r * .02, -r * .15, r * .07, -r * .26); g.stroke(); if (k !== 'grape') leaf(1.1, r * .3, r * .1, '#3d9a2f'); }
+  g.restore(); }
+// 11/16 사용자 '유리 과일로, 지피티가 새로 그린 그림으로(얼굴 없이)': 그림이 있으면 유리 과일 그림을 말랑하게 눌리며 그려요(없으면 예전 그림)
+const GF = {}; TIERS.forEach(tr => { const im = new Image(); im.onload = () => { GF[tr.k] = im; }; im.src = 'img/mk/glassfruit/' + tr.k + '.png'; });
+function drawGlassFruit(b, ghost, im) { const r = b.r, sx0 = b.sx || 0, sy0 = b.sy || 0; g.save(); g.globalAlpha = ghost ? .5 : 1;
+  const sx = 1 + (b.d[0] + b.d[9]) / 2 + b.pop * .12, sy = 1 + (b.d[4] + b.d[5] + b.d[13] + b.d[14]) / 4 + b.pop * .12, s = r * 2 * 1.1;
+  g.translate(b.x + sx0 * r * .12, b.y + sy0 * r * .12); g.rotate((b.tilt || 0) * .5); g.scale(sx, sy); g.drawImage(im, -s / 2, -s / 2, s, s); g.restore(); }
+function drawJelly(b, ghost) { { const im = GF[TIERS[b.t].k]; if (im) return drawGlassFruit(b, ghost, im); } const tr = TIERS[b.t], r = b.r, x = b.x, y = b.y, sp = sprite(b.t); g.save(); const A = ghost ? .5 : 1; g.globalAlpha = A; const sx0 = b.sx || 0, sy0 = b.sy || 0;
+  const sx = 1 + (b.d[0] + b.d[9]) / 2 + b.pop * .12, sy = 1 + (b.d[4] + b.d[5] + b.d[13] + b.d[14]) / 4 + b.pop * .12;
+  blobPath(b); g.save(); g.clip(); g.globalAlpha = A * .9; g.drawImage(sp, x - r * sx + sx0 * r * .18, y - r * sy + sy0 * r * .18, r * 2 * sx, r * 2 * sy); g.globalAlpha = A; // 속 물이 출렁이며 늦게 따라와요
+  g.globalCompositeOperation = 'screen'; let gr = g.createRadialGradient(x + r * .28 + sx0 * r * .9, y + r * .5 + sy0 * r * .9, 0, x + r * .28 + sx0 * r * .9, y + r * .5 + sy0 * r * .9, r * .55); gr.addColorStop(0, hex(tr.l, .9)); gr.addColorStop(.35, hex(tr.l, .35)); gr.addColorStop(1, hex(tr.l, 0)); g.fillStyle = gr; g.fillRect(x - r * 1.5, y - r * 1.5, r * 3, r * 3); // 뒤에서 들어온 빛이 물을 지나 렌즈처럼 모여요
+  gr = g.createLinearGradient(x, y - r, x, y + r); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5 + sy0 * .4, 'rgba(255,255,255,0)'); gr.addColorStop(.53 + sy0 * .4, 'rgba(255,255,255,.12)'); gr.addColorStop(.6 + sy0 * .4, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.save(); g.translate(x, y); g.rotate(-sx0 * 1.4); g.translate(-x, -y); g.fillRect(x - r * 1.5, y - r * 1.5, r * 3, r * 3); g.restore(); // 출렁이는 물결 빛줄기
+  g.globalCompositeOperation = 'source-over'; g.restore();
+  blobPath(b); g.strokeStyle = hex(tr.d, .5); g.lineWidth = Math.max(1, r * .022); g.stroke();
+  // 얇은 막의 윤기: 스튜디오 창(위가 더 밝은 둥근 네모) + 오른쪽 세로 띠 + 위 왼쪽 가장자리 빛
+  const wx = x - r * .4 + b.d[11] * r * .5, wy = y - r * .42 + b.d[13] * r * .5; g.save(); g.translate(wx, wy); g.rotate(-.28 + b.tilt * .3);
+  gr = g.createLinearGradient(0, -r * .2, 0, r * .2); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(255,255,255,.35)'); g.fillStyle = gr; g.beginPath(); g.roundRect(-r * .17, -r * .2, r * .34, r * .4, r * .08); g.fill(); g.restore();
+  g.fillStyle = 'rgba(255,255,255,.55)'; g.save(); g.translate(x + r * .58 + b.d[1] * r * .5, y - r * .1); g.rotate(.18); g.beginPath(); g.roundRect(-r * .025, -r * .3, r * .05, r * .6, r * .025); g.fill(); g.restore();
+  g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = Math.max(1, r * .028); g.lineCap = 'round'; g.beginPath(); g.arc(x, y, r * (.9 + b.d[12] * .8), 1.12 * Math.PI, 1.36 * Math.PI); g.stroke();
+  crown(b, tr, x, y, r);
+  g.restore(); }
+function caustic(b) { const tr = TIERS[b.t], r = b.r, x = b.x, y = b.y; g.save(); let gr = g.createRadialGradient(x + r * .08, y + r * .98, 0, x + r * .08, y + r * .98, r * .75); gr.addColorStop(0, hex(tr.c, .32)); gr.addColorStop(.5, hex(tr.c, .12)); gr.addColorStop(1, hex(tr.c, 0)); g.fillStyle = gr; g.beginPath(); g.ellipse(x + r * .08, y + r * .98, r * .75, r * .2, 0, 0, 6.283); g.fill(); gr = g.createRadialGradient(x + r * .1, y + r * 1.0, 0, x + r * .1, y + r * 1.0, r * .3); gr.addColorStop(0, hex(tr.l, .5)); gr.addColorStop(1, hex(tr.l, 0)); g.fillStyle = gr; g.beginPath(); g.ellipse(x + r * .1, y + r * 1.0, r * .3, r * .08, 0, 0, 6.283); g.fill(); g.restore(); } // 젤리를 통과한 빛이 색을 띠고 아래에 모여요
+function drawJar() { const { x0, x1, y0, y1, line } = jar, w = x1 - x0, pad = 10;
+  // 뒤쪽 유리: 아주 맑고 살짝 푸른 기, 바닥 두꺼운 유리
+  let gr = g.createLinearGradient(x0, 0, x1, 0); gr.addColorStop(0, 'rgba(220,235,240,.38)'); gr.addColorStop(.15, 'rgba(255,255,255,.12)'); gr.addColorStop(.85, 'rgba(255,255,255,.12)'); gr.addColorStop(1, 'rgba(220,235,240,.38)'); g.fillStyle = gr; g.beginPath(); g.roundRect(x0 - pad, y0 - 18, w + pad * 2, y1 - y0 + 18 + pad, [6, 6, 30, 30]); g.fill();
+  gr = g.createLinearGradient(0, y1 - 6, 0, y1 + pad); gr.addColorStop(0, 'rgba(200,225,232,.25)'); gr.addColorStop(1, 'rgba(160,195,205,.55)'); g.fillStyle = gr; g.beginPath(); g.roundRect(x0 - pad + 4, y1 - 4, w + pad * 2 - 8, pad + 2, [2, 2, 26, 26]); g.fill();
+  g.setLineDash([8, 7]); g.strokeStyle = danger > 0 ? `rgba(255,60,110,${.45 + .45 * Math.abs(Math.sin(warnT * 8))})` : UIC.a(.25); g.lineWidth = 2; g.beginPath(); g.moveTo(x0, line); g.lineTo(x1, line); g.stroke(); g.setLineDash([]); }
+function drawGlassFront() { const { x0, x1, y0, y1 } = jar, pad = 10, w = x1 - x0; g.save();
+  // 두꺼운 유리 벽: 바깥은 밝은 테, 안쪽은 굴절로 어두운 선, 세로로 길게 반짝이는 빛
+  g.lineWidth = 2; g.strokeStyle = 'rgba(120,150,165,.55)'; g.beginPath(); g.roundRect(x0 - pad, y0 - 18, w + pad * 2, y1 - y0 + 18 + pad, [6, 6, 30, 30]); g.stroke();
+  g.lineWidth = 1.2; g.strokeStyle = 'rgba(90,120,135,.35)'; g.beginPath(); g.roundRect(x0 - pad + 6, y0 - 18, w + pad * 2 - 12, y1 - y0 + 18 + pad - 6, [3, 3, 24, 24]); g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2; g.beginPath(); g.ellipse(x0 + w / 2, y0 - 18, w / 2 + pad, 5, 0, 0, 6.283); g.stroke(); // 병 입구 테
+  let gr = g.createLinearGradient(x0 - pad, 0, x0 - pad + 26, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.35, 'rgba(255,255,255,.75)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(x0 - pad + 3, y0 + 6, 22, (y1 - y0) * .78);
+  gr = g.createLinearGradient(x1 + pad - 18, 0, x1 + pad, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.6, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(x1 + pad - 18, y0 + 30, 15, (y1 - y0) * .55);
+  g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(x0 - pad + 30, y0 + 14, 3, (y1 - y0) * .3);
+  g.restore(); }
+function draw2D() { g.clearRect(0, 0, W, H); if (coast) coast.paint(g, W, H);
+  else { const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#fff7fa'); bg.addColorStop(1, '#f6e3ea'); g.fillStyle = bg; g.fillRect(0, 0, W, H); }
+  g.save(); g.translate(shX, 0); drawJar();
+  // 다음 젤리와 겨눈 자리
+  if (!over) { const r = rad(cur); if (cool <= 0) { g.strokeStyle = UIC.a(.3); g.setLineDash([3, 6]); g.lineWidth = 2; g.beginPath(); g.moveTo(aimX, jar.y0 + r * 2); g.lineTo(aimX, jar.y1); g.stroke(); g.setLineDash([]); drawJelly(preview(cur, aimX, jar.y0 + r - 4, r), false); }
+    const nr = Math.min(rad(next), 18), nx = jar.x1 - 22, ny = jar.y0 - 46; g.fillStyle = 'rgba(255,255,255,.85)'; g.strokeStyle = UIC.s; g.lineWidth = 2; g.beginPath(); g.roundRect(nx - 26, ny - 26, 52, 52, 8); g.fill(); g.stroke(); drawJelly(preview(next, nx, ny + 2, nr), false); g.fillStyle = UIC.s; g.font = "700 10px 'Galmuri11',system-ui,sans-serif"; g.textAlign = 'center'; g.fillText(T('다음'), nx, ny - 30); }
+  for (const b of blobs) caustic(b); for (const b of blobs) drawJelly(b, false);
+  for (const p of parts) { if (p.ring) { g.strokeStyle = p.c; g.globalAlpha = p.life * .7; g.lineWidth = 3; g.beginPath(); g.arc(p.x, p.y, p.r * (1.6 - p.life * .6), 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; continue; } const pr = p.s * (2 - p.life) * 1.4 + 1; g.fillStyle = p.c; g.globalAlpha = Math.max(0, p.life) * .8; g.beginPath(); g.arc(p.x, p.y, pr, 0, Math.PI * 2); g.fill(); g.fillStyle = '#fff'; g.globalAlpha = Math.max(0, p.life) * .8; g.beginPath(); g.arc(p.x - pr * .3, p.y - pr * .35, pr * .3, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; } // 맑은 과즙 방울
+  drawGlassFront(); g.restore(); }
+// ---- 진짜 3D 젤리(three.js, jelly3d.js): 물리는 그대로, 물풍선 하나하나를 투명 젤리 3D 덩어리로 그려요. 병도 진짜 유리 상자예요 ----
+var R3 = null, J3 = null, ms = 1.5, TSPR = {}, tsprK = '', jarKey = '';
+const glc = document.createElement('canvas'); glc.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;display:block';
+if (!new URLSearchParams(location.search).has('flat') && !(() => { try { return Date.now() - (+localStorage.getItem('slime-3d-off') || 0) < 6048e5; } catch (e) { return false; } })()) import('./jelly3d.js').then(J => { try { cv.parentNode.insertBefore(glc, cv); R3 = J.create(glc, { bg: '#fff7fa', room: coast ? '#738d94' : '#eadde2', ground: coast ? '#cfebe4' : '#f6dce6', onResize: coast?.setScene, fov: 26, trs: .5 }); J3 = J; R3.resize(W, H); cv.style.position = 'relative'; cv.style.zIndex = '1'; glc.addEventListener('jelly3d-slow', () => { try { localStorage.setItem('slime-3d-off', String(Date.now())); } catch (e) {} try { R3 && R3.dispose && R3.dispose(); } catch (e) {} R3 = null; glc.style.display = 'none'; try { need = true; } catch (e) {} kick(); }); /* 느린 폰: 3D를 끄고 평면으로(일주일 동안은 처음부터 평면) */ glc.addEventListener('webglcontextlost', e => { e.preventDefault(); R3 = null; glc.style.display = 'none'; kick(); }); if (new URLSearchParams(location.search).has('dev')) window.__j3 = R3; kick(); } catch (e) { console.warn('jelly3d', e); R3 = null; glc.remove(); } }).catch(e => console.warn('jelly3d load', e));
+function sizeGL() { if (R3) { R3.resize(W, H); jarKey = ''; } }
+function tintSprite(t, sk = skin) { const kk = ms + ':' + S; if (tsprK !== kk) { TSPR = {}; tsprK = kk; } const key = sk + ':' + t; if (TSPR[key]) return TSPR[key];
+  const tr = TIERS[t], ri = Math.max(16, Math.ceil(rad(t) * ms)), R0 = ri, Z = R0 * 2, c = document.createElement('canvas'); c.width = c.height = Z; const x = c.getContext('2d'), X = R0, Y = R0, rs = (() => { let s0 = t * 977 + 13; return () => (s0 = (s0 * 16807) % 2147483647) / 2147483647; })();
+  x.fillStyle = mixHex(tr.l, '#ffffff', .25); x.fillRect(0, 0, Z, Z); x.globalAlpha = .9; inner(x, tr, X, Y, ri, rs); x.globalAlpha = 1; // 막 너머로 비치는 과일 무늬(색은 두께가 만들어요)
+  for (let i = 0; i < 5 + t * 2; i++) { const a = rs() * 6.283, q = Math.sqrt(rs()) * ri * .8, br = ri * (.015 + rs() * .03); x.fillStyle = 'rgba(255,255,255,.75)'; x.beginPath(); x.arc(X + Math.cos(a) * q, Y + Math.sin(a) * q, br, 0, 6.283); x.fill(); } // 갇힌 기포
+  x.save(); x.beginPath(); x.arc(X, Y, R0, 0, 6.283); x.clip(); skinFx(x, sk, t, X, Y, ri, rs); x.restore(); return TSPR[key] = c; }
+function mixHex(a, b, k) { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join(''); }
+function buildJar() { const { x0, x1, y0, y1 } = jar, T3 = J3.THREE, root = R3.root, DZ = rad(TIERS.length - 1) * 1.12, w = x1 - x0, pad = 10, key = [x0, x1, y0, y1, DZ].map(Math.round).join(':'); if (jarKey === key) return; jarKey = key;
+  if (R3.jarG) { root.remove(R3.jarG); const mats = new Set(), maps = new Set(); R3.jarG.traverse(o => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); if (o.material) for (const m of [].concat(o.material)) { mats.add(m); if (m.map) maps.add(m.map); } }); maps.forEach(t => t.dispose()); mats.forEach(m => m.dispose()); }
+  const G = new T3.Group(), W2 = (x, y) => R3.toW(x, y), gl = J3.glass({ opacity: .16 }), gl2 = J3.glass({ opacity: .32, color: '#dcf0f6' });
+  const chk = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = coast ? '#effbfc' : '#fff9fb'; x.fillRect(0, 0, 64, 64); x.fillStyle = coast ? '#c4e0dc' : '#f8e8ef'; x.fillRect(0, 0, 32, 32); x.fillRect(32, 32, 32, 32); const t = new T3.CanvasTexture(c); t.colorSpace = T3.SRGBColorSpace; t.wrapS = t.wrapT = T3.RepeatWrapping; t.magFilter = T3.NearestFilter; return t; })(); // 체크무늬 타일: 젤리를 지나며 굴절돼 휘어 보여요
+  const bw = w + pad * 2 + 40, bh = y1 - y0 + 60, bt = chk.clone(); bt.repeat.set(bw / 36, bh / 36); bt.needsUpdate = true; const back = new T3.Mesh(new T3.PlaneGeometry(bw, bh), new T3.MeshStandardMaterial({ map: bt, roughness: .85 })); { const [X, Y] = W2((x0 + x1) / 2, (y0 + y1) / 2); back.position.set(X, Y, -DZ - 6); } back.receiveShadow = true; G.add(back); // 병 뒤 벽(그림자·빛이 비쳐요)
+  const ft = chk.clone(); chk.dispose(); ft.repeat.set(w / 36, (DZ * 2 + 6) / 36); ft.needsUpdate = true; const fl = new T3.Mesh(new T3.PlaneGeometry(w, DZ * 2 + 6), new T3.MeshStandardMaterial({ map: ft, roughness: .5 })); { const [X, Y] = W2((x0 + x1) / 2, y1); fl.position.set(X, Y + .2, 0); } fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; G.add(fl); // 병 안 바닥
+  const base = new T3.Mesh(J3.roundBox(w + pad * 2, pad + 6, DZ * 2 + 26, 6), gl2); { const [X, Y] = W2((x0 + x1) / 2, y1 + (pad + 6) / 2); base.position.set(X, Y, 0); } G.add(base); // 두꺼운 유리 바닥
+  for (const sx of [-1, 1]) { const m = new T3.Mesh(J3.roundBox(8, y1 - y0 + 18, DZ * 2 + 26, 3.5), gl2); const [X, Y] = W2(sx < 0 ? x0 - 6 : x1 + 6, (y0 - 18 + y1) / 2); m.position.set(X, Y, 0); G.add(m); } // 옆 유리벽
+  for (const sz of [-1, 1]) { const m = new T3.Mesh(new T3.PlaneGeometry(w + pad * 2, y1 - y0 + 18), sz < 0 ? gl2 : gl); const [X, Y] = W2((x0 + x1) / 2, (y0 - 18 + y1) / 2); m.position.set(X, Y, sz * (DZ + 13)); G.add(m); } // 앞뒤 유리판(앞은 반사만)
+  const rim = new T3.Mesh(new T3.TorusGeometry(1, .5, 8, 48), J3.glass({ opacity: .28 })); { const [X, Y] = W2((x0 + x1) / 2, y0 - 18); rim.position.set(X, Y, 0); rim.rotation.x = Math.PI / 2; rim.scale.set((w + pad * 2) / 2, DZ + 13, 4); } G.add(rim); // 병 입구 테
+  R3.jarG = G; root.add(G); }
+function ballQ(b, extra) { const tr = TIERS[b.t], sx = 1 + (b.d[0] + b.d[9]) / 2 + b.pop * .12, sy = 1 + (b.d[4] + b.d[5] + b.d[13] + b.d[14]) / 4 + b.pop * .12;
+  return Object.assign({ x: b.x, y: b.y, r: b.r * (1 + b.pop * .08), d: b.d, sx, sy, rot: -b.tilt * .5, key: b.t + ':' + skin, map: J3.tex(tintSprite(b.t)), deep: mixHex(tr.c, tr.l, .35), light: tr.l, crown: tr.k, atten: 1.1, pool: jar.y1, poolA: .35 }, PSKIN[skin] || null, extra); }
+const PSKIN = { gold: { metal: .3, rough: .1, env: 2.3, deep: '#ffd24a', light: '#fff1b0', tint: '#ffe08a', sheen: .8, atten: 2.6 }, diamond: { ior: 2.2, rough: 0, env: 1.8, deep: '#d6ecff', light: '#ffffff', tint: '#f4fbff', irid: .35, iridRange: [200, 600], atten: 3 }, aurora: { irid: 1, iridIOR: 1.35, iridRange: [150, 650], env: 1.6, rough: .05, sheen: .7, deep: '#efe4ff', light: '#d9fff2', tint: '#ffffff', atten: 3 } };
+function draw3D() { if (!THUMB) buildJar(); R3.begin(); const nx = jar.x1 - 22, ny = jar.y0 - 46;
+  if (!THUMB && !over) { const r = rad(cur); if (cool <= 0) R3.ball('ghost', ballQ(preview(cur, aimX, jar.y0 + r - 4, r), { pool: undefined })); const nr = Math.min(rad(next), 18); R3.ball('next', ballQ(preview(next, nx, ny + 2, nr), { pool: undefined, crown: null, key: 'n' + next + ':' + skin })); }
+  for (const b of blobs) R3.ball(b.id, ballQ(b, THUMB ? { pool: undefined } : null)); R3.end(); R3.render();
+  g = gMain; g.clearRect(0, 0, W, H); g.save(); g.translate(shX, 0); const { x0, x1, line } = jar;
+  if (!THUMB) { g.setLineDash([8, 7]); g.strokeStyle = danger > 0 ? `rgba(255,60,110,${.45 + .45 * Math.abs(Math.sin(warnT * 8))})` : UIC.a(.3); g.lineWidth = 2; g.beginPath(); g.moveTo(x0, line); g.lineTo(x1, line); g.stroke(); g.setLineDash([]); }
+  if (!over) { const r = rad(cur); if (cool <= 0) { g.strokeStyle = UIC.a(.3); g.setLineDash([3, 6]); g.lineWidth = 2; g.beginPath(); g.moveTo(aimX, jar.y0 + r * 2); g.lineTo(aimX, jar.y1); g.stroke(); g.setLineDash([]); }
+    g.strokeStyle = UIC.s; g.lineWidth = 2; g.beginPath(); g.roundRect(nx - 26, ny - 26, 52, 52, 8); g.stroke(); g.fillStyle = UIC.s; g.font = "700 10px 'Galmuri11',system-ui,sans-serif"; g.textAlign = 'center'; g.fillText(T('다음'), nx, ny - 30); }
+  for (const p of parts) { if (p.ring) { g.strokeStyle = p.c; g.globalAlpha = p.life * .7; g.lineWidth = 3; g.beginPath(); g.arc(p.x, p.y, p.r * (1.6 - p.life * .6), 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; continue; } const pr = p.s * (2 - p.life) * 1.4 + 1; g.fillStyle = p.c; g.globalAlpha = Math.max(0, p.life) * .8; g.beginPath(); g.arc(p.x, p.y, pr, 0, Math.PI * 2); g.fill(); g.fillStyle = '#fff'; g.globalAlpha = Math.max(0, p.life) * .8; g.beginPath(); g.arc(p.x - pr * .3, p.y - pr * .35, pr * .3, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; }
+  g.restore(); if (R3.root.position.x !== shX) R3.root.position.x = shX; }
+function draw() { const gfOn = Object.keys(GF).length === TIERS.length; /* 11/16 유리 과일 그림이 다 오면 그림 과일(2D)로 그려요 */ if (gfOn && glc.style.display !== 'none') glc.style.display = 'none'; if (R3 && !gfOn) { try { draw3D(); return; } catch (e) { console.warn('3d draw', e); R3 = null; glc.style.display = 'none'; } } draw2D(); }
+// ---- 한 걸음 ----
+// 흔들기(11/25 사용자: 더 야무지게 좌우로): 광고를 보면 병이 1.9초 크게 좌우로 흔들려요(한 판에 3번). 흔드는 동안과 그 뒤 1초는 게임 끝 시간을 재지 않아요
+let shakeT = 0, shakeP = 0, shakeUsed = 0, calmUntil = 0, shakeSnd = 0, shX = 0;
+function doShake() { if (over) return false; shakeT = 1.9; shakeP = 0; calmUntil = performance.now() + 3400; danger = 0; Hap.hit('MEDIUM', 0); kick(); return true; }
+function shakeStep(dt) { shX = 0; if (shakeT <= 0) return false; shakeT -= dt; shakeP += dt * 6.2832 * 2.6; const k = Math.min(1, shakeT / .4, (1.9 - shakeT) / .1), c = Math.cos(shakeP), up = Math.max(0, Math.sin(shakeP));
+  for (const b of blobs) { b.vx += c * 34 * S * k * dt; if (b.y + b.r > jar.y1 - b.r * 1.6) b.vy -= up * 8 * S * k * dt; for (let q = 0; q < N; q++) b.v[q] += (Math.random() - .5) * 4 * k * dt; } /* 벽이 좌우로, 바닥이 툭툭 튀어 젤리가 출렁여요 */
+  shX = -c * S * .05 * k; shakeSnd -= dt; if (shakeSnd <= 0 && blobs.length) { shakeSnd = .19; play('squish', .85 + Math.random() * .2, .45 * k + .1); Hap.hit('MEDIUM', 120); }
+  return true; }
+function step(dt) { const shaking = shakeStep(dt), h = dt / SUB; for (let s = 0; s < SUB; s++) { solve(h); merges(); } for (const b of blobs) ring(b, dt);
+  for (const p of parts) { if (p.ring) { p.life -= dt * 3; continue; } p.vy += 1600 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .985; p.life -= dt * 1.6; } parts = parts.filter(p => p.life > 0);
+  if (cool > 0) cool -= dt; warnT += dt;
+  // 끝: 자리 잡은 젤리가 선 위에 2초 넘게 머무르면
+  const now = performance.now(), hi = !over && now > calmUntil && blobs.some(b => now - b.born > 1600 && b.y - b.r < jar.line); danger = hi ? danger + dt : 0; if (danger > 2.5 && !over) gameOver();
+  let moving = shaking || aiming || cool > 0 || parts.length > 0 || danger > 0 || (!over && blobs.some(b => b.y - b.r < jar.line)); // 선 위에 걸친 젤리가 있으면 시간을 계속 재요
+  if (!moving && !over) for (const b of blobs) { if (Math.abs(b.vx) + Math.abs(b.vy) > 16 || b.pop > .02) { moving = true; break; } let e = 0; for (let k = 0; k < N; k++) e += Math.abs(b.v[k]); if (e > .6) { moving = true; break; } }
+  return moving; }
+// 랭킹: 이 기기 안에서만 상위 10개(점수·날짜)를 기억해요. 인터넷으로 보내지 않아요
+function loadRank() { try { const a = JSON.parse(localStorage.getItem('jelly-merge-rank') || '[]'); return Array.isArray(a) ? a.filter(e => e && Number.isFinite(e.s)).slice(0, 10) : []; } catch (e) { return []; } }
+function showRank(el, list, me) { el.innerHTML = ''; if (!list.length) { const li = document.createElement('li'); li.className = 'em'; li.textContent = T('아직 기록이 없어요'); el.appendChild(li); return; } list.forEach((e, i) => { const li = document.createElement('li'), d = new Date(e.d || 0); if (i === me) li.className = 'me'; li.innerHTML = `<span>${i + 1}. <b>${e.s}</b>${e.p ? ' 👑' : ''}${i === me ? ' ★ ' + T('내 기록') : ''}</span><i>${d.getMonth() + 1}/${d.getDate()}</i>`; el.appendChild(li); }); }
+function saveRank(sc) { const list = loadRank(), e = { s: sc, d: Date.now(), p: isPremium() ? 1 : 0 }; let me = -1; if (sc > 0) { list.push(e); list.sort((a, b) => b.s - a.s || a.d - b.d); list.length = Math.min(10, list.length); me = list.indexOf(e); try { localStorage.setItem('jelly-merge-rank', JSON.stringify(list)); } catch (er) {} } return { list, me }; }
+// 흔들기 버튼: 보상형 광고를 끝까지 보면 흔들어요(프리미엄·광고 없는 곳은 바로). 한 판에 3번(프리미엄 20번)
+const shakeMax = () => isPremium() ? 20 : 3;
+const shakeLeft = () => Math.max(0, shakeMax() - shakeUsed); // 흔들기: 무료는 광고 보고 한 판 3번, 프리미엄도 무제한이 아니라 한 판 20번(사용자 11/13)
+const shakeFree = () => { if (isPremium()) return true; try { return !P0 || !P0.slimeRewardAd; } catch (e) { return true; } };
+function shakeLabel(msg) { const b = $('shakeBtn'); b.textContent = msg || ((shakeFree() ? '' : '📺 ') + T('흔들기') + ' ' + shakeLeft()); b.disabled = !msg && (shakeLeft() <= 0 || over); b.style.opacity = b.disabled ? .5 : 1; }
+let shakeBusy = false; $('shakeBtn').onclick = async () => { if (shakeBusy || over || shakeLeft() <= 0 || shakeT > 0) return; let r = 'open'; const pass0 = (() => { try { return P0.slimeAdPass ? P0.slimeAdPass.count : 0; } catch (e) { return 0; } })(); if (!shakeFree()) { shakeBusy = true; try { r = await P0.slimeRewardAd(); } catch (e) { r = 'open'; } shakeBusy = false; }
+  if (r === 'open') { if (doShake()) shakeUsed++; else if (!shakeFree() && P0.slimeAdPass && P0.slimeAdPass.count < pass0) { try { P0.slimeAdPass.add(1); } catch (e) {} } shakeLabel(); } else { const h = $('hint'); h.textContent = T('광고를 끝까지 보면 흔들 수 있어요'); h.style.opacity = 1; shakeLabel(); } };
+shakeLabel();
+// ---- 시작 화면·스킨·도감 ----
+function logo(el) { /* 11/14 무지개 글자 대신 SLIME LAB 로고와 같은 블록 도트 글자(tools/ps-logo.py JELLY 'POP!') */ let sk = ''; try { const v = localStorage.getItem('slime-skin'); sk = v === 'aqua' ? '-aqua' : v === '98' ? '-98' : ''; } catch (e) {} /* 11/16 사용자 '젤리팝 색도': 스킨에 맞는 로고 */ el.innerHTML = '<img src="img/mk/jellypop-logo' + sk + '.png" alt="JELLY POP!" style="display:block;width:min(240px,70vw);height:auto;margin:0 auto">'; if (el.classList.contains('sm')) el.firstChild.style.width = 'min(170px,50vw)'; if (sk) el.style.filter = 'drop-shadow(0 4px 0 ' + UIC.a(.3) + ')'; }
+logo($('logo1')); logo($('logo2'));
+function badge() { const p = isPremium(); $('crown').hidden = !p; ['logo1', 'logo2'].forEach(id => { const el = $(id); let c = el.querySelector('.pcrown'); if (p && !c) { c = document.createElement('em'); c.className = 'pcrown'; c.textContent = '👑'; el.appendChild(c); } else if (!p && c) c.remove(); }); premCheck(); shakeLabel(); }
+let premiumOff = null; badge(); try { premiumOff = P0 && P0.SlimePremium && P0.SlimePremium.onChange && P0.SlimePremium.onChange(() => { badge(); kick(); }); } catch (e) {} // 👑 프리미엄 배지
+function startInfo() { showPts(); const d = dailyRec(); $('stDaily').textContent = T('오늘 도전 기록') + ' ' + d.best; }
+$('goNormal').onclick = () => start('normal'); $('goDaily').onclick = () => start('daily'); startInfo();
+/* 11/14 '게임 저장해 주면 안 돼?' — 판을 하다 나가도 게임 끝날 때까지 그대로 이어서 해요.
+   젤리 자리는 병 안 비율(병 너비 S 기준)로 적어서 화면 크기가 달라도 같은 자리에 놓여요. 떨굴 때·나갈 때 저장, 게임이 끝나거나 새로 시작하면 지워요 */
+const SAVE_K = 'jelly-merge-save';
+function clearSave() { try { localStorage.removeItem(SAVE_K); } catch (e) {} }
+function saveGame() { if (over || THUMB || !blobs.length) return; const live = blobs.filter(b => !b.gone && b.t < TIERS.length);
+  try { localStorage.setItem(SAVE_K, JSON.stringify({ v: 1, day: today(), daily, score, cur, next, picks, melons, shakeUsed, b: live.map(b => [b.t, +((b.x - jar.x0) / S).toFixed(4), +((jar.y1 - b.y) / S).toFixed(4)]) })); } catch (e) {} }
+function loadSave() { try { const d = JSON.parse(localStorage.getItem(SAVE_K) || 'null'); if (!d || d.v !== 1 || !d.b || !d.b.length) return null; if (d.daily && d.day !== today()) { clearSave(); return null; } return d; } catch (e) { return null; } }
+function resume(d) { daily = !!d.daily; reset(); seqRng = daily ? seeded(today() * 7 + 11) : Math.random; for (let i = 0; i < (d.picks || 0); i++) seqRng(); picks = d.picks || 0;
+  score = d.score || 0; scoreEl.textContent = score; cur = d.cur | 0; next = d.next | 0; melons = d.melons || 0; shakeUsed = d.shakeUsed || 0; shakeLabel();
+  blobs = d.b.map(([t, fx, fy]) => { const b = mk(t, jar.x0 + fx * S, jar.y1 - fy * S); b.born = performance.now() - 5000; return b; }); kick(); }
+{ const sv = loadSave(); if (sv) { const b = document.createElement('button'); b.id = 'goResume'; b.innerHTML = '▶ ' + T('이어하기') + ' <small style="opacity:.8">' + sv.score + '</small>'; b.onclick = () => resume(sv); const m = document.querySelector('#startP .modes'); m.insertBefore(b, m.firstChild); } }
+setInterval(() => { if (!over && !document.hidden && blobs.length) saveGame(); }, 3000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); }); addEventListener('pagehide', saveGame); window.__saveGame = saveGame;
+function mini(t, sk, cv0) { const sp = GF[TIERS[t].k] || sprite(t, sk), x = cv0.getContext('2d'); x.clearRect(0, 0, cv0.width, cv0.height); x.drawImage(sp, 4, 4, cv0.width - 8, cv0.height - 8); }
+function openSkins() { showPts(); const G = $('skinGrid'); G.innerHTML = ''; const p = getPts(); SKINS.forEach(k => { const d = document.createElement('div'), has = k.prem ? isPremium() : owned.includes(k.id); d.className = 'it' + (k.id === skin ? ' sel' : '') + (has ? '' : ' lock'); const c = document.createElement('canvas'); c.width = c.height = 104; mini(6, k.id, c); d.appendChild(c); const b = document.createElement('b'); b.textContent = T(k.n); d.appendChild(b); const i = document.createElement('i'); i.textContent = k.id === skin ? T('사용 중') : has ? T('고르기') : k.prem ? T('광고 없애기') : '💎 ' + k.cost; d.appendChild(i); if (k.prem) { d.classList.add('prem'); b.textContent = '👑 ' + T(k.n); }
+    d.onclick = () => { if (!has && k.prem) { try { P0 && P0.SlimePremium && P0.SlimePremium.open(); } catch (e) {} i.textContent = T('광고 없애기에 들어 있어요'); return; } if (!has) { if (getPts() < k.cost) { i.textContent = T('포인트가 부족해요'); return; } setPts(getPts() - k.cost); owned.push(k.id); LS.set('jelly-pop-owned', owned); } skin = k.id; LS.set('jelly-pop-skin', skin); Hap.hit('LIGHT', 0); play('pop', 1.1, .3); openSkins(); kick(); }; G.appendChild(d); }); $('skinP').classList.add('on'); }
+function openDex() { const G = $('dexGrid'); G.innerHTML = ''; let n = 0; TIERS.forEach((tr, t) => { const d = document.createElement('div'); d.className = 'it'; const c = document.createElement('canvas'); c.width = c.height = 104; const has = !!dex[t]; if (has) { n++; mini(t, 'basic', c); } else { const x = c.getContext('2d'); x.fillStyle = '#ead6e2'; x.beginPath(); x.arc(52, 52, 40, 0, 6.283); x.fill(); x.fillStyle = '#c79bb6'; x.font = '900 40px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', 52, 55); } d.appendChild(c); const b = document.createElement('b'); b.textContent = has ? T(FRUIT[t]) : '???'; d.appendChild(b); const i = document.createElement('i'); if (has) { const dd = new Date(dex[t]); i.textContent = dd.getFullYear() + '.' + (dd.getMonth() + 1) + '.' + dd.getDate(); } d.appendChild(i); G.appendChild(d); }); $('dxCnt').textContent = n + ' / ' + TIERS.length; $('dexP').classList.add('on'); }
+$('skinBtn').onclick = openSkins; $('skinClose').onclick = () => $('skinP').classList.remove('on'); $('dexBtn').onclick = openDex; $('dexClose').onclick = () => $('dexP').classList.remove('on');
+showPts();
+$('rankBtn').onclick = () => { showRank($('rankList2'), loadRank(), -1); $('rankPanel').classList.add('on'); }; $('rankClose').onclick = () => $('rankPanel').classList.remove('on');
+const CR = window.SlimeContinue ? SlimeContinue.round() : null; let ovRec = null; /* 11/22 이어하기 창: 광고 또는 젤리, 이어한 판은 기록 X(처음 끝난 점수만 랭킹) */
+function doRevive() { const cut = jar.line + (jar.y1 - jar.line) * .3; blobs = blobs.filter(b => { if (b.y - b.r < cut) { try { burst(b.x, b.y, TIERS[b.t], b.r, 10); } catch (e) {} return false; } return true; }); /* 위쪽 젤리를 터뜨려 비워 줘요 */
+  over = false; ovRec = null; danger = 0; cool = 0; calmUntil = performance.now() + 3000; shakeLabel(); kick(); }
+function gameOver() { over = true; clearSave(); shakeLabel(); Hap.hit('HEAVY', 0);
+  if (!ovRec) { let nb = false, dy = '', rk = null;
+    if (daily) { const d = dailyRec(); d.played++; if (score > d.best) { d.best = score; nb = score > 0; } LS.set('jelly-pop-daily', d); dy = T('오늘 도전 기록') + ' ' + d.best; }
+    else if (CR && CR.n) rk = { list: loadRank(), me: -1 };
+    else { if (window.SlimeGC) SlimeGC.submit('jellymerge_best', score); rk = saveRank(score); if (score > best) { best = score; nb = true; try { localStorage.setItem('jelly-merge-best', best); } catch (e) {} bestEl.textContent = best; } }
+    ovRec = { nb, dy, rk, cont: !!(CR && CR.n) }; }
+  if (!daily && CR && CR.gate({ score, best }, doRevive, gameOver)) return;
+  const { nb, dy, rk } = ovRec; ovRec.shown = true;
+  if (daily) { showRank($('rankList'), [], -1); $('rankList').innerHTML = ''; } else showRank($('rankList'), rk.list, rk.me);
+  document.querySelector('#over .rk').style.display = daily ? 'none' : '';
+  const prem = isPremium(), earn = (Math.round(score / 10) + melons * 50) * (prem ? 2 : 1); if (earn > 0) setPts(getPts() + earn); // 프리미엄은 2배 // 젤리 포인트: 점수의 10분의 1 + 수박마다 50
+  $('ep').textContent = earn > 0 ? '+' + earn + ' ' + T('포인트') + (melons ? ' (🍉 +' + melons * 50 * (prem ? 2 : 1) + ')' : '') + (prem ? ' (👑 x2)' : '') : ''; $('dy').textContent = dy;
+  $('fs').textContent = score; $('nb').classList.toggle('on', nb); $('nudge').textContent = ovRec.cont ? T('이어한 판은 기록에 안 남아요') : nudge(); $('over').classList.add('on'); }
+function nudge() { // 한 판 더 하고 싶게 한마디
+  if (!daily && best > score && best - score <= Math.max(60, best * .5)) return T('최고 기록까지 {n}점!').replace('{n}', best - score);
+  if (!daily && !dailyRec().played) return T('오늘의 도전도 해 보세요');
+  return T('도감을 채워 보세요'); }
+function reset() { picks = 0; clearSave(); seqRng = daily ? seeded(today() * 7 + 11) : Math.random; melons = 0; shakeUsed = 0; shakeT = 0; calmUntil = 0; blobs = []; parts = []; score = 0; scoreEl.textContent = 0; over = false; ovRec = null; CR && CR.reset(); shakeLabel(); /* over를 푼 뒤에 버튼을 다시 켜요(전엔 다시 하기 뒤 흔들기가 꺼진 채였어요) */ danger = 0; cool = 0; cur = pick(); next = pick(); $('over').classList.remove('on'); $('startP').classList.remove('on');
+  bestEl.textContent = daily ? dailyRec().best : best; document.querySelector('.hud .best span').textContent = daily ? '☀️ ' + T('오늘') : T('최고'); kick(); }
+function start(mode) { daily = mode === 'daily'; reset(); }
+function thumbSetup() { // 사진용: 크기가 다른 과일 젤리가 합쳐지는 한 덩어리
+  const C = [[9,-.1,.08],[8,.27,.16],[7,.19,-.2],[6,-.3,-.22],[5,.02,-.36],[4,.41,-.06],[3,-.4,.24],[2,.33,.38]]; // 크고 작은 젤리가 화면을 꽉 채워요
+  blobs = C.map(([t, dx, dy]) => { const b = mk(t, W / 2 + dx * S, H / 2 + dy * S); b.vx = b.vy = 0; b.born = performance.now() - 5000; return b; });
+  parts = []; over = true; danger = cool = 0; draw(); window.__thumbReady = true;
+}
+window.AdRetry ? AdRetry.wire($('retry'), reset) : ($('retry').onclick = reset); // 다시 하기는 광고 보고
+function frame(now) { rafId = 0; if (!alive || document.hidden) return; if (THUMB) { draw(); window.__thumbReady = true; return; } const dt = Math.min(.033, Math.max(.001, (now - (last || now - 16)) / 1000)); last = now; const m = step(dt); draw(); if (m) { if (!rafId) rafId = requestAnimationFrame(frame); } else last = 0; }
+function kick() { if (!rafId && alive && !document.hidden) rafId = requestAnimationFrame(frame); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(rafId); rafId = 0; last = 0; } else kick(); }); // 화면을 떠나면 멈춰요
+addEventListener('resize', () => { const old = { ...jar }, oS = S; resize(); if (oS && S !== oS) { const k = S / oS; for (const b of blobs) { b.r = rad(b.t); b.m = b.r * b.r; b.x = jar.x0 + (b.x - old.x0) * k; b.y = jar.y1 - (old.y1 - b.y) * k; b.vx *= k; b.vy *= k; } } });
+cur = pick(); next = pick(); resize(); THUMB ? thumbSetup() : draw();
+try { P0 && P0.slimeToyReady && P0.slimeToyReady(); } catch (e) {}
+window.slimeDispose = () => { if (typeof premiumOff === 'function') premiumOff(); premiumOff = null; window.slimeAudioDispose?.(); alive = false; cancelAnimationFrame(rafId); try { R3 && R3.dispose(); } catch (e) {} try { ac && ac.close(); } catch (e) {} };
+if (new URLSearchParams(location.search).has('dev')) { let seed = 7; window.__merge = { get fakePremium() { return fakePremium; }, set fakePremium(v) { fakePremium = !!v; badge(); kick(); }, get premium() { return isPremium(); }, start, get daily() { return daily; }, get points() { return getPts(); }, set points(v) { setPts(v); }, get skin() { return skin; }, get owned() { return owned.slice(); }, get dex() { return Object.keys(dex).map(Number).sort((a, b) => a - b); }, seq(n) { const r = seeded(today() * 7 + 11), a = []; for (let i = 0; i < n; i++) a.push((r() * 5) | 0); return a.join(''); }, get curNext() { return cur + ',' + next; }, openSkins, openDex, shake() { if (doShake()) { shakeUsed++; shakeLabel(); return true; } return false; }, get shakes() { return shakeLeft(); }, get shaking() { return shakeT > 0; }, get rank() { return loadRank(); }, end() { if (!over) gameOver(); }, get score() { return score; }, get pieces() { return blobs.length; }, get gameOver() { return over; }, get danger() { return danger; }, get looping() { return !!rafId; }, get hiInfo() { const now = performance.now(); return JSON.stringify(blobs.filter(b => b.y - b.r < jar.line).map(b => [b.t, Math.round(now - b.born), Math.round(b.vy)])); }, get tiers() { const c = new Array(TIERS.length).fill(0); blobs.forEach(b => c[b.t]++); return c.join(','); }, get maxTier() { return blobs.reduce((m, b) => Math.max(m, b.t), -1); },
+  drop(x) { cool = 0; return drop(x === undefined ? jar.x0 + (jar.x1 - jar.x0) * rng() : x); }, seed(s) { seed = s; rng = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296); }, set cur(t) { cur = t; }, retry: reset, jar: () => jar, steps(n) { for (let i = 0; i < n; i++) step(1 / 60); draw(); } }; }
+})();
+</script>
+<script>(()=>{const b=document.getElementById('goHome');if(!b)return;b.onclick=()=>{try{if(window.parent!==window&&window.parent.closeBall)return window.parent.closeBall('home')}catch(e){}history.back()}})();</script>
+<script src="emoji-art.js"></script>
+</body>
+</html>

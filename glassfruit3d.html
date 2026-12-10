@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
+<title>SLIME LAB</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:Galmuri11;src:url('fonts/Galmuri11-Bold.woff2') format('woff2');font-weight:700;font-display:swap}
+:root{color-scheme:light;--ink:#81335f;--accent:#ae387e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#7f6551;color:var(--ink);font:700 12px 'Galmuri11',system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.bar{position:fixed;top:max(14px,env(safe-area-inset-top));left:0;right:0;padding:0 16px;display:flex;align-items:center;justify-content:space-between;z-index:3;pointer-events:none}
+button{font:inherit;cursor:pointer;touch-action:manipulation;border:3px solid #ae387e;background:#ff9fd0;color:#fff;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 4px 0 #9a6c86;border-radius:0;min-height:46px;transition:transform .12s}
+button:active{transform:translateY(3px);box-shadow:inset 2px 2px #e86fb0,inset -2px -2px #ffd1ea,0 1px 0 #9a6c86}button:focus-visible{outline:3px solid #fff;outline-offset:4px}
+.bar button{pointer-events:auto;min-width:46px;padding:8px 12px;display:grid;place-items:center}.pixel-icon{width:22px;height:22px}
+.brand{color:#ffe7f3;font-size:10px;letter-spacing:2px;text-shadow:0 2px 2px #412b30}
+.heading{position:fixed;left:22px;right:22px;top:calc(max(14px,env(safe-area-inset-top)) + 69px);text-align:center;pointer-events:none;color:#fff0e6;text-shadow:0 2px 3px #3f241c80}
+h1{margin:0;font:inherit;font-size:17px;line-height:1.6}.subtitle{display:none}
+.counter{display:inline-flex;align-items:center;gap:7px;margin-top:9px;font-size:10px;opacity:.85}.counter b{font-size:12px}
+.tray{position:fixed;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 42px);left:16px;right:16px;max-width:460px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.fruit{display:flex;align-items:center;gap:9px;min-width:0;padding:8px 10px;background:#fff1f5;border:2px solid #ae387e;box-shadow:inset 2px 2px #fff,inset -2px -2px #f5bfd8,0 3px 0 #9a6c86}.gem{font-family:system-ui;font-size:23px}.fic{width:1.1em;height:1.1em;display:block;margin:auto;pointer-events:none;-webkit-user-drag:none}.fruit-name{font-size:12px;line-height:1.4}.dots{display:flex;gap:4px;margin-top:7px}.dots i{width:3px;height:3px;background:#d9afc5}.dots i.on{width:10px;background:var(--accent)}
+#again{padding:8px 12px;font-size:11px;display:flex;align-items:center;gap:8px;flex-shrink:0}#again span:last-child{font-size:18px}
+.hint{position:fixed;bottom:max(16px,env(safe-area-inset-bottom));left:16px;right:16px;width:fit-content;max-width:calc(100% - 32px);box-sizing:border-box;margin:0 auto;padding:5px 12px;background:rgba(49,25,14,.55);text-align:center;font-size:13px;line-height:1.45;word-break:keep-all;color:#fff1e6;text-shadow:0 1px 3px #31190e;pointer-events:none;transition:opacity .25s}.hint:before{content:'↓';margin-right:7px;color:#ffd0e8}
+.picker{position:fixed;left:16px;right:16px;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 110px);max-width:460px;margin:auto;display:flex;gap:7px;overflow-x:auto;padding:4px 3px 9px;touch-action:pan-x;scrollbar-width:thin;scrollbar-color:#e98cba transparent}
+.picker button{flex:0 0 48px;min-height:46px;font:24px system-ui;padding:3px;background:#ffe3ef;color:var(--ink)}.picker button[aria-pressed="true"]{background:#ec73b0;outline:2px solid #fff;outline-offset:-6px}
+.fruit>div{min-width:0}.fruit-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.actions{display:flex;gap:8px}#restart{padding:8px 10px;font-size:18px}.dots{max-width:130px;flex-wrap:wrap}.fruit{flex:1}.tray{gap:8px}.hint{max-width:560px;margin:auto}.thumb .bar,.thumb .heading,.thumb .tray,.thumb .hint,.thumb .picker{display:none}
+.dots{gap:3px}/* 19개(대파·양파 추가)도 한 줄에 */
+@media(max-width:380px){#again span:first-child{display:none}#again{width:46px;justify-content:center}.fruit{max-width:none}}
+@media(max-height:500px) and (min-width:600px){.picker{left:10px;right:auto;top:140px;bottom:55px;max-width:116px;flex-wrap:wrap;overflow-y:auto;align-content:start}.picker button{flex-basis:44px}.tray{left:auto;right:12px;max-width:320px}.heading{top:18px;left:80px;right:80px}}
+@media(max-height:600px){.heading{top:70px}h1{font-size:13px}.counter{margin-top:3px}.tray{bottom:45px}.hint{bottom:12px;font-size:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script src="i18n-strings.js"></script>
+<script>
+// 기존 문구의 하위 호환 번역. 새 문구는 i18n-strings.js에서 관리해요.
+(()=>{const keys=['유리 과일 자르기','빛을 담은 과일 한 조각','다음 과일','조각','딸기','복숭아','사과','레몬','키위','오렌지','칼을 잡고 아래로 끌어내려 보세요','칼을 옆으로 옮겨 한 번 더 잘라 보세요','다음 과일을 준비해요'];
+const rows={
+en:['Glass fruit','A little slice of light','Next fruit','pieces','Strawberry','Peach','Apple','Lemon','Kiwi','Orange','Grab the knife and drag it down','Move the knife sideways and slice again','Getting the next fruit ready'],
+ja:['ガラスのフルーツ切り','光を閉じ込めたひと切れ','次のフルーツ','かけら','いちご','桃','りんご','レモン','キウイ','オレンジ','ナイフをつかんで下に引いてみよう','ナイフを横に動かして、もう一度切ろう','次のフルーツを準備中'],
+'zh-Hans':['切玻璃水果','切下一片光','下一个水果','块','草莓','桃子','苹果','柠檬','猕猴桃','橙子','抓住刀，向下拖动','把刀移到旁边，再切一刀','正在准备下一个水果'],
+'zh-Hant':['切玻璃水果','切下一片光','下一個水果','塊','草莓','桃子','蘋果','檸檬','奇異果','柳橙','抓住刀，向下拖動','把刀移到旁邊，再切一刀','正在準備下一個水果'],
+es:['Frutas de cristal','Una pequeña rebanada de luz','Siguiente fruta','trozos','Fresa','Melocotón','Manzana','Limón','Kiwi','Naranja','Toma el cuchillo y arrástralo hacia abajo','Mueve el cuchillo a un lado y corta de nuevo','Preparando la siguiente fruta'],
+fr:['Fruits de verre','Une petite tranche de lumière','Fruit suivant','morceaux','Fraise','Pêche','Pomme','Citron','Kiwi','Orange','Saisis le couteau et fais-le glisser vers le bas','Déplace le couteau sur le côté et recoupe','Préparation du fruit suivant'],
+de:['Glasfrüchte','Ein kleines Stück Licht','Nächste Frucht','Stücke','Erdbeere','Pfirsich','Apfel','Zitrone','Kiwi','Orange','Greife das Messer und ziehe es nach unten','Bewege das Messer seitlich und schneide erneut','Die nächste Frucht wird vorbereitet'],
+pt:['Frutas de vidro','Uma pequena fatia de luz','Próxima fruta','pedaços','Morango','Pêssego','Maçã','Limão','Kiwi','Laranja','Segure a faca e arraste para baixo','Mova a faca para o lado e corte novamente','Preparando a próxima fruta'],
+id:['Buah kaca','Sepotong kecil cahaya','Buah berikutnya','potong','Stroberi','Persik','Apel','Lemon','Kiwi','Jeruk','Pegang pisau lalu tarik ke bawah','Geser pisau ke samping dan potong lagi','Menyiapkan buah berikutnya'],
+vi:['Cắt trái cây thủy tinh','Một lát cắt ánh sáng','Quả tiếp theo','miếng','Dâu tây','Đào','Táo','Chanh vàng','Kiwi','Cam','Giữ dao rồi kéo xuống','Di chuyển dao sang bên rồi cắt tiếp','Đang chuẩn bị quả tiếp theo']};
+window.SLIME_STRINGS ||= {};for(const [lang,values] of Object.entries(rows)){const dict=window.SLIME_STRINGS[lang] ||= {};keys.forEach((k,i)=>{if(!dict[k])dict[k]=values[i];});}})();
+(()=>{const keys=['토마토','블루베리','수박','용과','석류'];const rows={en:['Tomato','Blueberries','Watermelon','Dragon fruit','Pomegranate'],ja:['トマト','ブルーベリー','スイカ','ドラゴンフルーツ','ザクロ'],'zh-Hans':['番茄','蓝莓','西瓜','火龙果','石榴'],'zh-Hant':['番茄','藍莓','西瓜','火龍果','石榴'],es:['Tomate','Arándanos','Sandía','Pitaya','Granada'],fr:['Tomate','Myrtilles','Pastèque','Pitaya','Grenade'],de:['Tomate','Blaubeeren','Wassermelone','Drachenfrucht','Granatapfel'],pt:['Tomate','Mirtilos','Melancia','Pitaya','Romã'],id:['Tomat','Bluberi','Semangka','Buah naga','Delima'],vi:['Cà chua','Việt quất','Dưa hấu','Thanh long','Lựu']};for(const [lang,values] of Object.entries(rows)){const dict=window.SLIME_STRINGS[lang] ||= {};keys.forEach((k,i)=>dict[k] ||= values[i]);}})();
+(()=>{const keys=['대파','양파'];const rows={en:['Green onion','Onion'],ja:['長ねぎ','玉ねぎ'],'zh-Hans':['大葱','洋葱'],'zh-Hant':['大蔥','洋蔥'],es:['Cebolleta','Cebolla'],fr:['Ciboule','Oignon'],de:['Lauchzwiebel','Zwiebel'],pt:['Cebolinha','Cebola'],id:['Daun bawang','Bawang bombai'],vi:['Hành lá','Hành tây']};for(const [lang,values] of Object.entries(rows)){const dict=window.SLIME_STRINGS[lang] ||= {};keys.forEach((k,i)=>dict[k] ||= values[i]);}})();
+</script>
+<script src="i18n.js"></script><script src="sound-setting.js"></script><script src="audio-unmute.js"></script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="bar"><button id="back" aria-label="홈으로">⌂</button><span class="brand">SLIME LAB</span><button id="snd" aria-label="소리">♫</button></div>
+<div class="heading"><h1 data-i18n="유리 과일 자르기"></h1><p class="subtitle" data-i18n="빛을 담은 과일 한 조각"></p><div class="counter"><b id="n">1</b><span data-i18n="조각"></span><span aria-hidden="true">✧</span></div></div>
+<div class="picker" id="picker" role="group" data-i18n-aria="과일 고르기"></div>
+<div class="tray"><div class="fruit"><span class="gem" id="emoji" aria-hidden="true">🍅</span><div><div class="fruit-name" id="fruitName" aria-live="polite"></div><div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div><div class="actions"><button id="restart" data-i18n-aria="다시 하기">↻</button><button id="again" data-i18n-aria="다음 과일"><span data-i18n="다음 과일"></span><span aria-hidden="true">→</span></button></div></div>
+<div class="hint" id="hint" data-i18n="칼을 잡고 아래로 끌어내려 보세요"></div>
+<script src="pixel-icons.js"></script>
+<script type="module">
+import * as THREE from './three.module.min.js';
+// 칼은 수박 자르기처럼 잡아서 아래로 내려요.
+const $=id=>document.getElementById(id), t=s=>window.I18N?.t(s)||s;
+document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));
+document.querySelectorAll('[data-i18n-aria]').forEach(el=>el.setAttribute('aria-label',t(el.dataset.i18nAria)));
+$('back').setAttribute('aria-label',t('홈으로'));$('snd').setAttribute('aria-label',t('소리'));
+window.PixelIcons?.apply($('back'),'home');SlimeSound.button($('snd'));
+const soundTitle=()=>{$('snd').title=t(SlimeSound.on()?'소리 켜짐':'소리 꺼짐');};soundTitle();
+const params=new URLSearchParams(location.search), thumb=params.has('thumb'), reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(thumb)document.body.classList.add('thumb');
+const cv=$('c'), P0=parent!==window?parent:null, clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), TAU=Math.PI*2;
+// 썸네일도 늘 같은 빛과 씨앗으로 보여요.
+let seed=7919;const rnd=(a=1,b)=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;const r=seed/4294967296;return b===undefined?r*a:a+(b-a)*r;};
+function toyFail(msg){if(toyFail.done)return;toyFail.done=true;try{if(P0?.slimeToyFail)return P0.slimeToyFail(t(msg));if(P0?.closeBall)return P0.closeBall();}catch(e){}location.replace('index.html');}
+window.__t=[];const __mk=n=>window.__t.push(n+':'+(performance.now()|0));__mk('start');let renderer;try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});}catch(e){toyFail('장난감을 열지 못했어요');throw e;}
+renderer.setClearColor(0x6c5545);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.88;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
+let quality=params.get('quality')==='low'?0:1,slowFrames=0,frameSamples=0,frameCost=0;
+renderer.transmissionResolutionScale=quality?.6:.4;
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(32,1,.1,50),world=new THREE.Group();
+// 도마 돌리기(사용자 11/11 '돌릴수 있게 하자 도마를'): 칼이 아닌 곳을 옆으로 끌면 도마가 돌아요. 놓은 각도는 기억해 두었다가 다음에 열 때 그대로 보여요(썸네일은 늘 같은 각도)
+const YAWMAX=.62,YAWKEY='glassfruit-yaw';let yaw0=-.35;
+if(!thumb)try{const v=parseFloat(localStorage.getItem(YAWKEY));if(isFinite(v))yaw0=clamp(v,-YAWMAX,YAWMAX);}catch(e){}
+world.rotation.y=yaw0;scene.add(world);
+let alive=true,rafId=0,last=0,need=true,physicsOn=true,clock=0,activePointer=null;
+const listeners=[];function listen(target,type,fn,options){target.addEventListener(type,fn,options);listeners.push(()=>target.removeEventListener(type,fn,options));}
+const textures=new Set(),materials=new Set(),geometries=new Set();
+const mat=m=>(materials.add(m),m),geo=g=>(geometries.add(g),g);
+function tex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const out=new THREE.CanvasTexture(c);out.colorSpace=THREE.SRGBColorSpace;textures.add(out);return out;}
+// HDR light cards give curved glass white streaks and steel a dark/bright reflection.
+const studioScene=new THREE.Scene();studioScene.background=new THREE.Color(.095,.068,.045);
+const roomG=new THREE.BoxGeometry(18,12,18),roomM=new THREE.MeshBasicMaterial({color:0x6b5748,side:THREE.BackSide});studioScene.add(new THREE.Mesh(roomG,roomM));
+const lightCards=[];
+for(const [x,y,z,w,h,power] of [[-4,4,3,2.5,6,6],[3,3,-4,.65,5,9],[1,6,0,4,2,3],[-1,1,-5,1,3,2],[5,-1,-3,3,5,3],[-2.5,5,-2,.28,7,16],[4.5,2.5,3.5,.22,6,14],[0,7,2.5,5,.35,10]]){const g=new THREE.PlaneGeometry(w,h),m=new THREE.MeshBasicMaterial({color:new THREE.Color(power,power*.94,power*.85),side:THREE.DoubleSide}),o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.lookAt(0,1,0);studioScene.add(o);lightCards.push([g,m]);}
+__mk('prePmrem');const pmrem=new THREE.PMREMGenerator(renderer),envTarget=pmrem.fromScene(studioScene,.035,.1,30);scene.environment=envTarget.texture;pmrem.dispose();roomG.dispose();roomM.dispose();lightCards.forEach(([g,m])=>{g.dispose();m.dispose();});studioScene.clear();
+// 도트 주방 배경(사용자 11/11 '과일 주방 배경은 도트로 이쁘게'): 화면 픽셀에 딱 맞춘 작은 그림을 한 번 그려 정수배로 키워요(번짐 없음). 화면 크기가 바뀔 때만 다시 그려요
+let kitchenKey='',kitchenT=null;
+// 11/16 사용자 '토마토 주방 색도 테마별로, 지금 거 말고': 벽·타일·커튼 색을 스킨마다 새로(핑크=분홍 벽+흰 타일, 아쿠아=하늘 벽+흰 타일, 클래식=회색 벽+남색 줄). 나무 조리대·소품은 그대로
+const KMAP=(()=>{let v='';try{v=localStorage.getItem('slime-skin')||'';}catch(e){}const k=v==='aqua'?1:v==='98'?2:0;const T={
+ '#5d837e':['#f2b8cf','#9fd4f2','#b8bcc8'],'#618883':['#f5c3d7','#a9daf4','#c0c4cf'],'#6e978f':['#ffe3ee','#d8f1fd','#d6d9e0'],'#cfae9f':['#ffffff','#ffffff','#ffffff'],'#4e716c':['#d68aab','#6fb7e3','#8f94a3'],
+ '#8b6363':['#e9d9df','#cfe3ee','#cfd2d8'],'#b58584':['#fff5f8','#f4fbff','#f4f5f7'],'#c29493':['#ffffff','#ffffff','#ffffff'],'#a47574':['#ead2db','#d3e7f2','#d5d8de'],'#d0a5a2':['#ffffff','#ffffff','#ffffff'],
+ '#80ad9d':['#f29cbf','#5fb8ea','#000080'],'#d3c19d':['#fff5f8','#f4fbff','#f4f5f7'],'#96c2b2':['#f7b6d0','#8fd0f2','#2b2ba0'],'#e2d2b0':['#ffffff','#ffffff','#ffffff'],'#7d5655':['#d9a8bc','#9cc3da','#9a9eaa'],
+ '#4b6d68':['#c98aa6','#5d9fc9','#7d8291'],'#4f736e':['#c98aa6','#5d9fc9','#7d8291'],
+ '#e08fb3':['#e08fb3','#7cc4ee','#9aa6c8'],'#c27198':['#c27198','#4f9fd2','#6f7ca8'],'#f2b5ce':['#f2b5ce','#b9e2f7','#c5cce0'],'#ae387e':['#ae387e','#1d74b8','#000080']};
+ const m={};for(const x in T)m[x]=T[x][k];return m;})();
+function kitchenSkin(g){const d=Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype,'fillStyle');Object.defineProperty(g,'fillStyle',{configurable:true,get(){return d.get.call(this);},set(v){d.set.call(this,typeof v==='string'&&KMAP[v.toLowerCase()]||v);}});return g;}
+function paintKitchen(g,W,H,hz,ui=[]){
+ const R=(x,y,w,h,c)=>{if(w<=0||h<=0)return;g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));},P=(x,y,c)=>R(x,y,1,1,c);
+ const disc=(cx,cy,r,c)=>{for(let y=-r;y<=r;y++){const w=Math.floor(Math.sqrt(r*r-y*y+r*.8));R(cx-w,cy+y,w*2+1,1,c);}};
+ const bm=(x,y,rows,pal)=>rows.forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]!=='.')P(x+i,y+j,pal[r[i]]);});
+ // 단추·제목 자리(ui)는 비워 두고, 그린 물건 자리도 더해 가며 서로 겹치지 않게 놓아요
+ const boxes=ui.slice(),free=(x0,y0,x1,y1)=>boxes.every(b=>x1<=b[0]||x0>=b[2]||y1<=b[1]||y0>=b[3]);
+ const slide=(x,y,w,h,dir,lim)=>{for(;dir>0?x<=lim:x>=lim;x+=dir)if(free(x,y,x+w,y+h)){boxes.push([x,y,x+w,y+h]);return x;}return null;};
+ const ty=Math.max(26,hz-clamp(Math.round(hz*.3),24,44));
+ // 벽지: 차분한 청록 줄무늬 + 작은 꽃점
+ R(0,0,W,ty,'#5d837e');for(let x=0;x<W;x+=10)R(x,0,5,ty,'#618883');
+ for(let y=8,row=0;y<ty-7;y+=13,row++)for(let x=row%2?2:7;x<W;x+=10){const k='#6e978f';P(x,y-1,k);P(x-1,y,k);P(x+1,y,k);P(x,y+1,k);P(x,y,'#cfae9f');}
+ R(0,0,W,2,'#4e716c');
+ // 몰딩과 분홍 타일(가운데 한 줄은 민트·크림 작은 타일)
+ R(0,ty-4,W,3,'#8a644c');R(0,ty-4,W,1,'#a87d5f');R(0,ty-1,W,1,'#5b3f31');
+ R(0,ty,W,hz-ty,'#8b6363');
+ for(let r=0;ty+r*6<hz;r++){const y=ty+r*6;if(r===2){for(let x=0,i=0;x<W;x+=6,i++){R(x,y,5,5,i%2?'#80ad9d':'#d3c19d');P(x,y,i%2?'#96c2b2':'#e2d2b0');}continue;}for(let x=r%2?-6:0;x<W;x+=12){R(x,y,11,5,'#b58584');R(x,y,11,1,'#c29493');R(x,y+4,11,1,'#a47574');P(x+1,y+1,'#d0a5a2');}}
+ R(0,hz-1,W,1,'#7d5655');
+ // 조리대: 밝은 꿀색 나무 판(유리 과일 뒤로 비쳐 보이는 자리라 어두우면 과일이 탁해져요)
+ R(0,hz,W,H-hz,'#b48861');R(0,hz,W,1,'#7d5739');R(0,hz+1,W,1,'#cb9f76');
+ for(let y=hz+6,i=0;y<H;i++,y+=6+i*2){R(0,y,W,1,'#a07652');for(let x=(i*17)%23;x<W;x+=23+i)R(x,y+2+(x%3),5+i,1,'#c0956c');}
+ // 창문: 하늘·구름·언덕, 크림색 창틀, 분홍 커튼. 단추·제목을 피해 들어갈 수 있는 가장 큰 자리에(좁으면 커튼 없이, 그래도 없으면 생략)
+ let win=null,best=0;
+ for(const cur of [1,0]){const ext=cur?12:6,up=cur?9:3,dn=cur?13:7;
+  for(let ww=48;ww>=(cur?28:24);ww-=2)for(let wh=Math.min(52,Math.round(ww*1.5));wh>=Math.max(22,Math.round(ww*.6));wh-=2){
+   const sc=ww*wh*(cur?1.7:1);if(sc<=best)continue;let hit=null;
+   for(let wy=Math.max(10,up+2);wy+wh+dn<=ty-3&&!hit;wy+=2){
+    for(let wx=W-ww-9;wx<=W-ww-4&&!hit;wx++)if(free(Math.max(0,wx-ext),wy-up,Math.min(W,wx+ww+ext),wy+wh+dn))hit=[wx,wy];
+    for(let wx=W-ww-10;wx>=W*.48&&!hit;wx-=2)if(free(wx-ext,wy-up,wx+ww+ext,wy+wh+dn))hit=[wx,wy];}
+   if(hit){best=sc;win=[hit[0],hit[1],ww,wh,cur,ext,up,dn];}}}
+ if(win){const [wx,wy,ww,wh,cur,ext,up,dn]=win;boxes.push([wx-ext,wy-up,wx+ww+ext,wy+wh+dn]);
+  const sky=['#7cb9e0','#8cc4e6','#9ecfeb','#b3dbef'];for(let y=0;y<wh;y++){const k=y/wh*4,i=Math.min(3,k|0);R(wx,wy+y,ww,1,sky[i]);if(k-i>.6&&i<3)for(let x=y%2;x<ww;x+=2)P(wx+x,wy+y,sky[i+1]);}
+  const cloud=['....aaa.....','..aaaaaa.aa.','.aaaaaaaaaaa','aaaaaaaaaaaa','.bbbbbbbbbb.'];bm(wx+4,wy+7,cloud,{a:'#f5f8fa',b:'#d3e3ee'});if(wh>30)bm(wx+ww-15,wy+16,cloud.slice(1),{a:'#eef4f8',b:'#cfe0ec'});
+  for(let x=0;x<ww;x++){const h1=Math.round(7+3*Math.sin(x*.17+1)),h2=Math.round(3+2*Math.sin(x*.29+2));R(wx+x,wy+wh-h1,1,h1,'#8fbf78');R(wx+x,wy+wh-h2,1,h2,'#73a761');}
+  disc(wx+ww-9,wy+wh-11,3,'#5c9654');R(wx+ww-9,wy+wh-8,1,3,'#6e5034');
+  const F='#eadfca';R(wx-3,wy-3,ww+6,3,F);R(wx-3,wy+wh,ww+6,3,'#d8c8ae');R(wx-3,wy,3,wh,F);R(wx+ww,wy,3,wh,'#d8c8ae');R(wx-3,wy-3,ww+6,1,'#f7f0e2');
+  R(wx+(ww>>1)-1,wy,2,wh,F);R(wx,wy+(wh>>1)-1,ww,2,F);R(wx,wy,ww,1,'#6aa6cc');
+  for(let i=0;i<5;i++){P(wx+3+i,wy+9-i,'#e3f1f9');P(wx+(ww>>1)+4+i,wy+(wh>>1)+8-i,'#d8ebf5');}
+  R(wx-6,wy+wh+3,ww+12,3,'#b8875e');R(wx-6,wy+wh+3,ww+12,1,'#d2a27a');R(wx-5,wy+wh+6,ww+10,1,'#4b6d68');
+  bm(wx+ww-14,wy+wh-6,['.g.g.g.','ggggggg','.ggdgg.','ttttttt','.ppppp.','.ppppp.','..qqq..'],{g:'#7dbb6c',d:'#5a9a52',t:'#d98a63',p:'#c26c48',q:'#9c5137'});
+  if(cur){const C1='#e08fb3',C2='#c27198',C3='#f2b5ce',top=wy-6,bot=wy+wh+13,tie=Math.round(wy+wh*.62);
+   for(let y=top;y<bot;y++){const t=y<tie?(y-top)/(tie-top):(y-tie)/(bot-tie),w=y<tie?Math.round(15-6*t*t):Math.round(9+4*Math.sqrt(t));
+    R(wx-8,y,w,1,C1);for(let k=3;k<w-1;k+=4)P(wx-8+k,y,C2);P(wx-8,y,C3);P(wx-9+w,y,C2);
+    R(wx+ww+8-w,y,w,1,C1);for(let k=3;k<w-1;k+=4)P(wx+ww+7-k,y,C2);P(wx+ww+7,y,C2);P(wx+ww+8-w,y,C3);}
+   R(wx-8,tie,9,2,'#ae387e');R(wx+ww,tie,9,2,'#ae387e');
+   R(wx-8,top,ww+16,5,C1);R(wx-8,top+4,ww+16,1,C2);for(let x=0;x<ww+16;x+=6){R(wx-7+x,top+5,4,1,C1);R(wx-6+x,top+6,2,1,C2);}
+   R(wx-11,top-2,ww+22,2,'#7a5238');R(wx-12,top-3,3,3,'#9a6a48');R(wx+ww+9,top-3,3,3,'#9a6a48');}}
+ // 왼쪽 선반: 유리병 셋과 늘어진 화분(덩굴은 끊기지 않게 한 줄로 이어져요)
+ const sw=Math.round(Math.min(W*.36,60)),sy=Math.max(18,Math.round(ty*.8)),vine=clamp(ty-6-sy,4,17),sx=slide(0,sy-17,sw,vine+18,1,Math.round(W*.42)-sw);
+ if(sx!==null){
+  const jar=(x,w,h,lid,lidD,fill,fillD,lev,dots)=>{x+=sx;const y0=sy-h;R(x+1,y0,w-2,3,lid);R(x+1,y0+2,w-2,1,lidD);R(x+2,y0+3,w-4,1,'#9fc6c3');R(x,y0+4,w,h-4,'#9fc6c3');R(x+1,y0+5,w-2,h-6,'#c4e0dd');const fy=sy-1-Math.round((h-6)*lev);R(x+1,fy,w-2,sy-1-fy,fill);R(x+1,fy,w-2,1,fillD);if(dots)for(let yy=fy+2;yy<sy-1;yy+=2)for(let xx=x+1+(yy%4?1:0);xx<x+w-1;xx+=3)P(xx,yy,dots);R(x+1,y0+5,1,h-7,'#eaf6f4');};
+  jar(3,9,13,'#d66b8c','#a94f6d','#e9a04b','#f4c27a',.7,'#c97a2c');jar(14,8,15,'#6f9fd6','#4f78ad','#e6d3a5','#f2e6c4',.55,'#cdb47e');jar(24,9,11,'#e8b44a','#b9862c','#d45d5d','#e88080',.6,null);
+  const px=sx+Math.min(sw-12,36);R(px,sy-7,9,2,'#d98a63');R(px+1,sy-5,7,5,'#c26c48');R(px+1,sy-1,7,1,'#9c5137');
+  bm(px-1,sy-12,['..g.h..g...','.ggghggg.h.','gghgggdgghg','.gdgggggd..','..d...d....'],{g:'#6fae60',h:'#94cf7e',d:'#4b8645'});
+  R(sx,sy,sw,3,'#9a6a48');R(sx,sy,sw,1,'#bb875d');R(sx,sy+3,sw,1,'#6b4730');R(sx,sy+4,sw-1,2,'#4f736e');
+  for(const bx of [5,sw-9])bm(sx+bx,sy+4,['####','.###','..##','...#'],{'#':'#7a5238'});
+  let lx=px+8;for(let y=sy-6;y<=sy+vine;y++){const vx=px+8+Math.round(Math.sin((y-sy+6)*.32)*1.4);if(vx!==lx)P(lx,y,'#3f7a3c');P(vx,y,'#4b8645');lx=vx;const j=y-sy+6;if(j>2&&j%3===0){const r=(j/3)%2;R(vx+(r?1:-2),y,2,2,r?'#6fae60':'#94cf7e');P(vx+(r?2:-2),y,r?'#94cf7e':'#6fae60');}}
+ }
+ // 타일 위 걸이: 왼쪽 작은 구리 프라이팬, 오른쪽 국자·뒤집개·거품기
+ const mx=slide(4,ty+1,11,17,1,Math.round(W*.3));
+ if(mx!==null)bm(mx,ty+1,['.....d.....','....d.d....','.....h.....','.....h.....','....hhh....','....hhh....','....hgh....','....rrr....','..ooooooo..','.oRRrrrrro.','oRrrjjjrrro','oRrjccccjro','oRrjccccjro','orrjccccjro','orrrjjjjrro','.orrrrrrro.','..ooooooo..'],{d:'#5a4842',h:'#3d3333',g:'#6b5a58',r:'#c7743f',R:'#f0a76c',o:'#8a4626',j:'#b0602f',c:'#bd6c39'});
+ const rx=slide(Math.round(W*.83),ty+2,Math.min(26,W-Math.round(W*.83)-1),17,-1,Math.round(W*.6)),ry=ty+3;if(rx!==null&&W-rx>18){const rl=Math.min(24,W-rx-2);R(rx,ry,rl,1,'#5a4842');R(rx-1,ry-1,2,3,'#7a6258');
+  R(rx+3,ry+1,1,10,'#b8c2c8');R(rx+1,ry+11,5,3,'#a3aeb6');R(rx+2,ry+14,3,1,'#86919a');P(rx+2,ry+11,'#e3eaee');
+  R(rx+10,ry+1,1,8,'#a87a4c');R(rx+8,ry+9,5,6,'#c99a66');R(rx+9,ry+10,1,4,'#a87a4c');R(rx+11,ry+10,1,4,'#a87a4c');
+  if(rl>20){R(rx+17,ry+1,1,4,'#8d6a4a');bm(rx+15,ry+5,['..a..','.a.b.','.a.b.','a.a.b','a.a.b','a.a.b','a.a.b','.abb.'],{a:'#d3dbe0',b:'#98a4ad'});}}
+ // 조리대 뒤: 민트 주전자, 나무 주걱 꽂이
+ const kb=hz+1,kx=slide(4,kb-13,17,14,1,Math.round(W*.3));if(kx!==null){R(kx,kb,17,1,'#8d6748');bm(kx,kb-13,['.....aaaaaa......','....a......a.....','....a..kk..a.....','.....llllll......','...bbbbbbbbbb...s','..bwbbbbbbbbbb.ss','.bwbbbbbbbbbbbss.','.bwbbbbbbbbbbbs..','.bbbbbbbbbbbbbs..','.bbbbbbbbbbbbbb..','..dddddddddddd...','...dddddddddd....','.................'],{a:'#4d5f5a',k:'#4d6b62',l:'#7dbba5',b:'#8fcab5',w:'#bfe6d8',d:'#6ea793',s:'#8fcab5'});}
+ const cx0=slide(W-19,kb-22,14,23,-1,Math.round(W*.6));if(cx0!==null){R(cx0+3,kb-19,1,9,'#c49563');R(cx0+2,kb-22,3,4,'#d4a673');R(cx0+7,kb-17,1,7,'#9b6b45');R(cx0+6,kb-21,3,4,'#a8794f');R(cx0+9,kb-15,1,5,'#b8c2c8');
+  R(cx0,kb-11,12,11,'#ece3d1');R(cx0,kb-11,12,1,'#f8f2e6');R(cx0+10,kb-10,2,10,'#cfc3ab');R(cx0,kb-8,12,2,'#6f8fc4');R(cx0,kb-4,12,1,'#6f8fc4');R(cx0-1,kb,14,1,'#8d6748');}
+}
+function kitchenBackdrop(){
+ const bw=cv.width||1,bh=cv.height||1,s=Math.max(1,Math.round(Math.sqrt(bw*bh/52000))),W=Math.ceil(bw/s),H=Math.ceil(bh/s);
+ // 조리대 선(그림은 늘 정면 그대로): 도마를 돌려도 주방 그림은 안 바뀌어요. 선은 예전에 맞춰 둔 자리(도마를 .52만큼 튼 모습의 뒤 모서리보다 8칸 위)에 그대로 두되,
+ // 끝까지(YAWMAX) 돌렸을 때 가장 높이 올라오는 뒤 모서리보다 늘 5칸 넘게 위에 있게 해서 어느 각도에서도 도마가 타일 벽으로 올라가지 않아요(화면이 좌우 대칭이라 한쪽 모서리만 재면 돼요)
+ // 낮은 가로 화면에서는 선이 70칸 아래로 못 내려가게 묶여 있어 도마 모서리가 타일 위로 올라갔어요. 그럴 때만 선을 모서리보다 2칸 위까지 올려요(칼 잡을 때 살짝 흔들리는 것까지 쳐서)
+ const p=new THREE.Vector3(),up=new THREE.Vector3(0,1,0),cornerY=a=>Math.round((1-p.set(-3.25,-.05,-2.3).applyAxisAngle(up,-a).project(camera).y)/2*H),cm=cornerY(YAWMAX);
+ const hz=clamp(Math.min(cornerY(.52)-8,cm-5),Math.min(70,cm-2),H-14),k=bw/((cv.clientWidth||innerWidth||1)*s),ui=[];
+ const add=r=>{if(r&&r.width>0&&r.height>0)ui.push([Math.floor(r.left*k)-2,Math.floor(r.top*k)-2,Math.ceil(r.right*k)+2,Math.ceil(r.bottom*k)+3]);};
+ if(!thumb){for(const id of ['back','snd','picker'])add($(id)?.getBoundingClientRect());const rg=document.createRange();for(const el of document.querySelectorAll('.bar .brand,.heading h1,.heading .counter,.tray')){rg.selectNodeContents(el);add(rg.getBoundingClientRect());}}
+ const key=[W,H,s,hz,ui.join(' ')].join();if(key===kitchenKey)return;kitchenKey=key;
+ const c=document.createElement('canvas');c.width=W;c.height=H;paintKitchen(kitchenSkin(c.getContext('2d')),W,H,hz,ui);
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.repeat.set(bw/(W*s),bh/(H*s));t.offset.set(0,1-bh/(H*s));
+ if(kitchenT){textures.delete(kitchenT);kitchenT.dispose();}kitchenT=t;textures.add(t);scene.background=t;
+}
+scene.add(new THREE.HemisphereLight(0xfff4de,0x352c22,.65));
+const sun=new THREE.DirectionalLight(0xffe8ca,2.5);sun.position.set(-3,7,4);sun.castShadow=true;sun.shadow.mapSize.set(512,512);sun.shadow.radius=3;sun.shadow.bias=-.001;Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:1,far:16});scene.add(sun);
+const rim=new THREE.DirectionalLight(0xe1eeff,1.6);rim.position.set(3,3,-4);scene.add(rim);
+function rounded(w,h,r){const s=new THREE.Shape();s.moveTo(-w/2+r,-h/2);s.lineTo(w/2-r,-h/2);s.quadraticCurveTo(w/2,-h/2,w/2,-h/2+r);s.lineTo(w/2,h/2-r);s.quadraticCurveTo(w/2,h/2,w/2-r,h/2);s.lineTo(-w/2+r,h/2);s.quadraticCurveTo(-w/2,h/2,-w/2,h/2-r);s.lineTo(-w/2,-h/2+r);s.quadraticCurveTo(-w/2,-h/2,-w/2+r,-h/2);return s;}
+const boardG=geo(new THREE.ExtrudeGeometry(rounded(6.4,4.5,.42),{depth:.16,bevelEnabled:true,bevelSize:.07,bevelThickness:.05,bevelSegments:3,steps:1,curveSegments:12}));boardG.rotateX(-Math.PI/2);boardG.translate(0,-.21,0);
+// End-grain color, long grain lines and narrow seams, all local/procedural.
+const wood=tex(1024,512,(g,w,h)=>{g.fillStyle='#aa7346';g.fillRect(0,0,w,h);for(let k=0;k<7;k++){const y=k*h/7;g.fillStyle=['#ad794d','#bc8859','#a77043','#b98050'][k%4];g.fillRect(0,y,w,h/7);g.fillStyle='#56351c55';g.fillRect(0,y,w,1.5);}for(let i=0;i<1600;i++){const y=rnd(h),x=rnd(-100,w),len=rnd(30,430);g.strokeStyle=i%4?'rgba(62,32,11,.07)':'rgba(255,218,157,.16)';g.lineWidth=rnd(.4,1.6);g.beginPath();g.moveTo(x,y);g.bezierCurveTo(x+len*.3,y+rnd(-3,3),x+len*.6,y+rnd(-4,4),x+len,y+rnd(-2,2));g.stroke();}});
+wood.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+// ExtrudeGeometry's default UVs are world units; remap for a single continuous board.
+const buv=boardG.attributes.uv,bpos=boardG.attributes.position;for(let i=0;i<buv.count;i++)buv.setXY(i,(bpos.getX(i)+3.25)/6.5,(bpos.getZ(i)+2.3)/4.6);
+const board=new THREE.Mesh(boardG,mat(new THREE.MeshStandardMaterial({map:wood,roughness:.48,metalness:0})));board.receiveShadow=true;world.add(board);
+const trim=new THREE.Mesh(boardG,mat(new THREE.MeshStandardMaterial({map:wood,color:0x875130,roughness:.58})));trim.position.y=-.09;trim.scale.set(1.002,1,1.002);world.add(trim);
+const floorFade=tex(16,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#000');gr.addColorStop(.4,'#000');gr.addColorStop(.7,'#fff');gr.addColorStop(1,'#fff');g.fillStyle=gr;g.fillRect(0,0,w,h);});
+const floor=new THREE.Mesh(geo(new THREE.PlaneGeometry(30,20)),mat(new THREE.MeshStandardMaterial({color:0x75604f,roughness:.88,alphaMap:floorFade,transparent:true,depthWrite:false})));floor.rotation.x=-Math.PI/2;floor.position.set(0,-.36,4);floor.receiveShadow=true;scene.add(floor);
+const contactT=tex(128,128,(g,w)=>{const gr=g.createRadialGradient(w/2,w/2,5,w/2,w/2,w/2);gr.addColorStop(0,'#29150899');gr.addColorStop(.5,'#29150840');gr.addColorStop(1,'#29150800');g.fillStyle=gr;g.fillRect(0,0,w,w);}),contactG=geo(new THREE.PlaneGeometry(1,1)),contactM=mat(new THREE.MeshBasicMaterial({map:contactT,transparent:true,depthWrite:false,opacity:.7}));
+const causticT=tex(256,256,(g,w)=>{const c=w/2;const gr=g.createRadialGradient(c,c,2,c,c,c);gr.addColorStop(0,'#ffffff50');gr.addColorStop(.55,'#ffffff2a');gr.addColorStop(1,'#ffffff00');g.fillStyle=gr;g.fillRect(0,0,w,w);for(let i=0;i<26;i++){g.strokeStyle=`rgba(255,255,255,${rnd(.08,.3)})`;g.lineWidth=rnd(1,3);g.beginPath();g.ellipse(c+rnd(-45,45),c+rnd(-36,36),rnd(18,70),rnd(7,25),rnd(TAU),0,TAU);g.stroke();}});
+const causticM=mat(new THREE.MeshBasicMaterial({map:causticT,transparent:true,opacity:.48,depthWrite:false,blending:THREE.AdditiveBlending})),caustic=new THREE.Mesh(geo(new THREE.PlaneGeometry(4,3)),causticM);caustic.rotation.x=-Math.PI/2;caustic.position.set(.25,.006,.1);world.add(caustic);
+
+// 과일마다 윤곽과 속무늬가 달라요.
+const fruits=[
+{name:'토마토',emoji:'🍅',kind:'tomato',color:0xca0923,pale:0xff3950,L:1.13,R:.94,resist:.8},
+{name:'블루베리',emoji:'🫐',kind:'blueberry',color:0x0955ff,pale:0x49bfff,L:.47,R:.49,resist:.35},
+{name:'키위',emoji:'🥝',kind:'kiwi',color:0x56bd23,pale:0xb6f653,L:1.16,R:.85,resist:.62},
+{name:'딸기',emoji:'🍓',kind:'berry',color:0xe0103e,pale:0xff5773,L:1.15,R:.92,resist:.72},
+{name:'레몬',emoji:'🍋',kind:'lemon',color:0xffe100,pale:0xfff27a,L:1.3,R:.78,resist:.6},
+{name:'오렌지',emoji:'🍊',kind:'orange',color:0xff6a00,pale:0xffc746,L:.97,R:.95,resist:.65},
+{name:'수박',emoji:'🍉',kind:'watermelon',color:0x097944,pale:0xff3855,L:1.28,R:1.02,resist:1},
+{name:'복숭아',emoji:'🍑',kind:'peach',color:0xff7f8e,pale:0xffc9a8,L:.98,R:.95,resist:.82},
+{name:'용과',emoji:'💗',icon:'img/fruit/dragon.png',kind:'dragon',color:0xe01881,pale:0xf9d6f6,L:1.17,R:.85,resist:.85},
+{name:'석류',emoji:'♦',icon:'img/fruit/pomegranate.png',kind:'pomegranate',color:0xb40932,pale:0xff355c,L:1.02,R:.98,resist:1},
+{name:'포도',emoji:'🍇',kind:'grape',color:0x802bc1,pale:0xd5eea2,L:.62,R:.53,resist:.42},
+{name:'체리',emoji:'🍒',kind:'cherry',color:0xa50935,pale:0xff5778,L:.67,R:.61,resist:.52},
+{name:'망고',emoji:'🥭',kind:'mango',color:0xffaa13,pale:0xffda5d,L:1.28,R:.83,resist:.7},
+{name:'사과',emoji:'🍎',kind:'apple',color:0xd4142f,pale:0xffefbc,L:.98,R:.97,resist:.82},
+{name:'바나나',emoji:'🍌',kind:'banana',color:0xf9cd25,pale:0xfff3be,L:1.55,R:.43,resist:.52},
+{name:'파인애플',emoji:'🍍',kind:'pineapple',color:0xd18a15,pale:0xffe780,L:1.3,R:.79,resist:.95},
+{name:'아보카도',emoji:'🥑',kind:'avocado',color:0x316a20,pale:0xd9ec82,L:1.22,R:.87,resist:.86},
+{name:'대파',emoji:'🥬',icon:'img/fruit/greenonion.png',kind:'greenonion',color:0x45b14c,pale:0xdff3b4,L:1.4,R:.28,resist:.42},
+{name:'양파',emoji:'🧅',kind:'onion',color:0xf4c860,pale:0xffe6a8,L:.97,R:.95,resist:.75}
+];
+document.querySelector('.dots').innerHTML=fruits.map(()=>'<i></i>').join('');
+const setIcon=(el,f)=>{el.textContent='';if(!f.icon){el.textContent=f.emoji;return}const im=document.createElement('img');im.alt='';im.draggable=false;im.className='fic';im.onerror=()=>{el.textContent=f.emoji};im.src=f.icon;el.appendChild(im)}; /* 휴대폰에 이모티콘이 없는 과일(용과·석류)은 그림을 써요 */
+fruits.forEach((f,i)=>{const b=document.createElement('button');setIcon(b,f);b.title=t(f.name);b.setAttribute('aria-label',t(f.name));b.setAttribute('aria-pressed','false');listen(b,'click',()=>{fruitIndex=i;reset(false);});$('picker').appendChild(b);});
+let fruitIndex=-1,F=fruits[0],slices=[],decor=[],glassM,capM,seedM,leafM,count=0;
+const MINW=.27,MAXPIECES=16,NA=48;let selected=null;
+// 과일마다 진짜 윤곽(사용자 11/11 '그 과일처럼 진짜'): u=-1 끝 ~ u=+1 꼭지 쪽. b=타원 윤곽. 반환값은 반지름 배율
+const SHAPE={
+ berry:(u,b)=>Math.pow(b,.8)*(.5+.56*Math.pow((u+1)/2,.75)), // 딸기: 꼭지 쪽 어깨가 넓고 끝이 뾰족한 원뿔
+ lemon:(u,b)=>{const au=Math.abs(u),body=Math.pow(Math.max(0,1-Math.pow(au/.86,2)),.5)*.96,tip=au>.7?.24*Math.pow(Math.max(0,1-(au-.7)/.3),.7):0;return Math.max(body,tip);}, // 레몬: 양 끝에 볼록한 꼭지
+ avocado:(u,b)=>Math.pow(b,.85)*(1-.4*Math.pow(Math.max(0,u),1.15)+.07*Math.max(0,-u)), // 아보카도: 아래는 통통, 꼭지 쪽은 목이 가는 서양배 모양
+ mango:(u,b)=>Math.pow(b,.8)*(1+.14*u), // 망고: 한쪽 어깨가 더 큰 콩팥 모양
+ apple:(u,b)=>Math.pow(b,.82), // 사과: 어깨가 넓고 아래가 살짝 좁은 통통한 모양
+ peach:(u,b)=>Math.pow(b,.88),
+ kiwi:(u,b)=>Math.pow(b,.68), // 키위: 끝이 뭉툭한 타원통
+ tomato:(u,b)=>Math.pow(b,.66),
+ watermelon:(u,b)=>Math.pow(b,.8),
+ dragon:(u,b)=>Math.pow(b,.72)*(1+.05*u),
+ pineapple:(u,b)=>Math.pow(b,.5)*(.97-.05*u), // 파인애플: 통 모양
+ banana:(u,b)=>Math.pow(b,.42)*(.96-.1*u*u), // 바나나: 가운데는 굵고 양 끝은 갑자기 가늘게
+ cherry:(u,b)=>Math.pow(b,.9)*(1+.07*u), // 체리: 살짝 하트
+ pomegranate:(u,b)=>Math.pow(b,.85),
+ orange:(u,b)=>Math.pow(b,.92)};
+function rAt(x){const u=clamp(x/F.L,-1,1),base=Math.sqrt(Math.max(0,1-u*u)),f=SHAPE[F.kind];return F.R*(f?f(u,base):base);}
+function axisY(x){return F.kind==='banana'?.43*Math.pow(x/F.L,2):F.kind==='mango'?.07*Math.pow(x/F.L,2):0;}
+function profile(x,a){let r=rAt(x);let lobes=1;if(F.kind==='banana')lobes=1+.05*Math.cos(a*5);if(F.kind==='tomato')lobes=1+.045*Math.cos(6*a)*(1-Math.abs(x/F.L)*.3);
+ { /* 진짜 과일 특징(사용자 11/11): 꼭지가 위(a=0)에 오는 과일은 꼭지 홈·밑 홈·골을 파요. u=길이 방향, da=위에서 잰 각도 */
+  const u=x/F.L,da=Math.atan2(Math.sin(a),Math.cos(a)),G=(v,w)=>Math.exp(-(v/w)*(v/w)),top=G(da,.42),bot=G(Math.abs(da)-Math.PI,.4);
+  if(F.kind==='apple')lobes*=(1+.07*Math.cos(a))*(1-.3*G(u,.26)*top)*(1-.16*G(u,.22)*bot)*(1+.03*Math.cos(5*Math.atan2(Math.sin(a),u*1.2+1e-6))*bot); // 사과: 어깨가 넓고, 꼭지 홈이 깊고, 밑에 작은 홈
+  else if(F.kind==='peach')lobes*=(1-.2*G(u,.2)*top)*(1-.085*G(u,.075)*(.3+.7*Math.max(0,Math.sin(a))))*(1+.04*G(Math.abs(da)-Math.PI,.5)*G(u,.3)); // 복숭아: 꼭지에서 앞으로 내려오는 골, 밑은 살짝 뾰족
+  else if(F.kind==='orange')lobes*=(1-.1*G(u,.14)*top)*(1-.05*G(u,.1)*bot)*(1+.006*Math.sin(u*38)*Math.sin(a*17)); // 오렌지: 얕은 꼭지 홈과 오돌토돌한 껍질
+  else if(F.kind==='tomato')lobes*=(1-.16*G(u,.24)*top);
+  else if(F.kind==='cherry')lobes*=(1-.22*G(u,.3)*top);
+  else if(F.kind==='pomegranate')lobes*=(1+.02*Math.cos(6*a));
+  else if(F.kind==='onion')lobes*=(1-.1*Math.cos(a)*Math.cos(a))*(1+.22*G(u,.3)*G(da,.36))*(1-.06*G(u,.16)*bot); // 양파: 살짝 납작한 공, 위는 꼭지 쪽으로 솟고 밑은 뿌리 자리가 살짝 들어가요
+ }return [axisY(x)+r*Math.cos(a)*lobes*(F.kind==='tomato'?.88:1),r*Math.sin(a)*lobes*(F.kind==='mango'?.78:1)];}
+// 자른 면 = 몸통과 같은 색유리(사용자 11/11 '유리 자르면 내부가 하얀색'): 이 그림은 비쳐 보이는 빛에 색을 입혀요. 흰색·연한 색은 안 쓰고 [가운데, 과육, 껍질 띠] 진한 색만
+const CUTCOL={tomato:['#ff5f4f','#e3182d','#ff4747'],blueberry:['#6fcaff','#2c86ff','#58b4ff'],kiwi:['#c3df5c','#55a92a','#7fb63c'],berry:['#ff7088','#e3163e','#ff4f6c'],lemon:['#ffe94f','#ffd800','#ffe95c'],orange:['#ffb43a','#ff730c','#ffb43a'],watermelon:['#ff4a60','#f2243f','#a9d863'],peach:['#ffb06a','#ff8f5c','#ffad86'],dragon:['#ff86cc','#ec4aa8','#ff7ccc'],pomegranate:['#ff5c79','#d0143e','#ff5f7a'],grape:['#e070b8','#a82a7c','#cf55a4'],cherry:['#ff5577','#bd0d3b','#ff4f72'],mango:['#ffcc3a','#ffa915','#ffd24f'],apple:['#ff8d7c','#ea3346','#ff5c64'],banana:['#ffe46a','#ffcf2e','#ffdc5c'],pineapple:['#ffdc5c','#f2ad22','#ffcf55'],avocado:['#cadd62','#9fc142','#6c9f34']};
+function capTexture(f){return tex(512,512,(g,w)=>{const c=w/2;const gr=g.createRadialGradient(c*.8,c*.7,8,c,c,c);const hex=v=>'#'+new THREE.Color(v).getHexString();const [core,flesh,rind]=CUTCOL[f.kind]||[hex(f.pale),hex(f.color),hex(f.pale)];gr.addColorStop(0,core);gr.addColorStop(.6,flesh);gr.addColorStop(.91,flesh);gr.addColorStop(.95,rind);gr.addColorStop(1,hex(f.color));g.fillStyle=gr;g.fillRect(0,0,w,w);
+if(vegCap(g,w,f))return; /* 채소(대파·양파) 자른 면 */
+if(f.kind==='tomato'){for(let i=0;i<6;i++){g.save();g.translate(c,c);g.rotate(i/6*TAU);const loc=g.createRadialGradient(0,115,8,0,110,86);loc.addColorStop(0,'#ff6a3c');loc.addColorStop(.72,'#f2342e');loc.addColorStop(1,'#ff4f59');g.fillStyle=loc;g.beginPath();g.moveTo(-17,48);g.bezierCurveTo(-102,79,-95,177,-30,195);g.bezierCurveTo(52,211,97,130,45,79);g.quadraticCurveTo(10,43,-17,48);g.fill();g.strokeStyle='#ffac855e';g.lineWidth=3;g.stroke();for(let j=0;j<7;j++){const a=j/7*TAU;g.fillStyle='#ffcc7ba8';g.beginPath();g.ellipse(Math.cos(a)*41,120+Math.sin(a)*47,4,8,a,0,TAU);g.fill();}g.restore();}g.fillStyle='#ff94798a';g.beginPath();g.arc(c,c,27,0,TAU);g.fill();}
+if(f.kind==='blueberry'){const core=g.createRadialGradient(c,c,0,c,c,180);core.addColorStop(0,'#8ee6ff');core.addColorStop(.25,'#4fcfff');core.addColorStop(.7,'#0872ef');core.addColorStop(1,'#0345c1');g.fillStyle=core;g.beginPath();g.arc(c,c,210,0,TAU);g.fill();for(let i=0;i<12;i++){const a=i/12*TAU;g.fillStyle='#b1eeff66';g.beginPath();g.ellipse(c+Math.cos(a)*94,c+Math.sin(a)*94,3,8,a,0,TAU);g.fill();}}
+if(f.kind==='watermelon'||f.kind==='dragon'){for(let i=0;i<(f.kind==='dragon'?100:24);i++){const a=rnd(TAU),r=c*rnd(.22,.83);g.fillStyle=f.kind==='dragon'?'#402b4f':'#401023';g.beginPath();g.ellipse(c+Math.cos(a)*r,c+Math.sin(a)*r,f.kind==='dragon'?3:6,f.kind==='dragon'?4:11,-a,0,TAU);g.fill();}}
+if(f.kind==='pomegranate'){for(let i=0;i<6;i++){const a=i/6*TAU;g.strokeStyle='#ffac9766';g.lineWidth=5;g.beginPath();g.moveTo(c,c);g.lineTo(c+Math.cos(a)*220,c+Math.sin(a)*220);g.stroke();}for(let y=-180;y<=180;y+=39)for(let x=-180;x<=180;x+=35){if(x*x+y*y>39000)continue;const xx=c+x+rnd(-6,6),yy=c+y+rnd(-5,5),j=g.createRadialGradient(xx-6,yy-7,1,xx,yy,21);j.addColorStop(0,'#ffb3ba');j.addColorStop(.25,'#ff2d5e');j.addColorStop(1,'#77031c');g.fillStyle=j;g.beginPath();g.ellipse(xx,yy,15,18,.2,0,TAU);g.fill();}}
+if(f.kind==='lemon'||f.kind==='orange'){for(let i=0;i<10;i++){const a=i/10*TAU;g.save();g.translate(c,c);g.rotate(a);g.fillStyle=f.kind==='lemon'?'#fff27a99':'#ffcf7a99';g.beginPath();g.moveTo(9,-3);g.lineTo(c*.85,-6);g.lineTo(c*.85,4);g.closePath();g.fill();g.restore();}for(let i=0;i<400;i++){const a=rnd(TAU),r=rnd(30,c*.83);g.fillStyle=f.kind==='lemon'?'#fff59a38':'#ffd49038';g.beginPath();g.ellipse(c+Math.cos(a)*r,c+Math.sin(a)*r,8,2,a+.4,0,TAU);g.fill();}}
+if(f.kind==='kiwi'){g.fillStyle='#def58a';g.beginPath();g.ellipse(c,c,49,75,0,0,TAU);g.fill();for(let i=0;i<38;i++){const a=i/38*TAU,r=c*rnd(.39,.58);g.strokeStyle='#d9f28a66';g.lineWidth=2;g.beginPath();g.moveTo(c+Math.cos(a)*60,c+Math.sin(a)*60);g.lineTo(c+Math.cos(a)*c*.85,c+Math.sin(a)*c*.85);g.stroke();g.save();g.translate(c+Math.cos(a)*r,c+Math.sin(a)*r);g.rotate(a);g.fillStyle='#29352a';g.beginPath();g.ellipse(0,0,8,4,0,0,TAU);g.fill();g.fillStyle='#ffffffaa';g.fillRect(-4,-2,4,1.5);g.restore();}}
+if(f.kind==='berry'){g.fillStyle='#ff98a8c0';g.beginPath();g.moveTo(c,c+115);g.bezierCurveTo(c-175,c-2,c-72,c-135,c,c-55);g.bezierCurveTo(c+72,c-135,c+175,c-2,c,c+115);g.fill();for(let i=0;i<25;i++){const a=i/25*TAU;g.strokeStyle='#ffa8b46b';g.lineWidth=2;g.beginPath();g.moveTo(c+Math.cos(a)*85,c+Math.sin(a)*85);g.lineTo(c+Math.cos(a)*215,c+Math.sin(a)*215);g.stroke();}}
+if(f.kind==='apple'){for(let i=0;i<5;i++){const a=i/5*TAU;g.save();g.translate(c,c);g.rotate(a);g.fillStyle='#ffb09cab';g.beginPath();g.ellipse(0,40,21,61,0,0,TAU);g.fill();g.fillStyle='#783c47';g.beginPath();g.ellipse(0,68,8,15,-.2,0,TAU);g.fill();g.fillStyle='#ffffff8a';g.fillRect(-3,59,2,11);g.restore();}}
+if(f.kind==='peach'){g.fillStyle='#d77e59';g.beginPath();g.ellipse(c,c,64,89,.12,0,TAU);g.fill();for(let i=0;i<35;i++){g.strokeStyle=i%2?'#ffe0b18a':'#a7494438';g.lineWidth=2;const x=c+rnd(-50,50),y=c+rnd(-66,66);g.beginPath();g.moveTo(x,y);g.lineTo(x+rnd(-14,14),y+18);g.stroke();}}
+// Original botanical cross sections, painted locally; no downloaded artwork.
+if(['cherry','mango','avocado'].includes(f.kind)){
+ const rx=f.kind==='mango'?37:f.kind==='cherry'?61:91,ry=f.kind==='mango'?132:rx*1.08;
+ const pit=g.createRadialGradient(c-22,c-25,5,c,c,ry);pit.addColorStop(0,'#e5b77f');pit.addColorStop(.38,'#b8753e');pit.addColorStop(1,'#603323');g.fillStyle=pit;g.beginPath();g.ellipse(c,c,rx,ry,.14,0,TAU);g.fill();
+ for(let i=0;i<28;i++){const a=i/28*TAU;g.strokeStyle='#ffe2a352';g.lineWidth=2;g.beginPath();g.ellipse(c,c,rx*(.4+i/48),ry*(.4+i/48),.14,a,a+.45);g.stroke();}
+}
+if(f.kind==='grape'){for(let i=0;i<3;i++){const a=i/3*TAU;g.fillStyle='#797948';g.beginPath();g.ellipse(c+Math.cos(a)*48,c+Math.sin(a)*48,12,24,a,0,TAU);g.fill();}g.strokeStyle='#f6a8d855';g.lineWidth=2;for(let i=0;i<24;i++){const a=i/24*TAU;g.beginPath();g.moveTo(c+Math.cos(a)*60,c+Math.sin(a)*60);g.lineTo(c+Math.cos(a)*222,c+Math.sin(a)*222);g.stroke();}}
+if(f.kind==='banana'){for(let i=0;i<3;i++){const a=i/3*TAU;g.strokeStyle='#d4ad6877';g.lineWidth=4;g.beginPath();g.moveTo(c,c);g.quadraticCurveTo(c+Math.cos(a+.25)*95,c+Math.sin(a+.25)*95,c+Math.cos(a)*210,c+Math.sin(a)*210);g.stroke();for(let j=0;j<5;j++){g.fillStyle='#806040';g.beginPath();g.ellipse(c+Math.cos(a)*rnd(22,65),c+Math.sin(a)*rnd(22,65),3,5,a,0,TAU);g.fill();}}}
+if(f.kind==='pineapple'){g.fillStyle='#ffe27a';g.beginPath();g.arc(c,c,49,0,TAU);g.fill();for(let i=0;i<100;i++){const a=i/100*TAU;g.strokeStyle=i%2?'#ffe48a55':'#9f601a44';g.lineWidth=i%3?1:2;g.beginPath();g.moveTo(c+Math.cos(a)*56,c+Math.sin(a)*56);g.lineTo(c+Math.cos(a)*232,c+Math.sin(a)*232);g.stroke();}}
+// Polished facets, fine radial fibres and a bright double bevel catch the studio cards.
+for(let i=0;i<70;i++){const a=rnd(TAU),r=rnd(70,226);g.strokeStyle='#fffce91c';g.lineWidth=1;g.beginPath();g.moveTo(c+Math.cos(a)*r,c+Math.sin(a)*r);g.lineTo(c+Math.cos(a+.012)*(r+13),c+Math.sin(a+.012)*(r+13));g.stroke();}
+g.strokeStyle='#ffffff38';g.lineWidth=2;g.beginPath();g.arc(c,c,238,0,TAU);g.stroke();
+// 아주 가는 결정면은 과육 대신 유리처럼 반짝여요.
+for(let i=0;i<12;i++){const a=rnd(TAU),r=rnd(25,c*.86),x=c+Math.cos(a)*r,y=c+Math.sin(a)*r;g.fillStyle='#ffffff22';g.beginPath();g.moveTo(x,y);g.lineTo(x+rnd(-35,35),y+rnd(10,45));g.lineTo(x+rnd(12,44),y-rnd(8,28));g.fill();}g.strokeStyle='#ffffff66';g.lineWidth=2;g.beginPath();g.arc(c,c,c*.965,.18,2.5);g.stroke();});}
+// Beer–Lambert attenuation through a sphere's varying chord; Fresnel comes from physical IOR.
+__mk('postEnv');const thicknessT=tex(64,128,(g,w,h)=>{for(let y=0;y<h;y++){const u=y/(h-1)*2-1,v=Math.round(255*Math.max(.07,Math.sqrt(1-u*u)));g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(0,y,w,1);}});thicknessT.colorSpace=THREE.NoColorSpace;
+const makePalette=f=>({glass:mat(new THREE.MeshPhysicalMaterial({color:f.kind==='blueberry'?0x85b5ff:0xffffff,emissive:f.kind==='blueberry'?0x004dff:(f.kind==='lemon'||f.kind==='banana')?0xffe400:0x000000,emissiveIntensity:(f.kind==='lemon'||f.kind==='banana')?.2:.12,roughness:.012,transmission:1,thickness:f.R*1.15,thicknessMap:thicknessT,ior:1.52,specularIntensity:1,specularColor:0xffffff,attenuationColor:f.color,attenuationDistance:f.kind==='blueberry'?1.2:2.3*Math.pow(Math.min(1,f.R/.95),1.7),/* 작은 과일(포도·체리)은 유리가 얇아 색이 빠져 보여서 더 진하게 */clearcoat:1,clearcoatRoughness:.01,envMapIntensity:1.75})) /* 진짜 유리처럼(사용자 11/11): 색은 옅게 비치고(뒤 도마가 굴절돼 보여요), 반사는 또렷하게. 무지개 굴절은 폰에서 느려질 수 있어 안 넣었어요 */,cap:(()=>{const m=capTexture(f);return mat(new THREE.MeshPhysicalMaterial({map:m,emissive:0xffffff,emissiveMap:m,emissiveIntensity:.2,roughness:.03,metalness:0,transmission:.9,thickness:f.R*.8,attenuationColor:f.color,attenuationDistance:f.kind==='blueberry'?1.2:2.3*Math.pow(Math.min(1,f.R/.95),1.7),ior:1.5,specularIntensity:.05}));})() /* 자른 면도 몸통과 같은 색유리: 거의 다 비치고(뒤가 색 입혀 보여요), 속무늬는 은은하게. 하얗게 덮던 것(옅은 그림, 비스듬히 비친 조명 반사, 앞뒤 면이 몸통 속에 비쳐 보이던 것)은 걷어냈어요 */,seed:mat(new THREE.MeshPhysicalMaterial(f.kind==='pineapple'?{color:0xd9982a,roughness:.18,clearcoat:1,clearcoatRoughness:.08,transmission:.5,thickness:.1,ior:1.5,attenuationColor:0x9a5a0c,attenuationDistance:.35}:{color:f.kind==='berry'?0xe7b861:f.pale,roughness:.15,metalness:.15,clearcoat:1})),leaf:mat(new THREE.MeshPhysicalMaterial({color:0x6eaa57,roughness:.055,transmission:.92,thickness:.3,attenuationColor:0x07572b,attenuationDistance:.45,ior:1.48,clearcoat:1,side:THREE.DoubleSide}))});
+const palettes=new Map();
+function paletteFor(i){if(palettes.has(i)){const p=palettes.get(i);palettes.delete(i);palettes.set(i,p);return p;}const p=vegSkin(fruits[i],makePalette(fruits[i]));palettes.set(i,p);if(palettes.size>3){const [key,old]=palettes.entries().next().value;for(const m of Object.values(old)){if(m.map){textures.delete(m.map);m.map.dispose();}materials.delete(m);m.dispose();}palettes.delete(key);}return p;}
+
+const bubbleG=geo(new THREE.IcosahedronGeometry(1,1)),seedG=geo(new THREE.SphereGeometry(1,6,4)),facetG=geo(new THREE.OctahedronGeometry(1,0));
+const innerM=mat(new THREE.MeshStandardMaterial({color:0x271b25,roughness:.22,metalness:.15}));
+const arilM=mat(new THREE.MeshPhysicalMaterial({color:0xe31950,roughness:.07,metalness:.15,clearcoat:1}));
+const juiceM=mat(new THREE.MeshStandardMaterial({color:0xffdc86,roughness:.15,metalness:.22,transparent:true,opacity:.48,depthWrite:false}));
+const bubbleM=mat(new THREE.MeshPhysicalMaterial({color:0xd7efff,roughness:.02,metalness:.4,transparent:true,opacity:.35,depthWrite:false,envMapIntensity:1.3}));
+const leafShape=new THREE.Shape();leafShape.moveTo(0,0);leafShape.bezierCurveTo(-.28,.15,-.19,.56,0,.8);leafShape.bezierCurveTo(.22,.48,.25,.13,0,0);const leafG=geo(new THREE.ExtrudeGeometry(leafShape,{depth:.025,bevelEnabled:true,bevelThickness:.018,bevelSize:.02,bevelSegments:1,curveSegments:7}));
+const stemG=geo(new THREE.CylinderGeometry(.035,.065,.3,10));
+const crownM=mat(new THREE.MeshPhysicalMaterial({color:0x08226d,transmission:.6,thickness:.12,roughness:.09,clearcoat:1}));
+// 꼭지·잎 부품(한 번만 만들어 같이 써요)
+const UPV=new THREE.Vector3(0,1,0),_ax=new THREE.Vector3(),_ay=new THREE.Vector3(),_az=new THREE.Vector3(),_am=new THREE.Matrix4();
+function aim(mesh,dir,face=UPV){_ay.copy(dir).normalize();_az.copy(face).addScaledVector(_ay,-face.dot(_ay));if(_az.lengthSq()<1e-4)_az.set(1,0,0).addScaledVector(_ay,-_ay.x);_az.normalize();_ax.crossVectors(_ay,_az);_am.makeBasis(_ax,_ay,_az);mesh.quaternion.setFromRotationMatrix(_am);} // 길이 방향=dir, 잎 윗면=face 쪽
+const leafCurlG=(()=>{const g=new THREE.ExtrudeGeometry(leafShape,{depth:.02,bevelEnabled:true,bevelThickness:.014,bevelSize:.016,bevelSegments:1,curveSegments:14}),P=g.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i);P.setZ(i,P.getZ(i)-.26*y*y+.32*Math.abs(x));}g.computeVertexNormals();return geo(g);})(); // 진짜 잎처럼 가운데가 접히고 끝이 아래로 휘어요
+const scaleG=(()=>{const g=new THREE.ConeGeometry(.5,1,12,6);g.translate(0,.5,0);const P=g.attributes.position,c=new Float32Array(P.count*3),a=new THREE.Color(0xff5fa8),b=new THREE.Color(0x86d24c),t=new THREE.Color();for(let i=0;i<P.count;i++){const y=P.getY(i);P.setZ(i,P.getZ(i)*.42-.5*y*y);const k=clamp((y-.42)/.42,0,1);t.copy(a).lerp(b,k*k*(3-2*k));c[i*3]=t.r;c[i*3+1]=t.g;c[i*3+2]=t.b;}g.setAttribute('color',new THREE.BufferAttribute(c,3));g.computeVertexNormals();return geo(g);})(); // 용과 비늘: 분홍→끝은 초록
+const tubeG=(pts,r)=>geo(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(q=>new THREE.Vector3(q[0],q[1],q[2]))),14,r,8,false));
+const stemShortG=tubeG([[0,-.05,0],[.01,.08,0],[.04,.2,0],[.09,.3,0]],.028),stemLongG=tubeG([[0,-.05,0],[.02,.25,0],[.1,.55,0],[.26,.84,0],[.42,.98,0]],.019),stemCurlG=tubeG([[-.04,0,0],[.1,.02,0],[.2,.08,.03],[.24,.18,.09],[.18,.25,.15],[.1,.24,.2]],.022);
+const nubG=geo(new THREE.CylinderGeometry(.04,.055,.09,10)),tipG=geo(new THREE.SphereGeometry(.05,10,8));
+const stemM=mat(new THREE.MeshPhysicalMaterial({color:0x6a4424,roughness:.3,clearcoat:.9,clearcoatRoughness:.15,transmission:.3,thickness:.1,ior:1.5})),darkM=mat(new THREE.MeshPhysicalMaterial({color:0x2b1d12,roughness:.4,clearcoat:.6})),scaleM=mat(new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.16,clearcoat:1,clearcoatRoughness:.05,transmission:.12,thickness:.1,ior:1.5,side:THREE.DoubleSide})) /* 몸통과 같은 분홍이라 앞쪽 비늘이 안 보여서 덜 비치게 */;
+const crownShape=new THREE.Shape();for(let i=0;i<10;i++){const a=i/10*TAU,r=i%2?.07:.18;const x=Math.cos(a)*r,y=Math.sin(a)*r;if(i)crownShape.lineTo(x,y);else crownShape.moveTo(x,y);}crownShape.closePath();const crownG=geo(new THREE.ExtrudeGeometry(crownShape,{depth:.025,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:1}));
+// ---- 유리 채소: 대파·양파(사용자 11/11 '유리과일 파 양파 이런것도 어때', '대파도 유리할수 있지') ----
+SHAPE.greenonion=(u,b)=>Math.pow(b,.14)*(.84+.16*Math.exp(-Math.pow((u+.8)/.2,2))+.06*Math.max(0,u))*(1-.24*Math.pow(Math.max(0,(u-.78)/.22),2)); // 대파: 곧고 긴 대, 뿌리 쪽만 살짝 통통
+SHAPE.onion=(u,b)=>Math.pow(b,.84); // 양파: 통통한 공
+CUTCOL.onion=['#fff0a6','#ffd668','#f0a232'];CUTCOL.greenonion=['#f4f6dc','#e3ecb4','#43bd52'];
+function vegCap(g,w,f){const c=w/2;
+ if(f.kind==='onion'){ // 양파: 위가 살짝 뾰족한 고리가 겹겹이
+  const ring=r=>{g.beginPath();g.moveTo(0,-r*1.1);g.bezierCurveTo(r*.42,-r*.98,r,-r*.6,r,0);g.bezierCurveTo(r,r*.56,r*.56,r*.9,0,r*.9);g.bezierCurveTo(-r*.56,r*.9,-r,r*.56,-r,0);g.bezierCurveTo(-r,-r*.6,-r*.42,-r*.98,0,-r*1.1);};
+  g.save();g.translate(c,c+6);for(let i=9;i>=1;i--){const r=i*26-4;ring(r);g.fillStyle=i%2?'#fff0b4':'#ffdc78';g.fill();g.strokeStyle='#b8640fd8';g.lineWidth=5;g.stroke();ring(r-8);g.strokeStyle='#fffbe09c';g.lineWidth=2.5;g.stroke();}g.restore();return false;}
+ if(f.kind==='greenonion'){ // 대파: 왼쪽 반은 흰 대(겹겹 고리), 오른쪽 반은 초록 잎(속이 빈 대롱)
+  const disc=(cx,r,col,lw)=>{g.save();g.translate(cx,c);g.scale(.5,1);g.beginPath();g.arc(0,0,r,0,TAU);if(lw){g.strokeStyle=col;g.lineWidth=lw;g.stroke();}else{g.fillStyle=col;g.fill();}g.restore();};
+  g.fillStyle='#e3ecb4';g.fillRect(0,0,c,w);g.fillStyle='#43bd52';g.fillRect(c,0,c,w);
+  disc(c*.5,236,'#f4f6dc');for(let i=1;i<=4;i++)disc(c*.5,i*56-8,'#8fbd5ee0',11);
+  disc(c*1.5,150,'#16742e');disc(c*1.5,150,'#9be79aa0',9);return true;}
+ return false;}
+function vegSkin(f,p){ // 채소 몸통 유리에 색 띠를 입혀요(과일은 그대로 돌려줘요)
+ if(f.kind==='greenonion'){ // 흰 대 → 연두 → 진초록, 길이 방향 가는 결
+  const m=tex(64,512,(g,w,h)=>{const gr=g.createLinearGradient(0,h,0,0);[[0,'#ece4c8'],[.03,'#fbfbf0'],[.36,'#f6fbe6'],[.47,'#d3ee9a'],[.57,'#7fd05c'],[.68,'#3cb64a'],[1,'#27a03c']].forEach(([s,c])=>gr.addColorStop(s,c));g.fillStyle=gr;g.fillRect(0,0,w,h);for(let i=0;i<16;i++){g.fillStyle=i%2?'#ffffff16':'#1f7a3018';g.fillRect(i*4+(i*7%3),0,1,h);}});
+  const G=p.glass;G.map=m;G.emissive.set(0xffffff);G.emissiveMap=m;G.emissiveIntensity=.08;G.transmission=.95;G.attenuationColor.set(0xffffff);G.attenuationDistance=Infinity;p.cap.attenuationColor.set(0xffffff);p.cap.attenuationDistance=Infinity;}
+ if(f.kind==='onion'){ // 종이 같은 금빛 껍질: 뿌리에서 꼭지로 모이는 가는 결
+  const m=tex(256,256,(g,w,h)=>{const im=g.createImageData(w,h),d=im.data;for(let j=0;j<h;j++){const x=1-2*j/(h-1),r=Math.sqrt(Math.max(0,1-x*x));for(let i=0;i<w;i++){const a=i/w*TAU,z=r*Math.sin(a),hyp=Math.sqrt(x*x+z*z),v=Math.pow(.5+.5*Math.cos(Math.atan2(z,x)*44),12)*clamp((hyp-.1)/.3,0,1),k=v*.34+.3*Math.pow(1-hyp,2),o=(j*w+i)*4;d[o]=255-k*24;d[o+1]=240-k*70;d[o+2]=205-k*120;d[o+3]=255;}}g.putImageData(im,0,0);});
+  p.glass.map=m;p.glass.emissive.set(0xffcf5a);p.glass.emissiveIntensity=.16;p.cap.emissiveIntensity=.32;}
+ return p;}
+const leekTipG=(()=>{const pts=[];for(let i=0;i<=12;i++){const y=i/12;pts.push(new THREE.Vector2(Math.max(.08,Math.pow(1-Math.pow(y,1.7),.75)),y));}return geo(new THREE.LatheGeometry(pts,14));})(); // 굵기가 있는 대롱이 끝으로 갈수록 가늘어져요(대파 잎 끝·양파 꼭지)
+const leekRootG=tubeG([[0,0,0],[.012,.05,.004],[.004,.1,.012],[.016,.14,.01]],.03);
+const leekRootM=mat(new THREE.MeshPhysicalMaterial({color:0xe6cfa2,roughness:.22,clearcoat:.8,clearcoatRoughness:.12,transmission:.35,thickness:.05,ior:1.5})),onionNeckM=mat(new THREE.MeshPhysicalMaterial({color:0xd9a04a,roughness:.14,clearcoat:1,clearcoatRoughness:.08,transmission:.55,thickness:.12,ior:1.5,attenuationColor:0xb86a12,attenuationDistance:.3}));
+const matrix=new THREE.Matrix4(),quat=new THREE.Quaternion(),euler=new THREE.Euler(),pos=new THREE.Vector3(),scale=new THREE.Vector3();
+function decorate(){decor=[];for(let i=0;i<16;i++){const x=rnd(-F.L*.82,F.L*.82),a=rnd(TAU),r=rAt(x)*rnd(.2,.8);decor.push({type:'bubble',x,y:Math.cos(a)*r,z:Math.sin(a)*r,s:rnd(.008,.023),a});}
+if(F.kind==='berry'){for(let i=0;i<10;i++){const x=-F.L*.86+i*F.L*.177,n=Math.floor(10+rAt(x)*10);for(let j=0;j<n;j++){const a=(j+(i%2)*.5)/n*TAU,[y,z]=profile(x,a);decor.push({type:'seed',x,y:y*1.009,z:z*1.009,s:.031,a});}}}
+if(F.kind==='pineapple'){for(let row=0;row<15;row++){const x=-F.L*.88+row*F.L*.125;if(rAt(x)<F.R*.45)continue;for(let j=0;j<12;j++){const a=(j+(row%2)*.5)/12*TAU,[y,z]=profile(x,a);decor.push({type:'eye',x,y:y*1.004,z:z*1.004,s:F.L*.125,a,w:Math.PI*rAt(x)/12});}}} /* 파인애플 껍질(사용자 11/11 '좀 이상한데'): 가시 같던 뾰족 돌기 대신, 엇갈려 깔린 납작한 마름모 눈 */
+if(F.kind==='lemon'||F.kind==='orange'){for(let i=0;i<70;i++){const x=rnd(-F.L*.9,F.L*.9),a=rnd(TAU),[y,z]=profile(x,a);decor.push({type:'seed',x,y,z,s:.012,a});}}
+for(let i=0;i<108;i++){
+ const x=rnd(-F.L*.82,F.L*.82),a=i*2.39996,r=rAt(x),kind=F.kind;let rr=.48,ss=.024,type='inner';
+ if(kind==='kiwi'){rr=.5;ss=.022;}else if(kind==='watermelon'){rr=.64;ss=.042;}else if(kind==='dragon'){rr=Math.sqrt(rnd())*.84;ss=.014;}else if(kind==='pomegranate'){rr=Math.sqrt(rnd())*.82;ss=.075;type='aril';}else if(['orange','lemon'].includes(kind)){rr=rnd(.25,.8);ss=.045;type='juice';}else if(kind==='grape'){if(i%36)continue;rr=.22;ss=.03;}else continue; /* 포도 씨는 알마다 두세 개만(까만 점이 잔뜩이면 이상해요) */
+ decor.push({type,x,y:axisY(x)+Math.cos(a)*r*rr,z:Math.sin(a)*r*rr,s:ss,a});
+}
+
+}
+function shellGeo(x0,x1,xm){const n=Math.max(3,Math.ceil((x1-x0)/.085)),p=[],uv=[],idx=[];for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n;for(let j=0;j<=NA;j++){const a=j/NA*TAU,[y,z]=profile(x,a);p.push(x-xm,y,z);uv.push(j/NA,(x+F.L)/(2*F.L));}}for(let i=0;i<n;i++)for(let j=0;j<NA;j++){const a=i*(NA+1)+j,b=a+NA+1;idx.push(a,a+1,b,b,a+1,b+1);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;}
+function faceGeo(x,xm,side){const p=[x-xm,axisY(x),0],uv=[.5,.5],idx=[];for(let j=0;j<=NA;j++){const a=j/NA*TAU,[y,z]=profile(x,a);p.push(x-xm+side*.003,y,z);uv.push(.5+z/(2*F.R),.5+(y-axisY(x))/(2*F.R));}for(let j=1;j<=NA;j++)idx.push(0,side>0?j:j+1,side>0?j+1:j);if(F.kind==='greenonion'){const rl=rAt(x)||1e-3,u0=x>F.L*.06?.75:.25;for(let k=0;k<uv.length;k+=2){uv[k]=u0+p[k/2*3+2]/(2*rl)*.48;uv[k+1]=.5+p[k/2*3+1]/(2*rl)*.96;}} /* 대파: 자른 면 그림이 왼쪽 반(흰 대)·오른쪽 반(초록 잎)으로 나뉘어 있어요 */const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;}
+const capRaycast=function(rc,out){const m=this.material,sd=m.side;m.side=THREE.DoubleSide;THREE.Mesh.prototype.raycast.call(this,rc,out);m.side=sd;}; /* 자른 면은 앞면만 그리지만, 손가락으로 조각을 고를 때는 예전처럼 양쪽 다 잡혀요 */
+const edgeM=mat(new THREE.LineBasicMaterial({color:0xfff3ce,transparent:true,opacity:.34})); /* 자른 테두리: 크림색 고리 대신 과일 색이 밝게 반짝이는 가는 선 */
+class Slice{
+constructor(x0,x1,cutL=false,cutR=false,off=0,y=null,berry=0,z=0){
+Object.assign(this,{x0,x1,cutL,cutR,xm:(x0+x1)/2,off,vo:0,vy:0,tilt:0,vt:0,target:off,tiltT:0,berry,z,zTarget:z,landed:true,landing:false,lift:0});
+this.g=new THREE.Group();this.shadow=new THREE.Mesh(contactG,contactM);this.shadow.rotation.x=-Math.PI/2;this.shadow.position.y=.002;world.add(this.shadow);this.owned=[];this.ownMaterials=[];this.y=y??this.restY();
+// A cut slab has less optical depth than the whole fruit.
+const gm=glassM.clone();gm.thickness=F.R*1.15*(.74+.26*clamp((x1-x0)/(2*Math.min(F.L,F.R)),0,1)); /* 얇은 조각도 색이 빠져 회색이 되지 않게(살짝만 옅게) */this.ownMaterials.push(gm);this.mesh(shellGeo(x0,x1,this.xm),gm,true);
+if(cutL)this.mesh(faceGeo(x0,this.xm,-1),capM,true).raycast=capRaycast;if(cutR)this.mesh(faceGeo(x1,this.xm,1),capM,true).raycast=capRaycast;
+for(const [x,cut] of [[x0,cutL],[x1,cutR]])if(cut){const points=[];for(let j=0;j<=NA;j++){const [y,z]=profile(x,j/NA*TAU);points.push(new THREE.Vector3(x-this.xm,y,z));}const g=new THREE.BufferGeometry().setFromPoints(points);this.owned.push(g);this.g.add(new THREE.Line(g,edgeM));}
+for(const [type,g,m] of [['seed',seedG,seedM],['bubble',bubbleG,bubbleM],['inner',seedG,innerM],['aril',bubbleG,arilM],['juice',seedG,juiceM],['eye',facetG,seedM]]){const ds=decor.filter(d=>d.type===type&&d.x>=x0&&d.x<x1);if(!ds.length)continue;const inst=new THREE.InstancedMesh(g,m,ds.length);ds.forEach((d,i)=>{pos.set(d.x-this.xm,d.y,d.z);euler.set(d.a,0,type==='eye'?0:.25);quat.setFromEuler(euler);if(type==='eye')scale.set(d.s*.86,.035,(d.w||d.s)*.86);else scale.set(d.s*(type==='seed'?1.5:1),d.s*.65,d.s);matrix.compose(pos,quat,scale);inst.setMatrixAt(i,matrix);});this.g.add(inst);}
+// ---- 꼭지·잎·받침(사용자 11/11 '잎이 어색한데', 유리 과일 영상 참고): 과일마다 진짜 자리에, 진짜 모양으로 ----
+{const kind=F.kind,xm=this.xm,G0=this.g,inX=x=>x>=x0&&x<x1,endHere=x1>=F.L-1e-6,startHere=x0<=-F.L+1e-6,top=x=>profile(x,0)[0],V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const leaf=(px,py,pz,d,face,sx,sy,material=leafM,g=leafCurlG)=>{const m=new THREE.Mesh(g,material);m.position.set(px-xm,py,pz);aim(m,d,face);m.scale.set(sx,sy,sx);m.castShadow=true;G0.add(m);return m;};
+const part=(g,material,px,py,pz,d,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(g,material);m.position.set(px-xm,py,pz);if(d)aim(m,d,V(0,0,1));m.scale.set(sx,sy,sz);m.castShadow=true;G0.add(m);return m;};
+if(kind==='blueberry'&&inX(0)){const crown=new THREE.Mesh(crownG,crownM);crown.position.set(-xm,F.R*.98,0);crown.rotation.x=-Math.PI/2;G0.add(crown);}
+if(kind==='apple'&&inX(0)){const y=top(0)-.03;part(stemShortG,stemM,0,y,0,V(.12,1,.05));leaf(.03,y+.11,.01,V(.8,.4,.45),UPV,.5,.5);} // 사과: 꼭지 홈에서 올라온 갈색 꼭지 + 꼭지에 붙은 잎 하나
+if(kind==='peach'&&inX(0)){const y=top(0)-.02;part(stemShortG,stemM,0,y,0,V(-.1,1,0),.85,.5,.85);leaf(0,y+.05,0,V(.72,.28,-.6),UPV,.3,.62);} // 복숭아: 짧은 꼭지 + 길쭉한 잎
+if(kind==='orange'&&inX(0)){const y=top(0);part(nubG,leafM,0,y,0,V(0,1,0),.9,.45,.9);for(let i=0;i<5;i++){const a=i/5*TAU+.4;leaf(0,y+.012,0,V(Math.cos(a),.1,Math.sin(a)),UPV,.2,.13);}leaf(.02,y+.03,.02,V(.76,.18,.62),UPV,.44,.5);} // 오렌지: 별 모양 꼭지 받침 + 낮게 누운 잎
+if(kind==='tomato'&&inX(0)){const y=top(0);for(let i=0;i<5;i++){const a=i/5*TAU+.3;leaf(0,y+.012,0,V(Math.cos(a),.2,Math.sin(a)),UPV,.3,.5);}part(stemShortG,leafM,0,y,0,V(.1,1,0),1.2,.7,1.2);} // 토마토: 어깨 위에 납작하게 펼쳐진 별 모양 꼭지
+if(kind==='cherry'&&inX(0))part(stemLongG,stemM,0,top(0)-.02,0,V(0,1,0)); // 체리: 길고 가늘게 휜 꼭지(잎 없이)
+if(kind==='grape'&&inX(0))part(stemShortG,stemM,0,top(0)-.02,0,V(.05,1,0),.8,.55,.8);
+if(kind==='pomegranate'&&inX(0)){const y=top(0)-.03;for(let i=0;i<6;i++){const a=i/6*TAU;leaf(Math.cos(a)*.07,y,Math.sin(a)*.07,V(Math.cos(a)*.42,.9,Math.sin(a)*.42),V(-Math.cos(a),0,-Math.sin(a)),.3,.34,glassM);}} // 석류: 살짝 벌어진 작은 왕관
+if(kind==='lemon'&&endHere){part(nubG,stemM,F.L*.985,0,0,V(1,.1,0),.8,.8,.8);leaf(F.L*.95,.03,0,V(-.55,.75,.35),UPV,.38,.5);} // 레몬: 뾰족한 끝에 꼭지, 거기서 과일 쪽으로 누운 잎
+if(kind==='mango'&&endHere){const xs=F.L*.95;part(nubG,stemM,xs,axisY(xs)+rAt(xs)*.3,0,V(.8,.6,0),.9,.9,.9);}
+if(kind==='avocado'&&endHere)part(nubG,stemM,F.L*.985,0,0,V(1,.15,0),.8,.8,.8);
+if(kind==='kiwi'&&endHere)part(nubG,stemM,F.L*.985,0,0,V(1,0,0),.9,.3,.9);
+if(kind==='watermelon'&&endHere)part(stemCurlG,leafM,F.L*.985,0,0,null);
+if(kind==='banana'){if(endHere)part(nubG,stemM,F.L*.99,axisY(F.L),0,V(1,.55,0),1.1,2.4,1.1);if(startHere)part(tipG,darkM,-F.L*.99,axisY(-F.L),0,null,.9,.9,.9);} // 바나나: 한쪽은 긴 꼭지, 반대쪽은 까만 꽃자리
+if(kind==='berry'&&endHere){const xc=F.L*.95;for(let i=0;i<8;i++){const a=i/8*TAU;leaf(xc,Math.cos(a)*.05,Math.sin(a)*.05,V(-.42,Math.cos(a),Math.sin(a)),V(1,0,0),.36,.5);}part(stemShortG,leafM,F.L*.97,0,0,V(1,.25,0),1,.7,1);} // 딸기: 어깨를 덮으며 뒤로 젖혀진 꽃받침 8장
+if(kind==='pineapple'&&endHere){const xc=F.L*.88;[[6,.96,.2,1.5],[7,.82,.48,1.25],[8,.62,.78,.98],[8,.34,.94,.66]].forEach(([n,ax,rad,sy],ring)=>{for(let i=0;i<n;i++){const a=i/n*TAU+ring*.5,c=Math.cos(a),sn=Math.sin(a);leaf(xc,c*.045*(ring+1),sn*.045*(ring+1),V(ax,rad*c,rad*sn),V(0,-c,-sn),.5,sy);}});} // 파인애플: 안쪽은 길고 곧게, 바깥은 짧고 벌어진 세 겹 왕관
+if(kind==='dragon'){for(let r=0;r<5;r++){const x=-F.L*.7+r*F.L*.34;if(!inX(x))continue;for(let i=0;i<6;i++){const a=(i+r*.5)/6*TAU,c=Math.cos(a),sn=Math.sin(a),[y,z]=profile(x,a);leaf(x,y*.88,z*.88,V(.76,c*.65,sn*.65),V(0,-c,-sn),.5,.42,scaleM,scaleG);}}if(endHere)for(let i=0;i<5;i++){const a=i/5*TAU,c=Math.cos(a),sn=Math.sin(a);leaf(F.L*.84,c*.14,sn*.14,V(.9,c*.5,sn*.5),V(0,-c,-sn),.36,.6,scaleM,scaleG);}} // 용과: 분홍 바탕에 끝이 초록인 비늘이 바깥으로 말려요
+if(kind==='onion'&&inX(0))part(leekTipG,onionNeckM,0,top(0)-.07,0,V(.1,1,.04),.085,.3,.085); // 양파: 위로 모인 마른 꼭지
+if(kind==='greenonion'){if(endHere){const xe=F.L*.9;part(leekTipG,leafM,xe,.03,0,V(1,.13,-.04),.15,.64,.15);part(leekTipG,leafM,xe,-.02,.07,V(.94,.05,.34),.13,.54,.13);part(leekTipG,leafM,xe,-.02,-.07,V(.94,.02,-.36),.125,.46,.125);}if(startHere)for(let i=0;i<7;i++){const a=i/7*TAU+.4;part(leekRootG,leekRootM,-F.L*.985,Math.cos(a)*.05,Math.sin(a)*.05,V(-1,Math.cos(a)*.5-.05,Math.sin(a)*.5),1,.8+.07*(i%4),1);}} // 대파: 초록 잎 끝은 세 갈래로, 흰 대 끝에는 짧은 뿌리 수염
+}
+if(F.kind==='watermelon'){const stripeM=mat(new THREE.MeshBasicMaterial({color:0x064f35,transparent:true,opacity:.35,depthWrite:false}));this.ownMaterials.push(stripeM);materials.delete(stripeM);for(let j=0;j<10;j++){const points=[];for(let i=0;i<=28;i++){const x=x0+(x1-x0)*i/28,a=j/10*TAU+.015*Math.sin(i*1.7),[y,z]=profile(x,a);points.push(new THREE.Vector3(x-this.xm,y*1.004,z*1.004));}const g=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),28,.016,3,false);this.mesh(g,stripeM,true);}}
+world.add(this.g);this.place();}
+mesh(g,m,owned){const obj=new THREE.Mesh(g,m);obj.castShadow=false;this.g.add(obj);if(owned)this.owned.push(g);return obj;}
+get w(){return this.x1-this.x0;}
+get cuttable(){return !this.landing&&Math.abs(this.tilt)<.08&&Math.abs(this.target-this.off)<.025;}
+restY(){let min=0;const c=Math.cos(this.tilt),sn=Math.sin(this.tilt);for(let i=0;i<=16;i++){const x=this.x0+this.w*i/16;min=Math.min(min,(x-this.xm)*sn+profile(x,Math.PI)[0]*c);}return -min+.018+this.lift;}
+place(){this.g.position.set(this.xm+this.off,this.y,this.z);this.g.rotation.z=this.tilt;this.shadow.position.set(this.xm+this.off,.003,this.z);this.shadow.scale.set(Math.max(.5,this.w*Math.cos(this.tilt)+2*F.R*Math.abs(Math.sin(this.tilt)))*1.25,F.R*2.2,1);}
+kill(){world.remove(this.g);world.remove(this.shadow);this.owned.forEach(g=>g.dispose());this.ownMaterials.forEach(m=>m.dispose());this.g.traverse(o=>{if(o.isInstancedMesh)o.dispose();});}
+}
+// Pieces stay on the board. A tapped piece rises for the next cut; its original bounds survive.
+function layout(){ /* 과일이 도망가지 않게(사용자 11/11): 자른 조각은 눕거나 줄을 다시 서지 않고, 제자리에서 살짝만 벌어져요. 알이 여러 개(블루베리·포도)면 알마다 제자리를 지켜요 */
+ const multi=['blueberry','grape'].includes(F.kind),groups=new Map();for(const s of slices){const k=s.berry||0;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(s);}
+ groups.forEach((list,k)=>{const n=list.length,gap=n>1?Math.min(.16,1.5/n):0,base=multi?[-1.16,0,1.16][k]||0:0,bz=multi?(k===1?-.27:.18):0;list.sort((a,b)=>a.xm-b.xm).forEach((s,i)=>{s.target=base+(i-(n-1)/2)*gap;s.zTarget=bz;s.lift=0;s.tiltT=0;});});
+}
+function selectPiece(s){
+ if(!s||!slices.includes(s))return;
+ release();selected=s;
+ selected=null; /* 조각을 따로 고르지 않아요: 칼만 그 조각 위로 옮겨요 */
+ K.x=K.tx=s.xm+s.target;K.z=s.zTarget;K.y=K.up;physicsOn=need=true;showHint('칼을 위아래로 움직여 천천히 잘라 보세요');kick();
+}
+
+// 작은 유리 조각은 한 번에 그려서 가볍게 굴려요.
+const MAXSHARDS=96,shards=new THREE.InstancedMesh(facetG,mat(new THREE.MeshStandardMaterial({color:0xffb2c5,roughness:.1,metalness:.5,envMapIntensity:2})),MAXSHARDS);shards.count=0;shards.frustumCulled=false;shards.instanceMatrix.setUsage(THREE.DynamicDrawUsage);world.add(shards);let crumbs=[];const crumbPool=Array.from({length:MAXSHARDS},()=>({}));let crumbCursor=0,lastShardSound=-10;
+function scatter(x,y,n=10,z=0){for(let i=0;i<n;i++){const o=crumbPool[crumbCursor];crumbCursor=(crumbCursor+1)%MAXSHARDS;if(crumbs.length<MAXSHARDS)crumbs.push(o);Object.assign(o,{x:x+rnd(-.03,.03),y:y+rnd(-.12,.12),z:z+rnd(-.25,.25),vx:rnd(-1.4,1.4),vy:rnd(.4,1.5),vz:rnd(-1.2,1.2),s:rnd(.018,.065),a:rnd(TAU),spin:rnd(-8,8),rest:false,bounced:false});}shards.count=crumbs.length;physicsOn=true;}
+
+function writeCrumb(o,i){pos.set(o.x,o.y,o.z);euler.set(o.a,o.a*.7,o.a*.4);quat.setFromEuler(euler);scale.set(o.s,o.s*.55,o.s*1.5);matrix.compose(pos,quat,scale);shards.setMatrixAt(i,matrix);}
+const sparkleT=tex(64,64,(g,w)=>{const c=w/2,gr=g.createRadialGradient(c,c,0,c,c,29);gr.addColorStop(0,'#ffffffff');gr.addColorStop(.12,'#fffffff0');gr.addColorStop(.4,'#ffffff30');gr.addColorStop(1,'#ffffff00');g.fillStyle=gr;g.fillRect(0,0,w,w);g.fillStyle='#fffdf4';g.beginPath();g.moveTo(c,3);g.quadraticCurveTo(c+2,c-2,61,c);g.quadraticCurveTo(c+2,c+2,c,61);g.quadraticCurveTo(c-2,c+2,3,c);g.quadraticCurveTo(c-2,c-2,c,3);g.fill();});
+const glintAxis=new THREE.Vector3(0,0,1),sparkles=[];for(let i=0;i<5;i++){const m=mat(new THREE.SpriteMaterial({map:sparkleT,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending})),s=new THREE.Sprite(m);world.add(s);sparkles.push(s);}
+let glint=0,crackAge=0,crackProgress=0;
+const crackM=mat(new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false,depthTest:false})),crackG=new THREE.BufferGeometry(),crack=new THREE.LineSegments(crackG,crackM);world.add(crack);
+const CRACKMAX=720;let crackTotal=0;crackG.setAttribute('position',new THREE.BufferAttribute(new Float32Array(CRACKMAX*6),3));crackG.setDrawRange(0,0);
+function fissure(s,x,progress=1){return; /* 금 가는 그림은 뺐어요(사용자 11/11 '없어도 될 것 같아') */ /* 진짜 유리처럼(사용자 11/11): 칼 자리 둘레에 금이 한 바퀴 가고, 거기서 지그재그 실금이 양옆으로 번져요. 선은 살짝 어긋나게 세 번 그려 도톰하게 */
+ if(crackProgress===0){const p=[],seg=(a,b)=>{for(const o of [0,.004,-.004])p.push(a[0],a[1]+o,a[2]+o,b[0],b[1]+o,b[2]+o);},lo=s.x0+.012,hi=s.x1-.012,at=(wx,a,side)=>{const lx=Math.min(hi,Math.max(lo,wx-s.off)),[y,z]=profile(lx,a);return [lx+s.off,s.y+y,s.z+side*z*1.014];};
+ for(let j=0;j<24;j++)for(const side of [-1,1]){const a=j/24*Math.PI,b=(j+1)/24*Math.PI;seg(at(x,a,side),at(x,b,side));}
+ for(let k=0;k<16;k++){const side=k%2?1:-1,dir=(k>>1)%2?1:-1;let a=.25+rnd(0,2.6),wx=x,prev=at(wx,a,side);const n=4+((Math.random()*4)|0);for(let i=0;i<n;i++){wx+=dir*rnd(.04,.11);a=Math.min(3,Math.max(.12,a+rnd(-.28,.28)));const q=at(wx,a,side);seg(prev,q);if(i===1||i===3){const b2=at(wx+dir*rnd(.03,.07),Math.min(3,Math.max(.12,a+rnd(-.5,.5))),side);seg(q,b2);}prev=q;}}
+ crackTotal=Math.min(p.length/6,CRACKMAX);crackG.attributes.position.array.set(p.slice(0,CRACKMAX*6));crackG.attributes.position.needsUpdate=true;crackG.computeBoundingSphere();}
+ crackProgress=Math.max(crackProgress,progress);crackG.setDrawRange(0,Math.floor(crackProgress*crackTotal)*2);crackM.opacity=.95;crackAge=.7;
+}
+
+// A forged chef's knife: curved cutting edge, tapered point, steel bolster and riveted ebony handle.
+let knifeEnv=null;const knife=new THREE.Group();{
+const sh=new THREE.Shape();sh.moveTo(-1.32,0);sh.lineTo(.6,0);sh.bezierCurveTo(1.2,.02,1.65,.21,1.82,.72);sh.lineTo(-1.32,.72);sh.closePath();
+const g=geo(new THREE.ExtrudeGeometry(sh,{depth:.035,bevelEnabled:true,bevelThickness:.008,bevelSize:.012,bevelSegments:2,curveSegments:16}));
+const steelT=tex(128,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);[[0,'#f4f7fa'],[.08,'#c8d4df'],[.13,'#697b8e'],[.4,'#9caab7'],[.56,'#e5ebed'],[.61,'#fffefd'],[.67,'#677583'],[1,'#c2cbd1']].forEach(([p,c])=>gr.addColorStop(p,c));g.fillStyle=gr;g.fillRect(0,0,w,h);for(let i=0;i<220;i++){g.fillStyle='rgba(255,255,255,.045)';g.fillRect(0,rnd(h),w,.5);}});
+const uv=g.attributes.uv,pp=g.attributes.position;for(let i=0;i<uv.count;i++)uv.setXY(i,(pp.getX(i)+1.4)/3.3,pp.getY(i)/.74);
+const steel=mat(new THREE.MeshPhysicalMaterial({map:steelT,metalness:.88,roughness:.2,envMapIntensity:1.45,clearcoat:.3})),blade=new THREE.Mesh(g,steel);blade.castShadow=true;knife.add(blade);
+// 도마를 돌리면 칼날이 어두운 벽만 비춰 까맣게 보이는 각도가 생겨요(정면 가까이, 오른쪽으로 돌렸을 때). 그래서 칼에 비치는 빛만 도마가 돈 만큼 같이 돌려(거울은 돈 각도의 두 배만큼 비친 모습이 움직여요) 어느 각도에서나 예전 각도(.52)에서 보던 그 은빛 그대로예요
+steel.envMap=envTarget.texture;steel.envMapIntensity=1;knifeEnv=steel.envMapRotation;
+const edgeShape=new THREE.Shape();edgeShape.moveTo(-1.31,.005);edgeShape.lineTo(.6,.005);edgeShape.quadraticCurveTo(1.24,.025,1.7,.49);edgeShape.quadraticCurveTo(1.2,.08,.6,.057);edgeShape.lineTo(-1.31,.057);edgeShape.closePath();const edge=new THREE.Mesh(geo(new THREE.ShapeGeometry(edgeShape)),mat(new THREE.MeshStandardMaterial({color:0xf2f8ff,metalness:1,roughness:.085,side:THREE.DoubleSide})));edge.position.z=.047;knife.add(edge);edge.material.envMap=envTarget.texture;edge.material.envMapRotation=knifeEnv;
+const handle=new THREE.Mesh(geo(new THREE.CapsuleGeometry(.135,1.02,5,12)),mat(new THREE.MeshPhysicalMaterial({color:0x080a0c,roughness:.48,clearcoat:.12,clearcoatRoughness:.22})));handle.rotation.z=Math.PI/2;handle.position.set(-1.99,.57,0);handle.castShadow=true;knife.add(handle);
+const collar=new THREE.Mesh(geo(new THREE.BoxGeometry(.17,.3,.23)),steel);collar.position.set(-1.36,.56,0);knife.add(collar);
+for(const x of [-1.7,-2.02,-2.32]){const pin=new THREE.Mesh(geo(new THREE.CylinderGeometry(.036,.036,.275,12)),steel);pin.rotation.x=Math.PI/2;pin.position.set(x,.57,0);knife.add(pin);}
+knife.rotation.y=-Math.PI/2;knife.scale.setScalar(.82);}
+const kPivot=new THREE.Group();kPivot.add(knife);world.add(kPivot);const K={x:-.34,tx:-.34,y:2.4,up:2.4,on:false,grab:false,y0:0,depth:0,touched:false,cracked:false,done:false,stage:'ready',z:0,phase:0};kPivot.position.set(K.x,K.y,.1);knifeEnv.y=2*(yaw0+.52);
+let breakTime=0,boardTap=false;
+
+// 소리는 기존 녹음만 써요. 닿을 때 톡, 갈라질 때 와삭!
+let ac=null,out=null;const onsets=new WeakMap(),bufs={glass:[],crack:[],shatter:[],slice:[],board:[],chip:[]},voices=new Set(),abort=new AbortController();
+try{ac=new(window.AudioContext||window.webkitAudioContext)();out=ac.createGain();out.gain.value=.8;out.connect(ac.destination);const load=(k,path)=>fetch(path,{signal:abort.signal}).then(r=>{if(!(r.ok||r.status===0))throw Error(path);return r.arrayBuffer();}).then(b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no))).then(b=>{if(!alive)return;const pcm=b.getChannelData(0);let peak=0;for(let i=0;i<pcm.length;i++)peak=Math.max(peak,Math.abs(pcm[i]));const threshold=Math.max(.003,peak*.06);let first=0;while(first<pcm.length&&Math.abs(pcm[first])<threshold)first++;onsets.set(b,Math.max(0,first/b.sampleRate-.004));bufs[k].push(b);}).catch(()=>{});if(!thumb){load('glass','sfx/foods/glass_01.wav');load('board','sfx/foods/board_01.wav');load('board','sfx/foods/board_02.wav');load('chip','sfx/foods/marble_01.wav');for(let i=1;i<=3;i++){load('shatter',`sfx/foods/shatter_0${i}.wav`);if(i===3)load('slice','sfx/foods/slice_03.wav');load('crack',`sfx/real/crack_0${i}.m4a`);}}}catch(e){ac=null;}
+function active(){if(!alive||document.hidden||window.__slimeNativeActive===false)return false;try{return !P0||(!P0.document.hidden&&P0.__slimeNativeActive!==false);}catch(e){return true;}}
+function unlock(){if(active()&&ac&&ac.state!=='running'&&ac.state!=='closed')ac.resume().catch(()=>{});}
+['pointerdown','touchend','click'].forEach(event=>listen(document,event,unlock,{capture:true,passive:true}));
+let lastB=null;function play(k,gain=.6,duration=0,rate=1){if(thumb||!active()||!ac||!SlimeSound.on()||ac.state!=='running')return;const pool=bufs[k].length?bufs[k]:bufs.glass;if(!pool.length)return;let b=pool[Math.floor(rnd(pool.length))];if(b===lastB&&pool.length>1)b=pool[(pool.indexOf(b)+1)%pool.length];lastB=b;while(voices.size>=8){const v=voices.values().next().value;try{v.s.stop();}catch(e){}v.s.disconnect();v.g.disconnect();voices.delete(v);}const s=ac.createBufferSource(),g=ac.createGain(),v={s,g};s.buffer=b;s.playbackRate.value=rate*rnd(.97,1.03);const volume=gain*rnd(.94,1.04);g.gain.setValueAtTime(volume,ac.currentTime);if(duration){g.gain.setValueAtTime(volume,ac.currentTime+Math.max(.01,duration-.04));g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+duration);}s.connect(g).connect(out);voices.add(v);s.onended=()=>{voices.delete(v);s.disconnect();g.disconnect();};s.start(0,onsets.get(b)||0);if(duration)s.stop(ac.currentTime+duration+.015);}
+function silence(){voices.forEach(v=>{try{v.s.stop();}catch(e){}v.s.disconnect();v.g.disconnect();});voices.clear();}
+const unsubscribeSound=SlimeSound.onChange(on=>{soundTitle();if(!on)silence();});
+const Hap=(()=>{let H=null,lt=-1e9;try{const C=P0?.Capacitor||window.Capacitor;H=C?.isNativePlatform?.()?C.Plugins?.Haptics:null;}catch(e){}return{hit(style,gap=60){const now=performance.now();if(thumb||!active()||!H||now-lt<gap)return;lt=now;try{H.impact({style}).catch(()=>{});}catch(e){}}};})();
+
+const hint=$('hint');function showHint(s){hint.textContent=t(s);hint.style.opacity=1;}
+const sliceAt=x=>{const candidates=selected?[selected]:slices;return candidates.find(s=>s.cuttable&&Math.abs(s.z-K.z)<.2&&x>=s.x0+s.off-.015&&x<=s.x1+s.off+.015);};
+function rTop(x){const s=sliceAt(x);return s?s.y+profile(clamp(x-s.off,s.x0,s.x1),0)[0]:.04;}
+function touchFruit(){const s=sliceAt(K.x);if(s){K.stage='contact';fissure(s,K.x,.045);play('glass',.1,.08,1.2);play('slice',.1,.12);Hap.hit('LIGHT',45);}}
+function strike(){
+ const s=sliceAt(K.x);if(!s)return;
+ const at=K.x,i=slices.indexOf(s);fissure(s,at);selected=null;
+ if(s.w<MINW||slices.length>=MAXPIECES){play('crack',.3,.2,1.2);return;} /* 조각이 튀며 부서지는 모션은 뺐어요(사용자 11/11): 너무 얇은 조각은 금만 가고 더 안 잘려요 */
+ else{
+ const x=clamp(at-s.off,s.x0+.09,s.x1-.09);
+ const a=new Slice(s.x0,x,s.cutL,true,s.off,s.y,s.berry,s.z),b=new Slice(x,s.x1,true,s.cutR,s.off,s.y,s.berry,s.z);
+ for(const q of [a,b]){q.landing=false;q.landed=true;q.vy=.12;}
+ a.tiltT=0;a.vt=.12;b.tiltT=0;b.vt=-.12;
+ slices.splice(i,1,a,b);s.kill();layout();play('crack',.5,.27,1);play('shatter',.19,.32,1.08);
+ }
+ glint=reduced?0:.8;breakTime=reduced?0:.6;boardTap=true;count++;$('n').textContent=slices.length;K.stage='break';Hap.hit(F.kind==='watermelon'?'HEAVY':'MEDIUM',55);physicsOn=need=true;
+ showHint(slices.length?'칼을 옆으로 옮겨 가며 계속 잘라 보세요':'다시 하기로 새 과일을 꺼내 보세요');
+}
+function release(){endTurn();const hadCut=K.done;const id=activePointer;activePointer=null;K.on=K.grab=K.finish=false;K.depth=0;K.phase=0;crackProgress=0;K.touched=K.cracked=K.done=false;K.stage='ready';if(id!==null)try{if(cv.hasPointerCapture(id))cv.releasePointerCapture(id);}catch(e){}if(hadCut){const next=slices.filter(s=>s.w>=MINW).sort((p,q)=>Math.abs(p.xm+p.target-K.x)-Math.abs(q.xm+q.target-K.x))[0];if(next)K.tx=next.xm+next.target;} /* 방금 자른 자리 바로 옆 조각 가운데로만 살짝 */need=true;kick();}
+function reset(next=true){if(!alive)return;release();silence();breakTime=0;boardTap=false;camera.zoom=1;camera.updateProjectionMatrix();slices.forEach(s=>s.kill());slices=[];fruitIndex=next?(fruitIndex+1)%fruits.length:fruitIndex;F=fruits[fruitIndex];({glass:glassM,cap:capM,seed:seedM,leaf:leafM}=paletteFor(fruitIndex));selected=null;decorate();
+slices=['blueberry','grape'].includes(F.kind)?[-1.16,0,1.16].map((x,i)=>new Slice(-F.L,F.L,false,false,x,null,i,i===1?-.27:.18)):[new Slice(-F.L,F.L)];
+crumbs.length=0;crumbCursor=0;shards.count=0;shards.material.color.set(F.pale);causticM.color.set(F.color);edgeM.color.set(F.color).lerp(new THREE.Color(0xffffff),.45);count=0;$('n').textContent=slices.length;$('fruitName').textContent=t(F.name);setIcon($('emoji'),F);document.querySelectorAll('.dots i').forEach((d,i)=>d.classList.toggle('on',i===fruitIndex));document.querySelectorAll('#picker button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===fruitIndex)));K.x=K.tx=['blueberry','grape'].includes(F.kind)?-1.16:0;K.z=slices[0].z;K.y=K.up;crackAge=0;crackM.opacity=0;glint=reduced?0:1.1;showHint('칼을 위아래로 움직여 천천히 잘라 보세요');physicsOn=need=true;renderer.shadowMap.needsUpdate=true;kick();}
+listen($('restart'),'click',()=>reset(false));listen($('again'),'click',()=>{try{parent!==window&&parent.slimeAdBreak&&parent.slimeAdBreak('retry')}catch(e){}reset();});listen($('back'),'click',()=>{dispose();try{if(P0?.closeBall)return P0.closeBall('home');}catch(e){}history.back();});
+
+// 두 번째 손가락과 취소 이벤트가 칼을 붙잡지 않게 해요.
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
+function screen(x,y,z=.1){const v=new THREE.Vector3(x,y,z);world.localToWorld(v);v.project(camera);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight];}
+// 칼 둘레: 2 = 칼 위(예전 그대로 바로 잡아요), 1 = 칼 바로 옆, 0 = 그 밖.
+// 도마를 정면으로 돌릴수록 칼이 옆날만 보여 화면에서 가늘어지고 잡히는 자리도 같이 좁아져요. 그래서 칼 옆으로 예전 각도(.52)에서 칼이 차지하던 폭만큼은 '칼 바로 옆'으로 쳐서, 거기서 아래로 당기면 어느 각도에서나 칼이 잡혀요(옆으로 끌면 도마가 돌아요)
+function knifeZone(e){kPivot.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(knife),xs=[],ys=[];for(const x of[bx.min.x,bx.max.x])for(const y of[bx.min.y,bx.max.y])for(const z of[bx.min.z,bx.max.z]){const v=new THREE.Vector3(x,y,z).project(camera);xs.push((v.x+1)/2*innerWidth);ys.push((1-v.y)/2*innerHeight);}const pad=26;
+ if(!(e.clientY>Math.min(...ys)-pad&&e.clientY<Math.max(...ys)+pad))return 0;
+ if(e.clientX>Math.min(...xs)-pad&&e.clientX<Math.max(...xs)+pad)return 2;
+ const o=kPivot.getWorldPosition(new THREE.Vector3()),u=o.clone();u.x+=1;o.project(camera);u.project(camera);
+ return Math.abs(e.clientX-(o.x+1)/2*innerWidth)<Math.max((u.x-o.x)/2*innerWidth*1.1+pad,.3*innerWidth)?1:0;} /* 칼 가운데에서 화면 폭 30%까지(예전 .52 각도의 잡히는 폭쯤)는 늘 '칼 바로 옆' */
+function onKnife(e){return knifeZone(e)===2;}
+let grabX=0,grabTx=0,pressPx=160,grabY=0,grabT=0;
+// 도마 돌리기: 칼이 아닌 곳을 누르면 조금(8px) 움직일 때까지 기다려요. 옆으로 끌면 도마가 돌고, 조각 위나 칼 바로 옆에서 아래로 끌면 예전처럼 자르고, 그대로 떼면 조각 고르기예요
+const KCOS=Math.cos(.52);let turnId=null,turning=false,turnX=0,turnY=0,turnYaw=0,turnPiece=null,turnNear=false;
+function endTurn(){const id=turnId;if(id===null)return;if(turning)try{localStorage.setItem(YAWKEY,yaw0.toFixed(3));}catch(e){}turnId=null;turning=false;turnPiece=null;turnNear=false;try{if(cv.hasPointerCapture(id))cv.releasePointerCapture(id);}catch(e){}}
+function grab(id,x,y,piece){
+ if(piece)selectPiece(piece);
+ else if(!sliceAt(K.tx)){const best=nearSlice(K.tx);if(best){K.tx=best.xm+best.target;K.z=best.zTarget;}} /* 칼 밑이 비었으면 가장 가까운 조각 위로 칼만 옮겨요 */
+ activePointer=id;K.on=K.grab=true;K.y0=y;K.depth=0;K.phase=0;crackProgress=0;K.touched=K.cracked=K.done=false;K.stage='ready';hint.style.opacity=.3;
+ grabX=x;grabTx=K.tx;pressPx=clamp(innerHeight-y-160,72,170);grabY=y;grabT=performance.now();
+ try{cv.setPointerCapture(id);}catch(err){}
+}
+function pickPiece(e){const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);world.updateMatrixWorld(true);const hits=ray.intersectObjects(slices.map(s=>s.g),true);for(const h of hits){if(!h.object.isMesh||h.object.isInstancedMesh)continue;let o=h.object;while(o&&o.parent!==world)o=o.parent;const s=slices.find(s=>s.g===o);if(s)return s;}return null;}
+function nearSlice(x){let best=null,bd=1e9;for(const q of slices){const lo=q.x0+q.target,hi=q.x1+q.target,d=x<lo?lo-x:x>hi?x-hi:0;if(d<bd){bd=d;best=q;}}return best;}
+function hand(e){
+ if(K.grab){const dx=(e.clientX-grabX)*7.4/innerWidth*KCOS/Math.cos(yaw0); /* 도마를 돌려 놓아도 칼이 손가락을 따라오는 빠르기는 화면에서 늘 같아요 */
+ if(!K.touched){K.tx=clamp(grabTx+dx,-2.7,2.7);const ns=nearSlice(K.tx);if(ns)K.z=ns.zTarget;} /* 칼은 조각에 묶이지 않고 좌우로 자유롭게, 앞뒤 줄은 가장 가까운 조각을 따라가요 */
+ K.depth=clamp((e.clientY-K.y0)/pressPx,0,1);
+ }need=true;kick();
+}
+listen(cv,'pointerdown',e=>{
+ if(!active()||thumb||activePointer!==null||K.finish||(e.pointerType==='mouse'&&e.button!==0))return;
+ const zone=knifeZone(e);
+ if(zone<2){ /* 칼이 아닌 곳: 돌릴지·고를지·자를지는 손가락이 움직이는 걸 보고 정해요 */
+  if(turnId!==null)return;
+  turnId=e.pointerId;turning=false;turnX=e.clientX;turnY=e.clientY;turnYaw=yaw0;turnPiece=pickPiece(e);turnNear=zone===1;
+  try{cv.setPointerCapture(e.pointerId);}catch(err){}return;}
+ endTurn(); /* 다른 손가락이 도마를 돌리던 중이어도 칼을 잡으면 칼이 먼저예요 */
+ grab(e.pointerId,e.clientX,e.clientY,null);hand(e);
+});
+listen(cv,'pointermove',e=>{
+ if(e.pointerId===turnId){const dx=e.clientX-turnX,dy=e.clientY-turnY;
+  if(!turning){if(dx*dx+dy*dy<64)return;
+   if((turnPiece||turnNear||dy>0)&&Math.abs(dy)>Math.abs(dx)){ /* 아래로 긋는 건 어디서 시작해도 자르기(도마는 옆으로 끌 때만 돌아요): 과일 옆에서 쓱 내려 그어도 칼이 잡혀요 */const piece=turnPiece;turnId=null;turnPiece=null;turnNear=false;grab(e.pointerId,turnX,turnY,piece);hand(e);return;} /* 조각이나 칼 바로 옆을 누르고 아래로 끌면 처음 누른 자리부터 잡은 것으로 쳐서 예전과 똑같이 잘려요 */
+   turning=true;}
+  const v=turnYaw+dx*.006;yaw0=clamp(v,-YAWMAX,YAWMAX);if(v!==yaw0)turnX=e.clientX-(yaw0-turnYaw)/.006; /* 끝까지 돌린 뒤 반대로 끌면 바로 따라와요 */
+  need=true;kick();return;}
+ if(e.pointerId===activePointer)hand(e);});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])listen(cv,event,e=>{
+ if(e.pointerId===turnId){const piece=event==='pointerup'&&!turning?turnPiece:null;endTurn();if(piece){selectPiece(piece);hint.style.opacity=.3;} /* 움직이지 않고 뗐으면 예전처럼 조각 고르기 */return;}
+ if(e.pointerId!==activePointer)return;
+ const id=activePointer;
+ const fast=event==='pointerup'&&K.depth>=.45&&(e.clientY-grabY)/Math.max(1,performance.now()-grabT)>.5; /* 빠르게 쓱 내려 그은 한 번(초당 500px 넘게, 절반 넘게 눌림)도 끝까지 자른 걸로 쳐요. 천천히 썰면 예전처럼 끝까지 눌러야 해요 */
+ if(event==='pointerup'&&(K.depth>=.97||fast)&&!K.done&&(sliceAt(K.x)||selected)){K.depth=1;activePointer=null;K.finish=true;need=true;kick();}else release();
+ try{if(cv.hasPointerCapture(id))cv.releasePointerCapture(id);}catch(err){}
+});listen(window,'blur',release);
+
+
+
+// 쉬는 동안은 렌더링도 쉬어요.
+function step(dt){clock+=dt;let moving=false;
+const top=rTop(K.x),contact=clamp(1-top/K.up,.08,.9),d=K.depth;
+// Extra travel under pressure; each fruit has its own resistance and crack threshold.
+let penetration=d<=contact?d:contact+(1-contact)*Math.pow((d-contact)/(1-contact),1+F.resist*.8);
+const preparing=selected&&!selected.cuttable&&!K.done;
+const ty=preparing?K.up:K.up*(1-penetration);
+if(!K.touched)K.x+=(K.tx-K.x)*Math.min(1,dt*18);K.y+=(ty-K.y)*Math.min(1,dt*(K.on?22:9));
+kPivot.position.set(K.x,K.y+.02,K.z);knife.rotation.z=K.touched&&!K.done&&!reduced?Math.sin(clock*43)*.002:0;
+if(K.on&&K.grab&&!K.touched&&K.y<=top&&sliceAt(K.x)){K.touched=true;K.tx=K.x;touchFruit();}
+if(K.on&&K.grab&&!K.done&&K.touched){const progress=clamp(1-K.y/top,0,1);if(progress>.12&&K.stage==='contact'){K.stage='pressure';play('slice',.1,.21,.86);}
+const phase=Math.floor(clamp(progress,0,.99)*5);
+if(phase>K.phase){K.phase=phase;K.cracked=true;K.stage='micro-crack';play('crack',.09+phase*.025,.055+phase*.016,1.25-phase*.07);const s=sliceAt(K.x);if(s)fissure(s,K.x,progress);Hap.hit('LIGHT',90);}
+if(K.cracked){const s=sliceAt(K.x);if(s)fissure(s,K.x,progress);}
+if(K.depth>=.97&&K.y<.085){K.done=true;strike();if(K.finish)release();}}
+if(Math.abs(ty-K.y)>.002||Math.abs(K.tx-K.x)>.002)moving=true;
+const pdt=dt;
+if(physicsOn){let live=false;for(const s of slices){
+s.vo+=((s.target-s.off)*40-s.vo*11)*pdt;s.off+=s.vo*pdt;s.z+=(s.zTarget-s.z)*Math.min(1,pdt*5);s.vt+=((s.tiltT-s.tilt)*48-s.vt*10)*pdt;s.tilt=clamp(s.tilt+s.vt*pdt,-Math.PI/2,Math.PI/2);
+if(Math.abs(s.tiltT-s.tilt)<.002&&Math.abs(s.vt)<.01){s.tilt=s.tiltT;s.vt=0;}
+const rest=s.restY();s.vy-=9*pdt;s.y+=s.vy*pdt;if(s.y<rest){s.y=rest;s.vy=0;}
+if(s.landing&&!s.landed&&Math.abs(s.tiltT-s.tilt)<.07){s.landed=true;K.stage='settle';play('board',.2,.16,.9);play('glass',.23,.34,F.kind==='blueberry'?1.15:.9);Hap.hit('LIGHT',110);}
+s.place();if(Math.abs(s.target-s.off)+Math.abs(s.vo)+Math.abs(s.vt)+Math.abs(s.tiltT-s.tilt)+Math.abs(s.zTarget-s.z)>.004||Math.abs(s.y-rest)>.002)live=true;}
+for(let i=0;i<crumbs.length;i++){const o=crumbs[i];if(!o.rest){o.vy-=10*pdt;o.x=clamp(o.x+o.vx*pdt,-3.0,3.0);o.z=clamp(o.z+o.vz*pdt,-2.1,2.1);o.y+=o.vy*pdt;o.a+=o.spin*pdt;if(o.y<o.s*.6){if(!o.bounced&&clock-lastShardSound>.065){play('chip',.07,.12,1.2);lastShardSound=clock;}o.bounced=true;o.y=o.s*.6;o.vy*=-.26;o.vx*=.64;o.vz*=.64;o.spin*=.5;if(Math.abs(o.vy)<.15)o.rest=true;}live=true;}writeCrumb(o,i);}if(crumbs.length)shards.instanceMatrix.needsUpdate=true;physicsOn=live;moving=true;}
+if(boardTap){boardTap=false;play('board',.18,.12,.9);}
+if(breakTime>0){breakTime=Math.max(0,breakTime-dt);camera.zoom=1+.035*Math.sin(breakTime/.85*Math.PI);camera.updateProjectionMatrix();moving=true;}
+if(crackAge>0&&(!K.touched||K.done)){crackAge=Math.max(0,crackAge-dt);crackM.opacity=crackAge/.7*.8;moving=true;}
+if(glint>0){glint=Math.max(0,glint-dt);sparkles.forEach((s,i)=>{const piece=slices[i%slices.length];if(!piece){s.material.opacity=0;return;}const a=i*2.4+fruitIndex*.5,x=piece.xm,[y,z]=profile(x,a);s.position.set(0,y,z).applyAxisAngle(glintAxis,piece.tilt).add(piece.g.position);const wave=Math.max(0,Math.sin(clock*7+i*2));s.material.opacity=glint>0?wave*Math.min(1,glint*3)*.7:0;s.scale.setScalar((.045+wave*.08)*(reduced?0:1));});moving=true;}
+// A tiny camera drift moves real environment streaks while interacting, without idle rendering.
+const drift=!reduced&&K.on?Math.sin(clock*1.3)*.018:0;
+if(Math.abs(world.rotation.y-(yaw0+drift))>.0001){world.rotation.y+=(yaw0+drift-world.rotation.y)*Math.min(1,dt*12);moving=true;}
+knifeEnv.y=2*(yaw0+.52);
+if(K.on&&K.grab&&!K.done&&K.depth>.01)moving=true;
+if(moving)need=true;return moving;}
+function frame(now){rafId=0;if(!active())return;const elapsed=last?now-last:16.67,dt=Math.min(.033,elapsed/1000)||.016;last=now;const start=performance.now(),moving=step(dt);if(need){need=false;renderer.shadowMap.needsUpdate=true;renderer.render(scene,camera);}
+// Downgrade once under sustained load; retain transmission and absorption in both tiers.
+if(!thumb&&quality&&++frameSamples>30){frameCost+=Math.max(performance.now()-start,elapsed);if(++slowFrames>=60){if(frameCost/slowFrames>18.8){quality=0;renderer.transmissionResolutionScale=.4;resize();}slowFrames=0;frameCost=0;}}
+if(moving)kick();else last=0;}
+function kick(){if(!rafId&&active())rafId=requestAnimationFrame(frame);}
+function resize(){if(!alive)return;const w=innerWidth||1,h=innerHeight||1;renderer.setPixelRatio(Math.min(devicePixelRatio||1,quality?1.6:1,Math.sqrt((quality?1100000:520000)/(w*h))));renderer.setSize(w,h,false);camera.aspect=w/h;const d=Math.max(12.0,7.15/camera.aspect);camera.position.set(0,d*.44,d*.898);camera.lookAt(0,1.0,0);camera.updateProjectionMatrix();camera.updateMatrixWorld();kitchenBackdrop();need=true;kick();}
+function state(){if(!active()){release();cancelAnimationFrame(rafId);rafId=0;last=0;silence();if(ac?.state==='running')ac.suspend().catch(()=>{});}else{last=0;need=true;kick();}}
+listen(window,'resize',resize);document.fonts?.ready?.then(()=>{if(alive){kitchenBackdrop();need=true;kick();}}); /* 글꼴이 늦게 오면 제목 폭이 바뀌어 창문 자리를 다시 잡아요 */listen(document,'visibilitychange',state);listen(document,'slimeappstate',state);try{if(P0){listen(P0.document,'visibilitychange',state);listen(P0.document,'slimeappstate',state);}}catch(e){}
+function dispose(){if(!alive)return;alive=false;cancelAnimationFrame(rafId);rafId=0;abort.abort();listeners.splice(0).forEach(off=>off());unsubscribeSound();silence();lastB=null;slices.forEach(s=>s.kill());slices=[];selected=null;decor.length=0;shards.dispose();crackG.dispose();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());envTarget.dispose();sun.shadow.dispose();palettes.clear();textures.clear();materials.clear();geometries.clear();crumbs.length=0;Object.values(bufs).forEach(a=>a.length=0);try{out?.disconnect();ac?.close().catch(()=>{});window.slimeAudioDispose?.();}catch(e){}scene.clear();renderer.dispose();}
+window.slimeDispose=dispose;listen(window,'pagehide',e=>{if(e.persisted){release();cancelAnimationFrame(rafId);rafId=0;last=0;silence();if(ac?.state==='running')ac.suspend().catch(()=>{});}else dispose();});listen(window,'pageshow',()=>{if(alive)state();});listen(cv,'webglcontextlost',e=>{e.preventDefault();dispose();toyFail('장난감을 열지 못했어요');});
+resize();const chosen=Number(params.get('fruit'));if(Number.isInteger(chosen)&&chosen>=0&&chosen<fruits.length)fruitIndex=chosen-1;reset();
+if(thumb){if(fruitIndex!==0){fruitIndex=0;reset(false);}K.x=K.tx=0;strike();K.y=K.up;for(let i=0;i<220;i++)step(1/60);glint=0;breakTime=0;camera.zoom=1.08;camera.updateProjectionMatrix();sparkles.forEach(s=>s.material.opacity=0);need=true;}
+__mk('preRender');renderer.render(scene,camera);__mk('postRender');try{P0?.slimeToyReady?.();}catch(e){}if(params.has('showt'))setTimeout(()=>{const d=document.createElement('pre');d.style.cssText='position:fixed;left:6px;top:120px;z-index:99999;background:#fff;font:12px monospace;padding:6px;white-space:pre-wrap;width:240px';d.textContent=window.__t.join('\n');document.body.appendChild(d);},600);
+if(params.has('dev'))window.__glassfruit={K,screen,reset,strike,step,get quality(){return quality;},get stage(){return K.stage;},get fruit(){return F.name;},get count(){return count;},select:i=>selectPiece(slices[i]),get pieces(){return slices.map(s=>({x0:s.x0,x1:s.x1,x:s.xm+s.off,w:s.w,y:s.y,z:s.z,tilt:s.tilt,cuttable:s.cuttable,berry:s.berry}));},get crumbs(){return crumbs.length;},set yaw(v){yaw0=v;need=true;kick();},get yaw(){return yaw0;},get turn(){return world.rotation.y;},get kitchen(){return kitchenKey;},onKnife:(x,y)=>onKnife({clientX:x,clientY:y}),zone:(x,y)=>knifeZone({clientX:x,clientY:y}),get audio(){return Object.fromEntries(Object.entries(bufs).map(([k,v])=>[k,v.length]));},get voices(){return voices.size;},get alive(){return alive;},get raf(){return rafId;},get render(){return{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures};}};
+</script>
+<script src="emoji-art.js"></script>
+</body>
+</html>

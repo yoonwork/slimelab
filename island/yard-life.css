@@ -1,0 +1,111 @@
+.island-sheet.over{inset:auto 2% 2%;height:auto;max-height:88%;border:3px solid #bb7989;border-radius:15px;background:#fff6e7;box-shadow:inset 0 0 0 2px #ffdee4,0 2px 0 #902747}
+.island-sheet .page{padding:7px 8px;min-height:0;overflow:auto;justify-content:flex-start;gap:5px}
+.island-sheet .x{width:26px;height:26px;min-height:0;right:3px;top:2px;font-size:14px}
+.sheet-title{color:#792845;letter-spacing:.5px}
+.sheet-tabs,.sheet-foot{display:flex;justify-content:center;gap:4px;flex-wrap:wrap}
+.sheet-tabs:empty,.sheet-foot:empty{display:none}
+.sheet-tabs .key,.sheet-foot .key,.favours .key{min-width:30px;min-height:25px;padding:0 2px;font-size:11px;border-width:3px 5px 6px}
+.sheet-grid{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;min-height:0;overflow:auto}
+.sheet-tile{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:3px;border:1.5px solid #c38d96;border-radius:8px;background:#fffaf2;color:#87264c;line-height:1.15}
+.sheet-tile img{display:block;width:100%;height:clamp(28px,6vh,58px);object-fit:contain;image-rendering:pixelated}
+.sheet-tile strong{overflow-wrap:anywhere;border-radius:4px;background:#fbe0de;width:100%;padding:2px 0;font-size:12px}
+.sheet-tile:disabled{cursor:default}.sheet-tile.locked img{filter:brightness(0) saturate(0);opacity:.28}
+.sheet-grid .jel{width:15px;height:13px;vertical-align:middle}
+.island-sheet.favours{background:#db9a57;border-color:#8b5038}
+.favours .sheet-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.favours .sheet-tile{width:100%;height:auto}.favours .sheet-tile strong{line-height:1.45}
+.settings .sheet-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.over.gifts .sheet-foot .key{font-size:15px;min-width:90px;min-height:34px}
+body:has(.over.cart) .stage{overflow:visible}
+.over.cart{top:calc(100% + 6px);bottom:auto;left:-2px;right:-2px;max-height:min(27dvh,215px);z-index:8}
+.cart .sheet-title{display:none}.cart .sheet-foot .key{border:0;background:transparent;min-height:15px}
+.cart .sheet-tile img{height:clamp(22px,4.8dvh,47px)}
+.cart .page{padding:4px 10px}.cart .sheet-tabs{padding-right:21px}
+@media(max-height:650px){.over.cart{max-height:33dvh}.cart .sheet-grid{gap:2px}.cart .sheet-tile img{height:22px}}
+body:has(.island-sheet:not([hidden])) #acts{visibility:hidden}
+.favours .sheet-title{background:#ffe8bd;border:2px solid #aa6139;border-radius:12px;padding:1px 14px}
+.island-sheet.favours{background:repeating-linear-gradient(0deg,#d79452 0 5px,#dca25e 5px 9px,#cc8348 10px);box-shadow:inset 0 0 0 3px #edbb7a,0 3px 0 #884e36}
+@media(max-height:650px){body:has(.over.cart) #talk{display:none!important}body:has(.over.cart) .stage{margin-top:0}}
+
+.wrap{--pad-h:141px;padding-inline:6px;gap:6px} /* 11/26 분홍 게임 패드(십자키+XYAB): 높이 141 */
+.bar{max-width:none}
+.stage,body:has(.over.cart) .stage{width:100%;flex:1;min-height:0;aspect-ratio:auto;margin:0;overflow:hidden}
+.talk{position:absolute;z-index:3;top:66px;left:50%;transform:translateX(-50%);width:calc(100% - 32px);pointer-events:none}
+.acts{position:absolute;bottom:calc(var(--pad-h) + 50px);left:50%;transform:translateX(-50%);z-index:4;min-height:0;width:calc(100% - 20px);flex-wrap:wrap;align-items:center;pointer-events:none}
+.acts>*{pointer-events:auto}.acts:empty{display:none}.acts .key{min-width:64px;min-height:34px;font-size:13px}
+.pad{flex:none;margin:0}
+.decoacts{background:#fff6e8f5;border:2px solid #b8728d;border-radius:12px;padding:4px;gap:3px}
+.bag{width:100%;padding:1px;gap:3px}.bagi{width:46px;height:46px}.bagi[aria-pressed=true]{border:3px solid #ba396c;background:#ffdae7}.bagi:disabled{opacity:.46}
+#itemActions,#weather,#receipt{position:absolute;z-index:2}
+#itemActions{display:flex;gap:2px;transform:translate(-50%,-100%)}#itemActions[hidden],#receipt[hidden]{display:none}
+#itemActions button,#receipt,#weather{background:#fff7e8;color:#813252;border:1px solid #ac7480;border-radius:7px;padding:3px 6px;font-size:12px;min-width:0;min-height:24px}
+#weather{top:5px;right:6px;pointer-events:none}#receipt{top:18%;left:50%;transform:translateX(-50%);z-index:14;display:flex;align-items:center;white-space:nowrap}#receipt img{width:30px;height:30px;object-fit:contain}
+.wrap .over.island-sheet,.wrap .over.diyc{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(94%,520px);height:min(340px,82%);max-height:none;box-sizing:border-box}
+.over.cart .sheet-title{display:block}.over.cart .sheet-grid{flex:1;grid-auto-rows:minmax(62px,1fr)}.cart .sheet-tile img{height:clamp(30px,7dvh,70px);min-height:0;flex:1;max-height:76px}
+.cart .sheet-tile.locked img{filter:grayscale(.45);opacity:.7}.sheet-foot{align-items:center;min-height:28px}.sheet-grid{align-content:start}.sheet-grid img{max-width:100%}
+.over.diyc .page{background:#fff4df}.over.diyc .diy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:95%;overflow:auto}.over.diyc .mk>img{height:clamp(42px,9dvh,85px)}
+.over.welcome .sheet-grid,.over.friend .sheet-grid{display:flex;flex:1;align-items:center;justify-content:center}.welcome .sheet-tile img,.friend .sheet-grid>img{width:110px;height:110px;object-fit:contain}
+body:has(.over:not([hidden])) #acts{visibility:hidden}
+@media(orientation:landscape){.wrap{padding-right:155px;padding-top:5px;padding-bottom:6px}.bar{position:absolute;right:5px;top:5px;width:141px;flex-wrap:wrap;justify-content:center;gap:3px}.bar h1{display:none}.pad{position:absolute;right:4px;bottom:6px;width:147px;flex-direction:column;gap:2px;padding:6px 8px 9px;border-radius:18px 18px 24px 24px;--dc:33px;--bc:35px}.acts{left:calc((100% - 150px)/2);width:min(450px,calc(100% - 170px));bottom:12px}.talk{left:calc((100% - 150px)/2);top:14px;width:min(380px,65%)}}
+@media(max-width:360px){.wrap{--pad-h:129px}.pad{--dc:36px;--bc:38px;padding-inline:14px}.bagi{width:40px;height:40px}.talk{top:55px}}
+/* 12/09 안드로이드만: 조작판을 화면 끝에서 32dp 띄워 갤럭시 뒤로 제스처와 안 겹치게 */
+@media(max-width:360px) and (orientation:portrait){html.and-edge .pad{padding-inline:26px}}
+.bar .key small{display:block;font-size:9px;line-height:1.1;margin-top:2px}.bar:has(#decoBtn:not([hidden])) #weather{margin-inline-start:auto}
+body:has(.talk:not([hidden])) #weather{top:76px}
+#receipt .key{min-height:24px;min-width:0;font-size:11px;border-width:2px 4px 5px;padding:0 3px}
+@media(orientation:landscape){body:has(.talk:not([hidden])) #weather{top:5px}}
+.talk[data-chapter] p::before{content:attr(data-chapter)}
+.talk[data-chapter]::before{content:attr(data-chapter);position:absolute;top:-3px;left:65px;color:#943454;background:#fff4d8;border-radius:4px;padding:1px 5px;font-size:10px}
+.talk[data-chapter] p{padding-top:12px}
+body:has(.over:not([hidden])) #talk{visibility:hidden}
+.over.gifts .sheet-grid{flex:1;align-content:center}.over.cart .sheet-foot{flex:none}.over.diyc .page{padding:15px 10px;box-sizing:border-box}
+.over.cart .sheet-grid:empty{background:url(art/shop/09-14.webp) center/58px auto no-repeat;opacity:.5}
+
+.over[hidden]{display:none!important}
+@media(orientation:portrait){.inside-room .stage{width:min(100%,calc(100dvh - 180px));flex:none;aspect-ratio:1;margin-block:auto}}
+.inside-room #weather{display:none}
+.stage #talk{top:8px;left:50%;width:calc(100% - 28px);max-width:440px}
+#rating{position:absolute;left:6px;top:5px;padding:3px 7px;background:#fff8db;color:#a56319;border:1px solid #b58e57;border-radius:6px;z-index:2;pointer-events:none}
+.decoacts .key.climate-button{min-width:32px;font-size:16px}
+.map-places{display:flex;gap:4px;max-width:100%;overflow-x:auto;padding:2px}.map-places .key{flex:none}
+
+.wrap .over.gifts,.wrap .over.cart[data-market="field"]{height:auto;max-height:90%}
+.over.gifts .sheet-grid,.over.cart[data-market="field"] .sheet-grid{flex:0 1 auto;grid-auto-rows:auto}
+.over.cart[data-market="field"] .sheet-grid:empty{height:52px;flex:none}
+#weather{font:22px/1.1 system-ui;padding:4px 6px;background:#fffdf4;border:2px solid #91566b}
+.acts .key.skip{font-size:10px;min-width:42px;padding-inline:1px;border-width:3px 4px 6px}
+@media(orientation:portrait){
+ .inside-room .stage{width:100%;height:auto;flex:1;min-height:0;margin:0;aspect-ratio:auto}
+ .inside-room .wrap{--pad-h:141px}
+}
+#levelBadge{flex:none;width:34px;height:34px;padding:3px;border:1px solid #925773;border-radius:50%;background:conic-gradient(#e56990 var(--progress),#edcfdb 0);color:#71304d}
+#levelBadge b{display:grid;place-items:center;height:100%;border-radius:50%;background:#fff7e8;font-size:13px}
+.bar #purse{margin-left:0}
+@media(max-width:440px){.bar{gap:3px}.bar #levelBadge{margin-left:auto}}
+@media(max-width:360px){.bar .key{min-width:38px}.bar #home{margin-right:0}}
+.over.room-preview .page{padding:0;width:100%;height:100%;justify-content:center}
+.preview-scene{position:relative;width:min(100%,80dvh);max-height:100%;aspect-ratio:1}
+.preview-scene img{display:block;width:100%;height:100%;object-fit:contain}
+.preview-scene canvas{position:absolute;left:43%;bottom:20%;width:14%;height:auto}
+.gift-road .sheet-tile.next{outline:2px solid #b35673;outline-offset:-2px;background:#ffe6c4}
+.gift-pictures{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;flex:1;width:100%}
+.gift-pictures:has(img:nth-child(2)) img{width:32%;height:22px}
+
+/* 12/09 갤럭시 좁은 폭: 낱말 중간에서 끊기지 않게 */
+.sheet-tile strong{word-break:keep-all;overflow-wrap:break-word}
+/* 12/09 갤럭시 300 폭: 위 줄 단추(지도)가 화면 밖으로 나가던 것 */
+@media (max-width:340px){.bar{gap:3px}.bar .key{min-width:0;width:33px;padding-left:0;padding-right:0}.bar .purse{font-size:12px;padding:0 5px}.bar #levelBadge{display:none}}
+/* 12/09 사용자: 위 줄 단추는 글자 없이 그림만(꾸미/기 줄바꿈), 지도는 리본처럼 보여서 접힌 지도 그림으로 */
+.bar .key small{display:none!important}
+.bar .key{display:grid;place-items:center}
+.bar .key svg{width:20px;height:20px}
+#bagBtn img{width:25px;height:25px;margin:0 auto}
+#mapBtn img{display:block;width:26px;height:20px;margin:0 auto;object-fit:contain}
+/* 좁은 폰: 그림이 키캡 하얀 면을 넘던 것 → 옆 테두리 줄이고 그림도 하얀 면 안으로 */
+@media (max-width:340px){.bar .key{border-width:5px 5px 11px}#bagBtn img{width:19px;height:19px}#mapBtn img{width:19px;height:15px}.bar .key svg{width:16px;height:16px}}
+/* 12/09 검토: 가방·메뉴·꾸미기 단추가 다 열리고 젤리가 다섯 자리면 윗줄이 폰 폭(375~402)보다 넓어져 섬 전체보기 단추가 화면 밖으로 잘렸어요 → 그럴 때만 단추 폭·사이를 살짝 줄여요 */
+@media (max-width:430px){.bar:has(#decoBtn:not([hidden])){gap:2px}.bar:has(#decoBtn:not([hidden])) .key{min-width:38px}}
+
+/* 12/09 사용자 '좀 위로 올려도될듯': 아래 단추 줄을 28px→50px 위로(마당 테두리에 걸치지 않게) */
+
+/* 12/10 X = 도구 고르기: 들고 있는 도구는 분홍 칸, 없는 도구는 흐리게 */
+.over.island-sheet.tools{height:auto}.island-sheet.tools .page{padding-bottom:10px}.island-sheet.tools .sheet-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.island-sheet.tools .sheet-tile img{height:clamp(44px,9vh,76px)}.island-sheet.tools .sheet-tile.on{border-color:#c0306c;background:#fde3ec;box-shadow:0 0 0 1px #c0306c}.island-sheet.tools .sheet-tile.locked strong{visibility:hidden}

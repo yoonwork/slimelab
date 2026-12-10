@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>SLIME LAB</title>
+  <style>
+    html,body{margin:0;height:100%;overflow:hidden;background:#f7e6e4;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;font-family:ui-monospace,Consolas,"Noto Sans KR",monospace;color:#85255f}
+    *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+    canvas{display:block;width:100%;height:100%;touch-action:none}
+    .bar{position:fixed;left:0;right:0;top:max(14px,env(safe-area-inset-top));display:flex;justify-content:space-between;padding:0 16px;pointer-events:none;z-index:5}
+    .bar button{pointer-events:auto;font:inherit;font-weight:800;border:3px solid #ae387e;background:#ff9fd0;color:#fff;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 4px 0 #c795cb;border-radius:0;padding:8px 12px;min-width:46px;min-height:46px;display:flex;align-items:center;justify-content:center}
+    .bar .pixel-icon{width:22px;height:22px}
+    .hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 56px);font:700 13px/1.2 'Galmuri11',system-ui,sans-serif;background:#fff;border:2px solid #ae387e;padding:6px 12px;white-space:normal;text-align:center;box-sizing:border-box;width:max-content;max-width:calc(100vw - 116px);transition:opacity .3s;pointer-events:none}
+    .chips{position:fixed;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:flex;justify-content:center;z-index:5;pointer-events:none}
+    .chips button{pointer-events:auto;position:relative;appearance:none;-webkit-appearance:none;border:0;background:none;padding:0;width:42px;height:44px;display:grid;place-items:center;touch-action:manipulation}
+    .chips i{display:block;width:26px;height:26px;border-radius:50%;box-shadow:inset -2px -3px 4px rgba(60,30,30,.22),inset 2px 2px 3px rgba(255,255,255,.45),0 1px 2px rgba(70,50,40,.35);transition:transform .15s}
+    .chips button.on i{transform:scale(1.12)}
+    .chips button.on::after{content:"";position:absolute;left:50%;top:50%;width:36px;height:36px;margin:-20px 0 0 -20px;border:2px solid #85255f;border-radius:50%;pointer-events:none}
+    @media (max-width:380px){.hint{font-size:12px}}
+    html[lang=ko] .hint{word-break:keep-all}
+    @media (max-width:359px){.chips{right:58px}.hint{left:calc(50% - 29px);max-width:calc(100vw - 74px)}}
+    body.thumb>*:not(canvas){display:none!important}
+    @font-face{font-family:'Galmuri11';font-weight:700;src:url('fonts/Galmuri11-Bold.woff2') format('woff2')}
+  </style>
+  <script src="i18n-strings.js"></script>
+  <script>
+  // 이 장난감에서 새로 쓰는 말만 번역표에 보태요(이 페이지 안에서만 써요).
+  { const rows = { '원래 색': ['Original color','もとの色','原来的颜色','原本的顏色','Color original','Couleur d’origine','Originalfarbe','Cor original','Warna asli','Màu gốc'] }, langs = ['en','ja','zh-Hans','zh-Hant','es','fr','de','pt','id','vi'];
+    window.SLIME_STRINGS ||= {}; for (const [key, values] of Object.entries(rows)) langs.forEach((lang, i) => { const d = window.SLIME_STRINGS[lang] ||= {}; if (!d[key]) d[key] = values[i]; }); }
+  </script>
+  <script src="i18n.js"></script><script src="sound-setting.js"></script><script src="audio-unmute.js"></script><script src="orbit-zoom.js"></script>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="bar"><button id="back" aria-label="홈으로">⌂</button><button id="kind" aria-label="다른 큐브" style="font-size:20px;padding:0 8px">🍓</button><button id="snd" aria-label="소리">♫</button></div>
+  <div class="hint" id="hint">꾹 눌러 보세요. 자국이 천천히 돌아와요</div>
+  <div class="chips" id="chips"></div>
+<script src="pixel-icons.js"></script>
+<script>
+{ const I = window.PixelIcons; if (I) I.apply(document.getElementById('back'), 'home'); SlimeSound.button(document.getElementById('snd'));
+  const h = document.getElementById('hint'); if (window.I18N && I18N.lang !== 'ko' && I18N.t) h.textContent = I18N.t('꾹 눌러 보세요. 자국이 천천히 돌아와요');
+  document.getElementById('back').onclick = () => { try { if (parent !== window && parent.closeBall) return parent.closeBall('home'); } catch (e) {} history.back(); }; }
+</script>
+<script type="module">
+// 젤리 큐브(3D): 말랑한 젤리 정육면체. 누르면 손가락 모양으로 쏙 파이고 둘레가 볼록해졌다가, 몇 초에 걸쳐 천천히 돌아와요(진짜 말랑이처럼).
+// kind=jelly: 진한 산딸기빛 젤리. kind=apple: 얼음처럼 맑은 젤리 속에 빨간 사과와 기포가 떠 있어요(꼭지는 위로 삐죽 나와요).
+import * as THREE from './three.module.min.js';
+const P0 = window.parent !== window ? window.parent : null, cv = document.getElementById('c'), Q = new URLSearchParams(location.search);
+const KIND = Q.get('kind') === 'apple' ? 'apple' : 'jelly', APPLE = KIND === 'apple', THUMB = Q.has('thumb'); if (THUMB) document.body.classList.add('thumb');
+// ---- 색깔 세트: 같은 큐브를 색깔별로 모아요 ----
+// 젤리: col 겉빛, att·dist 속으로 갈수록 빛을 먹는 색(가운데는 진하고 모서리는 맑아요), sheen 겉에 도는 윤기, glow 큐브를 지난 빛이 바닥에 맺히는 색
+// 사과 얼음: ice 얼음에 살짝 든 색, glow 바닥에 모이는 빛, skin 속에 든 과일 껍질 색(아래→위 그러데이션 7칸, 결 줄무늬 어두운·밝은 색, 얼룩 밝은·어두운 색, 숨구멍 점 색)
+const SETS = APPLE ? [
+  { id: 'orig', n: '원래 색', chip: 'radial-gradient(circle at 50% 56%,#d42a3a 0,#d42a3a 34%,#e6f0f6 40%)', ice: [.84, .94, 1], dist: 2.6, glow: 0xffffff, skin: { st: ['#d9a23c', '#d9542a', '#db2230', '#c8152a', '#a40e1e', '#9a6a1f', '#b9b04a'], dk: '120,6,20', lt: '245,130,80', bl: '255,90,60', bd: '80,0,12', be: '70,0,10', dot: [250, 200, 150] } },
+  { id: 'purple', n: '보라', chip: '#a57be0', ice: [.8, .72, 1], dist: .4, glow: 0xe2d6ff, skin: { st: ['#c9a2dc', '#a56fd2', '#8a4cc6', '#7439b2', '#5b2b94', '#7a5a3a', '#b9b04a'], dk: '58,18,112', lt: '204,160,244', bl: '178,120,240', bd: '44,10,86', dot: [226, 206, 250] } },
+  { id: 'yellow', n: '노랑', chip: '#f4cb48', ice: [1, .965, .79], dist: .4, glow: 0xfff0c0, skin: { st: ['#e6c552', '#efc63c', '#f4cf40', '#efc231', '#dcaa28', '#a98a2a', '#b9b04a'], dk: '196,138,22', lt: '255,242,160', bl: '255,214,96', bd: '168,116,12', dot: [150, 112, 60] } },
+  { id: 'pink', n: '분홍', chip: '#f48db6', ice: [1, .78, .86], dist: .4, glow: 0xffdce8, skin: { st: ['#f4d58c', '#f6a482', '#f67d98', '#ef628c', '#da4c7a', '#a9762f', '#b9b04a'], dk: '192,42,92', lt: '255,196,176', bl: '255,150,170', bd: '150,24,70', dot: [255, 226, 200] } },
+  { id: 'blue', n: '파랑', chip: '#78b0ec', ice: [.66, .84, 1], dist: .4, glow: 0xd4e8ff, skin: { st: ['#aad6f0', '#72b5ec', '#4c92e2', '#3d7ad4', '#2d5eb6', '#6a6a4a', '#b9b04a'], dk: '20,52,132', lt: '156,204,252', bl: '110,170,250', bd: '14,36,100', dot: [214, 232, 252] } },
+  { id: 'mint', n: '민트', chip: '#80d4b9', ice: [.68, .96, .84], dist: .4, glow: 0xd6ffec, skin: { st: ['#d2dc66', '#aad44e', '#8fcc46', '#7dc440', '#63ab32', '#8a8a2a', '#b9b04a'], dk: '58,132,32', lt: '218,242,136', bl: '176,226,96', bd: '40,104,22', dot: [240, 250, 204] } }
+] : [
+  { id: 'orig', n: '원래 색', chip: '#dc2e62', col: 0xffd9e4, att: [.8, .07, .3], dist: .46, sheen: 0xff7aa6, glow: 0xff2f74, gop: .55 },
+  { id: 'purple', n: '보라', chip: '#a57be0', col: 0xead9ff, att: [.795, .66, .92], dist: .46, sheen: 0xb79cff, glow: 0x9a55ff, gop: .5 },
+  { id: 'yellow', n: '노랑', chip: '#f4cb48', col: 0xfff3c4, att: [.994, .9, .36], dist: .46, sheen: 0xffe08a, glow: 0xffc21f, gop: .5 },
+  { id: 'pink', n: '분홍', chip: '#f48db6', col: 0xffdfe9, att: [.985, .7, .81], dist: .46, sheen: 0xffa6c6, glow: 0xff5c9a, gop: .5 },
+  { id: 'blue', n: '파랑', chip: '#78b0ec', col: 0xd9efff, att: [.55, .8, .97], dist: .46, sheen: 0x9cc8ff, glow: 0x2f8dff, gop: .5 },
+  { id: 'mint', n: '민트', chip: '#80d4b9', col: 0xd9ffee, att: [.625, .89, .84], dist: .46, sheen: 0x9cf0cc, glow: 0x2fd79f, gop: .5 }
+];
+const CKEY = APPLE ? 'slime-lab-applecube-color' : 'slime-lab-jellycube-color'; let colorIdx = 0;
+{ let id = Q.get('color'); if (!id) { try { id = localStorage.getItem(CKEY); } catch (e) {} } const i = SETS.findIndex(k => k.id === id); if (i > 0) colorIdx = i; }
+function toyFail(msg) { if (toyFail.done) return; toyFail.done = 1; try { if (P0 && P0.slimeToyFail) return P0.slimeToyFail(msg); } catch (e) {} try { if (P0 && P0.closeBall) return P0.closeBall(); } catch (e) {} try { location.replace('index.html'); } catch (e) {} }
+let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); } catch (e) { toyFail('장난감을 열지 못했어요'); throw e; }
+renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const BG = APPLE ? ['#eef3f6', '#d9e3ea'] : ['#f9ece9', '#ead2cf'];
+document.documentElement.style.background = document.body.style.background = BG[0];
+{ const b = document.getElementById('kind'); b.textContent = APPLE ? '🍎' : '🍓'; b.setAttribute('aria-label', '다른 큐브'); b.onclick = () => { const q = new URLSearchParams(location.search); q.set('kind', APPLE ? 'jelly' : 'apple'); q.delete('color'); location.replace(location.pathname + '?' + q); }; }
+
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, .1, 80);
+// ---- 배경: 천처럼 은은한 그러데이션 방 + 바닥(그림자 받음). 젤리가 뒤를 굴절해 보여 줘야 해서 불투명 물체로 만들어요 ----
+{ const c = document.createElement('canvas'); c.width = 4; c.height = 256; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, BG[0]); gr.addColorStop(.5, BG[0]); gr.addColorStop(1, BG[1]); g.fillStyle = gr; g.fillRect(0, 0, 4, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(30, 32, 16), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, toneMapped: false }))); }
+const floor = new THREE.Mesh(new THREE.CircleGeometry(29, 64), new THREE.MeshStandardMaterial({ color: new THREE.Color(BG[1]).lerp(new THREE.Color(BG[0]), .25), roughness: .95 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -.9; floor.receiveShadow = true; scene.add(floor);
+// ---- 반사용 환경: 창문 같은 밝은 사각 조명들(젤리 표면에 반짝이는 하이라이트가 생겨요) ----
+{ const env = new THREE.Scene(), room = new THREE.Mesh(new THREE.BoxGeometry(20, 12, 20), new THREE.MeshBasicMaterial({ color: APPLE ? 0x6a7680 : 0x76605f, side: THREE.BackSide })); env.add(room);
+  const panel = (w, h, x, y, z, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(k, k, k), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m); };
+  panel(7, 4, -4, 5.5, 4, 9); panel(3, 6, 8, 1, 3, 5); panel(5, 2, 0, 5.9, -6, 4); panel(10, 1.2, 0, -5.5, 0, 1.4); panel(2.2, 2.2, -9, 1.5, -2, 3);
+  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(env, .02).texture; pm.dispose(); }
+scene.add(new THREE.HemisphereLight(0xffffff, APPLE ? 0xc9d4dc : 0xe8c8c4, .55));
+const HB = .9, RR = APPLE ? .13 : .2, NS = APPLE ? 44 : 54;
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(-2.5, 6, 3.5); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 6; Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 15 }); sun.shadow.bias = -.0008; scene.add(sun);
+sun.shadow.intensity = APPLE ? .42 : .55; // 맑은 물체는 그림자가 옅어요
+let glowMat = null;
+{ // 빛 번짐 그림은 숫자로 직접 만들어요(그림판 그러데이션을 더하기 섞기로 쓰면 아이폰에서 점이 튀어요). 가운데 1 → 35% 지점 .55 → 가장자리 0
+  const S = 128, d = new Uint8Array(S * S * 4); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const r = Math.hypot(x + .5 - S / 2, y + .5 - S / 2) / (S / 2), a = r < .35 ? 1 - r / .35 * .45 : r < 1 ? .55 * (1 - (r - .35) / .65) : 0, o = (y * S + x) * 4; d[o] = d[o + 1] = d[o + 2] = 255; d[o + 3] = Math.round(a * 255); }
+  const t = new THREE.DataTexture(d, S, S, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+  const L = sun.position.clone().normalize(), k = (HB + .9) / L.y, cx = -L.x * k * .62, cz = -L.z * k * .62; // 큐브 몸을 지난 빛이 모이는 자리(그림자 안쪽)
+  glowMat = new THREE.MeshBasicMaterial({ map: t, color: APPLE ? 0xffffff : 0xff2f74, transparent: true, opacity: APPLE ? .5 : .55, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), glowMat);
+  glow.rotation.x = -Math.PI / 2; glow.position.set(cx, -.895, cz); glow.scale.set(APPLE ? 1.3 : 2.1, APPLE ? 1 : 1.6, 1); glow.rotation.z = Math.atan2(cz, cx); scene.add(glow); }
+
+// ---- 젤리 몸통: 모서리가 둥근 정육면체. 면마다 잘게 나누고 같은 자리 점은 하나로 합쳐 매끈하게 이어져요 ----
+const body = (() => { const box = new THREE.BoxGeometry(2, 2, 2, NS, NS, NS), p = box.attributes.position, map = new Map(), pos = [], nrm = [], idx = [], remap = new Int32Array(p.count), v = new THREE.Vector3(), cl = new THREE.Vector3(), inner = HB - RR;
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).multiplyScalar(HB); cl.set(THREE.MathUtils.clamp(v.x, -inner, inner), THREE.MathUtils.clamp(v.y, -inner, inner), THREE.MathUtils.clamp(v.z, -inner, inner)); const d = v.clone().sub(cl); if (d.lengthSq() < 1e-12) d.set(Math.sign(v.x) * (Math.abs(v.x) >= HB - 1e-6), Math.sign(v.y) * (Math.abs(v.y) >= HB - 1e-6), Math.sign(v.z) * (Math.abs(v.z) >= HB - 1e-6)); d.normalize(); const q = cl.clone().addScaledVector(d, RR);
+    const key = `${Math.round(q.x * 1e4)},${Math.round(q.y * 1e4)},${Math.round(q.z * 1e4)}`; let j = map.get(key); if (j === undefined) { j = pos.length / 3; map.set(key, j); pos.push(q.x, q.y, q.z); nrm.push(d.x, d.y, d.z); } remap[i] = j; }
+  for (let i = 0; i < box.index.count; i++) idx.push(remap[box.index.getX(i)]);
+  // 진짜 젤리처럼: 면 가운데가 살짝 부풀고(베개처럼), 무게 때문에 아래쪽이 조금 퍼지고, 표면이 아주 살짝 고르지 않아요. 얼음은 거의 반듯하게
+  const bulge = APPLE ? .012 : .045, sag = APPLE ? 0 : .05, wob = APPLE ? .003 : .011, ph = [Math.random() * 6, Math.random() * 6, Math.random() * 6];
+  for (let i = 0; i < pos.length; i += 3) { const x = pos[i], y = pos[i + 1], z = pos[i + 2], ax = Math.abs(x) / HB, ay = Math.abs(y) / HB, az = Math.abs(z) / HB;
+    const fx = ax > .97 ? (1 - ay * ay) * (1 - az * az) : 0, fy = ay > .97 ? (1 - ax * ax) * (1 - az * az) : 0, fz = az > .97 ? (1 - ax * ax) * (1 - ay * ay) : 0;
+    const n3 = Math.sin(x * 3.1 + ph[0]) * Math.sin(y * 2.7 + ph[1]) * Math.sin(z * 3.4 + ph[2]) + .5 * Math.sin(x * 6.3 + y * 5.1 + ph[2]) * Math.sin(z * 5.7 + ph[0]);
+    const sp = 1 + sag * Math.max(0, -y / HB) ** 1.5; pos[i] = x * sp + Math.sign(x) * bulge * fx + nrm[i] * wob * n3; pos[i + 1] = y + Math.sign(y) * bulge * fy * (y > 0 ? 1 : .3) + nrm[i + 1] * wob * n3; pos[i + 2] = z * sp + Math.sign(z) * bulge * fz + nrm[i + 2] * wob * n3; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); g.setIndex(idx); g.computeVertexNormals(); box.dispose(); return g; })();
+const VN = body.attributes.position.count, REST = Float32Array.from(body.attributes.position.array), RN = Float32Array.from(body.attributes.normal.array), DISP = new Float32Array(VN);
+const mat = APPLE
+  ? new THREE.MeshPhysicalMaterial({ color: 0xffffff, transmission: 1, thickness: .4, ior: 1.07, roughness: .02, attenuationColor: new THREE.Color(.84, .94, 1), attenuationDistance: 2.6, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1.45, specularIntensity: 1, depthWrite: false })
+  : new THREE.MeshPhysicalMaterial({ color: 0xffd9e4, transmission: 1, thickness: 1, ior: 1.36, roughness: .05, attenuationColor: new THREE.Color(.8, .07, .3), attenuationDistance: .46, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.35, specularIntensity: 1, sheen: .25, sheenColor: new THREE.Color(0xff7aa6), sheenRoughness: .4 });
+// 젤리: 빛이 들어와 꺾인 뒤 상자를 나갈 때까지의 길이를 점마다 계산해 두께로 써요(가운데는 길어서 진한 자줏빛, 모서리·귀퉁이는 짧아서 맑은 분홍)
+if (!APPLE) mat.onBeforeCompile = sh => { sh.uniforms.uHB = { value: HB + .05 }; const tf = THREE.ShaderChunk.transmission_fragment.replace('vec4 transmitted = getIBLVolumeRefraction(', `{ mat4 iM = inverse(modelMatrix); vec3 pL = (iM * vec4(pos, 1.0)).xyz, dL = normalize((iM * vec4(refract(-v, n, 1.0 / material.ior), 0.0)).xyz); vec3 tA = (sign(dL) * uHB - pL) / dL; float tx = min(min(tA.x, tA.y), tA.z); material.thickness = clamp(tx, .04, 2.6) * TK; }
+	vec4 transmitted = getIBLVolumeRefraction(`); if (tf === THREE.ShaderChunk.transmission_fragment) console.warn('thickness patch missed'); sh.fragmentShader = 'uniform float uHB;\n#define TK ' + (APPLE ? '0.8' : '1.0') + '\n' + sh.fragmentShader.replace('#include <transmission_fragment>', tf); };
+const jelly = new THREE.Mesh(body, mat); jelly.castShadow = true; const cube = new THREE.Group(); cube.add(jelly); scene.add(cube);
+cube.position.y = 0;
+// 색깔 세트 입히기: 재질 숫자만 바꿔요(다시 만드는 것도, 그리는 양이 느는 것도 없어요)
+function applyColor(i) { const k = SETS[i]; glowMat.color.setHex(k.glow);
+  if (APPLE) { mat.attenuationColor.setRGB(k.ice[0], k.ice[1], k.ice[2]); mat.attenuationDistance = k.dist; }
+  else { mat.color.setHex(k.col); mat.attenuationColor.setRGB(k.att[0], k.att[1], k.att[2]); mat.attenuationDistance = k.dist; mat.sheenColor.setHex(k.sheen); glowMat.opacity = k.gop; } }
+applyColor(colorIdx);
+
+// ---- 사과 얼음 큐브: 속에 든 사과·기포(불투명이라 젤리를 통해 굴절돼 보여요) ----
+const inside = new THREE.Group(); cube.add(inside); const bubbles = []; let paintSkin = null;
+if (APPLE) {
+  const prof = []; for (let i = 0; i <= 64; i++) { const t = i / 64, a = t * Math.PI, w = .36 + .17 * Math.pow(t, .9) - .05 * t * t * t, r = Math.sin(a) * w * (1 - .3 * Math.exp(-(((t - 1) / .1) ** 2))), y = -Math.cos(a) * .4 + .055 * Math.exp(-((t / .085) ** 2)) - .15 * Math.exp(-(((t - 1) / .11) ** 2)) + .04 * t; prof.push(new THREE.Vector2(Math.max(.001, r), y)); }
+  // 껍질 그림은 색깔 세트를 고를 때마다 같은 그림판에 다시 그려요(누를 때 한 번뿐이에요)
+  const skinC = document.createElement('canvas'); skinC.width = 1024; skinC.height = 512; const skin = new THREE.CanvasTexture(skinC); skin.colorSpace = THREE.SRGBColorSpace; skin.wrapS = THREE.RepeatWrapping; skin.anisotropy = 4;
+  paintSkin = pal => { const g = skinC.getContext('2d'), H = 512, gr = g.createLinearGradient(0, H, 0, 0), AT = [0, .1, .3, .7, .9, .955, 1]; for (let i = 0; i < 7; i++) gr.addColorStop(AT[i], pal.st[i]); g.fillStyle = gr; g.fillRect(0, 0, 1024, H);
+    for (let i = 0; i < 150; i++) { const x = Math.random() * 1024, dark = Math.random() < .55; g.strokeStyle = dark ? `rgba(${pal.dk},${.03 + Math.random() * .07})` : `rgba(${pal.lt},${.03 + Math.random() * .06})`; g.lineWidth = 4 + Math.random() * 14; g.beginPath(); const y0 = H * (.06 + Math.random() * .15), y1 = H * (.86 + Math.random() * .08); g.moveTo(x, y1); g.bezierCurveTo(x + (Math.random() - .5) * 30, H * .6, x + (Math.random() - .5) * 30, H * .35, x + (Math.random() - .5) * 20, y0); g.stroke(); }
+    for (let i = 0; i < 70; i++) { const x = Math.random() * 1024, y = H * (.2 + Math.random() * .65), r = 40 + Math.random() * 90, rg = g.createRadialGradient(x, y, 0, x, y, r), lt = Math.random() < .35; rg.addColorStop(0, `rgba(${lt ? pal.bl : pal.bd},.16)`); rg.addColorStop(1, `rgba(${pal.be || pal.bd},0)`); g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2); }
+    for (let i = 0; i < 1400; i++) { const y = Math.random() * H * .9 + H * .05; g.fillStyle = `rgba(${pal.dot[0]},${pal.dot[1] + Math.random() * 40 | 0},${pal.dot[2]},${.25 + Math.random() * .35})`; g.beginPath(); g.ellipse(Math.random() * 1024, y, .7 + Math.random() * .9, .5 + Math.random() * .6, 0, 0, 6.283); g.fill(); }
+    skin.needsUpdate = true; }; paintSkin(SETS[colorIdx].skin);
+  const ag = new THREE.LatheGeometry(prof, 72); { const P = ag.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), th = Math.atan2(z, x), lo = Math.max(0, Math.min(1, (.05 - y) / .4)), k = 1 + .04 * Math.cos(5 * th) * lo * lo + .015 * Math.cos(3 * th + 1); P.setX(i, x * k); P.setZ(i, z * k); } ag.computeVertexNormals(); }
+  const apple = new THREE.Mesh(ag, new THREE.MeshPhysicalMaterial({ map: skin, roughness: .42, clearcoat: .6, clearcoatRoughness: .05, envMapIntensity: 1, sheen: .2, sheenColor: new THREE.Color(0xffd0c0) })); apple.castShadow = true; apple.position.y = -.06; apple.scale.set(1.22, 1.08, 1.22); inside.add(apple);
+  // 사과 꼭지: 진짜 사과처럼 나무빛 갈색이고 아래가 굵어요(가늘고 초록이면 체리처럼 보여요)
+  const green = new THREE.MeshPhysicalMaterial({ color: 0x6e4a2a, roughness: .62, clearcoat: .25, clearcoatRoughness: .3, envMapIntensity: 1 });
+  const stemCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, .3, 0), new THREE.Vector3(.02, .7, 0), new THREE.Vector3(-.02, .95, 0), new THREE.Vector3(.05, 1.14, 0)]), sg = new THREE.TubeGeometry(stemCurve, 40, .05, 10, false);
+  { const P = sg.attributes.position; for (let s = 0; s <= 40; s++) { const c = stemCurve.getPointAt(s / 40), k = 1.15 - .45 * (s / 40); for (let j = 0; j <= 10; j++) { const i = s * 11 + j; P.setXYZ(i, c.x + (P.getX(i) - c.x) * k, c.y + (P.getY(i) - c.y) * k, c.z + (P.getZ(i) - c.z) * k); } } }
+  const stem = new THREE.Mesh(sg, green); stem.castShadow = true; inside.add(stem);
+  const ls = new THREE.Shape(); ls.moveTo(0, 0); ls.bezierCurveTo(.12, .1, .3, .12, .46, 0); ls.bezierCurveTo(.3, -.1, .12, -.09, 0, 0); const lg = new THREE.ShapeGeometry(ls, 16), lp = lg.attributes.position; for (let i = 0; i < lp.count; i++) { const x = lp.getX(i), y = lp.getY(i); lp.setZ(i, -.25 * x * x + .5 * y * y); } lg.computeVertexNormals();
+  const leaf = new THREE.Mesh(lg, new THREE.MeshPhysicalMaterial({ color: 0x3aa84a, roughness: .3, clearcoat: 1, side: THREE.DoubleSide, envMapIntensity: 1.2 })); leaf.position.set(.04, 1.06, 0); leaf.rotation.set(.2, -.5, .45); leaf.castShadow = true; inside.add(leaf);
+  // 기포: 가장자리는 밝고 가운데는 맑은 작은 구슬
+  // 진짜 기포는 가운데가 맑고 테두리만 하얗게 빛나요(얼음 속 공기 방울). 큐브는 깊이를 안 써서 기포가 얼음 속에 보이고, 사과 뒤의 기포는 사과에 가려요
+  const bm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying vec3 vN, vV; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); vN = normalize(normalMatrix * normal); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'varying vec3 vN, vV; void main(){ vec3 n = normalize(vN), v = normalize(vV); float nv = abs(dot(n, v)), rim = pow(1. - nv, 2.2), spot = pow(max(dot(n, normalize(vec3(-.45, .6, .65))), 0.), 40.); float a = clamp(rim * .85 + spot * .9 + .04, 0., 1.); gl_FragColor = vec4(mix(vec3(.93, .97, 1.), vec3(1.), spot), a); }' });
+  const bg = new THREE.SphereGeometry(1, 14, 10);
+  for (let i = 0; i < 150; i++) { let p; for (let t = 0; t < 40; t++) { const near = Math.random() < .45; p = near ? new THREE.Vector3().randomDirection().multiplyScalar(.66 + Math.random() * .1).add(new THREE.Vector3(0, -.06, 0)) : new THREE.Vector3((Math.random() * 2 - 1) * .78, (Math.random() * 2 - 1) * .78, (Math.random() * 2 - 1) * .78); if (p.distanceTo(new THREE.Vector3(0, -.06, 0)) > .64 && Math.abs(p.x) + Math.abs(p.z) > .06 && Math.max(Math.abs(p.x), Math.abs(p.y), Math.abs(p.z)) < .8) break; } const r = .008 + Math.random() ** 3 * .045, b = new THREE.Mesh(bg, bm); b.renderOrder = 2; b.scale.setScalar(r); b.position.copy(p); inside.add(b); bubbles.push(b); }
+}
+
+// ---- 손자국(눌림) ----
+// 눌린 자리마다 타원 모양으로 쏙 파이고 둘레가 살짝 솟아요. 손을 떼면 깊이가 몇 초에 걸쳐 천천히 0으로 돌아와요
+const dents = [], MAXD = 36, tmp = new THREE.Vector3(); let dentTotal = 0;
+function addDent(c, n, held) { // c: 정지 상태 표면 점, n: 그 자리 법선(둘 다 큐브 안 좌표)
+  const up = Math.abs(n.y) < .9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0), t1 = new THREE.Vector3().crossVectors(n, up).normalize(), t2 = new THREE.Vector3().crossVectors(n, t1), a = Math.random() * Math.PI, A = t1.clone().multiplyScalar(Math.cos(a)).addScaledVector(t2, Math.sin(a)), B = new THREE.Vector3().crossVectors(n, A);
+  const ra = (APPLE ? .15 : .17) * (1.12 + Math.random() * .12), rb = ra / (1.3 + Math.random() * .2), reach = ra * 1.8, list = [];
+  for (let i = 0; i < VN; i++) { const dx = REST[i * 3] - c.x, dy = REST[i * 3 + 1] - c.y, dz = REST[i * 3 + 2] - c.z; if (dx * dx + dy * dy + dz * dz < reach * reach && RN[i * 3] * n.x + RN[i * 3 + 1] * n.y + RN[i * 3 + 2] * n.z > .2) list.push(i); }
+  const d = { c: c.clone(), n: n.clone(), A, B, ra, rb, list: Int32Array.from(list), depth: 0, goal: (APPLE ? .055 : .17) * (.85 + Math.random() * .3), held, age: 0 };
+  dents.push(d); dentTotal++; while (dents.length > MAXD) { let k = 0; for (let i = 1; i < dents.length; i++) if (!dents[i].held && dents[i].depth < dents[k].depth) k = i; dents.splice(k, 1); }
+  return d; }
+function shape() { DISP.fill(0); for (const d of dents) { if (d.depth < 1e-4) continue; const L = d.list; for (let k = 0; k < L.length; k++) { const i = L[k], x = REST[i * 3] - d.c.x, y = REST[i * 3 + 1] - d.c.y, z = REST[i * 3 + 2] - d.c.z, u = (x * d.A.x + y * d.A.y + z * d.A.z) / d.ra, v = (x * d.B.x + y * d.B.y + z * d.B.z) / d.rb, e = Math.sqrt(u * u + v * v);
+      let f = 0; if (e < 1) { const s = 1 - e * e * e * e; f = -Math.pow(s, 1.3); } else if (e < 1.6) { const s = (e - 1) / .6; f = .3 * Math.sin(s * Math.PI) * (1 - s * .3); } DISP[i] += f * d.depth; } }
+  const P = body.attributes.position.array; for (let i = 0; i < VN; i++) { const s = Math.max(-.24, Math.min(.06, DISP[i])); P[i * 3] = REST[i * 3] + RN[i * 3] * s; P[i * 3 + 1] = REST[i * 3 + 1] + RN[i * 3 + 1] * s; P[i * 3 + 2] = REST[i * 3 + 2] + RN[i * 3 + 2] * s; }
+  body.attributes.position.needsUpdate = true; body.computeVertexNormals(); }
+// 정지 상태 표면 점: 맞은 삼각형의 세 꼭짓점을 같은 비율로 섞어요
+const triA = new THREE.Vector3(), triB = new THREE.Vector3(), triC = new THREE.Vector3(), bary = new THREE.Vector3();
+function restHit(h) { const P = body.attributes.position; triA.fromBufferAttribute(P, h.face.a); triB.fromBufferAttribute(P, h.face.b); triC.fromBufferAttribute(P, h.face.c); const lp = jelly.worldToLocal(h.point.clone()); THREE.Triangle.getBarycoord(lp, triA, triB, triC, bary); const c = new THREE.Vector3(), n = new THREE.Vector3(); for (const [w, j] of [[bary.x, h.face.a], [bary.y, h.face.b], [bary.z, h.face.c]]) { c.x += REST[j * 3] * w; c.y += REST[j * 3 + 1] * w; c.z += REST[j * 3 + 2] * w; n.x += RN[j * 3] * w; n.y += RN[j * 3 + 1] * w; n.z += RN[j * 3 + 2] * w; } return { c, n: n.normalize() }; }
+
+// ---- 출렁임: 누르면 살짝 눌려 퍼졌다가 놓으면 탱글 돌아와요. 사과·기포도 따라 밀려요 ----
+const W = { s: 0, v: 0, goal: 0 }, IN = { p: new THREE.Vector3(), v: new THREE.Vector3() };
+
+// ---- 소리·진동: 전부 실제 녹음(CC0, 출처 tools/sound/SOURCES.md) ----
+// 누를 때: 슬라임을 꾹 짜는 소리(press_slime) 위에 젖은 말랑이 소리(squish_press)를 살짝 겹쳐요. 뗄 때: 끈적하게 떨어지는 소리(lift_slime)
+// 끌 때: 젤리를 손으로 천천히 주무르는 녹음(bed_slime_slow)을 손 속도만큼 키웠다 줄여요. 얼음 큐브는 단단한 말랑이라 더 낮고 작게
+let ac = null, out = null; const bufs = { press: [], lift: [], wet: [], bed: [] };
+try { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = .85; out.connect(ac.destination); const load = (k, f) => fetch(f).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(x => bufs[k].push(x)).catch(() => {}); for (let i = 1; i <= 8; i++) load('press', `sfx/real/press_slime_0${i}.m4a`); for (let i = 1; i <= 6; i++) load('lift', `sfx/real/lift_slime_0${i}.m4a`); for (let i = 1; i <= 3; i++) load('wet', `sfx/real/squish_press_0${i}.m4a`); load('bed', 'sfx/real/bed_slime_slow.m4a'); } catch (e) { ac = null; }
+['pointerdown', 'touchend', 'click'].forEach(t => document.addEventListener(t, () => { if (ac && ac.state !== 'running') ac.resume().catch(() => {}); }, { capture: true, passive: true }));
+let lastB = null, lastSnd = 0; function play(k, rate, gain, retry) { if (!ac || !SlimeSound.on()) return; if (ac.state !== 'running') { if (!retry) ac.resume().then(() => play(k, rate, gain, true)).catch(() => {}); return; } const set = bufs[k]; if (!set.length) return; let b = set[(Math.random() * set.length) | 0]; if (b === lastB && set.length > 1) b = set[(set.indexOf(b) + 1) % set.length]; lastB = b; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = gain; s.connect(g).connect(out); s.start(); lastSnd = performance.now(); }
+let bed = null, lastRub = 0; function rub(speed) { lastRub = performance.now(); if (!ac || ac.state !== 'running' || !SlimeSound.on() || !bufs.bed.length) return; if (!bed) { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = bufs.bed[0]; s.loop = true; s.loopStart = 0; s.loopEnd = s.buffer.duration; s.playbackRate.value = APPLE ? .85 : 1; g.gain.value = 0; s.connect(g).connect(out); s.start(0, Math.random() * (s.buffer.duration - 2)); bed = { s, g }; } bed.g.gain.setTargetAtTime(Math.min(APPLE ? .3 : .55, speed * (APPLE ? .25 : .45)), ac.currentTime, .05); }
+function rubStop() { if (!bed) return; const b = bed; bed = null; b.g.gain.setTargetAtTime(0, ac.currentTime, .08); setTimeout(() => { try { b.s.stop(); } catch (e) {} }, 500); }
+const Hap = (() => { let H = null, lt = -1e9; try { H = parent.Capacitor?.isNativePlatform?.() ? parent.Capacitor.Plugins?.Haptics : null; } catch (e) {} return { hit(style, gap) { const n = performance.now(); if (!H || n - lt < gap) return; lt = n; try { H.impact({ style }).catch(() => {}); } catch (e) {} } }; })();
+
+// ---- 카메라·시점 ----
+function resize() { const w = innerWidth || 1, h = innerHeight || 1; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(w, h, false); camera.aspect = w / h; const d = Math.max(7.2, 6.2 / camera.aspect); camera.position.set(d * .42, d * .5, d * .76); camera.lookAt(0, -.05, 0); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); if (orbit) { orbit.captureCamera(camera, { x: 0, y: -.05, z: 0 }); orbit.applyCamera(camera); } need = true; kick(); }
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function hitCube(e) { const r = cv.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); cube.updateMatrixWorld(true); const h = ray.intersectObject(jelly, false); return h.length ? h[0] : null; }
+let orbit = null, need = true, rafId = 0, last = 0, alive = true;
+orbit = SlimeOrbitZoom.create({ element: cv, hitTest: e => !!hitCube(e), onChange: () => { orbit.applyCamera(camera); need = true; kick(); } });
+// 색깔 칩: 원래 색 + 보라·노랑·분홍·파랑·민트. 고른 색은 큐브마다 따로 기억해요
+const elChips = document.getElementById('chips');
+function setColor(i, save) { const was = colorIdx; colorIdx = i; applyColor(i); if (paintSkin && was !== i) paintSkin(SETS[i].skin); for (let j = 0; j < elChips.children.length; j++) elChips.children[j].classList.toggle('on', j === i);
+  if (save) { try { localStorage.setItem(CKEY, SETS[i].id); } catch (e) {} } need = true; kick(); }
+SETS.forEach((k, i) => { const b = document.createElement('button'), d = document.createElement('i'); b.type = 'button'; b.setAttribute('aria-label', k.n); d.style.background = k.chip; b.appendChild(d); b.onclick = () => setColor(i, true); elChips.appendChild(b); });
+setColor(colorIdx, false);
+
+// ---- 손가락 ----
+const hint = document.getElementById('hint'), F = new Map();
+function press(e) { const h = hitCube(e); if (!h) return false; const { c, n } = restHit(h); const old = F.get(e.pointerId); if (old) old.d.held = false; const d = addDent(c, n, true); F.set(e.pointerId, { d, c: c.clone(), n }); W.goal = .035; W.v -= .9; IN.v.addScaledVector(n, -.55); play('press', (APPLE ? .84 : .94) + Math.random() * .14, APPLE ? .6 : .78); setTimeout(() => play('wet', (APPLE ? .9 : 1) + Math.random() * .12, APPLE ? .18 : .32), 25); Hap.hit('LIGHT', 50); hint.style.opacity = 0; need = true; kick(); return true; }
+cv.addEventListener('pointerdown', e => { if (press(e)) { try { cv.setPointerCapture(e.pointerId); } catch (er) {} } });
+cv.addEventListener('pointermove', e => { const f = F.get(e.pointerId); if (!f) return; const h = hitCube(e); if (!h) return; const { c, n } = restHit(h); if (c.distanceTo(f.c) < .16) return; f.d.held = false; f.d = addDent(c, n, true); f.c = c; f.n = n; IN.v.addScaledVector(n, -.2); rub(1.2); if (performance.now() - lastSnd > 180) play('press', .95 + Math.random() * .2, .32); need = true; kick(); });
+const lift = e => { const f = F.get(e.pointerId); if (!f) return; F.delete(e.pointerId); f.d.held = false; if (!F.size) { W.goal = 0; W.v += .6; rubStop(); } play('lift', (APPLE ? .88 : .95) + Math.random() * .1, APPLE ? .4 : .58); kick(); };
+cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lift); addEventListener('blur', () => { F.forEach((f, id) => lift({ pointerId: id })); });
+
+// ---- 한 걸음 ----
+function step(dt) { let moving = false; if (bed && performance.now() - lastRub > 140) bed.g.gain.setTargetAtTime(0, ac.currentTime, .06); // 손이 멈추면 주무르는 소리도 잦아들어요
+  if (dents.length) { for (let i = dents.length - 1; i >= 0; i--) { const d = dents[i]; d.age += dt; if (d.held) d.depth += (d.goal - d.depth) * Math.min(1, dt * 9); else { const k = d.age < .6 ? 0 : 1; d.depth *= Math.exp(-dt * (APPLE ? .5 : .32) * k); if (d.depth < .003) dents.splice(i, 1); } } shape(); moving = true; }
+  { const a = (W.goal - W.s) * 210 - W.v * 7; W.v += a * dt; W.s += W.v * dt; const sy = 1 - W.s, sx = 1 + W.s * .5; cube.scale.set(sx, sy, sx); cube.position.y = -HB * W.s; if (Math.abs(W.v) + Math.abs(W.goal - W.s) > 1e-4) moving = true; else { W.s = W.goal; W.v = 0; } }
+  if (APPLE) { const a = IN.p.clone().multiplyScalar(-60).addScaledVector(IN.v, -5); IN.v.addScaledVector(a, dt); IN.p.addScaledVector(IN.v, dt); IN.p.clampLength(0, .12); inside.position.copy(IN.p); inside.rotation.z = IN.p.x * .8; inside.rotation.x = -IN.p.z * .8; if (IN.v.length() + IN.p.length() > 1e-4) moving = true; else { IN.p.set(0, 0, 0); IN.v.set(0, 0, 0); } }
+  if (moving) need = true; return moving; }
+function frame(now) { rafId = 0; if (!alive) return; const dt = Math.min(.033, (now - (last || now - 16)) / 1000) || .016; last = now; let m = step(dt); if (orbit.update(dt)) { orbit.applyCamera(camera); need = true; m = true; } if (orbit.moving || F.size) m = true; if (need) { need = false; renderer.render(scene, camera); } if (m) { if (!rafId) rafId = requestAnimationFrame(frame); } else last = 0; }
+function kick() { if (!rafId && alive) rafId = requestAnimationFrame(frame); }
+addEventListener('resize', resize); resize(); renderer.render(scene, camera); window.__thumbReady = true;
+let lostTimer = 0; cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!alive) return; clearTimeout(lostTimer); lostTimer = setTimeout(() => { if (!alive) return; alive = false; cancelAnimationFrame(rafId); toyFail('화면이 멈춰서 닫았어요'); }, 3000); });
+try { P0 && P0.slimeToyReady && P0.slimeToyReady(); } catch (e) {}
+window.slimeDispose = () => { alive = false; cancelAnimationFrame(rafId); orbit.dispose(); try { ac && ac.close(); } catch (e) {} scene.traverse(o => { if (o.isMesh) { o.geometry.dispose(); (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); } }); if (scene.environment) scene.environment.dispose(); renderer.dispose(); };
+if (Q.has('dev')) window.__cube = { kind: KIND, color(i) { setColor(i, false); renderer.render(scene, camera); return SETS[i].id; }, get dents() { return dents.length; }, get total() { return dentTotal; }, get depth() { return dents.reduce((s, d) => s + d.depth, 0); }, get looping() { return !!rafId; },
+  press(x, y, ms = 250) { const e = { clientX: x, clientY: y, pointerId: 99 }; const ok = press(e); if (ok) setTimeout(() => lift(e), ms); return ok; } };
+</script>
+<script src="emoji-art.js"></script>
+</body>
+</html>

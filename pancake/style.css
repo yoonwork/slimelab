@@ -1,0 +1,25 @@
+@font-face{font-family:Galmuri11;src:url(../fonts/Galmuri11-Bold.woff2);font-weight:700;font-display:swap} /* v4: 글꼴을 기다리느라 '불러오는 중…'이 안 보이던 것 → 먼저 기본 글꼴로 보여요 */
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#fff4e8;color:#85255f;font-family:Galmuri11,system-ui,sans-serif}body{display:grid;place-items:center;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));touch-action:none;overscroll-behavior:none}#stage{position:relative;user-select:none;-webkit-user-select:none}canvas{width:100%;height:100%;display:block}#hitareas{position:absolute;inset:0}.hit{position:absolute;margin:0;padding:0;background:transparent;border:0;cursor:grab;touch-action:none;color:transparent;-webkit-tap-highlight-color:transparent}.hit:focus-visible{outline:2px dashed #a92a60;outline-offset:-3px}.hit.selected{outline:2px solid #e76b99;outline-offset:-5px}.hit:active{cursor:grabbing}#loading{position:absolute;inset:0;background:#fff4e8;display:grid;place-items:center}#loading[hidden]{display:none}
+/* Exact approved common .bar styling, followed by original keycap overrides. */
+.bar{position:fixed;left:0;right:0;top:max(10px,env(safe-area-inset-top));z-index:9!important;display:flex;justify-content:space-between;align-items:flex-start;padding:0 max(10px,env(safe-area-inset-left));pointer-events:none;z-index:5}.bar button{pointer-events:auto;font:inherit;font-weight:800;border:3px solid #ae387e;background:#ff9fd0;color:#fff;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 4px 0 #c795cb;border-radius:0;padding:6px 10px;min-width:44px;position:relative}.bar .pixel-icon{width:20px;height:20px}.bar button::after{content:'';position:absolute;left:-8px;right:-8px;top:-10px;bottom:-10px}
+#rotate{display:none;text-align:center}/* v3: 원본 게임과 같은 .over 층(dialog 최상위 층은 세로 회전을 안 따라가요). body 안이라 세로 화면에선 게임판과 같이 돌아가요 */.over{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(120,30,80,.28);z-index:8;padding:8px;color:#85255f}.over.on{display:flex}.over .box{max-width:min(94%,560px);max-height:94%;overflow:auto}.box{background:#fff0f9;border:3px solid #ae387e;box-shadow:0 6px 0 #853779;padding:18px 16px;text-align:center;font-family:Galmuri11,system-ui,sans-serif}.box h1{font-size:20px;margin:0 0 14px}.box p{font-size:13px;line-height:1.8}.small{font-size:11px!important}.actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.actions button{font:inherit;cursor:pointer}#result{font-size:28px;color:#ae387e}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}[hidden]{display:none!important}@media(orientation:portrait){body{position:absolute;left:50%;top:50%;width:100dvh;height:100dvw;transform:translate(-50%,-50%) rotate(90deg);transform-origin:center}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+
+.resume-only .box{width:230px;padding:20px 16px}.resume-only h1,.resume-only p,.resume-only #result{display:none}.resume-only .actions{margin:0}.resume-only #resume{min-width:160px}
+
+.retry-only .box{width:230px;padding:20px 16px}.retry-only h1,.retry-only p,.retry-only #result{display:none}.retry-only #retry{min-width:160px}
+
+/* v3: 성공으로 하루가 끝나면 '다음 날' 버튼 하나만(실패의 '다시 하기' 하나와 같은 모양) */
+.next-only .box{width:230px;padding:20px 16px}.next-only h1,.next-only p,.next-only #result,.next-only #retry,.next-only #resume{display:none}.next-only #next{min-width:160px}
+
+/* v3: 홈을 누르면 '이어서 하기'·'나가기' 둘만(작은 창). 홈·소리 줄은 팝업 위에 있어서 끝난 화면에서도 홈으로 나갈 수 있어요 */
+#exit{display:none}.home-only #exit{display:inline-block}.home-only .box{width:260px;padding:20px 16px}.home-only h1,.home-only p,.home-only #result,.home-only #retry,.home-only #next{display:none}.home-only #resume,.home-only #exit{min-width:110px}
+
+/* v4: 폰에서 '이어서 하기'를 누른 뒤 보이던 파란 네모 → 탭 하이라이트·마우스/터치 포커스 테두리 끄기(키보드로 옮길 때는 분홍 테두리로 보여요) */
+html,body,#stage,canvas,button,.hit{-webkit-tap-highlight-color:transparent}button:focus:not(:focus-visible),.hit:focus:not(:focus-visible){outline:none}.over .box button:focus-visible,.bar button:focus-visible{outline:3px solid #ff5fae;outline-offset:2px}
+
+#stage,#stage *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+
+#loading{font-weight:700;color:#ae387e;letter-spacing:1px}
+
+/* 11/18 사용자 '날짜 대신 점수': 한 판이 끝나면 점수·최고 기록과 '다시 하기' 하나 */
+.end-only .box{width:240px;padding:20px 16px}.end-only h1,.end-only p,.end-only #next,.end-only #resume,.end-only #exit{display:none!important}.end-only #result{display:block!important;margin:2px 0 12px;line-height:1.2}#result .rl{font-size:12px;color:#b0688f}#result .sc{font-size:40px;color:#ae387e}#result .bs{font-size:13px;color:#7a1f55;margin-top:4px}#result .nb{font-size:14px;color:#fff;background:#ff5fae;border:2px solid #ae387e;display:inline-block;padding:2px 10px;margin-top:6px}

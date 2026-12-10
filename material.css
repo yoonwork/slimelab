@@ -1,0 +1,55 @@
+[hidden]{display:none!important}
+.material-panel{padding:20px;border:1px solid #dcecef;border-radius:24px;background:#fff;margin-bottom:20px}.material-panel h3{margin:8px 0 14px}.material-panel p{font-size:14px;color:#58797e}.material-choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:26px}.material-panel button{background:white;border:1px solid #cbdfe4;border-radius:16px;min-height:48px;padding:12px;color:#244d55;font-weight:700}.material-panel button[aria-pressed=true]{border:2px solid #269f94;background:#ecfbf8}.material-choices small{display:block;font-size:11px;margin-top:6px;font-weight:400}.pigment-choices{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.pigment-choices button{padding:8px;font-size:12px}.pigment-choices i{display:block;width:27px;height:27px;border-radius:50%;margin:0 auto 6px;background:var(--pigment);box-shadow:inset 3px 3px 5px #fff8}.color-actions{display:flex;gap:10px;margin:16px 0}.color-actions button{flex:1}.color-strength{display:flex;gap:12px;align-items:center;font-size:14px}.color-strength input{min-width:0;flex:1;accent-color:#269f94}.material-badge{position:absolute;left:14px;top:78px;border:1px solid #fff9;background:#ffffffce;padding:12px 16px;border-radius:20px;color:#315d63;min-height:44px;z-index:5}.material-panel button:focus-visible{outline:3px solid #5589d0;outline-offset:2px}
+[data-finish="clear"] .stage{background:#ffe9f5!important;backdrop-filter:none}[data-finish="clear"] .stage:after{display:none}
+/* 질감 고르기(젤리·버터·클라우드·크런치·글리터·아이싱) */
+.material-panel>.texture-box{order:1;background:#fff0f9;border:3px solid #d475b1;padding:0 12px 12px;margin:16px 0}
+.tex-head{font-size:17px;letter-spacing:.1em;text-align:center;margin:18px 0 12px;color:#85255f}
+.texture-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.texture-grid button{display:flex;flex-direction:column;align-items:center;gap:7px;padding:8px 2px;min-height:64px}
+.texture-grid i{display:block;width:32px;height:24px;border:2px solid #fff;outline:2px solid #e3a3cb}
+.texture-grid .pixel-text{height:11px}
+.tex-sub{margin:12px 2px 0;text-align:center;font-size:12px;line-height:1.45;color:#9a4786;min-height:1.45em}
+/* 슬라임 먼저(만들기 화면): 큰 슬라임 → 색 점 한 줄 → 탭 4개 → 고른 탭의 한 줄 */
+body .material-panel>h3,body .material-panel>p:not(#colorSummary){display:none!important}
+body .material-panel>#colorSummary{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);margin:0}
+body .material-panel #makeStage{order:1!important;height:clamp(300px,50dvh,600px)!important;min-height:300px!important;margin:0 0 10px!important}
+body:has(.slime-dock[data-open=""]) .material-panel #makeStage{height:clamp(300px,60dvh,680px)!important}
+body .material-panel>.pigment-choices{order:2!important;display:grid!important;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px!important;margin:0 0 10px!important;padding:0} /* 16칸(무색·기본 7색 / 파스텔 6·내 색·무지개)을 두 줄로 */
+body .pigment-choices button{flex:1 1 0;min-width:0;height:38px;min-height:0!important;padding:0!important;font-size:0!important;display:grid;place-items:center}
+body .pigment-choices button .pixel-text{display:none}
+body .pigment-choices i{width:20px!important;height:20px!important}
+body #clearColors::before{content:"✕";font-size:15px;line-height:1;color:#85255f}
+body #rainbowColors::before{content:"";width:20px;height:20px;background:conic-gradient(#ef4561,#ff963c,#f5d842,#56bd79,#46a7ee,#b579e3,#ef4561)}
+.slime-dock{order:3;margin:0}
+.dock-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 10px}
+body .dock-tabs button{min-height:40px;font-size:13px;padding:0 2px}
+body .dock-tabs button[aria-selected="true"]{background:#ff94cb!important;color:#fff!important}
+.dock-pane{background:#fff0f9;border:3px solid #d475b1;padding:6px 8px}
+.dock-pane .texture-box{background:none!important;border:0!important;padding:0!important;margin:0!important}
+.dock-pane .tex-head{display:none}
+.dock-pane .texture-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.dock-pane .texture-grid button{min-height:56px;padding:6px 0;gap:5px}
+.dock-pane .texture-grid i{width:24px;height:18px}
+.dock-pane .tex-sub{margin:6px 0 0;font-size:11px}
+.mat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px}
+.mat-row button{min-height:44px;font-size:12px;padding:0 2px}
+.mat-row .pixel-text{height:11px}
+.dock-pane .color-strength{background:none!important;border:0!important;padding:8px 0 0!important;display:flex;align-items:center;gap:8px;font-size:12px}
+.dock-pane .color-strength input{flex:1}
+.dock-line{display:flex;align-items:center;gap:8px}
+.dock-line button{flex:1;min-height:44px;font-size:13px}
+.dock-line .dock-wide{flex:1.4}
+.dock-note{font-size:12px;color:#9a4786;white-space:nowrap}
+.builder-footer{margin-top:12px!important}
+
+.dock-pane .texture-grid .pixel-text{height:8px}
+/* 만들기: 기본은 '질감' 탭과 '더 꾸미기'만, 펼치면 재질·토핑·소리 탭이 나와요 */
+.dock-tabs{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
+.slime-dock:not(.more) .dock-tabs [data-dock]:not([data-dock="tex"]){display:none}
+body .dock-tabs .dock-more{min-height:40px;font-size:13px;padding:0 2px}
+.slime-dock.more .dock-tabs .dock-more{background:#ffd9ec!important;color:#8f326b!important}
+
+/* 내 색 칸: 네이티브 색 고르기(input type=color)를 투명하게 칸 위에 덮어요. 칸을 톡 누르면 그 입력이 눌려 색 고르기 창이 열리고, 아직 안 골랐으면 무지개 점으로 보여요 */
+body .pigment-choices [data-pigment="custom"]{position:relative}
+body .pigment-choices [data-pigment="custom"] input[type=color]{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:pointer;-webkit-appearance:none;appearance:none}
+body .pigment-choices [data-pigment="custom"]:not([data-has]) i{background:conic-gradient(#ff5e7e,#ffc24a,#7be07f,#5cc8ff,#b48cff,#ff5e7e)!important;box-shadow:inset 2px 2px 0 #fff8,inset -2px -2px 0 #0003}

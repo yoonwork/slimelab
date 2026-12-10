@@ -1,0 +1,328 @@
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--glass:linear-gradient(135deg,#fff9,#fff2 48%,#fff6);--shadow:inset 0 1px 2px #fff, inset 0 -2px 3px #fffc,0 4px 9px #92546826;color:#935f6a;font:16px system-ui,sans-serif}
+body{margin:0;background:#f4dbe1}button,input{font:inherit;color:inherit;touch-action:manipulation}
+button{border:0;cursor:pointer;background:none;padding:0;min-width:44px;min-height:44px;position:relative}
+button:focus-visible,input:focus-visible{outline:3px solid #964a70;outline-offset:-3px}
+button:disabled{opacity:.42}button img{width:100%;height:100%;object-fit:contain;pointer-events:none}button.on:after{content:'';position:absolute;bottom:2px;left:calc(50% - 3px);border-radius:50%;width:6px;height:6px;background:#ae617b}
+[hidden],#deskMenu,#cue,#rail,#dipBottle,.pager,#action,.card h2{display:none!important}
+#app{position:relative;isolation:isolate;max-width:530px;margin:auto;height:100vh;height:100dvh;overflow:hidden;background:#fce4ef;display:grid;grid-template-rows:minmax(0,1fr) min(32dvh,275px)}
+body[data-workplace=tips] #app,.opening{background:#f6d5d5 url(art/tip-salon.webp) center center/cover}
+.stage{position:relative;min-height:0}.stage>canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#scene{touch-action:none;pointer-events:auto}
+header{position:absolute;z-index:2;inset:max(9px,env(safe-area-inset-top)) 9px auto;display:flex;gap:6px;pointer-events:none}
+header button,.category,.key,.sample,.mini,.mode-key{border:1px solid #fffc;background:var(--glass);box-shadow:var(--shadow);border-radius:50%;display:inline-flex;align-items:center;justify-content:center}
+header button{pointer-events:auto;width:44px;height:44px;font:30px/1 system-ui}#undo{font-size:23px}#confirm{order:3}#home{margin-left:auto;font-size:28px}
+#designCard{position:absolute;right:10px;top:63px;width:46px;height:62px;overflow:hidden;border-radius:15px;background:#fff5}#designCard canvas{width:100%;height:100%}
+.panel{display:flex;flex-direction:column-reverse;min-height:0;padding:0 8px max(6px,env(safe-area-inset-bottom));gap:5px;z-index:1}.choices{flex:0 0 48px;display:grid;place-items:center}#categories{display:flex;gap:clamp(4px,2vw,11px);justify-content:center}
+.category{width:44px;height:44px;padding:7px}.category.on,.mini.on,.sample.on{background:linear-gradient(135deg,#fff9,#e9a6b889);border-color:#fff}.category img{filter:drop-shadow(0 2px 1px #93587530)}
+.drawer{min-height:0;flex:1;border-radius:22px;background:linear-gradient(105deg,#fff5,#f7d6db4a 44%,#fff5);border:2px solid #fff9;box-shadow:inset 0 0 0 2px #cc929c4a,inset 0 -4px 5px #fff9,0 5px 8px #a9617830;padding:5px}
+#tools{height:100%;display:flex;flex-direction:column;justify-content:center;gap:3px;overflow:hidden}.case-row{min-height:44px;display:flex;gap:3px;align-items:center;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;padding:0 4px}.case-row::-webkit-scrollbar{display:none}.case-row>*{flex:none}
+.wells{flex:1;display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,minmax(44px,1fr));grid-auto-columns:clamp(48px,16vw,82px);align-items:stretch;gap:2px}
+.well{position:relative;overflow:hidden;border:1px solid #fff9;border-radius:6px;background:linear-gradient(145deg,#b7839052,#ffe7e757 40%,#f0bfc955);box-shadow:inset 1px 2px 3px #af7b8b44,0 1px 1px #fff}
+.well img{position:absolute;width:56%;height:65%;filter:drop-shadow(0 1px 1px #95566c48)}.well img:nth-child(1){left:0;top:0;transform:rotate(-24deg)}.well img:nth-child(2){right:0;top:-2%;transform:rotate(23deg)}.well img:nth-child(3){bottom:-4%;left:4%;transform:rotate(12deg)}.well img:nth-child(4){right:0;bottom:0;transform:rotate(32deg)}.well img:nth-child(5){left:23%;top:19%;transform:rotate(-8deg)}
+.family,.chip,.mini{width:44px;height:44px}.family{padding:5px}.families,.settings,.chips{flex:0 0 44px}
+.instruments,.swatches,.bottles{flex:1}.swatch,.instrument,.polish{width:clamp(46px,13vw,68px);height:100%;max-height:110px;padding:3px;display:grid;place-items:center}
+.swatch img{filter:drop-shadow(1px 3px 2px #aa788385)}.bottles{position:relative;border-bottom:4px ridge #fff9;align-items:flex-end}
+.polish{display:flex;flex-direction:column;justify-content:flex-end;gap:0;padding-bottom:3px}
+.bottle-cap{width:28%;height:36%;border-radius:3px;background:linear-gradient(90deg,#98654d,#f9c792 18%,#fff4d0 30%,#c59169 56%,#986750 91%,#ecbe99)}
+.bottle-glass{width:68%;height:49%;border-radius:28% 28% 18% 18%;border:1px solid #fffb;background:linear-gradient(90deg,#723f5a44,#fff9 14%,#fff2 30%,transparent 68%,#bb849566 90%,#fff9),var(--chip);box-shadow:inset 0 -4px 3px #fffa,0 2px 2px #ac6e8055}
+.chip i,.size-dot{display:block;margin:auto;width:30px;aspect-ratio:1;border-radius:50%;border:1px solid #fff8;background:radial-gradient(ellipse at 28% 20%,#fffe 0 8%,transparent 19%),linear-gradient(130deg,#fff7,transparent 60%,#bc829833),var(--chip,#f6d8dc);box-shadow:0 2px 3px #985b7066,inset -1px -2px 2px #fff9}
+.settings input{min-width:44px;height:44px;accent-color:#ac6579}.settings input[type=color]{width:44px;border:0;background:none;padding:5px}.settings input::-webkit-color-swatch{border:1px solid white;border-radius:50%}.settings input[type=range]{width:72px}.mini{padding:6px;font-size:22px}
+.bottle-sprite{display:block;width:100%;height:100%;background-size:800% 100%}
+.dialog{position:fixed;z-index:5;inset:0;display:grid;place-items:center;background:#f4ccda72;backdrop-filter:blur(6px)}
+.card{width:min(92vw,420px);max-height:92dvh;overflow:auto;text-align:center;border:1px solid #fffd;border-radius:28px;padding:18px;background:linear-gradient(145deg,#fff1eee8,#f3c8d1ee);box-shadow:var(--shadow)}
+.card.opening{width:min(100%,530px);height:100%;max-height:none;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:20px;border:0;border-radius:0;background:#f8d7d9 url(art/tip-salon.webp) center/cover}
+.mode-keys,.shape-row,.tone-row{display:flex;gap:8px;align-items:center;justify-content:center;margin:8px 0;flex-wrap:wrap}
+.mode-key{width:clamp(108px,36vw,155px);height:clamp(146px,48vw,220px);border-radius:52% 52% 24px 24px;flex-direction:column;padding:13px;background:linear-gradient(145deg,#fff9,#fff5);overflow:hidden}.mode-key img{max-height:78%}.mode-key b{margin-top:5px;color:#875860}.tips-choice{flex-direction:row;gap:0}.tips-choice span{width:32%;height:70%;display:grid;align-items:center}.tips-choice span:nth-child(2){transform:translateY(-10%)}
+.key,.sample{width:52px;height:52px;padding:6px;margin:3px;font:24px/1 system-ui}.tone-row .sample{width:22%;height:85px;border-radius:18px}.shape-row{gap:2px}.shape{display:block;width:23px;height:38px;background:linear-gradient(110deg,#ffc4cd,#fff5f380 22%,#e6acb667 49%,#fff9);border:1px solid #fff;border-radius:50% 50% 34% 34%}.shape-2{border-radius:14% 14% 32% 32%}.shape-4{clip-path:polygon(20% 0,80% 0,100% 50%,100% 100%,0 100%,0 50%)}.shape-3{clip-path:polygon(50% 0,100% 58%,100% 100%,0 100%,0 58%)}.milky{background:#fff3ef}
+.finish-print{position:relative}.finish-print canvas,.photo-pair img,.photo-pair canvas{max-height:72dvh;width:auto;max-width:100%;border-radius:20px}.finish-print i,.hearts,.receipt{display:none}.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.gallery img,.gallery canvas,.emptybook{width:100%;max-height:160px;object-fit:contain}.photo-pair{display:flex;justify-content:center;align-items:center}.photo-pair figure{margin:0;min-width:0}.drag-jewel{position:fixed;width:50px;height:50px;object-fit:contain;pointer-events:none;transform:translate(-50%,-50%);z-index:6}
+#lamp{position:absolute;inset:15% 15% auto;pointer-events:none}#lamp img{width:100%}.pressing #app{pointer-events:none}
+@media(max-height:650px){#app{grid-template-rows:minmax(0,1fr) 35.5dvh}.panel{padding-bottom:2px;gap:2px}.choices{flex-basis:44px}.drawer{padding:3px}.wells{grid-template-rows:repeat(2,minmax(44px,1fr))}.shape-row .sample{width:44px}}
+button canvas{max-width:100%;max-height:100%;object-fit:contain}.tips-choice canvas,.category canvas,.swatch canvas{width:100%;height:100%;object-fit:contain}
+#app{grid-template-columns:minmax(0,1fr)}.panel,.stage,.drawer,#tools,.case-row{min-width:0}.stage{overflow:hidden}
+.card.beauty-result{width:min(100%,530px);height:100%;max-height:none;border:none;border-radius:0;background:#fce4ef;position:relative;padding:0;overflow:hidden}.beauty-result .finish-print{height:100%}.beauty-result .finish-print canvas{width:100%;height:100%;max-height:none;object-fit:contain}.beauty-result .key{position:absolute;top:max(10px,env(safe-area-inset-top));left:9px}.beauty-result .key:last-child{left:auto;right:9px}
+.settings input[type=color]{appearance:none;-webkit-appearance:none;color:transparent;border-radius:50%;font-size:0;background:var(--ink)}
+body[data-workplace=tips] .wells:only-child{grid-auto-columns:clamp(54px,22vw,110px)}
+body[data-workplace=tips].macro-view .stage:before{content:'';position:absolute;inset:-8px;background:linear-gradient(#ffe6e436,#f8d0dc66),url(art/tip-salon.webp) center 42%/cover;filter:blur(3px);pointer-events:none}
+.swatches{display:grid;grid-template-rows:repeat(2,minmax(44px,1fr));grid-auto-flow:column;grid-auto-columns:clamp(45px,16vw,75px);justify-content:start;align-items:stretch}.swatch{width:100%;height:100%;max-height:88px}
+@media(min-height:760px){body.stone-case #app{grid-template-rows:minmax(0,1fr) min(35.5dvh,310px)}.stone-case .wells{grid-template-rows:repeat(4,minmax(44px,1fr));grid-auto-columns:max(44px,calc((100% - 15px)/6))}}
+.shape-1{clip-path:polygon(50% 0,64% 6%,77% 20%,91% 43%,100% 68%,97% 86%,84% 97%,50% 100%,16% 97%,3% 86%,0 68%,9% 43%,23% 20%,36% 6%)}
+.tip-shelf{background:linear-gradient(140deg,#fff3f2f0,#f4ced8ec 60%,#ffeceee8);padding:12px;box-shadow:inset 0 0 0 3px #fff6,0 12px 34px #a568813b}
+.tip-row,.tip-preview,.surface-row,.tip-options,.tip-actions{display:flex;align-items:center;gap:3px}
+.tip-row{overflow-x:auto;scrollbar-width:thin;scrollbar-color:#ca94a955 transparent;margin:6px 0;padding:3px;border:2px solid #fffc;border-radius:14px;background:linear-gradient(120deg,#e4aebc42,#ffedec91);box-shadow:inset 0 1px 3px #a16e8444}
+.tip-shelf .sample{flex:0 0 44px;min-width:44px;height:54px;padding:2px;margin:0;border-radius:12px;background:linear-gradient(135deg,#fff6,#f8e1e428);box-shadow:inset 0 1px 1px white,0 1px 2px #9c657634}
+.tip-preview,.tip-actions{justify-content:center}.preview-nail{margin:0 2px;padding-bottom:6px;background:radial-gradient(ellipse 23px 6px at 50% 90%,#fcf2f0 60%,#cd98a860 85%,transparent 95%)}
+.tip-options{justify-content:space-between}.tip-actions{justify-content:space-between}.tip-shelf .sample.on{background:linear-gradient(145deg,#fff8,#df9fae80)}
+@media(prefers-reduced-motion:no-preference){.tip-shelf .picked canvas,.tip-shelf .picked.scope-key{animation:tip-pick .19s ease-out}@keyframes tip-pick{45%{transform:translateY(-3px) scale(1.04)}}}
+.scope-key i{display:block;width:8px;height:24px;border:1px solid #fff8;border-radius:55% 55% 38% 38%;background:linear-gradient(120deg,#ffdfeb,#cf819c);box-shadow:-10px 3px #d594a7,10px 3px #d594a7}
+.scope-key .scope-mixed{box-shadow:-10px 3px #a9a6d9,10px 3px #8bbeba}
+/* Each two-row tray owns its track height, including the chip padding. */
+.swatches,.wells{min-height:0;grid-template-rows:repeat(2,minmax(0,1fr));row-gap:5px;padding-block:2px}
+.swatch{min-height:0;max-height:none;grid-template:minmax(0,1fr)/minmax(0,1fr);padding:2px 5px}
+.swatch canvas,.instrument img{min-height:0;min-width:0}
+.instrument{grid-template:minmax(0,1fr)/minmax(0,1fr)}
+.well img:nth-child(n){bottom:auto;right:auto;height:54%}
+.scatter{position:sticky;left:0;z-index:1;background:linear-gradient(145deg,#ffe9ec,#efc8dc)}
+.scatter-pic{position:relative;width:100%;height:100%}.scatter-pic img{position:absolute;width:43%;height:43%;left:0;top:3%}.scatter-pic img:nth-child(2){left:53%;top:0}.scatter-pic img:nth-child(3){left:29%;top:30%}.scatter-pic img:nth-child(4){left:0;top:59%}.scatter-pic img:nth-child(5){left:61%;top:57%}
+.card.reception{position:relative;isolation:isolate;gap:8px;padding:0 8px calc(min(32dvh,48vw) / var(--ui,1));overflow:hidden}
+.reception .hosts{position:absolute;z-index:-1;bottom:0;left:0;width:100%;height:auto;mask-image:linear-gradient(transparent,#000 16%);-webkit-mask-image:linear-gradient(transparent,#000 16%)}
+.reception .mode-keys{width:100%;flex-wrap:nowrap;gap:10px;margin:0}
+.reception .mode-key{width:45%;height:calc(min(32dvh,62vw) / var(--ui,1));padding:12px 8px 32px}
+.reception .mode-key b{position:absolute;bottom:9px;font-size:clamp(14px,calc(4vw / var(--ui,1)),20px)}
+.draft-keys{width:94%;display:grid;grid-template-columns:1fr 1fr;gap:10px}.draft-keys:empty{display:none}
+.draft-key{justify-self:center;display:flex;align-items:center;gap:4px;border:1px solid white;border-radius:24px;padding:2px 9px;background:#fff8;box-shadow:var(--shadow);font-size:13px;font-weight:650}
+.draft-key canvas{width:54px;height:32px}
+.saved-photo .finish-print{padding:6px;border:1px solid #fff;border-radius:22px;margin-bottom:10px;background:#ffedf3;box-shadow:0 4px 14px #99677933}
+.saved-photo .finish-print canvas{display:block;margin:auto;max-height:calc(88dvh - 100px);object-fit:contain}
+.card.book{width:min(100%,530px);height:100%;max-height:100dvh;border-radius:0;overflow-y:auto;padding:14px}
+.gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.gallery button{border:4px solid #fff3f4;border-radius:16px;background:#fce4ef;box-shadow:0 3px 8px #995d752b;overflow:hidden}
+.gallery button img,.gallery button canvas{display:block;width:100%;height:auto;max-height:none}
+@media(min-height:760px){body.stone-case .wells{grid-template-rows:repeat(4,minmax(0,1fr));row-gap:3px}}
+@media(max-height:650px){.swatches,.wells{padding-block:1px;row-gap:4px}}
+.reception .hosts{height:calc(36dvh / var(--ui,1));object-fit:cover;object-position:center bottom} /* 12/5 카드가 zoom(--ui)이라 화면 단위는 나눠 줘요 */
+
+/* Finish and care each have a full-height shelf and a matching options row. */
+#tools:has(.instruments) > .case-row{flex:1 1 0;min-height:0;gap:5px;align-items:stretch}
+#tools:has(.instruments) :is(.instrument,.mini,.chip){flex:0 0 clamp(55px,19vw,88px);height:100%;max-height:none;padding:4px;border-radius:14px}
+#tools:has(.instruments) .shape{width:40%;height:76%}
+#tools:has(.instruments) .bottle-sprite{height:96%;background-size:800% 100%}
+.tone-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tone-row .sample{width:100%;margin:0}
+
+.dialog:has(.new-hand-tones){background:#f8d7d9 url(art/tip-salon.webp) center/cover}
+/* Keep the contact coordinate system steady while the tray folds away. */
+#app,body.stone-case #app{max-width:100%;grid-template-rows:minmax(0,1fr) min(40dvh,255px)}
+.choices,#categories{min-width:0;width:100%}.choices{flex-basis:58px}
+#categories{overflow-x:auto;justify-content:safe center;gap:6px;padding:1px 2px;scrollbar-width:none}
+.category{flex:0 0 56px;width:56px;height:56px}
+body .wells,body.stone-case .wells,body[data-workplace=tips] .wells:only-child{display:flex;align-items:center;min-height:94px}
+.well{flex:0 0 94px;height:94px;border-radius:12px}
+.polish{width:74px;min-height:104px;max-height:124px}.bottle-glass{width:62px;height:60px;flex-shrink:0}.bottle-cap{width:21px;height:38px;flex-shrink:0}
+.glitter-polish .bottle-glass{font:23px/55px Georgia;color:#fff4cb;text-shadow:0 1px 2px #865064;background:radial-gradient(circle,#fff9cf 0 1px,transparent 1.5px) 0 0/8px 11px,linear-gradient(90deg,#79466066,#fff8 17%,transparent 33%,#aa778844 86%,#fff8),var(--chip)}
+.atelier-shelf{flex:1;min-height:50px}.material-key,.page-key{width:60px;height:52px;border:1px solid #fff9;border-radius:16px;background:var(--glass);box-shadow:var(--shadow);font:30px Georgia;color:#9b5776}.page-key{padding:3px}.material-key:nth-child(3n){color:#958255}.material-key:nth-child(3n + 1){color:#827999}
+.chips input{width:78px;accent-color:#af6892}
+body.painting #app{grid-template-rows:minmax(0,1fr) 57px}.painting .drawer{display:none}.painting .panel{padding-bottom:1px}.painting .category{width:50px;height:50px;flex-basis:50px}
+#lamp{inset:25% auto auto 50%;height:38%;transform:translateX(-50%)}#lamp img{height:100%;width:auto}
+@media(orientation:landscape){
+ #app,body.stone-case #app,body.painting #app{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) clamp(220px,34vw,420px)}
+ .panel{padding:8px 6px;flex-direction:column;background:#f9dde596}.choices{flex:0 0 60px}.drawer{max-height:440px}
+ body.painting #app{grid-template-columns:minmax(0,1fr) 60px}.painting #categories{flex-direction:column;overflow-y:auto;height:100%;align-items:center;justify-content:flex-start}.painting .choices{min-height:0;flex:1}.painting .panel{padding:4px 2px}
+ .card.reception{width:100%;padding:8px 2% 8px 54%}.reception .hosts{width:56%;height:100%;object-fit:cover;object-position:center 70%;-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}.reception .mode-key{height:min(calc(46dvh / var(--ui,1)),240px)}
+}
+@media(min-width:700px) and (orientation:portrait){#app,body.stone-case #app{grid-template-rows:minmax(0,1fr) 280px}.category{width:64px;height:64px;flex-basis:64px}}
+.material-key{width:66px;height:68px;padding:3px;background:linear-gradient(140deg,#fff8,#f4cbd348 65%,#fff8)}.material-key canvas,.material-key img{width:100%;height:100%;object-fit:contain}.atelier-shelf{align-items:center}.pages .page-key{border-radius:50%;width:54px;height:54px}
+@media(max-height:620px) and (orientation:portrait){.material-key{height:51px}.page-key,.pages .page-key{width:46px;height:46px}}
+.engraved{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.etch{height:52px;overflow:hidden}.ink-row{display:flex;justify-content:center;gap:8px}.ink-swatch{border:2px solid white;border-radius:50%}
+.colour-pad{height:150px;border-radius:14px;position:relative;touch-action:none;background-image:linear-gradient(0deg,#000,transparent),linear-gradient(90deg,#fff,transparent)}.colour-pad i{position:absolute;width:16px;height:16px;border:2px solid white;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 2px #52343d}.hue-bar{width:100%;accent-color:#ab6591}
+#categories::-webkit-scrollbar{display:none}.painting .category{width:56px;height:56px;flex-basis:56px}
+
+/* Keep the shelves swipeable at their physical control sizes. */
+#app,body.stone-case #app{grid-template-rows:minmax(0,1fr) calc(286px + env(safe-area-inset-bottom,0px))}
+.panel .choices{flex-basis:66px}
+.category,body.painting .category{flex:0 0 64px;width:64px;height:64px}
+.bottles{min-height:132px}
+.polish{flex:0 0 88px;width:88px;height:132px;min-height:132px;max-height:none}
+.bottle-glass{width:84px;height:82px}.bottle-cap{height:46px;width:31px}
+body .wells,body.stone-case .wells,body[data-workplace=tips] .wells:only-child{min-height:114px}
+.well{flex:0 0 112px;width:112px;height:112px}
+.chips,.settings:has(.size-dot){flex:0 0 66px;min-height:66px}
+.chip{width:56px;height:56px}.chip i{width:48px}
+#tools .mini:has(.size-dot){flex:0 0 64px;width:64px;height:64px;border-radius:50%}
+body.painting #app{grid-template-rows:minmax(0,1fr) 72px}
+#lamp{height:55%}
+@media(orientation:landscape){
+ #app,body.stone-case #app{grid-template-rows:minmax(0,1fr)}
+ body.painting #app{grid-template-rows:minmax(0,1fr) 72px;grid-template-columns:minmax(0,1fr)}
+ .painting .panel{padding:2px 8px}.painting #categories{flex-direction:row;height:auto;overflow-x:auto;overflow-y:hidden;justify-content:safe center}
+}
+@media(orientation:landscape){
+ #app,body.stone-case #app{grid-template-rows:minmax(0,1fr) 72px}
+ .panel{display:contents}
+ .panel .drawer{grid-column:2;grid-row:1;margin:6px}
+ .panel .choices{grid-column:1/-1;grid-row:2;padding:2px 6px}
+ body.painting #app{grid-template-columns:minmax(0,1fr)}
+}
+
+.brush-size .size-dot{--chip:#b45a78}
+.brush-size.on{outline:2px solid #9e526e;outline-offset:-3px}
+
+/* Keep canvas coordinates in screen pixels. Scale the surrounding furniture. */
+.panel,header,#designCard,.card,#dipBottle{zoom:var(--ui,1)}
+.card{max-width:calc(100vw / var(--ui));max-height:calc(100dvh / var(--ui))}
+.card.opening,.card.book,.card.beauty-result{height:calc(100dvh / var(--ui));max-height:calc(100dvh / var(--ui))}
+#app,body.stone-case #app{grid-template-rows:minmax(0,1fr) calc(286px * var(--ui) + env(safe-area-inset-bottom,0px))}
+body.painting #app{grid-template-rows:minmax(0,1fr) calc(72px * var(--ui))}
+#tools:has(.pages){justify-content:start;overflow-y:auto}
+#tools .pages{min-height:74px;flex:none}.pages .page-key{width:72px;height:72px}
+#tools:has(.pages) .chips{gap:3px}
+#tools:has(.pages) .chips .chip{flex:0 0 min(56px,calc((100% - 15px)/6));min-width:0}
+#tools:has(.pages) .chip i{max-width:90%}
+#tools:has(.pages) .atelier-shelf:first-child{min-height:64px}
+#tools:has(.pages) .settings{min-height:66px}
+@media(orientation:portrait){
+ #app:has(.pages){grid-template-rows:minmax(0,1fr) calc(366px * var(--ui))}
+ body.painting #app:has(.pages){grid-template-rows:minmax(0,1fr) calc(72px * var(--ui))}
+ .pages .page-key{width:calc(72px / min(1,var(--ui)));height:calc(72px / min(1,var(--ui)))}
+ #tools .pages{min-height:calc(76px / min(1,var(--ui)))}
+}
+@media(orientation:landscape){
+ #app,body.stone-case #app,body.painting #app{grid-template: minmax(0,1fr) / minmax(0,1fr) min(58vw,calc(var(--tray-width,330px) * var(--ui)))}
+ .panel,.painting .panel{display:flex;flex-direction:row-reverse;min-width:0;gap:3px;padding:4px 2px}
+ .panel .choices,.painting .panel .choices{display:flex;flex:0 0 68px;min-height:0;padding:0}
+ .panel #categories,.painting .panel #categories{height:100%;flex-direction:column;align-items:center;justify-content:start;overflow:hidden auto}
+ .panel .drawer{margin:0;min-width:0;max-height:none}
+ #tools{justify-content:start}
+ #tools :is(.wells,.bottles,.instruments,.swatches,.atelier-shelf:not(.pages)){
+  display:grid;grid-template: none / repeat(2,minmax(0,1fr));grid-auto-flow:row;grid-auto-columns:auto;
+  grid-auto-rows:max-content;align-content:start;align-items:center;justify-items:center;gap:4px;flex:1 1 auto;
+  min-height:0;overflow-y:auto;overflow-x:hidden;padding:3px;touch-action:pan-y
+ }
+ #tools .well{width:100%;height:auto;aspect-ratio:1;touch-action:pan-y}
+ #tools .instrument,#tools .swatch{width:100%;height:82px}
+ body.painting #app{grid-template-columns:minmax(0,1fr) calc(72px * var(--ui))}
+ .painting .panel .drawer{display:none}
+}
+@media(min-aspect-ratio:2/1){
+ #app{--tray-width:442px}
+ #tools .case-row:is(.wells,.bottles){grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+/* 12/5 아이패드 가로 "병크기가 너무 커": 넓은 화면 가로는 병을 세 줄로 놓아 작게 */
+@media(orientation:landscape) and (min-width:1000px){#tools .case-row:is(.wells,.bottles){grid-template-columns:repeat(3,minmax(0,1fr))}}
+#dipBottle:not([hidden]){display:flex!important;position:absolute;left:5px;bottom:6px;z-index:2;align-items:center;justify-content:end;flex-direction:column;width:86px;height:94px}
+.open-holder .bottle-cap{visibility:hidden}
+.open-holder .bottle-glass:before{content:'';position:absolute;width:36%;height:12%;left:32%;top:-8%;border-radius:50%;background:#76495a;border:2px solid #f4c4af}
+.bottle-glass{position:relative}
+.glitter-polish .bottle-glass,.jar .bottle-glass{height:64px;border-radius:18% 18% 28% 28%}
+.glitter-polish .bottle-cap,.jar .bottle-cap{width:72px;height:22px}
+.polish.on .bottle-cap{visibility:hidden}
+@keyframes cap-invite{0%,64%,100%{transform:rotate(0)}72%{transform:rotate(-9deg) translateY(-2px)}84%{transform:rotate(7deg)}}
+@media(prefers-reduced-motion:no-preference){.invite .bottle-cap{transform-origin:center bottom;animation:cap-invite 2s ease-in-out infinite}}
+
+#tools .bottles:only-child{align-items:center}
+.polish .bottle-glass:after,#dipBottle .bottle-glass:after{content:'';position:absolute;inset:15% 22% 18%;border:1px solid #fff6;border-radius:40% 40% 34% 34%;box-shadow:inset 0 0 0 2px #ffffff17}
+.coat-base .bottle-glass,.coat-gloss .bottle-glass{background:linear-gradient(100deg,#c3a8b088,#fff9 18%,#fff1 55%,#d2babd77 84%,#fff9)}
+.coat-base .bottle-glass:after,.coat-gloss .bottle-glass:after{display:grid;place-items:center;color:#af8390;font:25px Georgia}
+.coat-base .bottle-glass:after{content:'♢'}.coat-gloss .bottle-glass:after{content:'✧'}
+.tool-pot{position:relative;display:block;width:80%;height:74%;margin:auto}
+.tool-pot img{height:90%;width:45%;transform:rotate(12deg);position:absolute;top:0;left:37%;object-fit:contain}
+.tool-pot:after{content:'';position:absolute;inset:52% 5% 0;border-radius:18% 18% 28% 28%;border:1px solid #fff9;border-top:4px ridge #ecc0ae;background:linear-gradient(90deg,#8c676d55,#fff9 17%,#fff1 34%,#94657535 88%),var(--medium);box-shadow:inset 0 -3px 2px #fff9}
+
+/* Physical bottles share a baseline. Only the lid of the invitation bottle moves. */
+.lacquer-picture{position:relative;display:inline-block;height:100%;aspect-ratio:451/900;max-width:100%}
+.lacquer-picture.bottle_open{aspect-ratio:587/900}
+.lacquer-picture canvas{display:block;width:100%;height:100%}
+.bottle_closed canvas{clip-path:inset(45.2% 0 0)}
+.gold-lid{position:absolute;inset:0;background:url(art/bottle/bottle_closed.webp) center/100% 100% no-repeat;clip-path:inset(0 0 54.7%);transform-origin:50% 44%}
+@media(prefers-reduced-motion:no-preference){.invite .gold-lid{animation:cap-invite 2.6s ease-in-out infinite}}
+.polish{width:68px;flex:0 0 68px;height:108px;min-height:108px;align-items:center}
+.polish .bottle_open{height:77%}
+.bottles{min-height:112px}
+.category,body.painting .category{width:56px;height:56px;flex-basis:56px}
+.panel .choices{flex-basis:58px}
+body .wells,body.stone-case .wells,body[data-workplace=tips] .wells:only-child{min-height:94px}
+.well{width:92px;height:92px;flex-basis:92px}
+.chip{width:46px;height:46px}.chip i{width:40px}
+.chips,.settings:has(.size-dot){flex-basis:55px;min-height:55px}
+#tools .mini:has(.size-dot){height:54px;width:54px;flex-basis:54px}
+#dipBottle:not([hidden]){zoom:1;left:0;bottom:auto;min-width:0;min-height:0;padding:0;border:0;background:none}
+#dipBottle .lacquer-picture{width:100%;height:100%}
+.tool-pot img{width:80%}
+@media(orientation:portrait){
+ #app,body.stone-case #app{grid-template-rows:minmax(0,1fr) calc(251px * var(--ui) + env(safe-area-inset-bottom,0px))}
+ body.painting #app{grid-template-rows:minmax(0,1fr) calc(62px * var(--ui))}
+}
+@media(orientation:landscape){
+ #tools .wells,#tools .bottles,body.stone-case #tools .wells{min-height:0}
+ .panel .choices,.painting .panel .choices{flex-basis:58px}
+}
+@media(prefers-reduced-motion:reduce){#dipBottle:not([hidden]){transition:none}}
+@media(orientation:landscape){
+ #app,body.stone-case #app{grid-template-columns:minmax(0,1fr) min(39vw,calc(var(--tray-width,330px) * var(--ui)))}
+ body.painting #app{grid-template-columns:minmax(0,1fr) calc(62px * var(--ui))}
+}
+@media(prefers-reduced-motion:reduce){#dipBottle:not([hidden]){transition:none}}
+
+/* Keep canvas coordinates, shelf order and navigation arrows aligned in Arabic. */
+html[dir="rtl"] body { direction:ltr }
+html[dir="rtl"] :is(.card h2,#cue) { direction:rtl }
+
+.glitter-vessel .gold-lid{filter:sepia(.28) saturate(1.45) hue-rotate(327deg)}
+.glitter-vessel::after{content:"";position:absolute;pointer-events:none;left:29%;top:61%;width:15%;height:8%;background:white;clip-path:polygon(50% 0,60% 38%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 38%);opacity:.82}
+@media(prefers-reduced-motion:no-preference){.glitter-vessel::after{animation:flake-glint 3.6s ease-in-out infinite}.polish:nth-child(3n) .glitter-vessel::after{animation-delay:-1.8s}.polish:nth-child(3n+1) .glitter-vessel::after{animation-delay:-.9s}}
+@keyframes flake-glint{0%,45%,100%{opacity:.12;transform:scale(.45)}65%{opacity:1;transform:scale(1.25)}}
+.category .glitter-vessel{height:82%}
+
+*, *::before, *::after {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+#shelf{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:3px;pointer-events:none}
+#shelf span{position:relative;width:clamp(20px,6vw,35px);aspect-ratio:1;overflow:hidden;border-radius:50%}
+#shelf canvas{position:absolute;width:100%;height:100%;object-fit:cover;inset:0}
+#shelf canvas+canvas,.host-eyelids{opacity:0}
+.macro-view #shelf{visibility:hidden}
+@media(prefers-reduced-motion:no-preference){
+ #shelf canvas+canvas,.host-eyelids{animation:host-blink 4.2s steps(1) infinite}
+ #shelf span:nth-child(2) canvas+canvas{animation-delay:-1.6s}
+ #shelf span:nth-child(3) canvas+canvas{animation-delay:-3.1s}
+ @keyframes host-blink{93%,97%{opacity:0}94%{opacity:1}}
+}
+
+.wet-plate{position:absolute;top:0;left:0;transform-origin:0 0;pointer-events:none;will-change:transform}
+.wet-plate canvas{display:block;width:100%;height:100%}
+.stage>.moving-brush{inset:0 auto auto 0;pointer-events:none;will-change:transform}
+
+/* 11/25 검토: 빈 앨범은 가운데에 */
+.gallery .emptybook{grid-column:1/-1;display:block;justify-self:center;width:min(46vw,190px);height:auto;margin:22dvh auto 14px}
+.card.book:has(.emptybook){display:flex;flex-direction:column;align-items:center}
+.card.book:has(.emptybook) .gallery{width:100%}
+@media(orientation:landscape){.gallery .emptybook{margin:10dvh auto 8px;width:24vh}}
+.trash-key .trash{width:56%;height:56%;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.trash-key .lid{transition:transform .18s;transform-origin:20px 6px}
+.trash-key.armed{background:#e0466f;color:#fff}
+.trash-key.armed .lid{transform:rotate(24deg) translateY(-1.5px)}
+.card>.key{vertical-align:middle}
+@media(orientation:portrait){#tools .well{touch-action:pan-x}} /* 11/25: 파츠를 위로 끌면 화면이 같이 움직여 끊기던 것 */
+#tools .instrument>img{max-width:100%;max-height:100%;object-fit:contain;min-width:0;min-height:0}
+@media(orientation:landscape){#tools .instrument>img{height:74px;width:100%}}
+@media(orientation:portrait){.atelier-shelf{align-items:stretch}#tools .material-key{height:auto;min-height:44px;max-height:72px}} /* 11/25: 위 줄이 잘리던 것 */
+
+/* 11/26 붓 굵기 조절기(위쪽 줄, 매니큐어 붓일 때만) */
+#brushWide{pointer-events:auto;display:flex;align-items:center;gap:7px;height:44px;padding:0 13px;border:1px solid #fffc;background:var(--glass);box-shadow:var(--shadow);border-radius:22px;flex:1 1 0;min-width:0;max-width:220px;box-sizing:border-box}
+#brushWide[hidden]{display:none}
+#brushWide i{flex:none;border-radius:50%;background:#b45a78}
+#brushWide i:first-child{width:6px;height:6px}#brushWide i:last-child{width:17px;height:17px}
+#brushWide input{flex:1;min-width:0;width:100%;height:44px;margin:0;accent-color:#ac6579;touch-action:none}
+/* 12/5 아이패드 가로 접수 화면: 카드를 화면 가득, 동물 친구들은 잘리지 않게 왼쪽 아래에 통째로 */
+@media(orientation:landscape) and (min-width:900px){
+ .card.opening.reception{width:calc(100vw / var(--ui,1));max-width:none}
+ .card.reception .hosts{width:50%;height:auto;max-height:92%;top:auto;bottom:0;object-fit:contain;object-position:left bottom;-webkit-mask-image:linear-gradient(transparent,#000 30%),linear-gradient(90deg,#000 70%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(transparent,#000 30%),linear-gradient(90deg,#000 70%,transparent);mask-composite:intersect}
+}
+
+/* 12/5 사용자 '네일 살롱도 주변 도트로, 캐릭터 없이 소녀소녀하게'+'아이콘이랑 이것저것 다 맞춰줘' → 시안 A(흰 카드): 지피티 도트 살롱 배경, 카드·버튼은 택배 게임과 같은 도트 키 */
+#dialog:has(.card.opening.reception){background:#f6cfd8 url(art/salon-pixel.webp) center bottom/cover}.card.opening.reception{background:transparent} /* 배경은 화면 전체(대화창)에 깔아서 아이패드 양옆 빈틈 없이 */
+@media (min-aspect-ratio:3/5){#dialog:has(.card.opening.reception){background-position:center 34%}} /* 넓은 화면(아이패드)은 창문·선반이 보이게 위쪽을 더 */
+.card.opening .mode-key{background:#fff7f2;backdrop-filter:none;-webkit-backdrop-filter:none;border-style:solid;border-color:transparent;border-width:10px 12px 18px;border-image:url(../img/mk/kc-white.png) 40 60 85 60 fill stretch;border-radius:0;box-shadow:none;background-clip:padding-box}
+.card.opening .mode-key:active{transform:translateY(2px)}
+.card.opening>.key,.card.opening .draft-keys button{border-radius:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-style:solid;border-color:transparent;border-image:url(../img/mk/kc-pink.png) 40 60 85 60 fill stretch;color:#713a47}
+.card.opening>.key{width:58px;height:60px;border-width:6px 9px 14px}
+.card.opening .draft-keys button{border-width:8px 10px 16px;border-image-source:url(../img/mk/kc-white.png)}
+.card.opening>.key:active,.card.opening .draft-keys button:active{transform:translateY(2px)}
+.card.opening>.key img{width:40px;height:40px;image-rendering:pixelated}
+.px-home{display:block;width:22px;height:22px;margin:auto;color:#713a47}
+@media(orientation:landscape){#dialog:has(.card.opening.reception){background:#f4c6d4 url(art/salon-pixel.webp) 16% bottom/auto 100% no-repeat}} /* 가로 화면: 세로 살롱 그림을 왼쪽(예전 동물 자리)에 통째로, 오른쪽은 같은 벽색 + 카드 */
+
+/* 12/06 사용자(아이패드 사진) '중앙정렬 해줘' + '두 번째(손 피부색) 화면도 도트': 첫 화면은 가운데로, 손 고르는 창은 첫 화면과 같은 도트 살롱 위 흰 도트 키로 */
+.card.opening .draft-keys{display:flex;flex-wrap:wrap;justify-content:center}
+@media (orientation:portrait){.card.opening.reception{padding-bottom:calc(15dvh / var(--ui,1))}}
+.dialog:has(.new-hand-tones){background:#f6cfd8 url(art/salon-pixel.webp) center bottom/cover;backdrop-filter:none;-webkit-backdrop-filter:none}
+@media (min-aspect-ratio:3/5){.dialog:has(.new-hand-tones){background-position:center 34%}}
+@media (orientation:landscape){.dialog:has(.new-hand-tones){background:#f4c6d4 url(art/salon-pixel.webp) 16% bottom/auto 100% no-repeat}}
+.card.new-hand-tones{background:transparent;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;width:min(92vw,560px);overflow:visible}
+.card.new-hand-tones .tone-row{gap:10px}
+.card.new-hand-tones .sample{height:auto;aspect-ratio:1/1.08;padding:4px;border-radius:0;background:#fff7f2;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-style:solid;border-color:transparent;border-width:8px 10px 16px;border-image:url(../img/mk/kc-white.png) 40 60 85 60 fill stretch;background-clip:padding-box}
+.card.new-hand-tones .sample.on{border-image-source:url(../img/mk/kc-pink.png);background:#ffd3e4;background-clip:padding-box}
+.card.new-hand-tones .sample:active,.card.new-hand-tones>.key:active{transform:translateY(2px)}
+.card.new-hand-tones>.key{width:58px;height:60px;margin-top:14px;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-style:solid;border-color:transparent;border-width:6px 9px 14px;border-image:url(../img/mk/kc-pink.png) 40 60 85 60 fill stretch;color:#713a47;font-weight:700}

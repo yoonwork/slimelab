@@ -1,0 +1,277 @@
+{
+ "size": [
+  520,
+  501
+ ],
+ "base": {
+  "src": "art/places/objects/deck/base.webp",
+  "x": 0,
+  "y": 0,
+  "w": 520,
+  "h": 501
+ },
+ "objects": [
+  {
+   "id": "deck",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/deck/deck-old.webp",
+    "x": 0,
+    "y": 212,
+    "w": 520,
+    "h": 289
+   },
+   "new": {
+    "src": "art/places/objects/deck/deck-new.webp",
+    "x": 0,
+    "y": 176,
+    "w": 520,
+    "h": 325
+   },
+   "ground": 501,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "railing-under",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/deck/railing-under-old.webp",
+    "x": 2,
+    "y": 210,
+    "w": 516,
+    "h": 231
+   },
+   "new": {
+    "src": "art/places/objects/deck/railing-under-new.webp",
+    "x": 2,
+    "y": 210,
+    "w": 516,
+    "h": 231
+   },
+   "ground": 441,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "railing",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/deck/railing-old.webp",
+    "x": 0,
+    "y": 144,
+    "w": 520,
+    "h": 300
+   },
+   "new": {
+    "src": "art/places/objects/deck/railing-new.webp",
+    "x": 0,
+    "y": 144,
+    "w": 520,
+    "h": 300
+   },
+   "ground": 441,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "sunbed-left-under",
+   "task": 3,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/deck/sunbed-left-under-new.webp",
+    "x": 86,
+    "y": 188,
+    "w": 163,
+    "h": 171
+   },
+   "ground": 353,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "sunbed-left",
+   "task": 3,
+   "old": {
+    "src": "art/places/objects/deck/sunbed-left-old.webp",
+    "x": 102,
+    "y": 191,
+    "w": 139,
+    "h": 160
+   },
+   "new": {
+    "src": "art/places/objects/deck/sunbed-left-new.webp",
+    "x": 96,
+    "y": 198,
+    "w": 142,
+    "h": 155
+   },
+   "ground": 353,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "sunbed-right-under",
+   "task": 3,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/deck/sunbed-right-under-new.webp",
+    "x": 264,
+    "y": 202,
+    "w": 160,
+    "h": 157
+   },
+   "ground": 353,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "sunbed-right",
+   "task": 3,
+   "old": {
+    "src": "art/places/objects/deck/sunbed-right-old.webp",
+    "x": 287,
+    "y": 200,
+    "w": 138,
+    "h": 153
+   },
+   "new": {
+    "src": "art/places/objects/deck/sunbed-right-new.webp",
+    "x": 270,
+    "y": 200,
+    "w": 130,
+    "h": 151
+   },
+   "ground": 353,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "deck-trim",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/deck/deck-trim-old.webp",
+    "x": 4,
+    "y": 176,
+    "w": 482,
+    "h": 267
+   },
+   "new": null,
+   "ground": 353,
+   "clean": false,
+   "front": true
+  },
+  {
+   "id": "driftwood-under",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/deck/driftwood-under-old.webp",
+    "x": 45,
+    "y": 335,
+    "w": 117,
+    "h": 73
+   },
+   "new": null,
+   "ground": 401,
+   "clean": false,
+   "front": true
+  },
+  {
+   "id": "driftwood",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/deck/driftwood-old.webp",
+    "x": 54,
+    "y": 341,
+    "w": 102,
+    "h": 62
+   },
+   "new": null,
+   "ground": 401,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "tangle-under",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/deck/tangle-under-old.webp",
+    "x": 376,
+    "y": 347,
+    "w": 104,
+    "h": 61
+   },
+   "new": null,
+   "ground": 399,
+   "clean": false,
+   "front": true
+  },
+  {
+   "id": "tangle",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/deck/tangle-old.webp",
+    "x": 380,
+    "y": 353,
+    "w": 90,
+    "h": 46
+   },
+   "new": null,
+   "ground": 399,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "parasol",
+   "task": 4,
+   "old": {
+    "src": "art/places/objects/deck/parasol-old.webp",
+    "x": 2,
+    "y": 0,
+    "w": 244,
+    "h": 264
+   },
+   "new": {
+    "src": "art/places/objects/deck/parasol-new.webp",
+    "x": 2,
+    "y": 0,
+    "w": 244,
+    "h": 264
+   },
+   "ground": 264,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "pot-under",
+   "task": 5,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/deck/pot-under-new.webp",
+    "x": 397,
+    "y": 209,
+    "w": 74,
+    "h": 104
+   },
+   "ground": 309,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "pot",
+   "task": 5,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/deck/pot-new.webp",
+    "x": 398,
+    "y": 217,
+    "w": 70,
+    "h": 92
+   },
+   "ground": 309,
+   "clean": true,
+   "front": false
+  }
+ ],
+ "notes": "FIX 12/10 (independent-check round; every move was checked per pixel so no stage got worse, then the checker numbers above): (1) front rope underside: 355 rope-coloured px that stages 3-6 show were added to railing-new (+14 enclosed pinholes, +22 more after the fringe pass), and the stage-2 rope top (730 px) was added to railing-old; where stage 1 shows that rope top differently (job 1 moved it) the colour for stages 0-1 is held by the new object deck-trim. The deck sprites no longer carry rope; both deck fills were redone. (2) old sunbeds: their outer dark outline ring went into sunbed-left-old (338 px) and sunbed-right-old (309 px) with the stage 2-3 colours; job 1 re-tinted that ring, so its stage 0-1 colours sit in deck-trim. The dotted 'bar' behind the left backrest was fill and is gone with the refill. (3) deck fill redone: every deck pixel that no rebuilt stage shows (inside the floor outline) is a same-row exact copy of visible plank pixels only (no cream/low-saturation light colours, nothing within 3 px of rope/outline/other sprites, long runs preferred, no blur): deck-old 47956 px, deck-new 42187 px. (4) driftwood: its dark outer contour (447 px) moved from driftwood-under into driftwood-old. Tangle: the 1 px plank-seam stubs (31 px) moved from tangle-old to tangle-under. (5) floating crumbs above the back edge: deck-old 25 comps/122 px -> 0 (into railing-old/railing-new, stage 0-1 colours in deck-trim); deck-new 22 comps/84 px -> 8 comps/22 px left (they appear at job 1 and stay, so only deck-new can show them at stage 2; 18 of them are also in railing-new for stages 3-6). 12 railing-under specks in the air went back to railing. (6) railing: floor-coloured fringe touching the sprite border (colour within 20 of a nearby visible floor pixel, up to 4 px deep, rope and rope outline protected) moved to railing-under (old 2115 px, new 1957 px), so railing is clean:true; a few 1 px dark outline/shadow bits stay on post sides. NEW OBJECT deck-trim (task 1, old only, clean:false, front:true): thin stage-0/1 colour patches (1075 px) drawn above railing and old sunbeds, it disappears with job 1 together with deck. ORDER changed (rebuild identical): driftwood/tangle entries now come after the sunbeds and deck-trim (they are front:true). POP TEST (each object removed / shifted 8 px up + 1.15x, -under kept, stage before and after its job): no rope streaks, no sunbed outline ghosts, no dotted bar; left: the -under patches (contact shadows) by design, a faint shadow line where the front ropes touch the floor, 22 px deck-new crumbs at stage 2. deck (바닷가 쉼터), cut from map/deck-0..6.webp only (no resampling, hard alpha 0/255, lossless webp). RE-RENDER: the 7 stages share one frame but each is a slightly re-rendered copy (about 60% of pixels differ a little between neighbours), so the rebuild is within a tolerance, not 0. REBUILD (base + objects in this order, new if task<m else old, PIL alpha_composite, premultiplied max diff) per stage max / >16 / >32 / >64: s0 101/567/162/5, s1 66/48/15/1, s2 255/57/49/34, s3 255/171/80/78, s4 255/474/36/35, s5 255/664/42/35, s6 95/607/17/2 (after the 12/10 fix round, see FIX below). Thresholds used for real-change masks: job0 12, job1 14 (unchanged test), job2 18, job3 18, job4 18 (24 for strays), job5 14. BASE is an empty full-frame canvas: job 1 re-tints the whole structure (floor, steps, front beam and legs; mean diff 10-23 per row) and every railing/sunbed/parasol pixel belongs to a later job, so nothing is constant. DESIGN: each job has a clean object plus, where the picture really changes more than the object, an '<id>-under' patch with the same task (clean:false, draw it under its object, no bounce): driftwood-under / tangle-under (old only) = the floor shading around the trash and the stage-0 position of the front ropes (the ropes sag about 6 px lower once the trash is gone), so they are drawn above the railing (front:true); railing-under (old+new) = contact shadow / floor slivers beside posts and under ropes, new also holds floor where the stage-2 rope end was; sunbed-left-under / sunbed-right-under (new only) = the new sunbed's cast shadow and re-lit plank stripes outside the old sunbed's footprint; pot-under (new only) = soft shadow ring around the pot. deck (task 1) old = worn boards with see-through holes, new = fresh boards. FLOOR FILL (so nothing shows through when an object pops): inside the floor outline (polygon (60,212) (468,212) (515,368) (515,440) (4,440) (4,368), straight edges through the post feet) every pixel that is hidden by another sprite in ALL stages of that floor state is now filled; a pixel that is visible in any stage was left as it is, so the real see-through holes of the broken old floor stay holes. deck-new: 4457 px real floor from stage 4 (old sunbed footprint not covered by the new sunbed), 216 px from stage 3 (where the stage-2 rope was), 2161 px real contact-shadow floor from stage 2 and 792 px from stage 3 (under railing-under), 41502 px copied along the planks. deck-old: 2270 px real contact-shadow floor from stage 1 (under railing-under), 46873 px copied along the planks (stage 0 shows no floor that stage 1 hides). Copy rule: same row, a run of the sprite's own existing floor pixels from the nearest bare stretch (3 px margin from the hole edge, repeated when the stretch is shorter than the hole), exact pixel copies, rope-coloured slivers excluded as source; no blur, no new colours. The copied floor is a hidden filler (plank grain continues, faint ghost lines of old contact shadows), never visible in a rebuilt stage. REMOVAL TEST (object without its -under patch removed, stage before and after its job): driftwood, tangle (stages 0,1) and pot (stage 6): 0 see-through px inside the floor outline except the true broken-floor holes; railing, sunbed-left, sunbed-right, parasol, pot (stages 2-5): only the back-edge row y 212-213 slivers remain (35 px of deviation (a), plus up to 20 px of back-edge jitter at x 99-100, 302-306, 400-408 and 4 px at x 14-16,y 349-350 on the outline corner) - they are transparent in a later original stage, so they cannot be filled. Outside the floor: with the parasol removed the back rope shows its gap at x 100-119 (the pole always hides it). railing (task 2) = all 8 posts + ropes (job 2 re-rendered the whole railing; visible change = rope knots on the two posts by the steps and a lower sag of the front ropes). Its old sprite has a ragged spot at x 144-165,y 190-200 where the old left sunbed's corner covers the rope (new sprite filled from stage 4). parasol old/new keep the same pole and base silhouette (x 100-119 pole, base y 233-263); old and new canopy are cut by alpha. KNOWN DEVIATIONS (all are 1-2 px high edge slivers, alpha present/absent): (a) deck back-edge sliver y 212-213, x 406-449 (35 px) exists only in stages 2-5 (appears at job 1, disappears at job 5): left out so stage 6 is right -> missing in stages 2-5; (b) rope/old-sunbed edge pixels at y 187-200, x 136-217 and x 323, plus x 400-401,y 212-213 (26 px) exist in stage 2 (some also 3) only: left out -> missing in stage 2 (23 px also in stage 3); (c) rope bottom-edge row y 195, x 362-381 (20 px) is transparent only in stages 2-3: kept in railing new -> 20 px extra in stage 3; (d) remaining >64 pixels: stage 0 five and stage 1 one isolated canopy/rope speckles (job 0/1 re-render), stage 6 two pixels at the pot's top-left. Everything else is re-render speckle (heat-maps checked: no outline, no missing or doubled piece). ground = bottom line of the object (under patches share their object's ground); front = drawn above an overlapping object of a later job (only the four task-0 trash sprites)."
+}

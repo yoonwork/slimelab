@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>SLIME LAB</title>
+  <style>
+    *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+    html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#f6e4ea;touch-action:none;font-family:ui-monospace,Consolas,"Noto Sans KR",monospace;color:#85255f}
+    canvas{display:block;width:100%;height:100%;touch-action:none;-webkit-user-drag:none}
+    .bar{position:fixed;left:0;right:0;top:max(14px,env(safe-area-inset-top));display:flex;justify-content:space-between;padding:0 16px;pointer-events:none;z-index:5}
+    .bar button{pointer-events:auto;font:inherit;font-weight:800;border:3px solid #ae387e;background:#ff9fd0;color:#fff;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 4px 0 #c795cb;border-radius:0;padding:8px 12px;min-width:46px;min-height:46px;display:grid;place-items:center}
+    .bar .pixel-icon{width:22px;height:22px}
+    .chips{position:fixed;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:2px;z-index:5;pointer-events:none}
+    .chips button{pointer-events:auto;appearance:none;-webkit-appearance:none;border:0;background:none;padding:0;width:44px;height:44px;display:grid;place-items:center;touch-action:manipulation}
+    .chips i{display:block;width:26px;height:26px;border-radius:50%;box-shadow:inset -2px -3px 4px rgba(60,30,40,.2),inset 2px 2px 3px rgba(255,255,255,.5),0 1px 2px rgba(90,50,60,.35);transition:transform .15s}
+    .chips button.on i{transform:scale(1.12);outline:2px solid #85255f;outline-offset:3px}
+    .thumb .bar,.thumb .chips{display:none}
+  </style>
+  <script src="i18n-strings.js"></script><script src="i18n.js"></script><script src="sound-setting.js"></script><script src="audio-unmute.js"></script><script src="feel-audio.js"></script><script src="sound-debug.js"></script>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="bar"><button id="back" aria-label="홈으로">⌂</button><button id="snd" aria-label="소리">♫</button></div>
+  <div class="chips" id="chips"></div>
+<script src="pixel-icons.js"></script>
+<script>
+{ const I = window.PixelIcons; if (I) I.apply(document.getElementById('back'), 'home'); SlimeSound.button(document.getElementById('snd'));
+  document.getElementById('back').onclick = () => { try { if (parent !== window && parent.closeBall) return parent.closeBall('home'); } catch (e) {} history.back(); }; }
+</script>
+<script type="module">
+// 인피니티 큐브(3D): 작은 정육면체 8개가 경첩 8개로 이어진 진짜 구조 그대로예요.
+// 펼친 2×4 판 기준으로 네 기둥 A·B·C·D(기둥마다 앞뒤 두 칸)가 A-B 위 모서리, B-C 아래 모서리, C-D 위 모서리 경첩으로 이어지고,
+// 양 끝 기둥은 앞뒤 칸이 끝 모서리 경첩으로 묶여요. 그래서 큐브 → (가운데로 반 펼침) → 2×4 판 → (양 끝이 접혀 올라옴) → 뒤집힌 큐브 → … 끝없이 돌아요.
+// 어느 쪽으로 접힐 수 있는지는 미리 적어 두지 않고, 경첩 위치와 조각끼리 부딪히는지를 그때그때 계산해서 정해요(겹치거나 뚫고 지나가는 동작은 아예 없어요).
+import * as THREE from './three.module.min.js';
+const P0 = window.parent !== window ? window.parent : null, qs = new URLSearchParams(location.search), THUMB = qs.get('thumb') === '1';
+if (THUMB) document.documentElement.classList.add('thumb');
+const cv = document.getElementById('c'), elBar = document.querySelector('.bar'), elChips = document.getElementById('chips');
+let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: THUMB }); } catch (e) { exitAfterContextLoss(); throw e; }
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.transmissionResolutionScale = .75;
+const prTop = () => Math.min(devicePixelRatio || 1, 3, Math.sqrt(2.6e6 / (innerWidth * innerHeight)));
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(26, 1, .1, 200);
+const BG = new THREE.Color('#f6e4ea'); scene.background = BG;
+
+// ---- 작은 계산 도구(3×3 행렬은 길이 9 배열, 행 우선) ----
+const I3 = () => [1, 0, 0, 0, 1, 0, 0, 0, 1];
+const mv = (m, v) => [m[0] * v[0] + m[1] * v[1] + m[2] * v[2], m[3] * v[0] + m[4] * v[1] + m[5] * v[2], m[6] * v[0] + m[7] * v[1] + m[8] * v[2]];
+const mm = (a, b) => { const r = new Array(9); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) r[i * 3 + j] = a[i * 3] * b[j] + a[i * 3 + 1] * b[3 + j] + a[i * 3 + 2] * b[6 + j]; return r; };
+const col3 = (m, k) => [m[k], m[3 + k], m[6 + k]];
+const rotM = (ax, a) => { const c = Math.cos(a), s = Math.sin(a); return ax === 0 ? [1, 0, 0, 0, c, -s, 0, s, c] : ax === 1 ? [c, 0, s, 0, 1, 0, -s, 0, c] : [c, -s, 0, s, c, 0, 0, 0, 1]; };
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+// ---- 진짜 구조: 펼친 판에서 시작(기둥 A~D × 앞뒤 0·1) ----
+const N = 8, base = [];
+for (let c = 0; c < 4; c++) for (let z = 0; z < 2; z++) base.push({ R: I3(), c: [c + .5, .5, z + .5] });
+// [칸 i, 칸 j, 경첩 모서리 가운데점, 모서리 방향(0 x, 1 y, 2 z)]
+const HJ = [[0, 2, [1, 1, .5], 2], [1, 3, [1, 1, 1.5], 2], [2, 4, [2, 0, .5], 2], [3, 5, [2, 0, 1.5], 2], [4, 6, [3, 1, .5], 2], [5, 7, [3, 1, 1.5], 2], [0, 1, [0, .5, 1], 1], [6, 7, [4, .5, 1], 1]];
+const hinges = HJ.map(([i, j, p, d]) => ({ i, j, off: sub(p, base[i].c), d }));
+
+// 단위 정육면체 두 개(약간 작게)가 겹치는지: 분리축 검사
+function overlap(c1, R1, c2, R2, h = .47) {
+  const d = sub(c2, c1); if (dot(d, d) > 3.1) return false; const A = [col3(R1, 0), col3(R1, 1), col3(R1, 2)], B = [col3(R2, 0), col3(R2, 1), col3(R2, 2)], axes = [...A, ...B];
+  for (const a of A) for (const b of B) { const x = cross(a, b), l = Math.hypot(...x); if (l > 1e-6) axes.push([x[0] / l, x[1] / l, x[2] / l]); }
+  for (const a of axes) { let r = 0; for (const e of A) r += Math.abs(dot(a, e)) * h; for (const e of B) r += Math.abs(dot(a, e)) * h; if (Math.abs(dot(a, d)) > r) return false; } return true; }
+function rotAbout(p, part, t) { const M = rotM(part.ax, part.sgn * Math.PI * t * (part.amt || 1)); return { R: mm(M, p.R), c: add(part.pt, mv(M, sub(p.c, part.pt))) }; }
+// parts: [{set, ax, pt, sgn}] 를 함께 돌릴 때 끝까지 부딪히지 않는지
+function sweepOK(st, parts) { const grp = new Array(N).fill(-1); parts.forEach((q, g) => q.set.forEach(k => { grp[k] = g; }));
+  for (let s = 1; s <= 28; s++) { const t = s / 28, P = st.map((p, k) => grp[k] < 0 ? p : rotAbout(p, parts[grp[k]], t));
+    for (let a = 0; a < N; a++) for (let b = a + 1; b < N; b++) { if (grp[a] === grp[b]) continue; if (overlap(P[a].c, P[a].R, P[b].c, P[b].R)) return false; } } return true; }
+// 지금 모양에서 가능한 접기: 한 줄에 놓인 경첩들로만 나뉘는 두 덩어리를 180° 돌려요(+ 양 끝을 한꺼번에 접는 진짜 손동작)
+function findMoves(st) {
+  const lines = new Map();
+  hinges.forEach((h, hi) => { const P = st[h.i], p = add(P.c, mv(P.R, h.off)), dv = col3(P.R, h.d), ax = Math.abs(dv[0]) > .5 ? 0 : Math.abs(dv[1]) > .5 ? 1 : 2, a1 = (ax + 1) % 3, a2 = (ax + 2) % 3, key = ax + ':' + Math.round(p[a1] * 2) + ':' + Math.round(p[a2] * 2);
+    if (!lines.has(key)) { const pt = [0, 0, 0]; pt[a1] = Math.round(p[a1] * 2) / 2; pt[a2] = Math.round(p[a2] * 2) / 2; lines.set(key, { ax, pt, his: [] }); } lines.get(key).his.push(hi); });
+  const singles = [];
+  for (const L of lines.values()) { const par = [...Array(N).keys()], f = a => { while (par[a] !== a) a = par[a] = par[par[a]]; return a; };
+    hinges.forEach((h, hi) => { if (!L.his.includes(hi)) par[f(h.i)] = f(h.j); });
+    const roots = [...new Set([...Array(N).keys()].map(f))]; if (roots.length !== 2) continue;
+    const S = [...Array(N).keys()].filter(k => f(k) === roots[0]), Sc = [...Array(N).keys()].filter(k => f(k) !== roots[0]);
+    for (const sgn of [1, -1]) if (sweepOK(st, [{ set: S, ax: L.ax, pt: L.pt, sgn }])) singles.push({ ax: L.ax, pt: L.pt, sgn, S, Sc }); }
+  const combos = [];
+  for (let a = 0; a < singles.length; a++) for (let b = a + 1; b < singles.length; b++) { const m1 = singles[a], m2 = singles[b]; if (m1.ax !== m2.ax || (m1.pt[0] === m2.pt[0] && m1.pt[1] === m2.pt[1] && m1.pt[2] === m2.pt[2])) continue;
+    const e1 = m1.S.length <= m1.Sc.length ? { set: m1.S, sgn: m1.sgn } : { set: m1.Sc, sgn: -m1.sgn }, e2 = m2.S.length <= m2.Sc.length ? { set: m2.S, sgn: m2.sgn } : { set: m2.Sc, sgn: -m2.sgn };
+    if (e1.set.length > 3 || e2.set.length > 3 || e1.set.some(k => e2.set.includes(k))) continue;
+    const parts = [{ set: e1.set, ax: m1.ax, pt: m1.pt, sgn: e1.sgn }, { set: e2.set, ax: m2.ax, pt: m2.pt, sgn: e2.sgn }];
+    if (sweepOK(st, parts)) combos.push({ parts, ends: [...e1.set, ...e2.set] }); }
+  // 한쪽 끝만 접어 ㄱ자로 남는 동작은 빼요(진짜 큐브도 손에 쥐면 양 끝이 같이 접혀요). 이미 ㄱ자라면 되돌릴 수 있게 둬요
+  const nice = sh => sh === '2x2x2' || sh === '1x2x4', here = nice(shapeOf(st));
+  const keep = here ? singles.filter(m => nice(shapeOf(st.map((p, k) => m.S.includes(k) ? rotAbout(p, { ax: m.ax, pt: m.pt, sgn: m.sgn }, 1) : p)))) : singles;
+  return { singles: keep, combos }; }
+const snapPose = p => ({ R: p.R.map(v => Math.round(v)), c: p.c.map(v => Math.round(v * 2) / 2) });
+const shapeOf = st => { const lo = [9, 9, 9], hi = [-9, -9, -9]; st.forEach(p => { for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], p.c[i]); hi[i] = Math.max(hi[i], p.c[i]); } }); return hi.map((v, i) => Math.round(v - lo[i] + 1)).sort().join('x'); };
+
+// 시작: 펼친 판을 가운데로 접어 큐브로
+let state = base.map(p => ({ R: [...p.R], c: [...p.c] }));
+{ const m = findMoves(state).singles.find(m => { const s = state.map((p, k) => m.S.includes(k) ? rotAbout(p, { set: m.S, ax: m.ax, pt: m.pt, sgn: m.sgn }, 1) : p); return shapeOf(s) === '2x2x2' && m.S.length === 4; });
+  if (m) state = state.map((p, k) => snapPose(m.S.includes(k) ? rotAbout(p, { ax: m.ax, pt: m.pt, sgn: m.sgn }, 1) : p)); }
+let moveSet = findMoves(state);
+
+// ---- 모양: 모서리가 둥근 작은 정육면체(모서리 근처만 촘촘히 나눠 매끈하게) ----
+const HALF = .484, RAD = .085, SEG = 16;
+function roundedCube() {
+  const g = new THREE.BoxGeometry(1, 1, 1, SEG, SEG, SEG), P = g.attributes.position, Nn = g.attributes.normal, inner = HALF - RAD;
+  const band = [0, 1, 2, 3, 4].map(i => inner + RAD * Math.sin(i / 4 * Math.PI / 2)), T = []; // 반쪽 8칸: 안쪽 3칸 고르게 + 둥근 띠 5칸
+  for (let i = 0; i <= 3; i++) T.push(inner * i / 4); T.push(...band); // 0..8 → 9개
+  const warp = u => { const k = Math.round(Math.abs(u) * SEG), v = T[Math.min(8, k)]; return Math.sign(u) * v; };
+  const face = new Float32Array(P.count);
+  for (let i = 0; i < P.count; i++) { const v = [warp(P.getX(i)), warp(P.getY(i)), warp(P.getZ(i))], q = v.map(x => Math.max(-inner, Math.min(inner, x))), d = sub(v, q), l = Math.hypot(...d);
+    const nx = Nn.getX(i), ny = Nn.getY(i), nz = Nn.getZ(i); face[i] = Math.abs(nx) > .5 ? (nx > 0 ? 0 : 1) : Math.abs(ny) > .5 ? (ny > 0 ? 2 : 3) : (nz > 0 ? 4 : 5);
+    if (l > 1e-6) { const n = d.map(x => x / l); P.setXYZ(i, q[0] + n[0] * RAD, q[1] + n[1] * RAD, q[2] + n[2] * RAD); Nn.setXYZ(i, n[0], n[1], n[2]); } else P.setXYZ(i, v[0], v[1], v[2]); }
+  g.setAttribute('face', new THREE.BufferAttribute(face, 1)); g.computeBoundingSphere(); g.computeBoundingBox(); return g; }
+const cubeGeo = roundedCube();
+const FACE_N = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+// 처음 큐브에서 바깥에 드러난 면 = 겉면 색, 안쪽에 숨은 면 = 속면 색(접을 때마다 속면이 드러나며 색이 바뀌어요)
+const outer = state.map(p => FACE_N.map(n => { const w = add(p.c, mv(p.R, n)); return !state.some(q => Math.abs(q.c[0] - w[0]) < .1 && Math.abs(q.c[1] - w[1]) < .1 && Math.abs(q.c[2] - w[2]) < .1); }));
+
+// 고운 무광 결(거칠기 무늬): 손때 안 탄 파스텔 플라스틱처럼
+function grainTex() { const S = 128, d = new Uint8Array(S * S * 4); let s = 7; for (let i = 0; i < S * S; i++) { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; const v = 200 + (s >>> 27); d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; }
+  const t = new THREE.DataTexture(d, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; }
+const grain = grainTex();
+
+// ---- 색: 슬라임랩 파스텔(겉면/속면) + 반투명 젤리 ----
+const THEMES = [
+  { n: '딸기우유', a: '#f6a3c4', b: '#fff1f5', bg: '#f7e3ea' },
+  { n: '젤리', a: '#ffa9cc', b: '#ffd2e5', bg: '#f8e6ee', jelly: 1 },
+  { n: '라벤더', a: '#c3b0f0', b: '#ffd6e9', bg: '#efe7f6' },
+  { n: '민트', a: '#97dfc6', b: '#fff0b5', bg: '#e6f3ee' },
+  { n: '하늘', a: '#a6d0f3', b: '#ffc9df', bg: '#e6eef8' },
+  { n: '버터', a: '#ffe08f', b: '#b8e2ff', bg: '#f8f0dc' },
+];
+let themeIdx = 0; try { const v = +localStorage.getItem('slime-lab-infinitycube-color'); if (v >= 0 && v < THEMES.length) themeIdx = v | 0; } catch (e) {}
+const cubeMats = [], meshes = [], toy = new THREE.Group(), body = new THREE.Group(); toy.add(body); scene.add(toy);
+const colorAttr = [];
+for (let k = 0; k < N; k++) { const g = cubeGeo.clone(), F = g.attributes.face, C = new Float32Array(F.count * 3); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); colorAttr.push(g);
+  const m = new THREE.Mesh(g, null); m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.k = k; body.add(m); meshes.push(m); }
+function paintCubes(th) { const A = new THREE.Color(th.a), B = new THREE.Color(th.b);
+  colorAttr.forEach((g, k) => { const F = g.attributes.face, C = g.attributes.color; for (let i = 0; i < F.count; i++) { const c = outer[k][F.getX(i)] ? A : B; C.setXYZ(i, c.r, c.g, c.b); } C.needsUpdate = true; }); }
+const matMatte = new THREE.MeshPhysicalMaterial({ color: '#ffffff', vertexColors: true, roughness: .5, roughnessMap: grain, metalness: 0, clearcoat: .35, clearcoatRoughness: .32, sheen: .25, sheenRoughness: .6, sheenColor: new THREE.Color('#ffffff') });
+const matJelly = new THREE.MeshPhysicalMaterial({ color: '#ffffff', vertexColors: true, roughness: .1, metalness: 0, transmission: .9, thickness: .7, ior: 1.42, attenuationColor: new THREE.Color('#ff7fb2'), attenuationDistance: 1.9, clearcoat: 1, clearcoatRoughness: .08, specularIntensity: .9 });
+
+// ---- 경첩: 모서리 홈에 박힌 작은 금속 마디(양쪽 칸에 번갈아 붙어서 같이 돌아가요) ----
+const metal = new THREE.MeshStandardMaterial({ color: '#f7e0db', metalness: 1, roughness: .22, envMapIntensity: 1.7 });
+const pinMat = new THREE.MeshStandardMaterial({ color: '#eeeaf0', metalness: 1, roughness: .18, envMapIntensity: 1.7 });
+const knGeo = new THREE.CylinderGeometry(.043, .043, .15, 20, 1); knGeo.translate(0, 0, 0);
+const capGeo = new THREE.SphereGeometry(.043, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+const pinGeo = new THREE.CylinderGeometry(.018, .018, .56, 10);
+const toLocal = (P, w) => { const d = sub(w, P.c); return [P.R[0] * d[0] + P.R[3] * d[1] + P.R[6] * d[2], P.R[1] * d[0] + P.R[4] * d[1] + P.R[7] * d[2], P.R[2] * d[0] + P.R[5] * d[1] + P.R[8] * d[2]]; };
+const dirLocal = (P, v) => [P.R[0] * v[0] + P.R[3] * v[1] + P.R[6] * v[2], P.R[1] * v[0] + P.R[4] * v[1] + P.R[7] * v[2], P.R[2] * v[0] + P.R[5] * v[1] + P.R[8] * v[2]];
+hinges.forEach(h => { const Pi = state[h.i], Pj = state[h.j], wp = add(Pi.c, mv(Pi.R, h.off)), wd = col3(Pi.R, h.d);
+  [[h.i, [-.205, .205]], [h.j, [0]]].forEach(([k, offs]) => { const P = state[k], lp = toLocal(P, wp), ld = dirLocal(P, wd), up = new THREE.Vector3(...ld);
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), up);
+    for (const o of offs) { const kn = new THREE.Mesh(knGeo, metal); kn.position.set(lp[0] + ld[0] * o, lp[1] + ld[1] * o, lp[2] + ld[2] * o); kn.quaternion.copy(q); kn.castShadow = true; meshes[k].add(kn);
+      if (o !== 0) { const cp = new THREE.Mesh(capGeo, metal), s = Math.sign(o); cp.position.set(lp[0] + ld[0] * (o + s * .075), lp[1] + ld[1] * (o + s * .075), lp[2] + ld[2] * (o + s * .075)); cp.quaternion.copy(q); if (s < 0) cp.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI)); cp.scale.set(1, .35, 1); meshes[k].add(cp); } }
+    if (k === h.i) { const pin = new THREE.Mesh(pinGeo, pinMat); pin.position.set(...lp); pin.quaternion.copy(q); meshes[k].add(pin); } }); });
+// 경첩 마디도 원래 칸의 행렬을 따라가요(자식이라 저절로)
+meshes.forEach(m => m.children.forEach(c => { c.matrixAutoUpdate = true; }));
+
+// ---- 빛: 왼쪽 위 큰 창 + 앞 보조광 + 밝은 스튜디오 반사 ----
+const hemi = new THREE.HemisphereLight('#fff7f4', '#e9c3d0', .18), sun = new THREE.DirectionalLight('#fffaf3', 2.3), fill = new THREE.DirectionalLight('#fff0e6', .38);
+sun.position.set(-3.8, 7.2, 3.2); fill.position.set(4.5, 2.5, 6); scene.add(hemi, sun, fill, sun.target);
+sun.castShadow = true; { const s = sun.shadow, r = 3.4; s.mapSize.set(2048, 2048); s.camera.left = s.camera.bottom = -r; s.camera.right = s.camera.top = r; s.camera.near = .5; s.camera.far = 24; s.bias = -.0004; s.normalBias = .02; s.radius = 7; s.intensity = .9; }
+function makeEnv() { const C = c => new THREE.Color(c), es = new THREE.Scene(), sg = new THREE.SphereGeometry(30, 32, 16), a = C('#ffffff'), b = C('#ecd6dc'), P = sg.attributes.position, K = new Float32Array(P.count * 3);
+  for (let i = 0; i < P.count; i++) { const t = THREE.MathUtils.smoothstep(P.getY(i), -8, 22), c = b.clone().lerp(a, t); K[i * 3] = c.r; K[i * 3 + 1] = c.g; K[i * 3 + 2] = c.b; } sg.setAttribute('color', new THREE.BufferAttribute(K, 3));
+  es.add(new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, toneMapped: false })));
+  for (const [x, y, z, w, h, cl, i] of [[0, 18, 2, 15, 10, '#ffffff', 4.2], [-14, 10, 7, 4.5, 14, '#fff6ec', 6.5], [13, 9, 5, 2.4, 13, '#fff4f6', 4], [0, 7, -15, 22, 1.5, '#ffffff', 6], [-3, 8, 16, 13, 1.1, '#ffffff', 4]]) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: C(cl).multiplyScalar(i), side: THREE.DoubleSide, toneMapped: false })); m.position.set(x, y, z); m.lookAt(0, 0, 0); es.add(m); }
+  const pm = new THREE.PMREMGenerator(renderer), rt = pm.fromScene(es, .004, .1, 80); pm.dispose(); es.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); return rt; }
+const envRT = makeEnv(); scene.environment = envRT.texture; scene.environmentIntensity = .6;
+// 바닥: 그림자만 받는 판(배경과 이어진 무지 배경지)
+const floorMat = new THREE.ShadowMaterial({ color: '#6b2c48', opacity: .2 }), floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), floorMat); floor.receiveShadow = true; scene.add(floor);
+
+function setTheme(i) { themeIdx = i; const th = THEMES[i]; paintCubes(th); const m = th.jelly ? matJelly : matMatte; meshes.forEach(x => { x.material = m; });
+  if (th.jelly) matJelly.attenuationColor.set(th.a); BG.set(th.bg); document.documentElement.style.background = document.body.style.background = th.bg;
+  [...elChips.children].forEach((b, j) => b.classList.toggle('on', j === i)); try { localStorage.setItem('slime-lab-infinitycube-color', String(i)); } catch (e) {} dirty = true; wake(); }
+THEMES.forEach((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', t.n); const d = document.createElement('i');
+  d.style.background = t.jelly ? `radial-gradient(circle at 35% 30%,#fff 0 12%,${t.b} 30%,${t.a} 75%)` : `linear-gradient(135deg,${t.a} 0 52%,${t.b} 52%)`; if (t.jelly) d.style.opacity = '.9';
+  b.append(d); b.onclick = () => { setTheme(i); tick(.35); }; elChips.append(b); });
+
+// ---- 지금 모습 계산: 접는 중이면 움직이는 덩어리만 돌려요 ----
+let anim = null; // { parts, p, target, v }
+function posesNow() { if (!anim || !anim.parts) return state; const grp = new Array(N).fill(-1); anim.parts.forEach((q, g) => q.set.forEach(k => { grp[k] = g; })); return state.map((p, k) => grp[k] < 0 ? p : rotAbout(p, anim.parts[grp[k]], anim.p)); }
+const centerOf = P => { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; P.forEach(p => { for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], p.c[i]); hi[i] = Math.max(hi[i], p.c[i]); } }); return [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2]; };
+const tmpM = new THREE.Matrix4();
+let center = null;
+function layout() { const P = posesNow(), c = centerOf(P); center = c;
+  P.forEach((p, k) => { const R = p.R; tmpM.set(R[0], R[1], R[2], p.c[0] - center[0], R[3], R[4], R[5], p.c[1] - center[1], R[6], R[7], R[8], p.c[2] - center[2], 0, 0, 0, 1); meshes[k].matrix.copy(tmpM); meshes[k].matrixWorldNeedsUpdate = true; });
+  toy.updateMatrixWorld(true);
+  // 바닥은 지금 제일 낮은 곳 바로 밑: 늘 탁자 위에 놓여 있는 것처럼
+  let lo = 1e9, rad = 0; const v = new THREE.Vector3(); for (const m of meshes) for (let s = 0; s < 8; s++) { v.set(s & 1 ? HALF : -HALF, s & 2 ? HALF : -HALF, s & 4 ? HALF : -HALF).applyMatrix4(m.matrixWorld); lo = Math.min(lo, v.y); rad = Math.max(rad, v.length()); }
+  floor.position.y = lo - .004; return rad; }
+
+// ---- 화면 맞추기: 지금 모양 크기에 맞춰 카메라가 부드럽게 다가가고 물러나요 ----
+const VIEW = 30 * Math.PI / 180; let camD = 0, camT = 0, fitRad = 1.75, top0 = 80, bot0 = 80;
+function fitDist(rad) { const w = innerWidth, h = innerHeight, vf = camera.fov * Math.PI / 180, hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect), usableH = Math.max(160, h - top0 - bot0) / h, usableW = Math.min(1, 1 - 2 * 22 / w) * (Math.min(w, h) >= 600 ? .62 : .94);
+  return Math.max(rad / Math.sin(vf / 2 * usableH), rad / Math.sin(hf / 2 * usableW)); }
+function placeCam() { camera.position.set(0, Math.sin(VIEW) * camD, Math.cos(VIEW) * camD); camera.lookAt(0, 0, 0); const w = innerWidth, h = innerHeight; camera.clearViewOffset(); camera.setViewOffset(w, h, 0, (bot0 - top0) / 2, w, h); camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); }
+function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(prTop()); renderer.setSize(w, h, false); camera.aspect = w / h;
+  top0 = THUMB ? 18 : elBar.getBoundingClientRect().bottom + 8; bot0 = THUMB ? 18 : h - elChips.getBoundingClientRect().top + 6; camT = fitDist(fitRad); if (!camD) camD = camT; placeCam(); dirty = true; }
+
+// ---- 소리·진동 ----
+const Hap = (() => { let H0 = null; try { H0 = parent.Capacitor?.isNativePlatform?.() ? parent.Capacitor.Plugins?.Haptics : null; } catch (e) {} let lt = -1e9;
+  return { tap(st = 'LIGHT') { const n = performance.now(); if (!H0 || n - lt < 40) return; lt = n; try { H0.impact({ style: st }).catch(() => {}); } catch (e) {} } }; })();
+let soundOn = SlimeSound.on(); SlimeSound.onChange(v => { soundOn = v; });
+// 딸깍: 단단한 플라스틱 키가 부딪히는 실제 녹음을 조금 높여서(작은 큐브끼리 착 붙는 소리)
+function clack(strength, x, delay = 0) { if (THUMB || !soundOn) return; const go = () => { try { FeelAudio.play('key', { strength: Math.min(1, .35 + strength * .6), db: -25 + strength * 7, rate: 1.22 + Math.random() * .16, lp: 6200, x: Math.max(-1, Math.min(1, x)) * .45, gap: 0 }); } catch (e) {} }; if (delay) setTimeout(go, delay); else go(); }
+function tick(s) { if (THUMB || !soundOn) return; try { FeelAudio.play('key', { strength: .2, db: -33 + s * 4, rate: 1.7 + Math.random() * .15, lp: 7000, gap: 40 }); } catch (e) {} }
+if (!THUMB) { try { FeelAudio.play('key', { strength: 0, db: -80 }); } catch (e) {} }
+['touchend', 'pointerup', 'click'].forEach(t => document.addEventListener(t, () => { try { FeelAudio._wake && FeelAudio._wake(); } catch (e) {} }, { capture: true, passive: true }));
+
+// ---- 접기 끝: 착 맞물리며 딸깍 ----
+let folds = 0; const foldLog = [];
+function commit() { const a = anim; state = posesNow().map(snapPose); anim = null; moveSet = findMoves(state); folds++; const sh = shapeOf(state); foldLog.push(sh); if (foldLog.length > 60) foldLog.shift();
+  const x = a && a.sx != null ? a.sx : 0; clack(Math.min(1, .55 + Math.abs(a ? a.v : 0) * .12), x); if (a && a.parts && a.parts.length > 1) clack(.5, -x, 16 + Math.random() * 10);
+  Hap.tap(sh === '2x2x2' ? 'MEDIUM' : 'LIGHT'); bump = .9; dirty = true; if (sh === '1x2x4') layFlat(); }
+// 펼친 판이 모로 서 있으면 탁자 위에 눕듯 천천히 넘어가요(얇은 쪽이 위아래로)
+let settle = null;
+function layFlat() { const lo = [9, 9, 9], hi = [-9, -9, -9]; state.forEach(p => { for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], p.c[i]); hi[i] = Math.max(hi[i], p.c[i]); } });
+  const ti = [0, 1, 2].find(i => hi[i] - lo[i] < .5); if (ti === undefined) return; const w = new THREE.Vector3(ti === 0 ? 1 : 0, ti === 1 ? 1 : 0, ti === 2 ? 1 : 0).applyQuaternion(toy.quaternion), up = new THREE.Vector3(0, Math.sign(w.y) || 1, 0);
+  if (w.angleTo(up) < .35) return; const q = new THREE.Quaternion().setFromUnitVectors(w, up); settle = { a: toy.quaternion.clone(), b: q.multiply(toy.quaternion).normalize(), t: 0 }; }
+
+// ---- 손가락: 조각을 쓱 밀면 그쪽으로 접혀요 / 빈 곳·두 손가락은 돌려 보기 ----
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), touches = new Map();
+let fold = null, orbit = { wx: 0, wy: 0 }, bump = 0;
+function hitCube(e) { const r = cv.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); const hs = ray.intersectObjects(meshes, true); if (!hs.length) return null;
+  let o = hs[0].object; while (o && o.userData.k === undefined) o = o.parent; if (!o) return null; const m = o, lp = m.worldToLocal(hs[0].point.clone()); return { k: m.userData.k, lp }; }
+// 접기 m에서 실제로 돌아가는 덩어리: 손가락이 잡은 칸이 든 쪽(나머지는 다른 손으로 잡고 있는 셈)
+function partsFor(m, k) { if (m.parts) return m.ends.includes(k) ? m.parts : null; return m.S.includes(k) ? [{ set: m.S, ax: m.ax, pt: m.pt, sgn: m.sgn }] : [{ set: m.Sc, ax: m.ax, pt: m.pt, sgn: -m.sgn }]; }
+const sv = new THREE.Vector3();
+// 따라가는 점: 손가락이 잡은 조각이 움직이면 그 점, 아니면 움직이는 덩어리의 가운데(반대쪽 반이 열리는 셈)
+function screenOf(tr, parts, p) { const save = anim; anim = { parts, p }; const P = posesNow(); anim = save; const c = centerOf(P); let w;
+  if (tr.set) { w = [0, 0, 0]; tr.set.forEach(k => { w = add(w, P[k].c); }); w = sub(w.map(v => v / tr.set.length), c); } else { const q = P[tr.k]; w = add(mv(q.R, [tr.lp.x, tr.lp.y, tr.lp.z]), sub(q.c, c)); }
+  sv.set(w[0], w[1], w[2]).applyMatrix4(toy.matrixWorld).project(camera); return [(sv.x + 1) / 2 * innerWidth, (1 - sv.y) / 2 * innerHeight]; }
+function velOf(tr, parts, p) { const e = .02, p0 = Math.max(0, p - e), p1 = Math.min(1, p + e), a = screenOf(tr, parts, p0), b = screenOf(tr, parts, p1); return [(b[0] - a[0]) / (p1 - p0), (b[1] - a[1]) / (p1 - p0)]; }
+function pickMove(f) { const ax = f.ax, ay = f.ay, L = Math.hypot(ax, ay); if (L < 10) return null; let best = null, bs = .3;
+  const cand = [];
+  for (const m of moveSet.combos) { const own = m.ends.includes(f.k); cand.push([m.parts, own ? { k: f.k, lp: f.lp } : { set: m.ends }, own ? .22 : .08]); }
+  for (const m of moveSet.singles) { const own = m.S.includes(f.k), mine = [{ set: own ? m.S : m.Sc, ax: m.ax, pt: m.pt, sgn: own ? m.sgn : -m.sgn }], other = [{ set: own ? m.Sc : m.S, ax: m.ax, pt: m.pt, sgn: own ? -m.sgn : m.sgn }];
+    // 두 반쪽이 가운데 경첩을 두고 똑같이 반씩 벌어져요(손에 쥐고 펼칠 때처럼). 잡은 조각 쪽으로 밀어도, 반대쪽 반이 열리는 쪽으로 밀어도 돼요
+    const both = [{ ...mine[0], amt: .5 }, { ...other[0], amt: .5 }];
+    cand.push([both, { k: f.k, lp: f.lp }, .1]); cand.push([both, { set: other[0].set }, 0]); }
+  for (const [parts, tr, bonus] of cand) { const v = velOf(tr, parts, 0), lv = Math.hypot(...v); if (lv < 30) continue; const s = (ax * v[0] + ay * v[1]) / (L * lv) + bonus; if (s > bs) { bs = s; best = { parts, tr }; } }
+  return best; }
+cv.addEventListener('pointerdown', e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (er) {} touches.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now() });
+  if (touches.size === 1) { const h = hitCube(e); orbit.wx = orbit.wy = 0;
+    // 저절로 맞춰지는 중에 움직이는 조각을 다시 잡으면 그 자리에서 이어서 밀어요
+    if (h) { fold = { id: e.pointerId, k: h.k, lp: h.lp, ax: 0, ay: 0, back: 0, lt: performance.now() }; if (anim) { anim.free = false; anim.pv = 0; } }
+    else fold = null; }
+  else { releaseFold(); } wake(); });
+function releaseFold() { if (!fold) return; if (anim && !anim.free) { const fwd = anim.pv || 0; anim.target = anim.p > .5 || (fwd > 2.2 && anim.p > .12) ? 1 : 0; if (anim.p < .5 && fwd < -1.5) anim.target = 0; anim.free = true; anim.v = Math.max(-3, Math.min(5, fwd)); } fold = null; }
+function foldMove(e) { const t = touches.get(e.pointerId), dx = e.clientX - t.x, dy = e.clientY - t.y, now = performance.now();
+  if (!anim) { fold.ax += dx; fold.ay += dy; const pk = pickMove(fold); if (pk) { const v0 = velOf(pk.tr, pk.parts, 0), l0 = Math.hypot(...v0); let arc = 0;
+      for (let i = 0; i < 8; i++) arc += Math.hypot(...velOf(pk.tr, pk.parts, (i + .5) / 8)) / 8;
+      anim = { parts: pk.parts, tr: pk.tr, p: 0, target: 0, v: 0, free: false, pv: 0, u: [v0[0] / l0, v0[1] / l0], len: Math.max(110, Math.min(300, arc * .58)), acc: 0 };
+      const s = screenOf(pk.tr, pk.parts, 0); anim.sx = (s[0] / innerWidth) * 2 - 1; fold.ax = fold.ay = 0; } else if (Math.hypot(fold.ax, fold.ay) > 60) { fold.ax *= .5; fold.ay *= .5; } return; }
+  // 처음 민 방향으로 얼마나 더 밀었는지만 봐요(곧게 쓱 밀어도 끝까지 접혀요)
+  if (!anim.u) { const v0 = velOf(anim.tr, anim.parts, anim.p), l0 = Math.hypot(...v0) || 1; anim.u = [v0[0] / l0, v0[1] / l0]; anim.len = 200; anim.acc = anim.p * anim.len; }
+  const d = dx * anim.u[0] + dy * anim.u[1], dt = Math.max(.004, (now - fold.lt) / 1000); fold.lt = now; anim.acc += d; anim.pv = anim.pv * .6 + (d / anim.len / dt) * .4;
+  if (anim.acc < 0) { if (anim.acc < -24) { anim = null; fold.ax = dx; fold.ay = dy; dirty = true; return; } anim.p = 0; dirty = true; return; }
+  const p = anim.acc / anim.len;
+  if (p >= 1) { anim.p = 1; anim.v = Math.max(1.5, anim.pv); commit(); fold.ax = fold.ay = 0; return; }
+  anim.p = p; dirty = true; }
+cv.addEventListener('pointermove', e => { const t = touches.get(e.pointerId); if (!t) return; e.preventDefault(); const now = performance.now();
+  if (touches.size === 1 && fold && fold.id === e.pointerId) { if (fold.k >= 0) foldMove(e); }
+  else if (!fold) { let dx = e.clientX - t.x, dy = e.clientY - t.y; if (touches.size > 1) { dx /= touches.size; dy /= touches.size; } const dt = Math.max(.008, (now - t.t) / 1000); spin(dx, dy); orbit.wx = orbit.wx * .5 + dx / dt * .5; orbit.wy = orbit.wy * .5 + dy / dt * .5; }
+  t.x = e.clientX; t.y = e.clientY; t.t = now; wake(); });
+const up = e => { const t = touches.get(e.pointerId); if (!t) return; touches.delete(e.pointerId); if (fold && fold.id === e.pointerId) releaseFold(); if (performance.now() - t.t > 90) orbit.wx = orbit.wy = 0; wake(); };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
+const qY = new THREE.Quaternion(), qX = new THREE.Quaternion(), AY = new THREE.Vector3(0, 1, 0), AX = new THREE.Vector3(1, 0, 0);
+function spin(dx, dy) { settle = null; const k = 3.6 / Math.min(innerWidth, innerHeight) * 1.6; qY.setFromAxisAngle(AY, dx * k); qX.setFromAxisAngle(AX, dy * k); toy.quaternion.premultiply(qY).premultiply(qX).normalize(); dirty = true; }
+const stopE = e => e.preventDefault(); cv.addEventListener('touchstart', stopE, { passive: false }); cv.addEventListener('touchmove', stopE, { passive: false });
+['contextmenu', 'selectstart', 'dragstart', 'gesturestart'].forEach(t => document.addEventListener(t, stopE, { passive: false }));
+const letGo = () => { touches.clear(); releaseFold(); orbit.wx = orbit.wy = 0; wake(); };
+addEventListener('blur', letGo); document.addEventListener('visibilitychange', () => { letGo(); if (!document.hidden) { dirty = true; wake(); } });
+
+// ---- 움직임: 손을 떼면 가까운 쪽으로 착 / 돌려 본 큐브는 관성으로 살짝 더 돌다 멈춰요 ----
+function advance(dt) { let moving = false;
+  if (anim && anim.free) { const k = 150, c = 19; if (anim.target === 1) { anim.v += (k * .55 * (1.08 - anim.p) - c * .25 * anim.v) * dt; anim.v = Math.max(anim.v, .6); } else { anim.v += ((0 - anim.p) * k - c * anim.v) * dt; }
+    anim.p += anim.v * dt; moving = true;
+    if (anim.target === 1 && anim.p >= 1) { anim.p = 1; commit(); }
+    else if (anim.target === 0 && anim.p <= .002 && Math.abs(anim.v) < .4) { anim = null; tick(.3); }
+    else if (anim.target === 0 && anim.p < 0) { anim.p = 0; anim.v = 0; anim = null; tick(.3); } }
+  if (!touches.size && (Math.abs(orbit.wx) + Math.abs(orbit.wy) > 4)) { spin(orbit.wx * dt, orbit.wy * dt); const d = Math.exp(-dt * 4.2); orbit.wx *= d; orbit.wy *= d; moving = true; } else if (!touches.size) { orbit.wx = orbit.wy = 0; }
+  if (bump > .001) { bump *= Math.exp(-dt * 16); moving = true; }
+  if (settle) { if (!fold && !anim) { settle.t = Math.min(1, settle.t + dt / .62); const u = settle.t, e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; toy.quaternion.slerpQuaternions(settle.a, settle.b, e); if (u >= 1) settle = null; moving = true; } else if (anim) settle = null; }
+  return moving; }
+
+// ---- 그리기: 움직일 때만 ----
+let dirty = true, rafId = 0, last = 0, running = true, drawn = 0;
+function draw() { const rad = layout(); fitRad = rad; camT = fitDist(fitRad); const s = 1 + bump * .012; body.scale.set(s, 1 / s, s); renderer.render(scene, camera); drawn++; dirty = false; }
+function frame(now) { rafId = 0; if (!running) return; const dt = Math.min(.05, Math.max(.001, (now - last) / 1000)); last = now; let m = advance(dt);
+  if (Math.abs(camD - camT) > .002) { camD += (camT - camD) * Math.min(1, dt * 5); placeCam(); m = true; dirty = true; }
+  if (m) dirty = true; if (dirty) draw(); if (m || dirty || touches.size || anim) rafId = requestAnimationFrame(frame); }
+function wake() { if (!running) return; dirty = true; if (!rafId) { last = performance.now(); rafId = requestAnimationFrame(frame); } }
+addEventListener('resize', () => { resize(); wake(); });
+toy.quaternion.setFromEuler(new THREE.Euler(.0, -.62, 0));
+setTheme(themeIdx); resize(); layout(); camT = fitDist(layout()); camD = camT; placeCam();
+renderer.compileAsync(scene, camera).catch(() => {}).then(() => { if (!running) return; dirty = true; draw(); wake(); window.__icOK = 1; });
+
+// ---- 닫기·GPU 끊김 ----
+window.slimeDispose = () => { running = false; cancelAnimationFrame(rafId); try { FeelAudio.stop(); } catch (e) {} cubeGeo.dispose(); colorAttr.forEach(g => g.dispose()); knGeo.dispose(); capGeo.dispose(); pinGeo.dispose(); matMatte.dispose(); matJelly.dispose(); metal.dispose(); pinMat.dispose(); grain.dispose(); floorMat.dispose(); floor.geometry.dispose(); envRT.dispose(); renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) {} };
+let lostTimer = 0;
+cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!running) return; clearTimeout(lostTimer); lostTimer = setTimeout(() => { if (running) exitAfterContextLoss(); }, 1500); });
+cv.addEventListener('webglcontextrestored', () => { clearTimeout(lostTimer); dirty = true; wake(); });
+function exitAfterContextLoss() { try { if (P0 && typeof P0.closeBall === 'function') { P0.closeBall('home'); return; } } catch (e) {} try { (P0 || window).location.replace('index.html'); } catch (e) { try { location.replace('index.html'); } catch (e2) {} } }
+
+// ---- 시험용 ----
+window.__toy = {
+  state: () => ({ shape: shapeOf(state), folds, singles: moveSet.singles.length, combos: moveSet.combos.length, anim: anim ? { p: anim.p, free: anim.free, n: anim.parts.length } : null, draws: drawn, foldLog: [...foldLog] }),
+  screen(k) { const P = posesNow(), c = center || centerOf(P); sv.set(P[k].c[0] - c[0], P[k].c[1] - c[1], P[k].c[2] - c[2]).applyMatrix4(toy.matrixWorld).project(camera); return { x: (sv.x + 1) / 2 * innerWidth, y: (1 - sv.y) / 2 * innerHeight }; },
+  // 조각끼리 겹침 검사(지금 그려지는 모습 그대로)
+  overlaps() { const P = posesNow(); let n = 0; for (let a = 0; a < N; a++) for (let b = a + 1; b < N; b++) if (overlap(P[a].c, P[a].R, P[b].c, P[b].R, .465)) n++; return n; },
+  // 접기를 직접 걸어요(i번째 후보, p까지)
+  setFold(i, p, k) { const all = [...moveSet.combos, ...moveSet.singles], m = all[i]; if (!m) return false; let parts = partsFor(m, k ?? (m.parts ? m.ends[0] : m.S[0])); anim = { parts, tr: { set: parts[0].set }, p, target: 0, v: 0, free: false, pv: 0 }; dirty = true; wake(); return true; },
+  commitNow() { if (anim) { anim.p = 1; commit(); wake(); } },
+  rot(x, y) { toy.quaternion.setFromEuler(new THREE.Euler(x, y, 0)); dirty = true; wake(); },
+  dbg: () => JSON.stringify({ fold: fold && { k: fold.k, ax: fold.ax, ay: fold.ay, back: fold.back }, anim: anim && { p: anim.p, free: anim.free, pv: anim.pv }, touches: touches.size }),
+  cand(k) { const lp = new THREE.Vector3(); return JSON.stringify([...moveSet.combos, ...moveSet.singles].map(m => { const parts = partsFor(m, k); return parts ? velOf({ k, lp }, parts, 0).map(Math.round) : null; })); },
+  theme: setTheme, renderer, camera, moves: () => moveSet,
+};
+</script>
+</body>
+</html>

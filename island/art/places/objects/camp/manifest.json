@@ -1,0 +1,157 @@
+{
+ "size": [
+  620,
+  309
+ ],
+ "base": {
+  "src": "art/places/objects/camp/base.webp",
+  "x": 0,
+  "y": 0,
+  "w": 620,
+  "h": 309
+ },
+ "objects": [
+  {
+   "id": "lights",
+   "task": 5,
+   "old": {
+    "src": "art/places/objects/camp/lights-old.webp",
+    "x": 195,
+    "y": 19,
+    "w": 262,
+    "h": 155
+   },
+   "new": {
+    "src": "art/places/objects/camp/lights-new.webp",
+    "x": 122,
+    "y": 0,
+    "w": 360,
+    "h": 87
+   },
+   "ground": 184,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "tent-left",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/camp/tent-left-old.webp",
+    "x": 0,
+    "y": 60,
+    "w": 253,
+    "h": 176
+   },
+   "new": {
+    "src": "art/places/objects/camp/tent-left-new.webp",
+    "x": 0,
+    "y": 61,
+    "w": 270,
+    "h": 172
+   },
+   "ground": 233,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "tent-right",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/camp/tent-right-old.webp",
+    "x": 384,
+    "y": 67,
+    "w": 236,
+    "h": 172
+   },
+   "new": {
+    "src": "art/places/objects/camp/tent-right-new.webp",
+    "x": 356,
+    "y": 68,
+    "w": 264,
+    "h": 165
+   },
+   "ground": 233,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "stump-left",
+   "task": 3,
+   "old": {
+    "src": "art/places/objects/camp/stump-left-old.webp",
+    "x": 123,
+    "y": 242,
+    "w": 72,
+    "h": 67
+   },
+   "new": {
+    "src": "art/places/objects/camp/stump-left-new.webp",
+    "x": 123,
+    "y": 242,
+    "w": 71,
+    "h": 64
+   },
+   "ground": 306,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "stump-right",
+   "task": 3,
+   "old": {
+    "src": "art/places/objects/camp/stump-right-old.webp",
+    "x": 410,
+    "y": 242,
+    "w": 73,
+    "h": 64
+   },
+   "new": {
+    "src": "art/places/objects/camp/stump-right-new.webp",
+    "x": 416,
+    "y": 245,
+    "w": 67,
+    "h": 62
+   },
+   "ground": 307,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "firepit",
+   "task": 4,
+   "old": {
+    "src": "art/places/objects/camp/firepit-old.webp",
+    "x": 218,
+    "y": 215,
+    "w": 172,
+    "h": 94
+   },
+   "new": {
+    "src": "art/places/objects/camp/firepit-new.webp",
+    "x": 218,
+    "y": 184,
+    "w": 172,
+    "h": 125
+   },
+   "ground": 309,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "branches",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/camp/branches-old.webp",
+    "x": 200,
+    "y": 80,
+    "w": 187,
+    "h": 132
+   },
+   "new": null,
+   "ground": 212,
+   "clean": true,
+   "front": true
+  }
+ ],
+ "notes": "camp (캠핑장), 7 stages 620x309, 6 jobs. Every stage is a slightly re-rendered copy of the others (30-37% of the pixels differ a little between neighbours), so the rebuild is within tolerance, not 0. Change threshold used: 24 (premultiplied). No resampling, every pixel is cut from a stage picture.\nBASE: base.webp is fully transparent. Nothing in this place stays untouched by all jobs: the stone ring was re-drawn at job 4 (498 px differ by >64 outside the flame), so the whole ring is firepit old/new.\nDRAW ORDER = list order: lights (behind the tents), tent-left, tent-right, stump-left, stump-right, firepit, branches. front:true = tent-left and tent-right (above lights, task 5) and branches (leans on the left tent; above tent-left and lights).\nSOURCES: tent-left old=stage1 new=stage2 | tent-right old=stage2 new=stage3 | stumps old=stage3 new=stage4 | firepit old=stage4 new=stage5 | lights old=stage5 new=stage6 | branches old=stage0 (old only: leaning branch + wood pieces).\nlights-old holds the whole old pole: the upper part as seen in stage 5, the lower part that the repaired right tent hides (913 px) and 50 px under that tent's soft edge are cut from stage 2. tent-right-old has the pole cut out (the pole shows through from lights-old behind it). lights-new: the two pole feet end on the tent roof line (the part behind the tents exists in no picture); it has no pixels of the tents, but if it is moved upward a gap opens at the feet.\nREBUILD from the saved files (premultiplied, max / >16 / >32 / >64): stage0 255/233/139/98, stage1 64/36/14/0, stage2 255/27/17/15, stage3 255/35/29/19, stage4 255/35/29/19, stage5 255/73/29/19, stage6 34/63/1/0.\nNAMED DEVIATIONS:\n(1) stage 0, x197-238 y63-85: the old string runs on to the left tent's top although stage 0 has no string there (it starts at the branch twig). 76 px extra. That string piece appears at job 0 and disappears at job 5, which the manifest cannot express; stages 1-6 were kept right.\n(2) stage 0, x197-199 y63-75: the torn left tent's knob outline is 1-2 px thicker in stage 0 than in stage 1 (about 20 px missing; the sprite is the stage 1 knob).\n(3) stages 2-5, x191-194 y63-70 (15 px) and stages 3-5, x443-446 y68 (4 px): the knob outline of the repaired tents is 1 px thicker only in stage 6. These pixels are inside tent-left-new / tent-right-new so the final stage is exact; in the earlier stages they are extra.\n(4) stages 3-5, x438 y72-82 (10 px, <=46): stage 6 has a purple-tinted soft fringe on the right tent knob; the tent sprite keeps that stage 6 pixel, in stages 3-5 it blends over the old pole outline.\n(5) stages 2-5 pixel (194,71) <=30 and stage 5 pixel (447,68) 27: where the string/rope end meets a knob the tent sprite keeps the stage 6 pixel.\n(6) stage 1: purple-tinted pixels that exist only in stage 1 on the ring's top edge (x304-311 y216, 8 px <=59) and the right tent's bottom edge (x410-412 y210-211, 4 px <=64). stage 0: single pixels (402,134)=69 and (410,297)=65 and a few <=48 on the ring/stump edges, stage-0-only speckle.\n(7) stages 3-5: 50 soft-edge pixels of tent-right-new lie over old-pole pixels of lights-old on purpose; that blend reproduces the original edge (error <=16 except the pixels in (4)).\nground: bottom line of each sprite; for lights 184 = foot of the old pole (the new poles' feet are hidden behind the tents). | 검사 뒤 고침: lights clean=false (lights-new 기둥 발이 텐트 지붕선에서 잘려 있어 위아래로 움직이면 틈이 보임 → 제자리 페이드/반짝만 권장), lights-old 기둥 속 분홍 점 3개를 2단계 그림 픽셀로 바꿈."
+}

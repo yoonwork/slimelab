@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://slimelab.jsoperation.kr/sitemap.xml

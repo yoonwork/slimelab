@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>SLIME LAB</title>
+<link rel="stylesheet" href="img/papersquishy/style.css">
+<link rel="stylesheet" href="papersquishy-skin.css"><link rel="stylesheet" href="img/papersquishy/trade.css"><link rel="stylesheet" href="img/papersquishy/meet.css">
+<script>/* 홈 만들기에서 종이/휴지를 이미 골라 넘어왔으면(?mat=) 1단계에서 또 안 물어요 */try{if(/[?&]mat=(paper|tissue)/.test(location.search))document.documentElement.classList.add('premat')}catch(e){}</script>
+<script src="i18n-strings.js"></script><script src="img/papersquishy/strings.js"></script><script>/* 사진 넣기·왁스에 넣기 말(이 장난감에서만) */{const R={'사진 넣기':['Add photo','写真を入れる','放照片','放照片','Añadir foto','Ajouter une photo','Foto einfügen','Inserir foto','Tambah foto','Thêm ảnh'],'사진을 끌어서 옮기고, 굵기로 크기를 바꿔요':['Drag the photo to move it, use the size slider to resize','写真をドラッグで動かして、太さで大きさを変えてね','拖动照片移动，用粗细调整大小','拖動照片移動，用粗細調整大小','Arrastra la foto para moverla y usa el grosor para el tamaño','Glisse la photo pour la déplacer, l’épaisseur change sa taille','Foto ziehen zum Verschieben, Stärke ändert die Größe','Arraste a foto para mover e use a espessura para o tamanho','Geser foto untuk memindahkan, ketebalan untuk ukuran','Kéo ảnh để di chuyển, dùng độ dày để đổi kích thước'],'사진을 불러오지 못했어요':['Could not open the photo','写真をひらけなかったよ','无法打开照片','無法打開照片','No se pudo abrir la foto','Impossible d’ouvrir la photo','Foto konnte nicht geöffnet werden','Não foi possível abrir a foto','Foto tidak bisa dibuka','Không mở được ảnh'],'왁스에 넣기':['Dip in wax','ワックスにつける','裹上蜡','裹上蠟','Bañar en cera','Tremper dans la cire','In Wachs tauchen','Mergulhar na cera','Celup ke lilin','Nhúng sáp']},L=['en','ja','zh-Hans','zh-Hant','es','fr','de','pt','id','vi'];window.SLIME_STRINGS=window.SLIME_STRINGS||{};for(const[k,v]of Object.entries(R))L.forEach((l,i)=>{const d=window.SLIME_STRINGS[l]=window.SLIME_STRINGS[l]||{};if(!d[k])d[k]=v[i];});}</script><script src="img/papersquishy/meet-strings.js"></script><script src="i18n.js"></script>
+<script src="sound-setting.js"></script><script src="audio-unmute.js"></script>
+<script src="img/papersquishy/core.js"></script><script src="vendor/papersquishy-qrcode.js"></script>
+</head>
+<body>
+<header class="top"><button id="home" class="pixel" aria-label="홈으로">⌂</button><div class="wordmark">SLIME LAB <span>✦</span></div><button id="sound" class="pixel" aria-label="소리">♫</button></header>
+<main id="app">
+<div class="heading"><div><p class="eyebrow">✂ <span data-t="나만의 작은 종이 친구"></span></p><h1 data-t="종이 스퀴시"></h1></div><span class="paper-star" aria-hidden="true">✦</span></div>
+<nav class="tabs" aria-label="종이 스퀴시"><button data-tab="make" class="selected" data-t="만들기"></button><button data-tab="play" data-t="가지고 놀기"></button><button data-tab="collection" data-t="내 보관함"></button><button data-tab="trade" data-t="교환하기"></button></nav>
+<section id="workspace">
+<div id="desk" class="desk">
+<div id="phase" class="phase"><span id="phaseText" data-t="그림 그리는 종이"></span><span aria-hidden="true">✦</span></div>
+<div id="friendBubble" role="status" aria-live="polite" hidden><strong id="friendName"></strong><span id="friendWords"></span><small id="rare" data-t="희귀 반짝이" hidden></small></div>
+<div id="editorWrap"><canvas id="paper" width="768" height="768" aria-label="그림 그리는 종이"></canvas><div id="tape" aria-hidden="true"></div></div>
+<canvas id="stage" hidden aria-label="스퀴시 놀이 공간" tabindex="0"></canvas>
+<div class="desk-note" id="deskNote" data-t="나만의 작은 종이 친구"></div>
+<div id="tradeSceneLabels" hidden aria-hidden="true"><span class="friend-side" data-t="친구 쪽"></span><span class="my-side" data-t="내 쪽"></span><span class="friend-item" data-t="친구의 스퀴시"></span><span class="my-item" id="myItemLabel" data-t="내 스퀴시"></span></div>
+<div id="tradeButtons" hidden><button id="no" aria-label="교환하지 않기"><span data-t="아니"></span></button><button id="more" aria-label="하나 더 달라고 하기"><span data-t="하나 더"></span></button><button id="yes" aria-label="이 스퀴시로 교환하기"><span data-t="좋아"></span></button></div>
+</div>
+<aside id="maker" class="panel" data-step="0">
+<div id="steps" class="steps"></div>
+<div class="s0"><div class="control-label" data-t="재료"></div><div id="mats" class="mats"></div></div>
+<div class="control-label s0" data-t="모양"></div><div id="shapes" class="shapes s0"></div>
+<div id="photoFill" class="photo-fill s0"></div>
+<div class="color-line s1"><label data-t="종이 색"></label><div id="bases" class="swatches"></div></div>
+<div id="tools" class="tools s1"></div><div id="colors" class="swatches inks s1"></div>
+<label class="width s1"><span data-t="굵기"></span><input id="width" type="range" min="2" max="22" value="7"></label>
+<div id="stickers" class="stickers s1"></div>
+<div class="s2 stepbox"><p data-t="점선을 따라 손가락으로 빙 둘러 잘라요"></p><div class="bar"><i id="cutBar"></i></div></div>
+<div class="s3 stepbox"><p data-t="톡톡 눌러서 솜을 넣어요"></p><div class="bar"><i id="stuffBar"></i></div></div>
+<div class="s4 stepbox"><p data-t="테이프를 붙이면 폭신하게 부풀어요"></p></div>
+<div class="actions"><button id="prevStep" data-t="이전"></button><button id="undo" class="subtle s1" data-t="되돌리기"></button><button id="nextStep" class="primary" data-t="다음"></button><button id="wrap" class="primary s4" data-t="테이프 붙이기"></button></div>
+</aside>
+<aside id="finished" class="panel" hidden><p data-t="꾹 누르고 천천히 놓아 보세요"></p><div class="actions"><button id="save" class="primary" data-t="보관하기"></button><button id="spin" data-t="돌려 보기"></button><button id="goTrade" data-t="교환하러 가기"></button><button id="toWax" data-t="왁스에 넣기"></button><button id="shareCard" data-t="친구 초대하기"></button><button id="new" data-t="새로 만들기"></button><button id="delete" data-t="삭제" hidden></button><button id="backShelf" data-t="보관함으로" hidden></button></div></aside>
+<aside id="tradePanel" class="panel" hidden><p id="tradeHint" data-t="내가 줄 스퀴시를 골라 주세요"></p><small id="tradeDescription" class="sr-only" data-t="선택한 스퀴시와 친구의 스퀴시가 서로 바뀌어요"></small><div id="offers" class="offers" role="group" aria-label="내가 줄 스퀴시를 골라 주세요"></div><div class="actions"><button id="makeFirst" class="primary" data-t="내 스퀴시 먼저 만들기" hidden></button><button id="nextFriend" data-t="내 코드 보여주기"></button><button class="receive primary" data-t="친구 코드 넣기"></button></div></aside>
+</section>
+<section id="collection" hidden><div class="shelf-head"><span id="count"></span><button id="addSlot" data-t="칸 늘리기"></button><button class="receive" data-t="코드 받기"></button></div><div id="shelf"></div><p id="empty" data-t="아직 비어 있어요. 첫 친구를 만들어 보세요!"></p></section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="shareDialog"><div class="dialog-top"><h2 data-t="공유 카드"></h2><button class="close" data-t="닫기"></button></div><p data-t="공유는 복사본을 보내요. 내 보관함에는 그대로 남아요"></p><canvas id="card"></canvas><small data-t="공유용 그림은 조금 단순해질 수 있어요"></small><textarea id="outCode" readonly aria-label="공유 카드" spellcheck="false"></textarea><div class="actions"><button id="nativeShare" class="primary" data-t="공유"></button><button id="download" data-t="카드 저장"></button><button id="copy" data-t="코드 복사"></button></div></dialog>
+<dialog id="importDialog"><div class="dialog-top"><h2 data-t="코드 받기"></h2><button class="close" data-t="닫기"></button></div><textarea id="inCode" maxlength="1820" placeholder="코드 붙여넣기" aria-label="코드 붙여넣기" spellcheck="false"></textarea><div class="actions"><button id="importCode" class="primary" data-t="가져오기"></button><button id="photo" data-t="사진에서 QR 읽기"></button></div><input type="file" id="photoFile" accept="image/png,image/jpeg" hidden><p id="importStatus" role="status"></p></dialog>
+<script src="pixel-icons.js"></script><script type="module" src="img/papersquishy/app.js"></script><script type="module" src="img/papersquishy/trade.js"></script><script src="img/papersquishy/box-client.js"></script><script type="module" src="img/papersquishy/meet.js"></script>
+<script src="emoji-art.js"></script>
+</body></html>

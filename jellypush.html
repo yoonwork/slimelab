@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>SLIME LAB</title>
+  <style>
+    html,body{margin:0;height:100%;overflow:hidden;background:#f9d3e6;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;font-family:ui-monospace,Consolas,"Noto Sans KR",monospace;color:#85255f}
+    *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+    canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+    body.thumb>*:not(canvas){display:none!important}
+    .bar{position:fixed;left:0;right:0;top:max(14px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:flex-start;padding:0 16px;pointer-events:none;z-index:5}
+    .bar button{pointer-events:auto;font:inherit;font-weight:800;border:3px solid #ae387e;background:#ff9fd0;color:#fff;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 4px 0 #c795cb;border-radius:0;padding:8px 12px;min-width:46px}
+    .bar .pixel-icon{width:22px;height:22px}
+    .score{display:flex;gap:16px;align-items:flex-end;font-family:'Galmuri11',system-ui,sans-serif;font-weight:700;color:#ae387e;text-shadow:0 2px 0 #fff;text-align:center}
+    .score b{display:block;font-size:30px;line-height:1}.score span{font-size:11px;letter-spacing:1px;white-space:nowrap}.score .best b,.score .lv b{font-size:18px}
+    .ctl{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(12px,env(safe-area-inset-bottom)) + 4px);z-index:5;display:flex;flex-direction:column;align-items:center;gap:10px;width:min(340px,calc(100% - 24px))}
+    .tools{display:flex;gap:8px;width:100%}
+    .tools button{flex:1 1 0;height:46px;font:700 14px/1 'Galmuri11',system-ui,sans-serif;padding:0 4px!important;white-space:nowrap}
+    .dpad{display:grid;grid-template-columns:repeat(3,62px);grid-template-rows:repeat(2,52px);gap:6px 8px}
+    .dpad button{font:700 22px/1 'Galmuri11',system-ui,sans-serif;padding:0!important;touch-action:none}
+    .dpad #bU{grid-column:2;grid-row:1}.dpad #bL{grid-column:1;grid-row:2}.dpad #bD{grid-column:2;grid-row:2}.dpad #bR{grid-column:3;grid-row:2}
+    .dpad button.dn{transform:translateY(5px)!important;border-width:5px 8px 8px 8px!important;border-image:url(img/mk/kc-white-dn.png) 40 60 40 60 fill / 5px 8px 8px 8px stretch!important}
+    @media (orientation:landscape) and (max-height:560px){
+      .ctl{left:auto;right:calc(max(12px,env(safe-area-inset-right)) + 4px);transform:none;width:216px;bottom:max(10px,env(safe-area-inset-bottom))}
+      .score{gap:12px}.score b{font-size:24px}
+    }
+    .over{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(120,30,80,.28);z-index:8}
+    .over.on{display:flex}
+    .card{background:#fff;border:3px solid #ae387e;box-shadow:inset -4px -4px #ffd1ea,0 6px 0 #c795cb;padding:22px 26px;text-align:center;font-family:'Galmuri11',system-ui,sans-serif;font-weight:700;color:#ae387e;min-width:230px;max-width:calc(100vw - 40px);box-sizing:border-box}
+    .card h2{margin:0 0 10px;font-size:22px}.card .big{font-size:44px;line-height:1.1;margin:6px 0}.card .nb{color:#ff5aa5;min-height:18px;font-size:14px}.card .sub{font-size:13px;opacity:.8}
+    .card button{margin-top:14px;font:inherit;font-weight:800;border:3px solid #ae387e;background:#ff9fd0;color:#fff;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 4px 0 #c795cb;padding:10px 18px;font-size:16px}
+    .card button.alt{background:#fff;color:#ae387e;box-shadow:inset -3px -3px #ffd1ea,0 4px 0 #c795cb}
+    .card button:active{transform:translateY(3px);box-shadow:0 1px 0 #c795cb}
+    .card .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+    .stars{display:flex;gap:8px;justify-content:center;margin:4px 0 12px}.stars svg{width:36px;height:32px}
+    .grid{display:grid;grid-template-columns:repeat(4,58px);gap:10px;justify-content:center;margin-top:6px}
+    .grid button{margin:0;width:58px;height:62px;padding:4px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:18px}
+    .grid button .st{display:flex;gap:1px}.grid button .st svg{width:13px;height:12px}
+    .grid button.lock{background:#ecdcff;color:#b79ae0;border-color:#b79ae0;box-shadow:inset 3px 3px #f6eeff,0 4px 0 #d7c3f0}
+    .grid button.cur{outline:3px dashed #ff5aa5;outline-offset:2px}
+    @font-face{font-family:'Galmuri11';font-weight:700;src:url('fonts/Galmuri11-Bold.woff2') format('woff2')}
+  </style>
+  <script src="i18n-strings.js"></script><script src="i18n.js"></script><script src="sound-setting.js"></script><script src="aero-board-art.js"></script><script src="audio-unmute.js"></script><script src="ad-retry.js"></script>
+  <link rel="stylesheet" href="keycap-btn.css">
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="bar"><button id="back" aria-label="홈으로">⌂</button><div class="score"><div class="lv"><b id="lv">1</b><span id="lvL">단계</span></div><div><b id="mv">0</b><span id="mvL">움직임</span></div><div class="best"><b id="op">0</b><span id="opL">목표</span></div></div><div><button id="snd" aria-label="소리">♫</button></div></div>
+  <div class="ctl" id="ctl">
+    <div class="tools"><button class="kcap" id="bUndo">되돌리기</button><button class="kcap" id="bReset">다시</button><button class="kcap" id="bSel">단계</button></div>
+    <div class="dpad"><button class="kcap" id="bU" aria-label="위">▲</button><button class="kcap" id="bL" aria-label="왼쪽">◀</button><button class="kcap" id="bD" aria-label="아래">▼</button><button class="kcap" id="bR" aria-label="오른쪽">▶</button></div>
+  </div>
+  <div class="over" id="over"><div class="card"><h2 id="ovT">클리어!</h2><div class="stars" id="ovStars"></div><div class="sub" id="ovS">움직임</div><div class="big" id="ovN">0</div><div class="nb" id="ovB"></div><div class="btns"><button id="next">다음 단계</button><button id="again" class="alt">다시 하기</button></div></div></div>
+  <div class="over" id="sel"><div class="card"><h2 id="selT">단계 고르기</h2><div class="grid" id="grid"></div><div class="btns"><button id="selX" class="alt">닫기</button></div></div></div>
+<script src="pixel-icons.js"></script>
+<script>
+{ const I = window.PixelIcons; if (I) I.apply(document.getElementById('back'), 'home'); SlimeSound.button(document.getElementById('snd'));
+  window.JT = s => (window.I18N && I18N.lang !== 'ko' && I18N.t) ? I18N.t(s) : s;
+  for (const [id, s] of [['lvL', '단계'], ['mvL', '움직임'], ['opL', '목표'], ['bUndo', '되돌리기'], ['bReset', '다시'], ['bSel', '단계'], ['ovT', '클리어!'], ['ovS', '움직임'], ['next', '다음 단계'], ['again', '다시 하기'], ['selT', '단계 고르기'], ['selX', '닫기']]) { const e = document.getElementById(id); if (e) e.textContent = JT(s); }
+  document.getElementById('back').onclick = () => { try { if (parent !== window && parent.closeBall) return parent.closeBall('home'); } catch (e) {} history.back(); }; }
+</script>
+<script>
+// 젤리 밀기: 왕관 고양이가 젤리 상자를 밀어서 하트 자리에 모두 올려요. 상자는 밀 수만 있고 당길 수는 없어요.
+// 쓸거나 아래 화살표로 움직이고, 되돌리기는 몇 번이든 돼요. 목표 움직임(가장 짧은 길) 안에 깨면 별 셋. 기록은 이 기기에만 저장돼요.
+(() => {
+const cv = document.getElementById('c'), cx = cv.getContext('2d'), $ = id => document.getElementById(id), T = window.JT;
+const coast = window.AeroBoardArt;
+const Q = new URLSearchParams(location.search), THUMB = Q.has('thumb'); if (THUMB) document.body.classList.add('thumb');
+// 직접 만든 12단계. # 벽, . 하트 자리, $ 젤리 상자, * 자리 위 상자, @ 고양이. OPT = 해답기(BFS)로 구한 가장 짧은 움직임 수
+const LEVELS = [
+  ['######', '#    #', '#@.$ #', '#    #', '######'],
+  ['#######', '#     #', '#  .  #', '# #@# #', '# $.$ #', '#     #', '#######'],
+  ['########', '#  #   #', '#  .$  #', '## ##* #', '#  . $ #', '#  #@* #', '########'],
+  ['########', '#  @   #', '# .##. #', '# $# $ #', '#  $.  #', '########'],
+  ['#######', '##@  ##', '# $.$ #', '# #.# #', '#     #', '#######'],
+  ['########', '#      #', '# #. # #', '#   *$ #', '# #  #@#', '#      #', '########'],
+  ['#######', '#     #', '# .#. #', '#  #$ #', '#@* $ #', '##   ##', ' #####'],
+  [' ######', '##    #', '#@$#  #', '# . . #', '# $#  #', '##    #', ' ######'],
+  [' #######', '##     #', '#@$#.#$#', '# .   .#', '# $# # #', '##     #', ' #######'],
+  ['#########', '#   #   #', '#  . .$ #', '## # #$##', '#@ $.   #', '#########'],
+  ['########', '#  #   #', '# *$$# #', '#  .   #', '##$ .# #', '#@  .  #', '########'],
+  ['########', '#   #  #', '#  . * #', '## #@# #', '#  .$$ #', '#      #', '########']];
+const OPT = [6, 16, 19, 22, 23, 24, 24, 27, 43, 44, 51, 61];
+const DIRS = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] };
+const KEY = 'jelly-push-progress';
+let prog = { best: {}, last: 0 }; try { const p = JSON.parse(localStorage.getItem(KEY) || 'null'); if (p && p.best) prog = p; } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(prog)); } catch (e) {} };
+const cat = new Image(); cat.src = coast ? 'img/console/sprites/cat_sit.png' : 'img/mk/cat.png';
+const pushPoses = coast ? ['cat_side1','cat_side2'].map(name => {
+  const image = new Image(); image.src = 'img/console/sprites/' + name + '.png'; return image;
+}) : null;
+let dpr = 1, alive = true, rafId = 0, last = 0, ac = null;
+let lv = 0, W, H, wall, goal, inside, boxes, px, py, moves, pushes, hist, won, face = 1, anim = null, queue = [], parts = [], bump = null, winT = 0, popT = {};
+let tile = 32, bx0 = 0, by0 = 0;
+
+function blip(f, d = .06, v = .1, type = 'square', up = 1.4) { try { if (THUMB || !window.SlimeSound || !SlimeSound.on() || (window.slimeAudioActive && !window.slimeAudioActive())) return; ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * up, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + .02); } catch (e) {} }
+const stars = (i, m) => m <= OPT[i] ? 3 : m <= Math.ceil(OPT[i] * 1.5) ? 2 : 1;
+const STAR = ['....X....', '...XXX...', 'XXXXXXXXX', '.XXXXXXX.', '..XXXXX..', '..XX.XX..', '.XX...XX.'];
+const starSvg = on => { let a = '', b = ''; STAR.forEach((r, y) => [...r].forEach((c, x) => { if (c === 'X') { a += `M${x} ${y + 1}h1v1h-1z`; b += `M${x} ${y}h1v1h-1z`; } })); return `<svg viewBox="0 0 9 8" shape-rendering="crispEdges"><path fill="${on ? '#ae387e' : '#e6cdee'}" d="${a}"/><path fill="${on ? '#ffd24a' : '#f6ecfa'}" d="${b}"/></svg>`; };
+
+function load(i) {
+  lv = Math.max(0, Math.min(LEVELS.length - 1, i)); const L = LEVELS[lv]; H = L.length; W = Math.max(...L.map(r => r.length));
+  wall = []; goal = []; boxes = []; inside = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = L[y][x] || ' ', k = y * W + x; wall[k] = c === '#'; goal[k] = '.*+'.includes(c); if ('$*'.includes(c)) boxes.push(k); if ('@+'.includes(c)) { px = x; py = y; } }
+  const st = [py * W + px]; inside[st[0]] = true; while (st.length) { const k = st.pop(), x = k % W, y = (k / W) | 0; for (const [dx, dy] of Object.values(DIRS)) { const nx = x + dx, ny = y + dy, n = ny * W + nx; if (nx < 0 || ny < 0 || nx >= W || ny >= H || wall[n] || inside[n]) continue; inside[n] = true; st.push(n); } }
+  moves = 0; pushes = 0; hist = []; won = false; anim = null; queue = []; parts = []; bump = null; winT = 0; popT = {}; face = 1;
+  prog.last = lv; save(); $('over').classList.remove('on'); hud(); layout(); kick();
+}
+function hud() { $('lv').textContent = lv + 1; $('mv').textContent = moves; $('op').textContent = OPT[lv]; }
+const solved = () => boxes.every(b => goal[b]);
+
+function tryMove(d) {
+  if (won || paused) return false;
+  if (anim) { finishAnim(); }
+  const [dx, dy] = DIRS[d]; if (dx) face = dx;
+  const nx = px + dx, ny = py + dy, n = ny * W + nx;
+  if (wall[n]) { bump = { dx, dy, t: .14 }; blip(110, .05, .06, 'triangle', .8); kick(); return false; }
+  const bi = boxes.indexOf(n);
+  if (bi >= 0) { const t = n + dy * W + dx; if (wall[t] || boxes.includes(t)) { bump = { dx, dy, t: .14 }; blip(110, .05, .06, 'triangle', .8); kick(); return false; }
+    hist.push({ px, py, boxes: boxes.slice(), moves, pushes, face }); boxes[bi] = t; pushes++;
+    anim = { fx: px, fy: py, box: bi, bfrom: n, t: 0, dur: .13 };
+    if (goal[t]) { popT[t] = .35; blip(880, .12, .1, 'square', 1.5); } else blip(190, .07, .1, 'triangle', 1.3);
+  } else { hist.push({ px, py, boxes: boxes.slice(), moves, pushes, face }); anim = { fx: px, fy: py, box: -1, t: 0, dur: .11 }; blip(300 + (moves % 2) * 40, .03, .05); }
+  px = nx; py = ny; moves++; hud();
+  if (solved()) win();
+  kick(); return true;
+}
+function finishAnim() { anim = null; }
+function undo() { if (!hist.length || paused) return; if (won) { won = false; $('over').classList.remove('on'); } const h = hist.pop(); px = h.px; py = h.py; boxes = h.boxes; moves = h.moves; pushes = h.pushes; face = h.face; anim = null; queue = []; blip(420, .05, .07, 'square', .7); hud(); kick(); }
+function restart() { if (paused) return; load(lv); blip(330, .08, .07, 'square', .7); }
+function win() {
+  won = true; queue = []; winT = 0; const s = stars(lv, moves), prev = prog.best[lv]; const nb = !prev || moves < prev; if (nb) prog.best[lv] = moves; save();
+  for (const b of boxes) { const x = b % W, y = (b / W) | 0; for (let i = 0; i < 6; i++) parts.push({ x: x + .5, y: y + .5, vx: (Math.random() - .5) * 6, vy: -2 - Math.random() * 4, l: .7 + Math.random() * .4, c: ['#ff5aa5', '#c28bff', '#ffd24a', '#fff'][i % 4] }); }
+  [660, 880, 1100, 1320].forEach((f, i) => setTimeout(() => blip(f, .12, .1), i * 90));
+  setTimeout(() => { if (!won || THUMB) return;
+    $('ovStars').innerHTML = [0, 1, 2].map(i => starSvg(i < s)).join(''); $('ovN').textContent = moves;
+    $('ovB').textContent = (nb && prev ? T('새 기록!') + ' ' : '') + (s === 3 ? T('가장 짧은 길!') : T('목표') + ' ' + OPT[lv]);
+    const lastLv = lv === LEVELS.length - 1; $('ovT').textContent = lastLv ? T('모든 단계 클리어!') : T('클리어!'); $('next').style.display = lastLv ? 'none' : ''; $('again').classList.toggle('alt', !lastLv);
+    $('over').classList.add('on'); try { if (window.AdRetry && !document.hidden) $('again').dispatchEvent(new Event('prepare')); } catch (e) {} }, 650);
+}
+const unlocked = i => i === 0 || prog.best[i - 1] != null || prog.best[i] != null;
+function openSel() {
+  const g = $('grid'); g.innerHTML = '';
+  LEVELS.forEach((_, i) => { const b = document.createElement('button'), ok = unlocked(i), m = prog.best[i]; b.className = (ok ? '' : 'lock') + (i === lv ? ' cur' : '');
+    b.innerHTML = `<span>${i + 1}</span><span class="st">${[0, 1, 2].map(k => starSvg(m != null && k < stars(i, m))).join('')}</span>`;
+    b.onclick = () => { if (!ok) { blip(120, .08, .06, 'triangle', .8); return; } $('sel').classList.remove('on'); load(i); blip(600, .06, .08); }; g.appendChild(b); });
+  $('sel').classList.add('on');
+}
+
+// ---- 그리기: 16칸 도트 타일 ----
+function layout() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2.5); const w = innerWidth, h = innerHeight; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  let x0 = 10, y0 = 10, x1 = w - 10, y1 = h - 10;
+  if (THUMB) { x0 = 6; y0 = 6; x1 = w - 6; y1 = h - 6; }
+  else { const bar = document.querySelector('.bar').getBoundingClientRect(), c = $('ctl').getBoundingClientRect(); y0 = bar.bottom + 10; if (c.left > w * .45 && c.top < h * .6) x1 = c.left - 10; else y1 = c.top - 12; }
+  if (!W) return; const t = Math.min((x1 - x0) / W, (y1 - y0) / H, THUMB ? 999 : 60);
+  tile = Math.max(8, Math.floor(t * dpr / 8) * 8 || Math.floor(t * dpr)); if (tile > t * dpr) tile = Math.floor(t * dpr);
+  bx0 = Math.round(((x0 + x1) / 2) * dpr - W * tile / 2); by0 = Math.round(((y0 + y1) / 2) * dpr - H * tile / 2);
+}
+let U = 2, OX = 0, OY = 0; // 한 도트 크기, 현재 타일 원점
+function R(x, y, w, h, c) { if (c) cx.fillStyle = c; const a = Math.round(OX + x * U), b = Math.round(OY + y * U); cx.fillRect(a, b, Math.round(OX + (x + w) * U) - a, Math.round(OY + (y + h) * U) - b); }
+function at(x, y) { OX = bx0 + x * tile; OY = by0 + y * tile; U = tile / 16; }
+function floorT(x, y) {
+  at(x,y);
+  if (coast) {
+    R(0,0,16,16,(x+y)%2 ? '#d9eded' : '#e6f5ed');
+    R(1,1,14,1,'#f3fcf4'); R(15,0,1,16,'#b5d7d9');
+    return;
+  }
+  R(0, 0, 16, 16, (x + y) % 2 ? '#ffe2f1' : '#ffeaf5'); R(7, 7, 2, 2, (x + y) % 2 ? '#ffd3e9' : '#ffdced'); }
+function wallT(x, y) {
+  at(x,y);
+  if (coast) {
+    R(0,0,16,16,'#447f89'); R(1,1,14,14,'#97c6c8'); R(1,1,13,2,'#d1e8dd');
+    R(1,3,2,10,'#c0e0da'); R(3,11,11,3,'#6ba2a8'); R(5,5,6,1,'#b7d8d3');
+    if (y === 0 && x%3 === 1) {
+      R(7,4,2,6,'#548d78'); R(4,4,3,2,'#73ad79'); R(9,3,3,2,'#80bb81');
+    }
+    return;
+  }
+  R(0, 0, 16, 16, '#ae387e'); R(1, 1, 14, 14, '#ff9fd0'); R(1, 1, 14, 2, '#ffd1ea'); R(1, 1, 2, 13, '#ffd1ea'); R(1, 12, 14, 3, '#e86fb0'); R(13, 3, 2, 12, '#e86fb0'); R(6, 6, 4, 4, '#ffb8dc'); }
+const HEART = ['.XX..XX.', 'XXXXXXXX', 'XXXXXXXX', 'XXXXXXXX', '.XXXXXX.', '..XXXX..', '...XX...'];
+function heartAt(ox, oy, s, out, fill) { for (let r = 0; r < HEART.length; r++) for (let c = 0; c < 8; c++) if (HEART[r][c] === 'X') R(ox + c * s, oy + r * s, s, s, fill); if (out) { for (let r = 0; r < HEART.length; r++) for (let c = 0; c < 8; c++) if (HEART[r][c] === 'X') { const e = r === 0 || c === 0 || c === 7 || HEART[r - 1][c] !== 'X' || HEART[r][c - 1] !== 'X' || HEART[r][c + 1] !== 'X' || !HEART[r + 1] || HEART[r + 1][c] !== 'X'; if (e) R(ox + c * s, oy + r * s, s, s, out); } } }
+function goalT(x, y, pulse) { at(x, y); heartAt(3.5 + (1 - pulse) * 0, 4.5, 1.125, coast ? '#af642b' : '#ff5aa5', coast ? '#ffd387' : '#ffc2df'); }
+function boxT(fx, fy, on, sq, pop) {
+  OX = bx0 + fx * tile; OY = by0 + fy * tile; U = tile / 16;
+  const P = coast ? (on ? ['#43745a','#91cf77','#edfad0','#65a476'] : ['#285e80','#60bdd7','#d8f6f7','#4494b3'])
+    : on ? ['#7a1f55', '#ff5aa5', '#ffc7e4', '#c42a76'] : ['#4f2390', '#c28bff', '#e9dbff', '#8a55dc'];
+  const s = 1 + pop * .5; const cxm = 8, top = 2 - pop * 1.2 + sq;
+  R(2, 14, 12, 1.5, 'rgba(122,31,85,.18)');
+  R(1.5 - pop * .4, top + 1, 13 + pop * .8, 13 - top, P[0]); R(2.5 - pop * .4, top, 11 + pop * .8, 15 - top, P[0]);
+  R(2.5 - pop * .4, top + 1, 11 + pop * .8, 13 - top, P[1]);
+  R(3.5, top + 2, 6, 1.5, P[2]); R(3.5, top + 2, 1.5, 4, P[2]);
+  R(2.5 - pop * .4, 12, 11 + pop * .8, 2, P[3]);
+  const ey = top + 6.5;
+  if (coast && on) {
+    R(4,ey,2,1,P[0]); R(10,ey,2,1,P[0]); R(7,ey+2,2,1,P[0]);
+    R(9,top+3,1,1,'#fff'); R(10,top+4,1,1,'#fff'); R(11,top+3,1,1,'#fff'); R(12,top+2,1,1,'#fff');
+    return;
+  }
+  if (on) { R(4.5, ey, 1.5, 1, '#7a1f55'); R(4, ey + 1, 1, 1, '#7a1f55'); R(6, ey + 1, 1, 1, '#7a1f55'); R(10, ey, 1.5, 1, '#7a1f55'); R(9.5, ey + 1, 1, 1, '#7a1f55'); R(11.5, ey + 1, 1, 1, '#7a1f55'); R(3, ey + 2.5, 2, 1, '#ff5aa5'); R(11, ey + 2.5, 2, 1, '#ff5aa5'); R(7, ey + 2.5, 2, 1, '#7a1f55'); R(10.5, top + 2, 1, 1, '#fff'); R(12.5, top + 2, 1, 1, '#fff'); R(10, top + 3, 4, 1, '#fff'); R(10.5, top + 4, 3, 1, '#fff'); R(11.5, top + 5, 1, 1, '#fff'); }
+  else { R(5, ey, 1.5, 2, '#3a1450'); R(9.5, ey, 1.5, 2, '#3a1450'); R(7.25, ey + 2.5, 1.5, 1, '#3a1450'); R(5, ey, .8, .8, '#fff'); R(9.5, ey, .8, .8, '#fff'); }
+}
+function draw() {
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingEnabled = false;
+  if (coast) coast.drawCoast(cx, cv.width, cv.height);
+  else {
+  cx.fillStyle = '#f9d3e6'; cx.fillRect(0, 0, cv.width, cv.height);
+  const ck = Math.round(20 * dpr); cx.fillStyle = '#ffd6ea'; for (let y = 0; y < cv.height; y += ck * 2) for (let x = 0; x < cv.width; x += ck * 2) { cx.fillRect(x, y, ck, ck); cx.fillRect(x + ck, y + ck, ck, ck); }
+  }
+  if (!W) return;
+  // 방 그림자 + 테두리
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = y * W + x; if (wall[k] || inside[k]) { cx.fillStyle = coast ? 'rgba(34,86,102,.23)' : 'rgba(122,31,85,.18)'; cx.fillRect(bx0 + x * tile, by0 + y * tile + tile * .22, tile, tile); } }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = y * W + x; if (inside[k]) floorT(x, y); }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = y * W + x; if (wall[k]) wallT(x, y); }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = y * W + x; if (goal[k] && !boxes.includes(k)) goalT(x, y, 0); }
+  const e = anim ? ease(Math.min(1, anim.t / anim.dur)) : 1;
+  // 상자 (위에서 아래로 그려 겹침 자연스럽게)
+  const order = boxes.map((b, i) => i).sort((a, b) => boxes[a] - boxes[b]);
+  let catDrawn = false; const cyF = anim ? anim.fy + (py - anim.fy) * e : py, cxF = anim ? anim.fx + (px - anim.fx) * e : px;
+  const drawCat = () => {
+    if (catDrawn) return; catDrawn = true; let ox = cxF, oy = cyF;
+    if (bump) { const k = Math.sin((1 - bump.t / .14) * Math.PI) * .12; ox += bump.dx * k; oy += bump.dy * k; }
+    const hop = anim ? Math.sin(e * Math.PI) * .12 : 0, wv = won ? Math.abs(Math.sin(winT * 9)) * .18 : 0;
+    const cw = tile * 1.12, ch = cw * 226 / 240, X = bx0 + (ox + .5) * tile, Y = by0 + (oy + 1) * tile - tile * .04 - (hop + wv) * tile;
+    cx.fillStyle = 'rgba(122,31,85,.2)'; cx.fillRect(Math.round(X - tile * .34), Math.round(by0 + (oy + 1) * tile - tile * .12), Math.round(tile * .68), Math.round(tile * .08));
+    if (coast && cat.naturalWidth) {
+      const stepPose = anim && pushPoses[e < .48 ? 0 : 1];
+      const pose = stepPose && stepPose.naturalWidth ? stepPose : cat;
+      const h = Math.round(tile*.84), w = Math.round(h*pose.naturalWidth/pose.naturalHeight);
+      cx.save(); cx.translate(Math.round(X), Math.round(Y)); if (face<0) cx.scale(-1,1);
+      cx.drawImage(pose,-Math.round(w/2),-h,w,h); cx.restore(); return;
+    }
+    if (cat.complete && cat.naturalWidth) { cx.save(); cx.translate(Math.round(X), Math.round(Y)); if (face < 0) cx.scale(-1, 1); cx.drawImage(cat, -cw / 2, -ch, cw, ch); cx.restore(); }
+  };
+  for (const i of order) {
+    const b = boxes[i]; let x = b % W, y = (b / W) | 0;
+    if (y > cyF + .01 && !catDrawn) drawCat();
+    if (anim && anim.box === i) { const fx = anim.bfrom % W, fy = (anim.bfrom / W) | 0; x = fx + (x - fx) * e; y = fy + (y - fy) * e; }
+    const pp = popT[b] > 0 ? Math.sin((popT[b] / .35) * Math.PI) : 0, wb = won ? Math.abs(Math.sin(winT * 9 + i)) * 1.2 : 0;
+    boxT(x, y, goal[b] && !(anim && anim.box === i && e < 1), anim && anim.box === i ? Math.sin(e * Math.PI) * 1.2 : 0, pp || wb * .4);
+  }
+  drawCat();
+  for (const p of parts) { cx.globalAlpha = Math.max(0, Math.min(1, p.l * 2)); cx.fillStyle = p.c; const s = Math.max(2, Math.round(tile / 9)); cx.fillRect(Math.round(bx0 + p.x * tile), Math.round(by0 + p.y * tile), s, s); } cx.globalAlpha = 1;
+}
+const ease = t => 1 - (1 - t) * (1 - t);
+let paused = false;
+function step(dt) {
+  if (anim) { anim.t += dt; if (anim.t >= anim.dur) { anim = null; if (queue.length) tryMove(queue.shift()); } }
+  if (bump) { bump.t -= dt; if (bump.t <= 0) bump = null; }
+  for (const k in popT) { popT[k] -= dt; if (popT[k] <= 0) delete popT[k]; }
+  if (won) winT += dt;
+  for (const p of parts) { p.l -= dt; p.vy += 14 * dt; p.x += p.vx * dt; p.y += p.vy * dt; } parts = parts.filter(p => p.l > 0);
+}
+const busy = () => anim || bump || parts.length || Object.keys(popT).length || (won && winT < 1.6);
+function frame(now) { rafId = 0; if (!alive || document.hidden) return; const dt = Math.min(.033, last ? (now - last) / 1000 : .016); last = now; if (!paused) step(dt); draw(); if (busy()) rafId = requestAnimationFrame(frame); }
+function kick() { if (!rafId && alive) { last = 0; rafId = requestAnimationFrame(frame); } }
+function go(d, rep) { if (anim) { if (!rep && queue.length < 2) queue.push(d); return; } tryMove(d); } // 12/10 '두 걸음씩': 꾹 누른 반복은 줄 세우지 않아요(손 떼면 바로 멈춤)
+
+// ---- 조작: 화살표 키캡(꾹 누르면 반복) + 보드 쓸기 + 키보드 ----
+function hold(id, d) { const b = $(id); let t1 = 0, t2 = 0; const stop = () => { clearTimeout(t1); clearInterval(t2); b.classList.remove('dn'); };
+  b.addEventListener('pointerdown', e => { e.preventDefault(); stop(); b.classList.add('dn'); go(d); t1 = setTimeout(() => { t2 = setInterval(() => go(d, 1), 170); }, 420); });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, stop); }
+hold('bU', 'U'); hold('bD', 'D'); hold('bL', 'L'); hold('bR', 'R');
+$('bUndo').onclick = undo; $('bReset').onclick = restart; $('bSel').onclick = openSel; $('selX').onclick = () => $('sel').classList.remove('on');
+$('next').onclick = () => { load(lv + 1); }; $('again').onclick = () => { try{parent!==window&&parent.slimeAdBreak&&parent.slimeAdBreak('retry')}catch(e){} load(lv); };
+let sw = null;
+cv.addEventListener('pointerdown', e => { sw = { x: e.clientX, y: e.clientY, id: e.pointerId }; try { cv.setPointerCapture(e.pointerId); } catch (x) {} });
+cv.addEventListener('pointermove', e => { if (!sw || e.pointerId !== sw.id) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y, th = Math.max(26, tile / dpr * .7);
+  if (Math.max(Math.abs(dx), Math.abs(dy)) >= th) { go(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'R' : 'L') : (dy > 0 ? 'D' : 'U')); sw.x = e.clientX; sw.y = e.clientY; } });
+const endSw = e => { if (sw && e.pointerId === sw.id) sw = null; }; cv.addEventListener('pointerup', endSw); cv.addEventListener('pointercancel', endSw);
+addEventListener('keydown', e => { const m = { ArrowUp: 'U', ArrowDown: 'D', ArrowLeft: 'L', ArrowRight: 'R', w: 'U', s: 'D', a: 'L', d: 'R' }[e.key]; if (m) { e.preventDefault(); go(m); } else if (e.key === 'z' || e.key === 'Backspace') undo(); else if (e.key === 'r') restart(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { paused = true; cancelAnimationFrame(rafId); rafId = 0; last = 0; anim = null; save(); } else { paused = false; kick(); } });
+addEventListener('resize', () => { layout(); draw(); });
+window.slimeDispose = () => { alive = false; cancelAnimationFrame(rafId); try { ac && ac.close(); } catch (e) {} save(); };
+if (THUMB) {
+  load(3); // 넷째 단계를 조금 진행한 장면
+  for (const d of 'LDLDDRR') tryMove(d); anim = null; face = -1;
+  const go2 = () => { layout(); draw(); window.__thumbReady = true; }; cat.complete ? go2() : (cat.onload = go2); setTimeout(go2, 800);
+} else { load(Math.min(prog.last || 0, LEVELS.length - 1)); cat.onload = () => kick(); }
+window.__push = {
+  get state() { return { level: lv, moves, pushes, won, player: [px, py], boxes: boxes.map(b => [b % W, (b / W) | 0]), opt: OPT[lv], levels: LEVELS.length, best: Object.assign({}, prog.best) }; },
+  levels: LEVELS, opt: OPT,
+  actions: { move: d => { anim = null; queue = []; return tryMove(d); }, undo, restart, load, openSel, draw }
+};
+})();
+</script>
+</body>
+</html>

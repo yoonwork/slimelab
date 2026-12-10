@@ -1,0 +1,51 @@
+Source: OpenGameArt "40 CC0 water / splash / slime SFX" by rubberduck (https://opengameart.org/content/40-cc0-water-splash-slime-sfx). License: CC0. Original ogg files re-exported to m4a (AAC).
+
+--- Real recordings for sand, cloud, crunch and photo toys (all CC0 1.0, freesound.org public previews, cut into short clips, normalized, AAC 64k) ---
+sand_press_*, bed_sand  "digging sand with hands.WAV" by schneidi67 https://freesound.org/s/662864/ (CC0)
+sand_grain_*  "Movement on Sand" by Elements-Library https://freesound.org/s/683792/
+sand_slide    "S_L_1_Friction_Sand_01.wav" by Tim_Verberne https://freesound.org/s/576088/ (looped)
+snow_*        "footsteps in fresh snow" by florianreichelt https://freesound.org/s/453168/
+fizz_*        "fizzy-crackles.wav" by newagesoup https://freesound.org/s/338872/
+key_*         "Mechanical Keyboard Typing (Treble Version)" by stu556 https://freesound.org/s/450282/
+sugar_*       "GRAINS.WAV" by baryy https://freesound.org/s/409144/
+crack_*       "Ice cracking" by timbreknight https://freesound.org/s/342546/
+cookie_*      "Graham Cracker Steps" by newagesoup https://freesound.org/s/414310/
+squish_*      "Tomato Squish.wav" by kaydinhamby https://freesound.org/s/382637/
+slosh_*       "04-Balloon_sloshes" by Thimras https://freesound.org/s/649324/
+foam_*        "Ice - Styrofoam - Crackling - Foley" by td6d https://freesound.org/s/184225/
+
+--- Rub beds and press/lift sets for feel-audio.js (all CC0 1.0, each licence checked on its own page 2026-11-04, Freesound public previews) ---
+Per-file list with every source URL: tools/sound/SOURCES.md
+bed_slime_slow  "Guck, Slime, slippery Jelly slowly kneading..." by breiti https://freesound.org/s/587848/
+bed_slime_fast  "slime - squishing sounds" by rubberduck9999 https://freesound.org/s/680447/, "Slime slapping" by greenlinker https://freesound.org/s/794272/, "Slime" by IENBA https://freesound.org/s/848946/
+bed_cloud_soft  "Cloth pillow rubbed" by diogorusso https://freesound.org/s/612589/, "Feather - Rustle" by Vrymaa https://freesound.org/s/805465/
+bed_cloud_fast  "Feather Pillow Ruffle" by cmorris035 https://freesound.org/s/207275/
+bed_foam_rub    "Dry Sponge Rubbing" by qubodup https://freesound.org/s/50579/
+bed_sugar       "GRAINS.WAV" by baryy https://freesound.org/s/409144/
+bed_sand        "S_L_1_Friction_Sand_01.wav" by Tim_Verberne https://freesound.org/s/576088/
+press_slime_*   "Slime stretching and squeezing" by greenlinker https://freesound.org/s/794270/, "slime - squishing sounds" by rubberduck9999 https://freesound.org/s/680447/
+lift_slime_*    "Slime stretching and squeezing" by greenlinker https://freesound.org/s/794270/, "Slime.wav" by joedl https://freesound.org/s/369728/
+press_cloud_*   "Feather Pillow Ruffle" by cmorris035 https://freesound.org/s/207275/, "Pillow fluff up" by Warrick_Lendon https://freesound.org/s/542643/, "Comforter Rustle" by H0wlr https://freesound.org/s/404903/
+lift_cloud_*, lift_foam_*  "Feather - Rustle" by Vrymaa https://freesound.org/s/805465/
+press_foam_*    "Squeezing Sponge.wav" by dmunk https://freesound.org/s/331984/
+squish_press_*  copy of slime-squish-*.wav, "Wet Squishy sound" by ricexzeeb https://freesound.org/s/151184/
+plop_*          copy of part-plop*.wav, "wet slop plop.wav" by Eneasz https://freesound.org/s/194456/
+All older sets above were re-exported 2026-11-04: rumble below about 100 Hz removed, silence before the attack cut to under 10 ms, same loudness inside each set (tools/sound/build.py).
+leaf_*        "Footsteps_Leaves_Stereo.wav" by Nox_Sound https://freesound.org/s/496420/ (CC0 1.0, licence checked on its page 2026-11-11; public preview cut into single steps: 01-05 walk, 06-09 run, 10-12 landing; normalized, mono, AAC 64k)
+wrap_*        "Plastic Crinkling" by jcdeegs123 https://freesound.org/s/757116/ (CC0 1.0, licence checked on its page 2026-11-11; public preview cut into short clips, normalized, mono, AAC 64k)
+paper_*       "Paper crumpling and wadding into a ball softly 2" by leonelmail https://freesound.org/s/461694/ (CC0 1.0, licence checked on its page 2026-11-11; public preview cut into short clips, normalized, mono, AAC 64k)
+
+--- More real slime press/lift sounds, played by the slime itself (home slime, 3D slime, photo slimes) mixed with slime-squish-1..3 (all CC0 1.0, added 2026-11-11; Freesound public previews, each licence checked on its own page 2026-11-11; cut into single sounds, high-pass filtered, faded, loudness normalized, mono, AAC 72k) ---
+touch_slime_01, peel_slime_04  "Flarp, Goopy Toy Squishing" by marlonnnnnn https://freesound.org/s/833469/ (CC0 1.0)
+touch_slime_02, touch_slime_04  "Crunchy sounds getting faster and louder" by Valerie-Vivegnis https://freesound.org/s/759544/ (CC0 1.0)
+touch_slime_03, touch_slime_05  "Bouncing putty" by Valerie-Vivegnis https://freesound.org/s/759538/ (CC0 1.0)
+touch_slime_06-07  "Gelatinous Cube Approach" by e_r_r_1012 https://freesound.org/s/837146/ (CC0 1.0)
+peel_slime_01-03   "Flarp Handling.wav" by sweet_niche https://freesound.org/s/617590/ (CC0 1.0)
+
+--- Climbing tower (waxclimb3d.html) leaf and cookie landings, added 2026-11-11 evening (CC0 1.0, each licence checked on its own page 2026-11-11 just before download; Freesound public HQ previews; cut into single events, high-pass 200 Hz, faded, loudness normalized to the clips they replace, mono, AAC 64k) ---
+leafstep2_01-05, leafland2_01-03  "Footsteps on dry leaves" by eqavox https://freesound.org/people/eqavox/sounds/683958/ (CC0 1.0)
+crunch_cookie_01-09  "200088_RossJuterbock_Breaking Crackerbread.wav" by RossJuterbock https://freesound.org/people/RossJuterbock/sounds/543462/ (CC0 1.0)
+
+--- Climbing tower (waxclimb3d.html) star pickup and ordinary landing, added 2026-11-11 evening (CC0 1.0, each licence checked on its own page 2026-11-11 just before download; Freesound public HQ previews; one event each, cut and faded, filtered, loudness normalized to the clips they replace, mono, AAC 64k) ---
+star_ting_01-02  "small wine glass.wav" by Tairblenn https://freesound.org/people/Tairblenn/sounds/549899/ (CC0 1.0)
+land_soft_01-02  "Hacky Sack2.aif" by timgormly https://freesound.org/people/timgormly/sounds/162795/ (CC0 1.0)

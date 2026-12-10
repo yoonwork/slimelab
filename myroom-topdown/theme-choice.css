@@ -1,0 +1,41 @@
+#room-theme-dialog { width:min(420px,calc(100% - 28px)); max-height:calc(100dvh - 48px); padding:16px; border:2px solid #a25e82; border-radius:12px; color:#5d334e; background:#fff2f6; font:700 15px/1.45 Galmuri11,system-ui,sans-serif; }
+#room-theme-dialog::backdrop { background:#2315278c; }
+#room-theme-dialog h2 { margin:0 0 14px; font:inherit; font-size:18px; }
+#room-theme-dialog .room-choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+#room-theme-dialog [hidden] { display:none; }
+#room-theme-dialog label { position:relative; display:grid; gap:3px; padding:3px; border:2px solid transparent; border-radius:5px; background:#fff; color:#333; cursor:pointer; }
+#room-theme-dialog label:has(input:checked) { border-color:currentColor; }
+#room-theme-dialog label:focus-within { outline:2px solid #455f97; }
+#room-theme-dialog input { position:absolute; top:5px; right:5px; width:19px; height:19px; margin:0; accent-color:#925471; }
+#room-theme-dialog img { width:100%; height:auto; aspect-ratio:1; object-fit:contain; image-rendering:auto; }
+#room-theme-dialog label span { text-align:center; }
+#room-theme-dialog small { font:600 11px system-ui; }
+#room-theme-dialog footer { position:sticky; bottom:-16px; display:flex; justify-content:flex-end; align-items:center; gap:8px; margin-top:10px; padding:6px 0; background:inherit; }
+#room-theme-dialog button { min-height:44px; padding:5px 11px; border:1px solid currentColor; border-radius:6px; font:inherit; cursor:pointer; color:inherit; background:white; }
+#room-theme-dialog button:disabled { opacity:.55; }
+#room-theme-dialog .room-theme-notice { margin:12px 0; }
+html.skin98 #room-theme-dialog { border:3px outset white; border-radius:0; background:#c0c0c0; color:#000; }
+html.skinaqua #room-theme-dialog { background:#e9f9ff; border-color:#83abc9; color:#144765; }
+html.skinaero #room-theme-dialog { background:#ebf8f4; border-color:#7daea7; color:#20504d; }
+#room-slots-dialog { box-sizing:border-box; width:min(410px,calc(100% - 28px)); max-height:calc(100dvh - 32px); overflow:auto; overscroll-behavior:contain; padding:16px; border:2px solid var(--line,#c497ae); border-radius:12px; color:var(--ink,#59354b); background:var(--bg,#fff3f7); font:600 15px/1.45 Galmuri11,system-ui,sans-serif; }
+#room-slots-dialog::backdrop { background:#24172390; }
+#room-slots-dialog [hidden] { display:none; }
+#room-slots-dialog h2 { margin:0; font:inherit; font-size:19px; }
+#room-slots-dialog p { margin:7px 0 10px; }
+#room-slots-dialog .room-slots-list { display:grid; gap:5px; }
+#room-slots-dialog button { border:1px solid var(--line,#ccacc1); border-radius:6px; background:var(--card,#fff); color:inherit; font:inherit; min-height:42px; padding:5px 10px; cursor:pointer; }
+#room-slots-dialog button[data-slot] { display:flex; align-items:center; width:100%; gap:10px; padding:3px 6px; text-align:left; }
+#room-slots-dialog .room-slot-cover { flex:none; display:grid; place-content:center; width:45px; height:45px; overflow:hidden; border-radius:3px; background:#f2e8ec; color:#86596c; }
+#room-slots-dialog .room-slot-cover img { display:block; width:45px; height:45px; object-fit:contain; image-rendering:pixelated; }
+#room-slots-dialog .room-slot-lines { min-width:0; display:grid; }
+#room-slots-dialog .room-slot-lines strong, #room-slots-dialog [data-role=prompt] { overflow-wrap:anywhere; }
+#room-slots-dialog .room-slot-lines small { font-size:12px; font-weight:500; }
+#room-slots-dialog button:disabled { opacity:.58; cursor:default; }
+#room-slots-dialog label { display:grid; gap:5px; margin:12px 0; }
+#room-slots-dialog input { box-sizing:border-box; min-width:0; width:100%; min-height:44px; padding:6px; border:1px solid currentColor; border-radius:4px; background:#fff; color:inherit; font:inherit; font-size:16px; }
+#room-slots-dialog footer { display:flex; justify-content:flex-end; gap:7px; margin-top:10px; }
+#room-slots-dialog [data-role=error] { color:#8b3048; }
+#room-slots-dialog [data-role=error]:empty, #room-slots-dialog [data-role=notice]:empty { display:none; }
+html.skin98 #room-slots-dialog { border:3px outset white; border-radius:0; background:#c0c0c0; color:#000; }
+html.skinaqua #room-slots-dialog { background:#e9f9ff; border-color:#83abc9; color:#144765; }
+html.skinaero #room-slots-dialog { background:#ebf8f4; border-color:#7daea7; color:#20504d; }

@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>SLIME LAB</title>
+  <style>
+    html,body{margin:0;height:100%;overflow:hidden;background:#fbe9f1;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;font-family:ui-monospace,Consolas,"Noto Sans KR",monospace;color:#85255f}
+    *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+    canvas{display:block;width:100%;height:100%;touch-action:none}
+    .bar{position:fixed;left:0;right:0;top:max(14px,env(safe-area-inset-top));display:flex;justify-content:space-between;padding:0 16px;pointer-events:none;z-index:5}
+    .bar button,.blow{pointer-events:auto;font:inherit;font-weight:800;border:3px solid #ae387e;background:#ff9fd0;color:#fff;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 4px 0 #c795cb;border-radius:0;padding:8px 12px;min-width:46px;min-height:46px;display:flex;align-items:center;justify-content:center}
+    .bar .pixel-icon{width:22px;height:22px}
+    .stat{position:fixed;left:0;right:0;top:calc(max(14px,env(safe-area-inset-top)) + 60px);display:flex;justify-content:center;gap:22px;pointer-events:none;font-family:'Galmuri11',system-ui,sans-serif;font-weight:700;color:#ae387e;text-shadow:0 2px 0 #fff;z-index:4}
+    .stat div{text-align:center}.stat b{display:block;font-size:30px;line-height:1}.stat span{font-size:11px;letter-spacing:1px}
+    .type{position:fixed;left:50%;transform:translateX(-50%);top:calc(max(14px,env(safe-area-inset-top)) + 4px);display:flex;gap:6px;z-index:5}
+    .type button{width:34px;height:34px;border:3px solid #ae387e;border-radius:0;padding:0;box-shadow:0 3px 0 #c795cb}
+    .type button.on{outline:3px solid #fff;outline-offset:-7px}
+    .blow.ad{font-size:15px;white-space:nowrap;padding:8px 16px;gap:7px}
+    .blow{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 18px);z-index:5;font:800 18px 'Galmuri11',system-ui,sans-serif;min-width:170px;min-height:62px;letter-spacing:1px}
+    .blow.on{background:#f473bd;transform:translateX(-50%) translateY(3px);box-shadow:inset 3px 3px #ffb7dc,inset -3px -3px #d3509d,0 1px 0 #c795cb}
+    .mic{position:fixed;left:calc(50% + 95px);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 18px);z-index:5;width:62px;height:62px;padding:0;font:inherit;border:3px solid #ae387e;background:#ff9fd0;color:#fff;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 4px 0 #c795cb;border-radius:0;display:flex;align-items:center;justify-content:center}
+    .mic[hidden]{display:none}
+    .mic.on{background:#fff;color:#ff5fae;transform:translateY(3px);box-shadow:inset 3px 3px #fff,inset -3px -3px #ffd1ea,0 1px 0 #c795cb}
+    .mic.on.hot{background:#ffe3f2;color:#e2358f}
+    .mic.on::after{content:"";position:absolute;right:5px;top:5px;width:8px;height:8px;background:#ff5fae}
+    .mic.hot::after{animation:micBlink .3s steps(2) infinite}
+    @keyframes micBlink{50%{opacity:.2}}
+    .hint{display:none!important;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 96px);font:700 13px/1.2 'Galmuri11',system-ui,sans-serif;background:#fff;border:2px solid #ae387e;padding:6px 12px;white-space:nowrap;transition:opacity .3s;pointer-events:none;z-index:4}
+    @font-face{font-family:'Galmuri11';font-weight:700;src:url('fonts/Galmuri11-Bold.woff2') format('woff2')}
+    /* 11/25 사용자: 더 팡하고 재밌게 — 화면에 튄 슬라임·번쩍·크기 숫자 */
+    #fx{position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+    #fx .flash{position:absolute;inset:0;background:#fff;opacity:0;animation:fxFlash .2s ease-out}
+    #fx .splat{position:absolute;border-radius:52% 48% 57% 43%/46% 55% 45% 54%;animation:fxIn .16s cubic-bezier(.2,1.9,.5,1) backwards,fxSlide var(--d) cubic-bezier(.5,0,.9,.6) .28s forwards}
+    #fx .splat::before{content:"";position:absolute;left:18%;top:15%;width:30%;height:22%;border-radius:50%;background:#fffd;transform:rotate(-24deg)}
+    #fx .splat::after{content:"";position:absolute;left:64%;top:62%;width:34%;height:34%;border-radius:50%;background:inherit;transform:translate(30%,20%)}
+    #fx .num{position:absolute;left:0;right:0;top:34%;text-align:center;font:700 var(--f)/1 'Galmuri11',system-ui,sans-serif;color:#ff5fae;-webkit-text-stroke:6px #fff;paint-order:stroke fill;text-shadow:0 5px 0 #c7549a55;animation:fxNum 1.05s cubic-bezier(.2,1.6,.4,1) forwards}
+    @keyframes fxFlash{from{opacity:.75}to{opacity:0}}
+    @keyframes fxIn{from{transform:scale(0) rotate(40deg)}}
+    @keyframes fxSlide{60%{opacity:.9}to{transform:translateY(var(--y)) scale(.82,1.28);opacity:0}}
+    @keyframes fxNum{0%{transform:scale(.2) rotate(-14deg);opacity:0}22%{transform:scale(1.25) rotate(5deg);opacity:1}38%{transform:scale(.95) rotate(-2deg)}52%{transform:none}78%{opacity:1}100%{transform:translateY(-46px);opacity:0}}
+  </style>
+  <script src="i18n-strings.js"></script><script src="i18n.js"></script><script src="sound-setting.js"></script><script src="audio-unmute.js"></script>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="bar"><button id="back" aria-label="홈으로">⌂</button><button id="snd" aria-label="소리">♫</button></div>
+  <div class="type" id="types"></div>
+  <div class="stat"><div><b id="sz">0</b><span id="szL">크기 cm</span></div><div><b id="best">0</b><span id="bestL">최고 cm</span></div><div><b id="pops">0</b><span id="popL">빵!</span></div></div>
+  <div id="fx" aria-hidden="true"></div>
+  <div class="hint" id="hint">불기 버튼을 꾹 누르고 있으면 바람풍선이 커져요</div>
+  <button class="blow" id="blow">후~ 불기</button>
+  <button class="mic" id="mic" aria-label="입김으로 불기" hidden></button>
+<script src="pixel-icons.js"></script>
+<script>
+{ const I = window.PixelIcons; if (I) I.apply(document.getElementById('back'), 'home'); SlimeSound.button(document.getElementById('snd'));
+  window.BT = s => (window.I18N && I18N.lang !== 'ko' && I18N.t) ? I18N.t(s) : s;
+  for (const [id, s] of [['hint', '불기 버튼을 꾹 누르고 있으면 바람풍선이 커져요'], ['blow', '후~ 불기'], ['szL', '크기 cm'], ['bestL', '최고 cm'], ['popL', '빵!']]) document.getElementById(id).textContent = BT(s);
+  document.getElementById('back').onclick = () => { try { if (parent !== window && parent.closeBall) return parent.closeBall('home'); } catch (e) {} history.back(); }; }
+</script>
+<script type="module">
+// 바풍 슬라임(3D): 슬라임 속에 꽂은 빨대로 바람을 불면, 슬라임 표면 자체가 늘어나 두툼한 슬라임 풍선이 돼요(따로 떠 있는 비눗방울이 아니라 한 덩어리).
+// 아래는 무겁고 두꺼워 목이 생기고 주름이 늘어지고, 위로 갈수록 얇아져 맑아져요. 너무 불거나 톡 치면 얇은 꼭대기가 찢어지며 막이 끈적하게 오그라들어 슬라임 속으로 가라앉아요.
+import * as THREE from './three.module.min.js';
+const P0 = window.parent !== window ? window.parent : null, cv = document.getElementById('c'), $ = id => document.getElementById(id), T = window.BT;
+function toyFail(msg) { if (toyFail.done) return; toyFail.done = 1; try { if (P0 && P0.slimeToyFail) return P0.slimeToyFail(msg); } catch (e) {} try { if (P0 && P0.closeBall) return P0.closeBall(); } catch (e) {} try { location.replace('index.html'); } catch (e) {} }
+let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); } catch (e) { toyFail('장난감을 열지 못했어요'); throw e; }
+renderer.setClearColor(0xfbe9f1, 1); renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, .1, 320), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), sst = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+// ---- 빛: 장면 조명(접시·빨대용) + 슬라임 셰이더는 같은 방향의 창문 빛을 직접 계산해요 ----
+{ const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#f6f0f6'); gr.addColorStop(.5, '#eadfe8'); gr.addColorStop(1, '#a98d9c'); g.fillStyle = gr; g.fillRect(0, 0, 512, 256); g.fillStyle = '#fff'; g.fillRect(150, 40, 70, 54); g.fillRect(330, 52, 22, 70);
+  const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromEquirectangular(t).texture; t.dispose(); pm.dispose(); }
+scene.add(new THREE.HemisphereLight(0xffffff, 0xf2c9da, .55)); const sun = new THREE.DirectionalLight(0xffffff, 1.3); sun.position.set(-2.5, 6, 3.5); scene.add(sun);
+const blobT = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, 'rgba(120,50,80,.32)'); gr.addColorStop(1, 'rgba(120,50,80,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+const shadow = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 3.2), new THREE.MeshBasicMaterial({ map: blobT, transparent: true, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.position.y = -.005; scene.add(shadow);
+// 창문 빛 세 개(슬라임과 접시가 같은 빛을 비춰요): 방향·크기는 그대로, 축만 미리 계산해 둬요
+const LAMPS = `float rb(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
+  const vec3 K1 = normalize(vec3(-.45, .78, .3)), X1 = normalize(cross(vec3(0., 1., 0.), K1)), Y1 = cross(K1, X1), K2 = normalize(vec3(.62, .62, .35)), X2 = normalize(cross(vec3(0., 1., 0.), K2)), Y2 = cross(K2, X2), K3 = normalize(vec3(.05, .92, -.4)), X3 = normalize(cross(vec3(0., 1., 0.), K3)), Y3 = cross(K3, X3);
+  float lamp(vec3 d, vec3 K, vec3 X, vec3 Y, vec2 s, float soft){ float c = dot(d, K); if (c < .05) return 0.; vec2 p = vec2(dot(d, X), dot(d, Y)) / c; return 1. - smoothstep(-soft, soft, rb(p, s, .04)); }
+  float lamps(vec3 R){ return lamp(R, K1, X1, Y1, vec2(.22, .16), .025) + .7 * lamp(R, K2, X2, Y2, vec2(.05, .34), .02) + .45 * lamp(R, K3, X3, Y3, vec2(.55, .06), .03); }
+  vec3 room(vec3 R){ return mix(vec3(.9, .78, .84), vec3(1.), smoothstep(-.2, .7, R.y)); }`; // 방이 비쳐요: 위는 환한 천장, 아래는 분홍 바닥
+// 유리 접시: 속은 맑게 비치고, 비스듬한 테두리와 모서리만 빛을 받아 또렷해요(장면을 한 번 더 그리는 굴절 재질을 안 써서 가벼워요)
+const dish = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [1.35, 0], [1.55, .04], [1.62, .2], [1.66, .28], [1.6, .3], [1.5, .1], [1.3, .05], [0, .05]].map(p => new THREE.Vector2(...p)), 64), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
+  vertexShader: `varying vec3 vW, vN; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: `varying vec3 vW, vN; ${LAMPS}
+  void main(){ vec3 V = normalize(cameraPosition - vW), N = normalize(vN); if (dot(N, V) < 0.) N = -N; float c = dot(N, V), m = 1. - c, rim = m * m * m * m, lip = smoothstep(.262, .292, vW.y); vec3 R = reflect(-V, N); float lm = lamps(R) * lip;
+    gl_FragColor = vec4(mix(mix(vec3(.86, .76, .83), room(R), .3 + .7 * rim), vec3(.72, .58, .68), lip * .6) + vec3(lm), min(1., .05 + .5 * rim + .42 * lip + lm)); }` })); dish.renderOrder = 1; scene.add(dish);
+
+// ---- 슬라임 종류: 색, 두꺼울 때/얇을 때 불투명도, 갇힌 공기, 반짝이 ----
+const TYPES = [
+  { k: 'clear', name: '투명', sw: '#d9f1ff', col: [.70, .87, 1.0], thin: [.94, .98, 1.0], aK: .42, aT: .09, air: 1, sheen: 1, limit: 4.46 },
+  { k: 'pink', name: '분홍', sw: '#ffb3cf', col: [1.0, .55, .72], thin: [1.0, .84, .9], aK: .9, aT: .42, air: .4, limit: 4.3 },
+  { k: 'milky', name: '우유', sw: '#fff8ee', col: [1.0, .97, .93], thin: [1.0, 1.0, .99], aK: .97, aT: .45, air: 0, limit: 3.98 },
+  { k: 'glitter', name: '반짝이', sw: '#cdb6ff', col: [.74, .62, 1.0], thin: [.9, .86, 1.0], aK: .8, aT: .3, air: .6, glit: 1, limit: 4.3 },
+  { k: 'cloud', name: '구름', sw: '#bfe6ff', col: [.70, .86, 1.0], thin: [.9, .96, 1.0], aK: .99, aT: .55, air: 0, cloud: 1, limit: 3.7 } ]; // 12/06 사용자 "더더더더": 최대 크기를 예전(1.65~1.98)의 2배 넘게(67~80cm)
+let TI = 0; try { TI = clamp(+localStorage.getItem('bubble-slime-type') || 0, 0, TYPES.length - 1); } catch (e) {}
+
+// ---- 한 덩어리 슬라임 그물: 풍선 밑동(B)을 가운데로 한 극좌표 격자. 가운데는 풍선이 되고, 바깥은 돔으로 이어져요 ----
+const SR = 1.2, SZ = .98, H0 = .05, HD = .55, B = [-.12, -.02], NA = .52, NN = .25; // 돔 반지름, 높이, 밑동 자리, 풍선이 되는 자리 반지름(NA), 목 반지름(NN)
+const dome = (x, z) => { const e = (x / SR) ** 2 + (z / SZ) ** 2; return H0 + HD * Math.sqrt(Math.max(0, 1 - e)) * (1 - .12 * e); };
+const edgeDist = phi => { const dx = Math.cos(phi), dz = Math.sin(phi); let lo = 0, hi = 3; for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; ((B[0] + dx * m) / SR) ** 2 + ((B[1] + dz * m) / SZ) ** 2 < 1 ? lo = m : hi = m; } return lo; };
+const NR = 92, NS = 112, U1 = .55, U2 = .72; // 고리 수, 둘레 칸 수, 풍선 자리 끝(U1), 목 주름 끝(U2)
+const posA = new Float32Array((NR + 1) * NS * 3), aU = new Float32Array((NR + 1) * NS * 2), aTh = new Float32Array((NR + 1) * NS), idx = [], EDGE = [];
+for (let j = 0; j < NS; j++) EDGE.push(edgeDist(j / NS * Math.PI * 2));
+for (let i = NR - 1; i >= 0; i--) for (let j = 0; j < NS; j++) { const a = i * NS + j, b = i * NS + (j + 1) % NS, c = a + NS, d = b + NS; idx.push(a, c, b, b, c, d); } // 바깥 고리부터 담아요: 웅덩이 → 목 → 풍선 꼭대기 차례로 그려져 겹침이 맞아요
+const NB = Math.ceil(U1 * NR), ND = (NR - NB) * NS * 6, norA = new Float32Array((NR + 1) * NS * 3); // 풍선이 되는 고리 수, 웅덩이 쪽 삼각형 꼭짓점 수
+const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(posA, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(norA, 3)); geo.setAttribute('aU', new THREE.BufferAttribute(aU, 2)); geo.setAttribute('aTh', new THREE.BufferAttribute(aTh, 1)); geo.setIndex(idx);
+const ringU = i => i / NR, rhoOf = (u, j) => u < U1 ? NA * (u / U1) : u < U2 ? NA + (NA * .45) * ((u - U1) / (U2 - U1)) : NA * 1.45 + (EDGE[j] - NA * 1.45) * ((u - U2) / (1 - U2));
+
+// 풍선 상태
+const BUB = { R: 0, Rt: 0, v: 0, blowing: false, wob: 0, wv: 0, lean: 0, lv: 0, pop: -1, popR: 0, best: 0 };
+// 입김(마이크) 상태: 소리를 듣고 숨인지만 가려요. 녹음·저장·전송은 하지 않아요
+const MIC = { want: false, on: false, busy: false, stream: null, src: null, an: null, sink: null, timer: 0, f: null, floor: null, hot: 0, cold: 0, breath: false, str: 0, lvl: -200, flat: 0, driving: false, quietUntil: 0, n: 0 };
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const dent = { point: new THREE.Vector3(), normal: new THREE.Vector3(), depth: 0, since: 0, active: false, released: false };
+const cut = new Float32Array(aTh.length);
+geo.setAttribute('aCut', new THREE.BufferAttribute(cut, 1));
+let sq = { s: 0, v: 0 }, tNow = 0;
+// 둘레 방향으로만 달라지는 값은 미리 구해 두고, 고리마다 같은 값은 고리에서 한 번만 계산해요(모양은 예전과 똑같고 계산만 가벼워요)
+const PHI = [], CP = [], SP = [], F11 = [], S6 = []; for (let j = 0; j < NS; j++) { const phi = j / NS * Math.PI * 2; PHI.push(phi); CP.push(Math.cos(phi)); SP.push(Math.sin(phi)); F11.push(Math.sin(phi * 11 + Math.sin(phi * 3) * 2)); S6.push(Math.sin(phi * 6 + 1.3)); }
+function shape() { const R = BUB.R, k = sst(NN * .55, NN * 1.15, R), hB = dome(B[0], B[1]);
+  const thMax = R > NN ? Math.PI - Math.asin(NN / R) : Math.PI / 2, cy = R > NN ? Math.sqrt(R * R - NN * NN) : 0, bump = Math.min(R, NN) * 1.25;
+  const thTop = sst(.15, 1.3, R), thin2 = .5 * sst(1.3, 4.2, R), dentMax = Math.min(.16 * Math.max(1, R / 1.3), R * .22), lean = BUB.lean, wob = BUB.wob, infl = R > .002; // 아주 커지면 위쪽 막이 더 얇아져요(목 테두리는 그대로 두툼)
+  for (let i = 0; i <= NR; i++) { const u = ringU(i), o0 = i * NS; // f(aU.x): 0 꼭대기 → 1 목, 1.5 목 주름, 2는 바깥 돔
+    if (infl && u < U1) { const t = u / U1, rho = rhoOf(u, 0); // 풍선 부분
+      // 작을 때: 봉긋 솟은 혹
+      const yb = hB + bump * Math.pow(Math.max(0, 1 - t * t), 1.2);
+      // 클 때: 목에 걸린 공(위가 0, 목이 thMax)
+      const th0 = thMax * t, c0 = Math.cos(th0), s0 = Math.sin(th0), pear = 1 + .22 * Math.max(0, -c0) * s0 - .08 * Math.max(0, c0), fS = sst(.72, 1, t), srB = R * pear * (1 + wob * .04), cyy = cy + wob * R * .03, ys = hB + cyy + R * c0 * (1 - wob * .05);
+      const hgt = ys - hB, lx = lean * hgt * .22; // 무게로 살짝 기울어요
+      const sag = .06 * R * Math.max(0, s0) * Math.max(0, -c0); // 아래쪽 둘레는 늘어져요
+      const yk = yb + (ys - sag - yb) * k;
+      // 막 두께: 꼭대기가 가장 얇고 목으로 갈수록 두꺼워요
+      const th = (1 - thTop * (1 - .78 * Math.pow(t, 2.2)) * .9) * (1 - thin2 * (1 - sst(.55, .95, t))) + .55 * sst(.7, 1, t); // 목 쪽은 두툼한 테두리
+      for (let j = 0; j < NS; j++) { const cp = CP[j], sp = SP[j], o = o0 + j, xb = B[0] + cp * rho, zb = B[1] + sp * rho, fold = k * .028 * F11[j] * fS, sr = srB + fold, rs = sr * s0;
+        let xs = B[0] + cp * rs, zs = B[1] + sp * rs; xs += lx;
+        let x = xb + (xs - xb) * k, z = zb + (zs - zb) * k, y = yk;
+        if (dent.depth > 0) {
+          const dx = x - dent.point.x, dy = y - dent.point.y, dz = z - dent.point.z;
+          const reach = .09 + R * .42;
+          const weight = Math.max(0, 1 - (dx*dx + dy*dy + dz*dz) / (reach * reach));
+          const d = dent.depth * weight * weight * dentMax;
+          x -= d * dent.normal.x; y -= d * dent.normal.y; z -= d * dent.normal.z;
+        }
+        posA[o * 3] = x; posA[o * 3 + 1] = y; posA[o * 3 + 2] = z; aU[o * 2] = t; aU[o * 2 + 1] = PHI[j]; aTh[o] = th; }
+    } else if (infl && u < U2) { const t = (u - U1) / (U2 - U1), rho = rhoOf(u, 0); // 목 주름: 풍선 밑과 돔을 잇는, 두툼하게 늘어진 고리
+      const sT = sst(0, 1, t), rN = NN + (rho - NN) * sT, rr = rho + (rN - rho) * k, bell = Math.sin(Math.PI * t), rb = rr + k * .05 * bell, th = 1 + .25 * k * bell;
+      for (let j = 0; j < NS; j++) { const o = o0 + j, x = B[0] + CP[j] * rb, z = B[1] + SP[j] * rb, dy = dome(x, z), y = dy + k * (hB - dy) * (1 - sT) + k * .08 * bell * (1 + .35 * S6[j]); // 목 아래 두툼한 고리와 늘어진 주름
+        posA[o * 3] = x; posA[o * 3 + 1] = y; posA[o * 3 + 2] = z; aU[o * 2] = 1.5; aU[o * 2 + 1] = PHI[j]; aTh[o] = th; }
+    } else for (let j = 0; j < NS; j++) { const rho = rhoOf(u, j), o = o0 + j, x = B[0] + CP[j] * rho, z = B[1] + SP[j] * rho; let y = dome(x, z); y *= 1 + sq.s * (1 - Math.min(1, rho / 1.3) * .6);
+        posA[o * 3] = x; posA[o * 3 + 1] = y; posA[o * 3 + 2] = z; aU[o * 2] = 2; aU[o * 2 + 1] = PHI[j]; aTh[o] = 1; } }
+  updateNormals();
+  geo.attributes.aU.needsUpdate = geo.attributes.aTh.needsUpdate = true;
+}
+function updateNormals() {
+  // 면의 방향: 이웃 꼭짓점 차이로 바로 구해요(삼각형마다 도는 것보다 훨씬 빨라요). 가운데 한 점에 모인 고리는 바로 바깥 고리의 둘레 방향을 빌려요
+  for (let i = 0; i <= NR; i++) { const ii = i * NS, ia = (i < NR ? i + 1 : i) * NS, ib = (i > 0 ? i - 1 : i) * NS, ir = (i > 0 ? i : 1) * NS;
+    for (let j = 0; j < NS; j++) { const A = (ia + j) * 3, Q = (ib + j) * 3, C = (ir + (j + 1 === NS ? 0 : j + 1)) * 3, D = (ir + (j === 0 ? NS - 1 : j - 1)) * 3, o = (ii + j) * 3;
+      const ux = posA[A] - posA[Q], uy = posA[A + 1] - posA[Q + 1], uz = posA[A + 2] - posA[Q + 2], vx = posA[C] - posA[D], vy = posA[C + 1] - posA[D + 1], vz = posA[C + 2] - posA[D + 2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.sqrt(nx * nx + ny * ny + nz * nz);
+      if (l > 1e-12) { norA[o] = nx / l; norA[o + 1] = ny / l; norA[o + 2] = nz / l; } else { norA[o] = 0; norA[o + 1] = 1; norA[o + 2] = 0; } } }
+  geo.attributes.position.needsUpdate = true; geo.attributes.normal.needsUpdate = true; geo.boundingSphere = null; }
+
+// ---- 슬라임 셰이더: 두께만큼 빛을 먹고(두꺼우면 진하고 불투명, 얇으면 맑고 연해요), 젖은 창문 반사 + 늘어난 결 ----
+const U = { uPop: { value: 0 }, uSkin: { value: 1 }, uCol: { value: new THREE.Vector3() }, uThin: { value: new THREE.Vector3() }, uAK: { value: .9 }, uAT: { value: .3 }, uT: { value: 0 }, uSheen: { value: 0 }, uGlit: { value: 0 }, uCloud: { value: 0 }, uStretch: { value: 0 }, uIri: { value: 0 }, uGs: { value: 1 }, uBC: { value: new THREE.Vector3() } }; // uIri: 얇아진 막의 무지개 윤, uGs·uBC: 커진 풍선 무늬(반짝이·구름·울퉁불퉁)가 막에 붙어 같이 늘어나게
+const VS = `attribute float aCut; varying float vCut; attribute vec2 aU; attribute float aTh; uniform float uGs; uniform vec3 uBC; varying vec3 vW, vN, vP; varying vec2 vU; varying float vTh; void main(){ vCut = aCut; vU = aU; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vP = aU.x < 1.01 ? (vW - uBC) / uGs + uBC : vW; vN = normalize(mat3(modelMatrix) * normal) + .03 * vec3(sin(vP.x * 4.3 + vP.z * 2.9 + vP.y * 3.1 + 1.3), 0., sin(vP.z * 5.1 - vP.x * 2.3 + vP.y * 2.7 + .4)); // 진짜 슬라임 면처럼 아주 살짝 울퉁불퉁해서 비친 창문이 반듯하지 않아요(모양은 그대로, 빛만)
+    vTh = aU.x < 1.01 ? aTh * aTh : aTh; // 풍선 막은 늘어날수록 훨씬 맑아져요(얇은 막은 두께보다 더 빨리 비쳐요)
+    gl_Position = projectionMatrix * viewMatrix * w; }`;
+const FS = `uniform float uPop; uniform float uSkin; varying float vCut; uniform vec3 uCol, uThin; uniform float uAK, uAT, uT, uSheen, uGlit, uCloud, uStretch, uIri; varying vec3 vW, vN, vP; varying vec2 vU; varying float vTh;
+  float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+  ${LAMPS}
+  void main(){ float rim = 0., roll = 0.; bool skin = uPop > 0. && vU.x < 1.01;
+    if (skin) { float edge = vCut - uPop; if (edge < 0.) discard;
+      rim = 1. - smoothstep(0., .095, edge); roll = sin(3.14159 * rim); }
+    vec3 V = normalize(cameraPosition - vW), N = normalize(vN); if (dot(N, V) < 0.) N = -N; // 앞면이든 뒷면이든 보는 쪽을 향한 면으로 빛을 계산해요
+    float c = dot(N, V), m = 1. - c, m3 = m * m * m, F = .04 + .96 * m3 * m * m;
+    float th = clamp(vTh + rim * .95, 0., 1.4), path = th / max(c, .12); // 비스듬히 볼수록 막을 길게 지나요(얇은 막도 가장자리는 색이 모여 또렷해요)
+    float tk = 1. - exp(-path * 2.2);
+    vec3 base = mix(uThin, uCol, clamp(tk * 1.15, 0., 1.)); // 두꺼울수록 슬라임 색이 진해요
+    if (uCloud > .5) base = mix(base, vec3(1.), .25 * n2(vP.xz * 9. + vP.y * 4.));
+    vec3 L = normalize(vec3(-.4, .8, .45)); float wrap = clamp((dot(N, L) + .5) / 1.5, 0., 1.);
+    vec3 col = base * mix(base * .5 + .34, vec3(.98), wrap); // 그늘은 회색이 아니라 제 색이 더 짙어져요(빛이 스미는 젤리)
+    float edge = 1. - smoothstep(.05, .21, vW.y); col = mix(col, col * (base * .6 + .25), edge * .55); // 접시에 닿는 둘레: 빛이 덜 들어 제 색이 짙어져요
+    // 늘어난 결: 풍선 면에 목에서 꼭대기로 가는 가는 줄이 비쳐요
+    float st = 0.; if (vU.x < .999) st = smoothstep(.62, 1., n2(vec2(vU.y * 15. + sin(vU.y * 5.) * 2.5, vU.x * 1.6 + n2(vec2(vU.y * 4., 1.)) * 2.))) * uStretch * (1. - vU.x * .5);
+    vec3 R = reflect(-V, N);
+    float lm = lamps(R);
+    col = mix(col, room(R), .03 + .42 * m3) + vec3(1.) * lm * .8 + mix(vec3(1.), base, .5) * st * .08;
+    float film = vU.x < .999 ? uIri * (1. - tk) * (1. - smoothstep(.62, .97, vU.x)) : 0.; // 아주 크게 불어 얇아진 막: 보는 각도·두께 따라 옅은 무지개 윤
+    if (film > .001) { vec3 iri = .5 + .5 * cos(6.2832 * (vec3(0., .33, .67) + path * 2.6 + m * 1.3 + n2(vP.xy * 1.6 + vec2(uT * .05, vP.z)) * .9)); col += (iri - .5) * film * (.11 + .23 * m); }
+    if (uSheen > .5) col += (vec3(.5, .3, .6) * sin(path * 9. + 1.) + vec3(.2, .4, .3) * sin(path * 13.)) * .025 * (1. - tk); // 투명 슬라임만 아주 옅은 윤
+    if (uGlit > .5) { vec3 an = abs(N); vec2 gp = (an.y > .55 ? vP.xz : (an.x > an.z ? vP.zy : vP.xy)) * 52., g = floor(gp); float hh = h(g), gl = step(.945, hh) * smoothstep(.36, .2, length(fract(gp) - .5 - (vec2(h(g + 3.1), h(g + 7.7)) - .5) * .3)) * (.45 + .55 * sin(uT * 5. + hh * 40. + dot(N, vec3(9., 7., 8.)) * 5.)); col += max(gl, 0.); } // 반짝이: 면을 따라 놓인 동그란 조각(비탈에서도 길게 늘어지지 않아요)
+    float a = mix(uAT * (1. - .5 * film), uAK, clamp(tk * 1.25, 0., 1.)) + edge * .2; a = max(a, F * .8); a = min(1., a + lm * .6 + st * .05);
+    if (skin) {
+      col = mix(col, uCol * .67, rim * .52) + vec3(.50, .45, .46) * roll * (.45 + .55 * wrap);
+      a = max(a, rim * .9) * uSkin;
+    }
+    gl_FragColor = vec4(col, a); }`;
+// 그리는 차례(멀리 있는 것부터): 웅덩이 → 풍선 뒷벽 → 풍선 앞벽. 같은 꼭짓점을 나눠 써요(그리는 범위만 달라요)
+const slimeMat = side => new THREE.ShaderMaterial({ uniforms: U, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, side, forceSinglePass: true });
+const part = (start, count) => { const g = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'aU', 'aTh', 'aCut']) g.setAttribute(k, geo.attributes[k]); g.setIndex(geo.index); g.setDrawRange(start, count); return g; };
+const geoD = part(0, ND), geoB = part(ND, idx.length - ND);
+const pool = new THREE.Mesh(geoD, slimeMat(THREE.DoubleSide)), far = new THREE.Mesh(geoB, slimeMat(THREE.FrontSide)), near = new THREE.Mesh(geoB, slimeMat(THREE.BackSide));
+pool.renderOrder = 2; far.renderOrder = 2.4; near.renderOrder = 4; pool.frustumCulled = far.frustumCulled = near.frustumCulled = false; scene.add(pool, far, near);
+const front = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({side:THREE.DoubleSide})); // 손가락이 닿았는지 볼 때만 써요(그리지 않아요). 닿는 판정은 예전 그대로예요
+// 풍선 속 바닥: 목 안쪽으로 내려다보면 슬라임 면이 보여요(뚫린 구멍처럼 안 보이게). 웅덩이 면과 같은 색·같은 비침으로 이어지고, 풍선이 없을 땐 숨겨요(웅덩이 밖으로 삐져나와 보이지 않게)
+// A polar patch fills the neck as the skin lands. Its last ring shares the lip profile.
+const capRings = 12, capSides = 48, capG = new THREE.PlaneGeometry(1, 1, capSides, capRings);
+const capP = capG.attributes.position;
+capG.setAttribute('aU', new THREE.BufferAttribute(new Float32Array(capP.count * 2).fill(1.2), 2));
+capG.setAttribute('aTh', new THREE.BufferAttribute(new Float32Array(capP.count).fill(1), 1));
+capG.setAttribute('aCut', new THREE.BufferAttribute(new Float32Array(capP.count), 1));
+const capX = [], capZ = [];
+for (let j = 0; j <= capSides; j++) {
+  capX[j] = Math.cos(j * 2 * Math.PI / capSides); capZ[j] = Math.sin(j * 2 * Math.PI / capSides);
+}
+const inner = new THREE.Mesh(capG, slimeMat(THREE.DoubleSide)); inner.frustumCulled = false; inner.renderOrder = 1.8; scene.add(inner);
+function shapeCap(radius, flat, crater) {
+  const h = dome(...B);
+  for (let i = 0; i <= capRings; i++) {
+    const f = i / capRings, r = radius * f, pit = crater * (1 - f*f) ** 3;
+    for (let j = 0; j <= capSides; j++) {
+      const x = B[0] + r * capX[j], z = B[1] + r * capZ[j];
+      capP.setXYZ(i * (capSides+1) + j, x, h + (dome(x,z) - h)*flat - pit - .0015, z);
+    }
+  }
+  capP.needsUpdate = true; capG.computeVertexNormals();
+}
+shapeCap(NN * 1.25, 0, .03);
+// 바닥면(슬라임이 접시에 닿은 면): 비쳐 보이는 아래를 막아요
+const floorT = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); let gr = g.createRadialGradient(70, 60, 34, 70, 60, 63); gr.addColorStop(0, 'rgba(120,50,80,.34)'); gr.addColorStop(1, 'rgba(120,50,80,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); gr = g.createRadialGradient(64, 64, 45, 64, 64, 53); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })(); // 가운데는 슬라임 밑의 환한 바닥, 둘레는 빛 반대쪽(오른쪽 뒤)으로 살짝 밀린 부드러운 그늘
+const floorM = new THREE.Mesh(new THREE.CircleGeometry(1.22, 64), new THREE.MeshBasicMaterial({ map: floorT, transparent: true, depthWrite: false })); floorM.rotation.x = -Math.PI / 2; floorM.scale.set(SR, SZ, 1); floorM.position.y = H0 + .002; floorM.renderOrder = 1.5; scene.add(floorM);
+
+// ---- 갇힌 공기방울(투명·반짝이 슬라임 속) ----
+const airT = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.arc(32, 32, 24, 0, 6.283); g.fill(); g.strokeStyle = 'rgba(60,84,130,.5)'; g.lineWidth = 5; g.beginPath(); g.arc(32, 32, 24, 0, 6.283); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.arc(32, 32, 18, 3.4, 5); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(23, 23, 5, 0, 6.283); g.fill(); return new THREE.CanvasTexture(c); })(); // 공기방울: 옅은 속, 어두운 테두리, 빛 받은 쪽은 환하게
+const AN = 70, airG = new THREE.BufferGeometry(), airP = new Float32Array(AN * 3), airS = []; for (let i = 0; i < AN; i++) { let x, z; do { x = rnd(-SR, SR) * .9; z = rnd(-SZ, SZ) * .9; } while ((x / SR) ** 2 + (z / SZ) ** 2 > .8); airS.push([x, z, rnd(.15, .9)]); }
+airG.setAttribute('position', new THREE.BufferAttribute(airP, 3)); airG.setAttribute('aS', new THREE.BufferAttribute(Float32Array.from(airS, (v, i) => i % 9 === 0 ? 2.1 : i % 4 === 0 ? 1.45 : .8 + (i % 5) * .08), 1)); // 방울마다 크기가 조금씩 달라요
+const air = new THREE.Points(airG, new THREE.PointsMaterial({ map: airT, size: .06, transparent: true, depthWrite: false, sizeAttenuation: true })); air.material.onBeforeCompile = sh => { sh.vertexShader = 'attribute float aS;\n' + sh.vertexShader.replace('gl_PointSize = size;', 'gl_PointSize = size * aS;'); }; air.renderOrder = 3; scene.add(air);
+function placeAir() { airS.forEach(([x, z, f], i) => { airP[i * 3] = x; airP[i * 3 + 2] = z; airP[i * 3 + 1] = H0 + (dome(x, z) - H0) * f * (1 + sq.s); }); airG.attributes.position.needsUpdate = true; }
+
+// ---- 빨대: 풍선 밑동 아래 슬라임 속으로 꽂혀 있어요(바람이 빨대 끝에서 나와요) ----
+const strawT = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 256); g.fillStyle = '#ff6fae'; for (let y = -64; y < 256; y += 40) { g.beginPath(); g.moveTo(0, y); g.lineTo(64, y + 32); g.lineTo(64, y + 50); g.lineTo(0, y + 18); g.fill(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
+const straw = new THREE.Group(); { const m = new THREE.MeshPhysicalMaterial({ map: strawT, roughness: .25, clearcoat: .8, side: THREE.DoubleSide }); const c = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 2.1, 24, 1, true), m); c.position.y = 1.05; straw.add(c); const rim = new THREE.Mesh(new THREE.TorusGeometry(.05, .008, 8, 24), m); rim.rotation.x = Math.PI / 2; rim.position.y = 2.1; straw.add(rim); }
+straw.position.set(B[0] + .02, .2, B[1] + .02); straw.rotation.z = -.62; straw.rotation.x = .16; straw.renderOrder = 0; scene.add(straw); // 아래 끝이 밑동 바로 밑에 있어요
+const strawHit = new THREE.Mesh(new THREE.CylinderGeometry(.24, .24, 1.3, 8), new THREE.MeshBasicMaterial({ visible: false })); strawHit.position.y = 1.4; straw.add(strawHit);
+
+// ---- 터질 때 튀는 끈적한 덩어리(몇 개만, 슬라임으로 떨어져 붙어요) ----
+const DN = 34, drops = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshPhysicalMaterial({ roughness: .06, clearcoat: 1, transparent: true, opacity: .85 }), DN); drops.count = 0; drops.frustumCulled = false; drops.renderOrder = 5; scene.add(drops);
+const D = [], m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), s4 = new THREE.Vector3();
+
+// Capture the stretched sheet once. Each material point has a hole arrival distance,
+ // a folded landing position and a resting position. Only interpolation runs each frame.
+const source = new Float32Array(posA.length), landing = new Float32Array(posA.length);
+const resting = new Float32Array(posA.length), arrival = new Float32Array(aTh.length);
+const filmCount = NB * NS, strandCount = 3, segments = 10, sides = 5;
+const strandG = new THREE.BufferGeometry(), strandP = new Float32Array(strandCount*(segments+1)*sides*3);
+const strandIndices = [];
+for (let i = 0; i < strandCount; i++) for (let n = 0; n < segments; n++) for (let j = 0; j < sides; j++) {
+  const a = (i*(segments+1)+n)*sides, b = (j+1)%sides;
+  strandIndices.push(a+j,a+sides+j,a+b,a+b,a+sides+j,a+sides+b);
+}
+strandG.setIndex(strandIndices); strandG.setAttribute('position', new THREE.BufferAttribute(strandP,3));
+// The filament is thinner than a pixel at its waist. Tint it with absorbed body colour.
+const threads = new THREE.Mesh(strandG, new THREE.MeshBasicMaterial({side: THREE.DoubleSide, transparent:true, opacity:.78, depthWrite:false}));
+threads.frustumCulled = false; threads.visible = false; threads.renderOrder = 4.2; scene.add(threads);
+const collar = new THREE.Mesh(new THREE.TorusGeometry(.052,.011,6,20), drops.material);
+collar.rotation.x = Math.PI/2; collar.position.y = .52; collar.visible = false; straw.add(collar);
+const trapped = Array.from({length:5}, () => new THREE.Vector3());
+const ventG = new THREE.BufferGeometry(), ventP = new Float32Array(trapped.length*3);
+ventG.setAttribute('position',new THREE.BufferAttribute(ventP,3));
+const vents = new THREE.Points(ventG,new THREE.PointsMaterial({map:airT,size:.055,transparent:true,depthWrite:false}));
+vents.frustumCulled=false; vents.visible=false; vents.renderOrder=4.4; scene.add(vents);
+let seed = (Math.random()*4294967296)>>>0, foldTime = .18, meltTime = .9, phase = 0, frozen = false, quiet = false, popBig = 0, popSc = 1; // popBig·popSc: 아주 큰 풍선이 터질 때 조각·속도·시간을 크기에 맞춰요
+const anchors = [], origins = [];
+function preparePop(hit, fixedSeed) {
+  let state = seed = fixedSeed === undefined ? (Math.imul(seed,1664525)+1013904223)>>>0 : fixedSeed>>>0;
+  const random = () => ((state = (Math.imul(state,1664525)+1013904223)>>>0) / 4294967296);
+  const R = BUB.popR, size = sst(.12,1.28,R);
+  popBig = sst(1.3,4.3,R); popSc = Math.max(1,R/1.28);
+  quiet = reduced.matches; foldTime = quiet ? .095 : .105 + .075*size + .06*popBig;
+  meltTime = quiet ? .31 : .46 + .44*size + .16*popBig;
+  phase = random()*Math.PI*2;
+  shape(); source.set(posA);
+  const angle = .42 + 2.30*random(), primary = hit || new THREE.Vector3().fromArray(source,
+    (Math.round(NB*.145)*NS + Math.floor(angle*NS/(Math.PI*2)))*3);
+  origins.length = 0; origins.push(primary.clone());
+  // Secondary breaks nucleate on the same visible patch, at progressively higher strain.
+  const count = 2 + Math.floor(random()*3);
+  for (let k=1;k<count;k++) {
+    const desired = primary.clone(); const a = phase + k*2.4;
+    desired.x += Math.cos(a)*R*.62; desired.z += Math.sin(a)*R*.62; desired.y -= R*.16;
+    let nearest=0, best=Infinity;
+    for(let n=0;n<filmCount;n+=3) {
+      const q=n*3, d=(source[q]-desired.x)**2+(source[q+1]-desired.y)**2+(source[q+2]-desired.z)**2;
+      if(d<best){best=d;nearest=q;}
+    }
+    origins.push(new THREE.Vector3().fromArray(source,nearest));
+  }
+  for(let i=0;i<=NR;i++) for(let j=0;j<NS;j++){
+    const n=i*NS+j,q=n*3,u=i/NR,t=Math.min(1,u/U1),phi=PHI[j],rho=rhoOf(u,j);
+    const x=B[0]+CP[j]*rho,z=B[1]+SP[j]*rho;
+    resting[q]=x; resting[q+1]=dome(x,z); resting[q+2]=z;
+    if(n>=filmCount) continue;
+    const dx=source[q],dy=source[q+1],dz=source[q+2];
+    let d=Infinity;
+    for(let k=0;k<count;k++){
+      const h=origins[k];
+      const next=Math.hypot(dx-h.x,dy-h.y,dz-h.z)/Math.max(.12,R)+k*.12;
+      const blend=Math.max(0,.15-Math.abs(d-next));
+      d=Math.min(d,next)-blend*blend/.60;
+    }
+    cut[n]=d;
+    // Pleat the meridian back over itself. Uneven radial spacing produces actual overlaps.
+    const slack = Math.sin(Math.PI*t), az = Math.sin(3*phi+phase)+.43*Math.sin(5*phi-phase);
+    const pleat=(t*2.35+.22*az+.18*Math.sin(phi+phase))*Math.PI*2;
+    const bias=Math.cos(phi-phase), amp=(.065+.18*size)*slack;
+    const r=Math.max(.012,NA*t+(.10+.33*size)*slack+amp*Math.sin(pleat)
+      +(.07*az+.16*bias)*slack*size);
+    const lx=B[0]+CP[j]*r+slack*.10*size*Math.cos(phase);
+    const lz=B[1]+SP[j]*r+slack*.10*size*Math.sin(phase);
+    landing[q]=lx; landing[q+2]=lz;
+    landing[q+1]=dome(lx,lz)+(.025+.082*size)*(1+.6*popBig)*slack*(1.1+.83*Math.cos(pleat))+.003;
+    arrival[n]=.52+.41*clamp(d/1.85,0,1)+.23*bias+.09*az;
+  }
+  geo.attributes.aCut.needsUpdate=true;
+  for(let i=0;i<strandCount;i++){
+    const j=Math.floor(random()*NS), k=(j+12+Math.floor(random()*8))%NS;
+    anchors[i]=[Math.floor(NB*(.72+.10*random()))*NS+j,Math.floor(NB*.93)*NS+k,.79+.19*random()];
+  }
+  for(let i=0;i<DN;i++) {
+    const h=origins[i%count], a=random()*6.283;
+if(i<4)D[i]={p:h.clone(), vx:Math.cos(a)*R*.38, vz:Math.sin(a)*R*.38, vy:(.25+random()*.4)*popSc**.6, s:(.008+.01*random())*(.65+.4*size)*popSc**.8};
+    else{ // 11/25 사용자: 빵~팡 — 막에서 사방으로 튀는 방울
+      const q=3*Math.floor(random()*filmCount*.8), ox=source[q]-B[0], oy=source[q+1]-BUB.popR*.9, oz=source[q+2]-B[1], l=Math.hypot(ox,oy,oz)||1, sp=(1.1+2.1*random())*(.45+.75*size)*popSc**.7;
+      D[i]={p:new THREE.Vector3(source[q],source[q+1],source[q+2]),vx:ox/l*sp,vz:oz/l*sp,vy:Math.max(-.1,oy/l)*sp*.75+(.55+random()*.8)*popSc**.6,s:(.006+.02*random()*random())*(.55+.75*size)*popSc**.8};
+    }
+  }
+  for(const v of trapped){ const a=random()*6.283,r=.11+random()*.3; v.set(B[0]+r*Math.cos(a),random()*.17,B[1]+r*Math.sin(a)); }
+}
+function drawThreads(sec) {
+  const age=sec/foldTime;
+  threads.visible=!quiet && age>.23 && age<1;
+  if(!threads.visible)return;
+  for(let i=0;i<strandCount;i++){
+    const [a,b,end]=anchors[i], retract=sst(end-.20,end,age), tension=sst(.23,.53,age);
+    for(let k=0;k<=segments;k++){
+      const t=k/segments, f=t*(1-retract), bow=4*f*(1-f);
+      const x=posA[a*3]+(posA[b*3]-posA[a*3])*f, z=posA[a*3+2]+(posA[b*3+2]-posA[a*3+2])*f;
+      const y=posA[a*3+1]+(posA[b*3+1]-posA[a*3+1])*f-bow*.10*popSc*age;
+      const w=(.003+.009*(1-bow))*(1-retract)*tension*popSc**.8;
+      for(let j=0;j<sides;j++){
+        const q=((i*(segments+1)+k)*sides+j)*3, a=j*6.283/sides;
+        strandP[q]=x+w*Math.cos(a); strandP[q+1]=y+w*Math.sin(a); strandP[q+2]=z+w*Math.cos(a)*.45;
+      }
+    }
+  }
+  strandG.attributes.position.needsUpdate=true;
+}
+function drawPop(sec) {
+  const fold=sst(.018,foldTime,sec), melt=sst(foldTime,meltTime,sec);
+  const close=sst(foldTime,meltTime*.64,sec), waveT=(sec-foldTime)/(meltTime-foldTime);
+  U.uPop.value=sec===0 ? 0 : 1.37*sst(0,quiet ? .030 : .046*(1+.9*popBig),sec); // 큰 막은 찢어짐이 퍼지는 데 조금 더 걸려요
+  U.uSkin.value=1-sst(foldTime+.025,meltTime,sec);
+  for(let i=0;i<=NR;i++){
+    const radial=clamp((i/NR-U1)/(1-U1),0,1);
+    const wave=(quiet || waveT<=0 || waveT>=1) ? 0 :
+      (.048*Math.exp(-85*(radial-waveT*2)**2)-.023*Math.exp(-85*(radial-2+waveT*2)**2))*Math.sin(Math.PI*waveT)*(1-radial*.55);
+    for(let j=0;j<NS;j++){
+      const n=i*NS+j,q=n*3;
+      if(n<filmCount){
+        const f=Math.min(1,fold/Math.max(.30,arrival[n])), settle=melt*.70;
+        for(let c=0;c<3;c++){
+          const folded=source[q+c]+(landing[q+c]-source[q+c])*f;
+          posA[q+c]=folded+(resting[q+c]-folded)*settle;
+        }
+        const edgeDist=cut[n]-U.uPop.value;
+        if(edgeDist>=0 && edgeDist<.10){
+          const bead=1-edgeDist/.10, width=.022*BUB.popR*bead*(1-melt);
+          posA[q]+=CP[j]*width; posA[q+2]+=SP[j]*width; posA[q+1]+=width*.55;
+        }
+      }else{
+        for(let c=0;c<3;c++)posA[q+c]=source[q+c]+(resting[q+c]-source[q+c])*fold;
+        posA[q+1]+=wave;
+      }
+    }
+  }
+  updateNormals();
+  const neckK=sst(NN*.55,NN*1.15,BUB.popR), neck=NA+(NN-NA)*neckK;
+  inner.visible=true; inner.scale.set(1,1,1);
+  shapeCap(neck+(NA-neck)*fold,fold,.03*(1-fold)+.105*fold*(1-close));
+  far.visible=near.visible=U.uSkin.value>.001;
+  drawThreads(sec);
+  drops.count=0;
+  if(!quiet && sec>.018 && sec<.85+.3*popBig)for(const d of D){
+    const t=sec-.018,x=d.p.x+d.vx*t,z=d.p.z+d.vz*t,y=d.p.y+d.vy*t-5.8*popSc**.7*t*t;
+    if(y<dome(x,z))continue;
+    s4.set(d.s,d.s*(1+.55*t),d.s); m4.compose(up4.set(x,y,z),q4.identity(),s4); drops.setMatrixAt(drops.count++,m4);
+  }
+  drops.instanceMatrix.needsUpdate=true;
+  vents.visible=!quiet && sec>foldTime && sec<1.18;
+  if(vents.visible){
+    for(let i=0;i<trapped.length;i++){
+      const v=trapped[i], life=clamp((sec-meltTime*.64-v.y)/.35,0,1);
+      ventP[i*3]=v.x; ventP[i*3+1]=life===1 ? -10 : dome(v.x,v.z)+.008+life*.035; ventP[i*3+2]=v.z;
+    }
+    ventG.attributes.position.needsUpdate=true;
+  }
+  collar.visible=sec>foldTime*.72 || hadCollar;
+}
+const up4=new THREE.Vector3();
+let hadCollar=false;
+function finishPop(){
+  hadCollar=collar.visible=true; BUB.pop=-1; BUB.R=BUB.Rt=BUB.v=0;
+  far.visible=near.visible=true; vents.visible=threads.visible=inner.visible=false; drops.count=0;
+  U.uPop.value=0; U.uSkin.value=1; shapeCap(NN*1.25,0,.03);
+}
+// ---- 소리(진짜 녹음만) ----
+let ac = null, out = null; const bufs = { gurgle: [], pop: [], plop: [], snap: [], fizz: [] }; let gurgleSrc = null, gurgleGain = null;
+try { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = .9; out.connect(ac.destination);
+  const load = (k, f) => fetch(f).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(x => bufs[k].push(x)).catch(() => {});
+  load('gurgle', 'sfx/real/bed_slime_slow.m4a'); for (let i = 1; i <= 12; i++) load('pop', `sfx/popit/pop_${String(i).padStart(2, '0')}.wav`); for (let i = 1; i <= 2; i++) load('plop', `sfx/real/plop_0${i}.m4a`);
+  for (let i = 1; i <= 6; i++) load('snap', `sfx/real/lift_slime_0${i}.m4a`); for (let i = 1; i <= 2; i++) load('fizz', `sfx/real/fizz_0${i}.m4a`); } catch (e) { ac = null; }
+['pointerdown', 'touchend', 'click'].forEach(t => document.addEventListener(t, () => { if (ac && ac.state !== 'running') ac.resume().catch(() => {}); }, { capture: true, passive: true }));
+function play(k, rate = 1, gain = .8, delay = 0, retry) { if (!ac || !SlimeSound.on()) return; if (ac.state !== 'running') { if (!retry) ac.resume().then(() => play(k, rate, gain, delay, true)).catch(() => {}); return; } const set = bufs[k]; if (!set.length) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = set[(Math.random() * set.length) | 0]; s.playbackRate.value = rate; g.gain.value = gain; s.connect(g).connect(out); s.start(ac.currentTime + delay); }
+function gurgle(on) { if (!ac || !bufs.gurgle.length) return; if (on && SlimeSound.on()) { if (ac.state !== 'running') ac.resume().catch(() => {}); if (!gurgleSrc) { gurgleSrc = ac.createBufferSource(); gurgleSrc.buffer = bufs.gurgle[0]; gurgleSrc.loop = true; gurgleSrc.playbackRate.value = 1.1; gurgleGain = ac.createGain(); gurgleGain.gain.value = 0; gurgleSrc.connect(gurgleGain).connect(out); gurgleSrc.start(0, rnd(2)); } gurgleGain.gain.setTargetAtTime(.55, ac.currentTime, .06); }
+  else if (gurgleSrc) { const s = gurgleSrc, g = gurgleGain; gurgleSrc = null; g.gain.setTargetAtTime(0, ac.currentTime, .08); setTimeout(() => { try { s.stop(); } catch (e) {} }, 500); } }
+const Hap = (() => { let Hh = null, lt = -1e9; try { Hh = parent.Capacitor?.isNativePlatform?.() ? parent.Capacitor.Plugins?.Haptics : null; } catch (e) {} return { hit(style, gap = 60) { const n = performance.now(); if (!Hh || n - lt < gap) return; lt = n; try { Hh.impact({ style }).catch(() => {}); } catch (e) {} } }; })();
+
+// ---- 종류 ----
+let need = true;
+function applyType() { const t = TYPES[TI]; U.uCol.value.set(...t.col); U.uThin.value.set(...t.thin); U.uAK.value = t.aK; U.uAT.value = t.aT; U.uSheen.value = t.sheen ? 1 : 0; U.uGlit.value = t.glit ? 1 : 0; U.uCloud.value = t.cloud ? 1 : 0; air.visible = t.air > 0; air.material.opacity = t.air; floorM.material.color.setRGB(.6 + .4 * t.col[0], .6 + .4 * t.col[1], .6 + .4 * t.col[2], THREE.SRGBColorSpace); /* 슬라임을 지난 빛은 슬라임 색을 띠어요 */ drops.material.color.setRGB(...t.col); threads.material.color.setRGB(...t.col, THREE.SRGBColorSpace).multiplyScalar(.80);
+  document.querySelectorAll('#types button').forEach((b, i) => b.classList.toggle('on', i === TI)); try { localStorage.setItem('bubble-slime-type', TI); } catch (e) {} need = true; kick(); }
+TYPES.forEach((t, i) => { const b = document.createElement('button'); b.style.background = t.sw; b.setAttribute('aria-label', T(t.name)); b.title = T(t.name); b.onclick = () => { if (BUB.R > .05 && BUB.pop < 0) popBubble(); TI = i; applyType(); play('snap', 1.2, .4); Hap.hit('LIGHT'); }; $('types').appendChild(b); });
+
+let pops = 0; try { BUB.best = +localStorage.getItem('bubble-slime-best') || 0; } catch (e) {}
+const cm = r => Math.round(r * 2 * 9);
+const HUD = { sz: -1, best: -1, pops: -1 }, hudSet = (id, v) => { if (HUD[id] !== v) $(id).textContent = HUD[id] = v; }; // 숫자가 바뀔 때만 글자를 고쳐 써요(매 장마다 고치면 화면 배치를 다시 계산해요)
+function hud() { hudSet('sz', cm(BUB.pop < 0 ? BUB.R : 0)); hudSet('best', cm(BUB.best)); hudSet('pops', pops); }
+
+
+// ---- 10번 터뜨리면 한 번은 '광고 보고 계속 불기' (12/06 사용자) — 프리미엄·금만두 날·광고 없는 곳은 그냥 계속 ----
+const AD_EVERY = 10, AD_KEY = 'bubble-slime-adcount', P = (() => { try { return window.parent !== window ? window.parent : window; } catch (e) { return window; } })();
+let adCount = 0, adGate = false, adBusy = false; try { adCount = +localStorage.getItem(AD_KEY) || 0; } catch (e) {}
+{ const W = { en: 'Watch an ad to keep blowing', ja: '広告を見てつづけてふくらませる', 'zh-Hans': '看广告继续吹', 'zh-Hant': '看廣告繼續吹', es: 'Mira un anuncio y sigue soplando', fr: 'Regarde une pub pour continuer à souffler', de: 'Werbung ansehen und weiterpusten', pt: 'Veja um anúncio e continue soprando', id: 'Tonton iklan untuk terus meniup', vi: 'Xem quảng cáo để thổi tiếp', fil: 'Manood ng ad para magpatuloy sa pag-ihip', th: 'ดูโฆษณาเพื่อเป่าต่อ', ru: 'Посмотри рекламу и дуй дальше', tr: 'Reklam izle, üflemeye devam et', it: 'Guarda una pubblicità e continua a soffiare', ms: 'Tonton iklan untuk terus meniup', hi: 'विज्ञापन देखकर फूँकते रहो', pl: 'Obejrzyj reklamę i dmuchaj dalej', nl: 'Bekijk een advertentie en blaas verder', uk: 'Переглянь рекламу й дмухай далі', sv: 'Se en reklam och fortsätt blåsa', cs: 'Podívej se na reklamu a foukej dál', ro: 'Urmărește o reclamă și suflă în continuare', el: 'Δες μια διαφήμιση και συνέχισε να φυσάς', hu: 'Nézz meg egy reklámot, és fújj tovább', bn: 'বিজ্ঞাপন দেখে আরও ফোলাও', ar: 'شاهد إعلاناً وواصل النفخ', he: 'צפו בפרסומת והמשיכו לנפוח', da: 'Se en reklame og blæs videre', fi: 'Katso mainos ja puhalla lisää', nb: 'Se en reklame og blås videre', fa: 'تبلیغ ببین و به دمیدن ادامه بده', ur: 'اشتہار دیکھ کر پھونکتے رہو', ta: 'விளம்பரம் பார்த்து தொடர்ந்து ஊது', te: 'ప్రకటన చూసి ఊదుతూ ఉండు', mr: 'जाहिरात पाहून फुंकत राहा', sk: 'Pozri si reklamu a fúkaj ďalej', hr: 'Pogledaj oglas i nastavi puhati', ca: 'Mira un anunci i continua bufant' };
+  try { for (const l in window.SLIME_STRINGS || {}) if (W[l] && !SLIME_STRINGS[l]['광고 보고 계속 불기']) SLIME_STRINGS[l]['광고 보고 계속 불기'] = W[l]; } catch (e) {} }
+function adsOn() { try { return !!(P.slimeAdsAvailable && P.slimeAdsAvailable() && !(P.SlimePremium && P.SlimePremium.active) && (P.slimeRewardAd || P.slimeRewardAdOnly)); } catch (e) { return false; } }
+function blowLabel() { const b = $('blow'); b.classList.toggle('ad', adGate); b.textContent = adGate ? '📺 ' + BT('광고 보고 계속 불기') : BT('후~ 불기'); micPos(); }
+function countPop() { adCount++; if (adCount >= AD_EVERY) { if (adsOn()) adGate = true; else adCount = 0; } try { localStorage.setItem(AD_KEY, adCount); } catch (e) {} blowLabel(); }
+async function watchAd() { if (adBusy) return; if (!adsOn()) { adGate = false; adCount = 0; try { localStorage.setItem(AD_KEY, 0); } catch (e) {} blowLabel(); return; }
+  adBusy = true; let r = 'open'; try { r = await (P.slimeRewardAdOnly || P.slimeRewardAd)(); } catch (e) { r = 'open'; } finally { adBusy = false; }
+  if (r === 'open') { adGate = false; adCount = 0; try { localStorage.setItem(AD_KEY, 0); } catch (e) {} blowLabel(); play('plop', 1.3, .35); } }
+// ---- 불기·터뜨리기 ----
+let gurT = 0;
+function startBlow() { if (adGate) { watchAd(); return; } if (BUB.pop >= .62/1.2 || frozen) { frozen=false; finishPop(); } if (BUB.blowing || BUB.pop >= 0) return; BUB.blowing = true; $('blow').classList.add('on'); $('hint').style.opacity = 0; if (BUB.R < .02) play('plop', 1.3, .35); gurgle(true); kick(); }
+function stopBlow() { if (!BUB.blowing) return; BUB.blowing = false; $('blow').classList.remove('on'); gurgle(false); BUB.Rt = BUB.R * .94; if (BUB.R > .05) play('snap', .9, .25); kick(); }
+function popBubble(hit, fixedSeed) {
+  if (BUB.R < .04 || BUB.pop >= 0) return;
+  gurgle(false); BUB.blowing=false; $('blow').classList.remove('on');
+  const realR=BUB.R; if(!reduced.matches&&fixedSeed===undefined)BUB.R*=1.045; // 터지는 순간 살짝 부풀었다가
+  BUB.pop=0; BUB.popR=BUB.R; preparePop(hit,fixedSeed); BUB.R=realR; dent.active=false; dent.depth=0;
+  if (BUB.R > BUB.best) { BUB.best = BUB.R; try { localStorage.setItem('bubble-slime-best', BUB.R.toFixed(3)); } catch (e) {} } pops++; countPop();
+  const big=sst(.15,1.25,BUB.R), huge=sst(1.3,4.3,BUB.R), nowT=performance.now(); combo=nowT-lastPopT<3200?Math.min(9,combo+1):0; lastPopT=nowT; const up=1+combo*.055;
+  MIC.quietUntil=nowT+750; if(MIC.driving)MIC.driving=false; // 터지는 소리를 입김으로 착각하지 않게 잠깐 귀를 닫아요
+  // 빵~(얇은 막이 뚫리고, 아주 잠깐 멈췄다가) 팡!(한꺼번에 무너져요) — 있는 녹음만 겹쳐 써요
+  play('pop',(1.3-.24*big-.14*huge)*up,1.3); play('pop',(.74-.2*big-.1*huge)*up,1.45,.055); play('pop',(.5-.1*big-.06*huge)*up,.8+.6*big,.065); play('snap',1.5-.3*huge,.45,.03); play('plop',.7-.12*huge,.35+.4*big+.2*huge,.1);
+  Hap.hit('HEAVY',0); setTimeout(()=>Hap.hit('HEAVY',0),62); setTimeout(()=>Hap.hit('MEDIUM',0),150);
+  if(!reduced.matches){ hitstop=.03+.035*big+.025*huge; shake=.45+.75*big+.15*huge; bang.t=0; bang.r=BUB.R; sq.v-=1.2+3.6*big; strawS.v+=(Math.random()<.5?-1:1)*(5+9*big); splash(big,cm(realR),huge); }
+  hud(); kick();
+}
+
+// ---- 터지는 순간의 번쩍 고리와 흔들림 ----
+let shake=0, hitstop=0, combo=0, lastPopT=-1e9; const strawS={a:0,v:0}; const camBase=new THREE.Vector3(), bang={t:-1,r:1};
+// 풍선이 커질수록 카메라가 풍선 전체가 들어오게 물러나고(보는 점도 풍선 가운데로 올라가요), 거의 터질 때쯤엔 화면 가장자리를 살짝 넘칠 만큼 꽉 차요
+let camD=7, camDist0=1, camDist=1, camY=1, camEl0=.5, camEl=.5, strawPush=0; const camLook=new THREE.Vector3(0,1,0);
+const camShk=()=>Math.sqrt(camDist/camDist0); // 멀리서 볼 땐 흔들림을 덜 키워요(화면에서 과하지 않게)
+function placeCam(){ camLook.set(0,camY,0); camBase.set(0,Math.sin(camEl)*camDist,Math.cos(camEl)*camDist).add(camLook); }
+function camTarget(zr){ // 아주 커지면 옆에서 보듯 낮춰 봐요: 풍선이 밑동·접시를 덮어 삼킨 것처럼 안 보이고, 목·빨대·접시가 풍선 아래로 보여요
+  const lim=TYPES[TI].limit, cY=dome(B[0],B[1])+(zr>NN?Math.sqrt(zr*zr-NN*NN):0), lookY=1+(cY-1)*sst(.5,2.2,zr), el=camEl0+(.14-camEl0)*sst(1.1,3.4,zr);
+  const vH=camera.fov*Math.PI/360, hH=Math.atan(Math.tan(vH)*camera.aspect), fill=.8+.32*sst(.6,1,zr/lim);
+  const vU=Math.atan(Math.tan(vH)*.82); // 위아래는 단추·숫자 자리를 빼고 맞춰요(가로 화면)
+  return [Math.max(camDist0,(Math.abs(cY-lookY)*Math.cos(el)+zr*1.1)/Math.tan(vU*Math.min(fill,1.06)),zr*1.04/Math.sin(hH*fill)),lookY,el]; }
+const bangRing=new THREE.Mesh(new THREE.RingGeometry(.9,1,72),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));
+bangRing.renderOrder=7; bangRing.visible=false; scene.add(bangRing);
+const fx=$('fx');
+function splash(big,size,huge=0){
+  const add=(cls,ms)=>{const e=document.createElement('i');e.className=cls;fx.append(e);setTimeout(()=>e.remove(),ms);return e;};
+  while(fx.childElementCount>26)fx.firstChild.remove();
+  add('flash',260);
+  const t=TYPES[TI], n=2+Math.round(8*big+3*huge);
+  for(let i=0;i<n;i++){const d=900+rnd(900),e=add('splat',d+400),w=(16+rnd(1)*rnd(1)*64)*(.6+.7*big)*(1+.22*huge);
+    const a=rnd(6.283), rr=.18+rnd(.34+.12*huge);
+    e.style.cssText+=`left:calc(${50+Math.cos(a)*rr*100}% - ${w/2}px);top:calc(${44+Math.sin(a)*rr*88}% - ${w/2}px);width:${w}px;height:${w*(.8+rnd(.35))}px;--d:${d}ms;--y:${40+rnd(120)}px;animation-delay:${60+rnd(70)}ms,${340+rnd(200)}ms;background:radial-gradient(circle at 34% 28%,#fff9 0 8%,${t.sw}e6 30%,${t.sw}cc 70%,#ae387e33 100%);box-shadow:0 2px 5px #85255f22,inset 0 -3px 6px #85255f18;transform:rotate(${rnd(360)}deg)`;}
+  const num=add('num',1150); num.style.setProperty('--f',Math.round(30+50*big+22*huge)+'px'); num.textContent=size+' cm'+(combo?' ×'+(combo+1):'');
+}
+function drawBang(dt){
+  strawS.v+=(-strawS.a*210-strawS.v*6)*dt; strawS.a+=strawS.v*dt; straw.rotation.z=-.62+strawS.a-strawPush; straw.rotation.x=.16+strawS.a*.45;
+  if(shake>0){shake=Math.max(0,shake-dt/.26);const k=shake*shake*.085*camShk();camera.position.set(camBase.x+rnd(-k,k),camBase.y+rnd(-k,k),camBase.z);}
+  if(bang.t>=0){bang.t+=dt;const u=bang.t/.2;bangRing.visible=u<1;
+    if(u<1){bangRing.position.set(B[0],Math.max(.2,dome(B[0],B[1])+(bang.r>NN?Math.sqrt(bang.r*bang.r-NN*NN):0)*.98),B[1]);bangRing.quaternion.copy(camera.quaternion);bangRing.scale.setScalar(bang.r*(1+.75*(1-(1-u)*(1-u))));bangRing.material.opacity=.75*(1-u)*(1-u);}
+    else bang.t=-1;}
+  if(shake<=0)camera.position.copy(camBase);
+  return shake>0||bang.t>=0||Math.abs(strawS.a)+Math.abs(strawS.v)>.004;
+}
+// ---- 카메라 ----
+function resize() { const w = innerWidth || 1, h = innerHeight || 1; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5)); renderer.setSize(w, h, false); camera.aspect = w / h; const d = Math.max(7, 5.3 / camera.aspect); camD = d;
+  camDist0 = Math.hypot(d * .5 - 1, d * .86); camEl0 = Math.atan2(d * .5 - 1, d * .86); { const [tD, tY, tE] = camTarget(BUB.pop >= 0 ? BUB.popR : BUB.R); camDist = tD; camY = tY; camEl = tE; } placeCam(); micPos(); camera.position.copy(camBase); camera.lookAt(camLook); camera.updateProjectionMatrix(); need = true; kick(); }
+
+// ---- 손가락 ----
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let downOnStraw = false, held = null;
+function pick(e) { const r = cv.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); }
+const onBubble = () => { if (BUB.R < .08 || BUB.pop >= 0) return false; geo.computeBoundingSphere(); const h = ray.intersectObject(front)[0]; return h && h.point.y > dome(B[0], B[1]) + Math.min(BUB.R, .2) && Math.hypot(h.point.x - B[0], h.point.z - B[1]) < BUB.R * 1.4 + .1 ? h : null; };
+cv.addEventListener('pointerdown', e => { pick(e); held = e.pointerId; const h=onBubble(); if (h) {
+    dent.point.copy(h.point); dent.normal.copy(ray.ray.direction).negate(); dent.active=true; dent.released=false;
+    dent.depth=.12; dent.since=performance.now(); try { cv.setPointerCapture(e.pointerId); } catch(_) {} kick(); return;
+  } if (ray.intersectObject(strawHit).length) { downOnStraw = true; startBlow(); try { cv.setPointerCapture(e.pointerId); } catch (er) {} return; }
+  if (ray.intersectObject(front).length) { sq.v -= .9; play('snap', rnd(.9, 1.1), .35); Hap.hit('LIGHT'); kick(); } });
+const end = e => { if (e && held !== null && e.pointerId !== held) return; if(dent.active){ if(e?.type==='pointercancel'){dent.active=false;dent.depth=0;} else dent.released=true; kick(); } held = null; if (downOnStraw) { downOnStraw = false; stopBlow(); } };
+cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); addEventListener('blur', () => { dent.active=false; dent.depth=0; downOnStraw = false; stopBlow(); kick(); });
+let bbHeld = false; const bb = $('blow'); bb.addEventListener('pointerdown', e => { e.preventDefault(); bbHeld = true; try { bb.setPointerCapture(e.pointerId); } catch (er) {} startBlow(); }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => bb.addEventListener(t, () => { bbHeld = false; stopBlow(); }));
+addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat) startBlow(); }); addEventListener('keyup', e => { if (e.code === 'Space') stopBlow(); });
+
+// ---- 진짜 입김으로 불기(마이크, 12/06 사용자) ----
+// 마이크 소리를 그때그때 주파수로만 살펴서 '후~' 숨인지 가려요. 녹음·저장·전송은 하지 않고, 끄거나 화면을 떠나면 마이크를 바로 놓아요.
+// 숨(바람) 소리: 낮은~중간 소리(100~1500Hz)가 주변보다 확 커지고, 고른 잡음이라 스펙트럼이 평평해요. 말소리·노래·삐 소리는 배음 봉우리가 있어 평평하지 않아요.
+const micBtn = $('mic');
+{ const rows = ['0001110000', '0011111000', '0011111000', '0011111000', '0011111000', '1011111010', '1001110010', '0100000100', '0011111000', '0000100000', '0011111000']; let d = ''; rows.forEach((r, y) => [...r].forEach((v, x) => { if (v === '1') d += `M${x} ${y}h1v1h-1z`; }));
+  micBtn.innerHTML = `<svg viewBox="-1.5 -1 13 13" width="30" height="30" aria-hidden="true" focusable="false" style="display:block;shape-rendering:crispEdges"><path d="${d}" fill="currentColor"/></svg>`; micBtn.setAttribute('aria-label', T('입김으로 불기')); }
+function micPos() { if (micBtn.hidden) return; const r = $('blow').getBoundingClientRect(), w = 62; let x = r.right + 10; if (x + w > innerWidth - 6) x = Math.max(6, r.left - 10 - w); micBtn.style.left = Math.round(x) + 'px'; }
+function micHide() { micStop(); micBtn.hidden = true; }
+const micSessions = [];
+function micSession(rec) { // 아이폰: 앱은 '재생' 모드라 듣는 동안만 '재생+녹음' 모드로 바꿨다가 끄면 되돌려요
+  if (rec) { if (micSessions.length) return; for (const w of [window, P0]) { try { const a = w && w.navigator.audioSession; if (a) { micSessions.push([a, a.type]); a.type = 'play-and-record'; } } catch (e) {} } }
+  else { for (const [a, t] of micSessions.splice(0)) { try { a.type = t; } catch (e) {} } } }
+function micStop() { MIC.want = false; clearInterval(MIC.timer); MIC.timer = 0;
+  for (const n of [MIC.src, MIC.an, MIC.sink]) { try { n && n.disconnect(); } catch (e) {} }
+  if (MIC.stream) MIC.stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+  MIC.stream = MIC.src = MIC.an = MIC.sink = null; MIC.on = MIC.breath = false; MIC.hot = MIC.cold = 0; micBtn.classList.remove('on', 'hot');
+  if (MIC.driving) { MIC.driving = false; if (BUB.blowing && !downOnStraw && !bbHeld) stopBlow(); }
+  if (!MIC.busy) micSession(false); }
+async function micStart() { if (MIC.on || MIC.busy || !alive) return; MIC.want = true; MIC.busy = true; micBtn.classList.add('on'); let st = null;
+  try { micSession(true); if (ac && ac.state !== 'running') ac.resume().catch(() => {});
+    st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false }); }
+  catch (e) { MIC.busy = false; micHide(); return; } // 허락 안 함·마이크 없음: 단추를 조용히 숨겨요
+  MIC.busy = false;
+  if (!MIC.want || !alive || document.hidden) { st.getTracks().forEach(t => t.stop()); micStop(); return; }
+  try { MIC.stream = st; MIC.src = ac.createMediaStreamSource(st); MIC.an = ac.createAnalyser(); MIC.an.fftSize = 2048; MIC.an.smoothingTimeConstant = .5; MIC.sink = ac.createGain(); MIC.sink.gain.value = 0; // 소리는 내보내지 않아요(0배)
+    MIC.src.connect(MIC.an); MIC.an.connect(MIC.sink); MIC.sink.connect(ac.destination); MIC.f = new Float32Array(MIC.an.frequencyBinCount); }
+  catch (e) { micHide(); return; }
+  MIC.on = true; MIC.floor = null; MIC.n = 0; MIC.hot = MIC.cold = 0; MIC.str = 0; MIC.quietUntil = performance.now() + 300;
+  st.getAudioTracks().forEach(t => t.addEventListener('ended', () => micStop()));
+  MIC.timer = setInterval(micTick, 40); }
+const MIC_ABS = -62; // 아주 작은 소리(먼 바람·숨결)는 무시해요
+function micTick() { const an = MIC.an, f = MIC.f; if (!an || !f) return; an.getFloatFrequencyData(f);
+  const hz = (ac.sampleRate || 48000) / an.fftSize, b = x => Math.max(1, Math.min(f.length - 1, Math.round(x / hz)));
+  let pL = 0; for (let i = b(100); i <= b(1500); i++) pL += Math.pow(10, f[i] / 10);
+  const lvl = 10 * Math.log10(pL + 1e-20);
+  let fw = 0, fs = 0; for (const [lo, hi] of [[100, 400], [400, 1200], [1200, 3200]]) { let s = 0, l = 0, n = 0; for (let i = b(lo); i <= b(hi); i++) { const p = Math.pow(10, f[i] / 10) + 1e-20; s += p; l += Math.log(p); n++; } fw += s * Math.exp(l / n) / (s / n); fs += s; }
+  const flat = fw / (fs || 1), now = performance.now(); // 띠마다 평평함을 재서 소리 큰 띠 위주로 평균(숨은 낮은 소리가 많아 기울어 있어도 띠 안은 고르게 평평하고, 삐 소리·목소리는 큰 띠가 봉우리라 낮아요)
+  if (MIC.floor === null) MIC.floor = lvl;
+  if (!MIC.breath) MIC.floor += (lvl - MIC.floor) * (lvl < MIC.floor ? .3 : .02); // 주변 소음 기준: 조용해지면 빨리, 시끄러워지면 천천히 따라가요
+  const rel = lvl - MIC.floor, gate = now < MIC.quietUntil && !MIC.breath;
+  const on = !gate && lvl > MIC_ABS && rel > 10 && flat > .3, keep = lvl > MIC_ABS - 6 && rel > 6 && flat > .2;
+  if (!MIC.breath) { MIC.hot = on ? MIC.hot + 1 : 0; if (MIC.hot >= 3) { MIC.breath = true; MIC.cold = 0; } } // 120ms 넘게 이어져야 숨(톡 튀는 소리는 무시)
+  else { MIC.cold = keep ? 0 : MIC.cold + 1; if (MIC.cold >= 5) { MIC.breath = false; MIC.hot = 0; } } // 200ms 조용하면 멈춤
+  MIC.str += (clamp((lvl - Math.max(MIC.floor + 8, MIC_ABS)) / 34, 0, 1) - MIC.str) * .35; MIC.lvl = lvl; MIC.flat = flat; MIC.n++; // 세기: 주변보다 얼마나 큰지(조용한 방에서 살살 불면 반쯤, 세게 불면 끝까지)
+  micBtn.classList.toggle('hot', MIC.breath);
+  if (MIC.breath) { if (!BUB.blowing && !adGate && !frozen) { startBlow(); if (BUB.blowing) MIC.driving = true; } }
+  else if (MIC.driving) { MIC.driving = false; if (BUB.blowing && !downOnStraw && !bbHeld) stopBlow(); } }
+micBtn.addEventListener('pointerdown', e => e.preventDefault());
+micBtn.addEventListener('click', () => { if (MIC.on || MIC.busy) micStop(); else micStart(); Hap.hit('LIGHT'); });
+{ let ok = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && !!ac && window.isSecureContext !== false;
+  try { if (ok && document.featurePolicy && !document.featurePolicy.allowsFeature('microphone')) ok = false; } catch (e) {}
+  if (ok) { micBtn.hidden = false; try { navigator.permissions && navigator.permissions.query({ name: 'microphone' }).then(p => { if (p.state === 'denied') micHide(); }).catch(() => {}); } catch (e) {}
+    try { document.fonts && document.fonts.ready.then(micPos); } catch (e) {} } }
+addEventListener('pagehide', micStop);
+let awayOff = null; try { if (P0) { const away = () => { if (P0.document.hidden || P0.__slimeNativeActive === false) micStop(); }; P0.document.addEventListener('slimeappstate', away); P0.document.addEventListener('visibilitychange', away); awayOff = () => { try { P0.document.removeEventListener('slimeappstate', away); P0.document.removeEventListener('visibilitychange', away); } catch (e) {} }; } } catch (e) {} /* 12/07 점검: 닫을 때 앱 쪽 리스너를 떼어 닫힌 창이 메모리에 남지 않게 */
+
+// ---- 한 걸음 ----
+let rafId = 0, last = 0, alive = true; const t0 = performance.now();
+function step(dt, now) { let mv = false; const lim = TYPES[TI].limit;
+  if(hitstop>0){ hitstop-=dt; if(shake>0){const k=.03;camera.position.set(camBase.x+rnd(-k,k),camBase.y+rnd(-k,k),camBase.z);} return true; } // 터지기 직전 아주 잠깐 멈춤
+  if (BUB.blowing) { const k = 1 - BUB.R / (lim * 1.1), sp = MIC.driving ? .55 + MIC.str : 1; // 입김이 세면 빨리, 약하면 천천히(단추는 늘 같은 빠르기)
+    BUB.R += dt * sp * (BUB.R < .25 ? .5 : (.17 + .43 * Math.max(.08, k)) * (1 + .3 * Math.min(BUB.R, 3))); BUB.Rt = BUB.R; BUB.wv += rnd(-1, 1) * dt * 5; BUB.lv += rnd(-.5, 1) * dt * 1.5; // 커져도 꾹 누르고 7~8초면 끝까지
+    const g=BUB.R/lim, near=sst(.68,1,g), huge=sst(1.3,4.3,BUB.R); // 곧 터질 듯 부들부들(클수록 더)
+    if(!reduced.matches){BUB.wv+=rnd(-1,1)*dt*(8*sst(.3,1,g)+34*near*(1+.6*huge));BUB.lv+=rnd(-1,1)*dt*12*near;if(near>0)shake=Math.max(shake,.30*near);}
+    if(gurgleSrc)gurgleSrc.playbackRate.value=.95+.45*g+.6*near+(reduced.matches?0:.07*near*Math.sin(now*.045)); // 커질수록 늘어나는 소리가 높아지고, 끝에선 떨려요
+    if (now - gurT > 420-270*near) { gurT = now; Hap.hit('LIGHT', 0); if(gurgleGain&&ac)gurgleGain.gain.setTargetAtTime((.42+.3*g)*(MIC.on?.55:1),ac.currentTime,.1); if(near>.12)play('snap',.5+.35*near+rnd(.08),.07+.2*near); } if (BUB.R > lim * (1 + rnd(-.03, .02))) { popBubble(); } mv = true; }
+  else if (BUB.pop < 0 && BUB.R > 0) { const a = (BUB.Rt - BUB.R) * 16 - BUB.v * 4; BUB.v += a * dt; BUB.R += BUB.v * dt; if (Math.abs(BUB.v) > .002 || Math.abs(BUB.Rt - BUB.R) > .002) mv = true; }
+  if(dent.active){
+    const elapsed=now-dent.since; dent.depth=sst(0,110,elapsed);
+    if(elapsed>=115 || (dent.released && elapsed>=45)) popBubble(dent.point);
+    mv=true;
+  }
+  if(BUB.pop>=0){
+    const prev=BUB.pop*1.2, sec=Math.min(1.2,prev+dt); BUB.pop=sec/1.2;
+    for(const [time,sound,style] of [[foldTime*.77,'snap','LIGHT'],[meltTime*.60,'plop','LIGHT']]){
+      if(prev<time && sec>=time){play(sound,sound==='snap'?1.12:.85,sound==='snap'?.28:.52);Hap.hit(style,0);}
+    }
+    if(prev<meltTime+.10 && sec>=meltTime+.10)play('fizz',1.32,.12);
+    if(sec>=1.2)finishPop();
+    mv=true;
+  }
+  BUB.wv += (-BUB.wob * 34 - BUB.wv * 2.6) * dt; BUB.wob += BUB.wv * dt; BUB.lv += (-BUB.lean * 7 - BUB.lv * 1.8) * dt; BUB.lean += BUB.lv * dt; if (Math.abs(BUB.wv) + Math.abs(BUB.lv) + Math.abs(BUB.wob) + Math.abs(BUB.lean) > .003) mv = true;
+  sq.v += (-sq.s * 150 - sq.v * 8) * dt; sq.s += sq.v * dt; if (Math.abs(sq.v) + Math.abs(sq.s) > .002) mv = true;
+  U.uT.value=(now-t0)/1000;
+  U.uStretch.value=sst(.3,1.1,BUB.R)*(BUB.pop<0?1:1-BUB.pop);
+  { const zr=BUB.pop>=0?BUB.popR:BUB.R; U.uIri.value=sst(1.4,TYPES[TI].limit*.92,zr); U.uGs.value=Math.max(1,zr/1.3); U.uBC.value.set(B[0],dome(B[0],B[1])+(zr>NN?Math.sqrt(zr*zr-NN*NN):0),B[1]); }
+  if(BUB.pop>=0) drawPop(BUB.pop*1.2);
+  else { const k=sst(NN*.55,NN*1.15,BUB.R); inner.visible=k>.05; inner.scale.set(k,1,k); shape(); }
+  { const zr=BUB.pop>=0?BUB.popR:BUB.R, [tD,tY,tE]=camTarget(zr), r=Math.min(1,dt*(tD>camDist?4.5:1.4)); camDist+=(tD-camDist)*r; camY+=(tY-camY)*r; camEl+=(tE-camEl)*r; if(Math.abs(tD-camDist)>.002*camDist0||Math.abs(tY-camY)>.002||Math.abs(tE-camEl)>.001)mv=true; placeCam();
+    const sp=.62*sst(1,3.6,zr); strawPush+=(sp-strawPush)*Math.min(1,dt*3); if(Math.abs(sp-strawPush)>.002)mv=true; } // 풍선이 커지면 빨대가 옆으로 눌려 누워요(풍선 속으로 파묻히지 않게)
+  if(drawBang(dt))mv=true; placeAir(); hud(); return mv; }
+function frame(now) { rafId = 0; if (!alive || frozen) return; const dt = Math.min(.033, (now - (last || now - 16)) / 1000) || .016; last = now; const mv = step(dt, now); camera.lookAt(camLook); renderer.render(scene, camera); need = false; if (mv || BUB.blowing) { if (!rafId) rafId = requestAnimationFrame(frame); } else last = 0; }
+function kick() { if (!rafId && alive) rafId = requestAnimationFrame(frame); }
+addEventListener('resize', resize); document.addEventListener('visibilitychange', () => { if (document.hidden) { micStop(); stopBlow(); } else kick(); });
+applyType(); resize(); shape(); placeAir(); hud(); renderer.render(scene, camera);
+if (adCount >= AD_EVERY && adsOn()) { adGate = true; blowLabel(); }
+try { P0 && P0.slimeToyReady && P0.slimeToyReady(); } catch (e) {}
+window.slimeDispose = () => { if (awayOff) awayOff(); micStop(); alive = false; cancelAnimationFrame(rafId); gurgle(false); try { ac && Promise.resolve(ac.close()).catch(() => {}); } catch (e) {} renderer.dispose(); };
+if (new URLSearchParams(location.search).has('dev')) window.__bubble = { get size() { return BUB.R; }, get cm() { return cm(BUB.R); }, get blowing() { return BUB.blowing; }, get pops() { return pops; }, get best() { return BUB.best; }, get looping() { return !!rafId; }, get type() { return TYPES[TI].k; }, get popping() { return BUB.pop >= 0; }, get adGate() { return adGate; }, get adCount() { return adCount; }, get mic() { return { shown: !micBtn.hidden, on: MIC.on, breath: MIC.breath, driving: MIC.driving, str: +MIC.str.toFixed(2), lvl: +MIC.lvl.toFixed(1), floor: MIC.floor === null ? null : +MIC.floor.toFixed(1), flat: +MIC.flat.toFixed(3), n: MIC.n, live: MIC.stream ? MIC.stream.getTracks().map(t => t.readyState).join() : 'none', ac: ac ? ac.state + ' ' + ac.sampleRate : 'none' }; }, micStart() { return micStart(); }, micStop() { micStop(); }, get cam() { return { dist: +camDist.toFixed(2), y: +camY.toFixed(2), el: +camEl.toFixed(3), d0: +camDist0.toFixed(2) }; },
+  setSize(r) { BUB.R = BUB.Rt = r; BUB.v = 0; const [d, y, e] = camTarget(r); camDist = d; camY = y; camEl = e; strawPush = .62 * sst(1, 3.6, r); placeCam(); camera.position.copy(camBase); last = 0; kick(); }, get snd() { return JSON.stringify(Object.fromEntries(Object.entries(bufs).map(([k, v]) => [k, v.length]))); },
+  blow(ms = 1000) { startBlow(); return new Promise(r => setTimeout(() => { stopBlow(); r(BUB.R); }, ms)); }, pop(seed) { popBubble(null,seed); }, setType(i) { TI = i; applyType(); }, freeze(p) {
+    if(p<0){ frozen=false; last=0; kick(); return; }
+    if(BUB.pop<0)popBubble(); if(BUB.pop<0)return;
+    frozen=true; cancelAnimationFrame(rafId); rafId=0;
+    BUB.pop=clamp(p,0,1); U.uT.value=BUB.pop*1.2; U.uStretch.value=sst(.3,1.1,BUB.R)*(1-BUB.pop);
+    drawPop(BUB.pop*1.2); renderer.render(scene,camera);
+  },
+  straw() { const v = new THREE.Vector3(0, 1.5, 0); straw.localToWorld(v); v.project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }, bubbleXY() { const v = new THREE.Vector3(B[0], dome(B[0], B[1]) + BUB.R * 1.2, B[1]).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; } };
+</script>
+<script src="emoji-art.js"></script>
+</body>
+</html>

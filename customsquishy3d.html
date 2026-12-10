@@ -1,0 +1,1028 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <script>/* iOS 15(사파리 15)에는 그림판 roundRect가 없어요. 없을 때만 같은 모양으로 채워 줘요 */(()=>{const C=typeof CanvasRenderingContext2D!=='undefined'&&CanvasRenderingContext2D.prototype;if(!C||C.roundRect)return;C.roundRect=function(x,y,w,h,r){let a=(Array.isArray(r)?r:[r===undefined?0:r]).map(v=>typeof v==='number'?v:(v&&v.x)||0);a=a.length===1?[a[0],a[0],a[0],a[0]]:a.length===2?[a[0],a[1],a[0],a[1]]:a.length===3?[a[0],a[1],a[2],a[1]]:a.slice(0,4);if(w<0){x+=w;w=-w;}if(h<0){y+=h;h=-h;}const m=Math.min(w,h)/2,[tl,tr,br,bl]=a.map(v=>Math.max(0,Math.min(v,m)));this.moveTo(x+tl,y);this.lineTo(x+w-tr,y);this.arcTo(x+w,y,x+w,y+tr,tr);this.lineTo(x+w,y+h-br);this.arcTo(x+w,y+h,x+w-br,y+h,br);this.lineTo(x+bl,y+h);this.arcTo(x,y+h,x,y+h-bl,bl);this.lineTo(x,y+tl);this.arcTo(x,y,x+tl,y,tl);this.closePath();};})();</script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>SLIME LAB</title>
+  <style>
+    *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;box-sizing:border-box}
+    html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(#fcebf1,#f7e1ea 55%,#f1d6e1);touch-action:none;font-family:'Galmuri11',ui-monospace,Consolas,"Noto Sans KR",monospace;color:#85255f}
+    @font-face{font-family:'Galmuri11';font-weight:700;src:url('fonts/Galmuri11-Bold.woff2') format('woff2')}
+    canvas#c{display:block;width:100%;height:100%;touch-action:none;position:fixed;inset:0}
+    canvas#drawc{display:none;width:100%;height:100%;touch-action:none;position:fixed;inset:0;z-index:4}
+    button{font:inherit;font-weight:700;color:#fff;border:3px solid #ae387e;background:#ff9fd0;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 4px 0 #c795cb;border-radius:0;min-width:46px;min-height:46px;padding:6px 10px;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation;cursor:pointer}
+    button:active{transform:translateY(2px);box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 2px 0 #c795cb}
+    button canvas{pointer-events:none;display:block}
+    .bar{position:fixed;left:0;right:0;top:max(14px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;padding:0 16px;pointer-events:none;z-index:5}
+    .bar button{pointer-events:auto}
+    .bar .pixel-icon{width:22px;height:22px}
+    #shelfBtn,#saveBtn{font-size:14px;padding:6px 10px}
+    .bar .mid{display:flex;gap:8px;pointer-events:none}
+    #saveBtn{background:#ff7fbf}
+    @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+    .shake{animation:shake .28s 2}
+    .hint{position:fixed;left:50%;transform:translateX(-50%);bottom:200px;font:700 13px/1.25 'Galmuri11',system-ui,sans-serif;background:#fff;border:2px solid #ae387e;padding:6px 12px;white-space:normal;text-align:center;width:max-content;max-width:92vw;transition:opacity .5s;z-index:5;pointer-events:none}
+    .dock{position:fixed;left:0;right:0;bottom:0;padding:6px max(10px,env(safe-area-inset-left)) calc(max(10px,env(safe-area-inset-bottom)) + 2px) max(10px,env(safe-area-inset-right));z-index:6;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+    .dock>*{pointer-events:auto}
+    .panel{display:flex;flex-direction:column;gap:7px;align-items:center;width:100%;max-width:520px}
+    .row{display:flex;gap:6px;justify-content:center;width:100%}
+    .row>button{flex:1 1 0;min-width:0;padding:4px 2px;font-size:14px}
+    .row.fix>button{flex:0 0 46px;width:46px;padding:0}
+    .tabs{display:flex;gap:4px;width:100%;max-width:520px}
+    .tabs button{flex:1 1 0;min-width:0;font-size:12px;padding:3px 1px;line-height:1.08;word-break:keep-all;overflow-wrap:anywhere;background:#fff;color:#85255f;box-shadow:inset -3px -3px #f3d3e4,0 4px 0 #c795cb}
+    .tabs button.on{background:#ae387e;color:#fff;box-shadow:inset 3px 3px #c85a98,inset -3px -3px #8f2a66,0 4px 0 #c795cb}
+    .sw{flex:0 0 46px!important;width:46px;height:46px;padding:0!important;box-shadow:inset 3px 3px rgba(255,255,255,.45),inset -3px -3px rgba(0,0,0,.08),0 4px 0 #c795cb}
+    .sw.on{outline:3px solid #fff;outline-offset:-9px}
+    .tool{background:#fff;color:#85255f;box-shadow:inset -3px -3px #f3d3e4,0 4px 0 #c795cb}
+    .tool.on{background:#ffd1ea;box-shadow:inset 3px 3px #ffeaf5,inset -3px -3px #f0a9cf,0 4px 0 #c795cb;outline:3px solid #ae387e;outline-offset:-7px}
+    .tool i{display:block;border-radius:50%;pointer-events:none}
+    .tool svg{pointer-events:none}
+    .pick{background:#fff;color:#85255f;box-shadow:inset -3px -3px #f3d3e4,0 4px 0 #c795cb;padding:0!important}
+    .pick.on{background:#ffd1ea;outline:3px solid #ae387e;outline-offset:-7px}
+    .word{font-size:14px}
+    .row>.fin{font-size:12px;word-break:keep-all;overflow-wrap:anywhere;line-height:1.1;padding:3px 1px}
+    .hide{display:none!important}
+    #shelf{position:fixed;inset:0;z-index:20;background:rgba(120,40,90,.28);display:flex;align-items:center;justify-content:center;padding:max(70px,env(safe-area-inset-top)) 14px max(20px,env(safe-area-inset-bottom))}
+    #shelf[hidden]{display:none}
+    #frame{position:fixed;inset:0;z-index:30;background:#fff7fb;display:flex;flex-direction:column;align-items:center;gap:8px;padding:calc(max(14px,env(safe-area-inset-top)) + 54px) 12px calc(max(12px,env(safe-area-inset-bottom)) + 4px)}
+    #frame[hidden]{display:none}
+    #frHint{font:700 14px/1.3 'Galmuri11',system-ui,sans-serif;text-align:center;background:#fff;border:2px solid #ae387e;padding:6px 12px;max-width:92vw}
+    #frc{flex:1 1 auto;width:100%;min-height:0;touch-action:none;display:block}
+    #frRow{display:flex;gap:6px;width:100%;max-width:520px}
+    #frRow>button{flex:1 1 0;min-width:0;font-size:14px;padding:4px 4px;line-height:1.2;word-break:keep-all}
+    #frRow>button.on{background:#ae387e}
+    #frRow>button:disabled{opacity:.45}
+    #shelf .box{background:#fff8fb;border:3px solid #ae387e;box-shadow:0 6px 0 #c795cb;width:100%;max-width:440px;max-height:100%;display:flex;flex-direction:column;gap:10px;padding:12px}
+    #shelf .head{display:flex;justify-content:space-between;align-items:center;font-size:16px;font-weight:700}
+    #shelf .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;overflow-y:auto;touch-action:pan-y;padding:2px 2px 6px}
+    #shelf .it{display:flex;flex-direction:column;gap:6px}
+    #shelf .it .open{padding:0;background:#fbeef4;aspect-ratio:1;width:100%;box-shadow:0 4px 0 #c795cb}
+    #shelf .it .open img{width:100%;height:100%;display:block;pointer-events:none;object-fit:cover}
+    #shelf .it .del{font-size:13px;min-height:40px;padding:2px 4px;background:#fff;color:#85255f;box-shadow:0 3px 0 #c795cb}
+    #shelf .it .del.sure{background:#ae387e;color:#fff}
+    #shelf .empty{padding:30px 0;text-align:center;font-size:14px}
+    body.thumb>*:not(canvas){display:none!important}
+    /* 12/09 갤럭시 360 폭: 위 막대 '저장'·'내 보관함' 글자가 두 줄로 꺾여서, 좁은 화면에서만 막대 양옆·가운데 틈을 줄여요 */
+    @media (max-width:370px){.bar{padding:0 8px}.bar .mid{gap:6px}}
+  </style>
+  <script src="i18n-strings.js"></script>
+  <script>
+  // 이 장난감에서 새로 쓰는 말만 번역표에 보태요(이 페이지 안에서만 써요).
+  { const rows = {
+    '커스텀 스퀴시': ['Custom Squishy','カスタムスクイーズ','定制捏捏乐','客製捏捏樂','Squishy personalizado','Squishy personnalisé','Eigenes Squishy','Squishy personalizado','Squishy Kustom','Squishy tự thiết kế'],
+    '폼': ['Foam','フォーム','海绵','海綿','Espuma','Mousse','Schaum','Espuma','Busa','Bọt xốp'],
+    '보송': ['Velvet','ふんわり','绒面','絨面','Terciopelo','Velours','Samt','Veludo','Beludru','Nhung'],
+    '설탕 가루': ['Sugar dust','シュガーパウダー','糖粉','糖粉','Azúcar','Sucre','Zuckerstaub','Açúcar','Gula halus','Đường bột'],
+    '유광': ['Glossy','ツヤ','亮面','亮面','Brillante','Brillant','Glänzend','Brilhante','Mengilap','Bóng'],
+    '펄': ['Pearl','パール','珠光','珠光','Perla','Nacré','Perlmutt','Pérola','Mutiara','Ngọc trai'],
+    '생크림': ['Whipped cream','生クリーム','奶油花','奶油花','Nata montada','Chantilly','Sahne','Chantilly','Krim kocok','Kem tươi'],
+    '리본': ['Bow','リボン','蝴蝶结','蝴蝶結','Lazo','Nœud','Schleife','Laço','Pita','Nơ'],
+    '설탕 결정': ['Sugar crystals','砂糖つぶ','糖晶','糖晶','Cristales de azúcar','Cristaux de sucre','Zuckerkristalle','Cristais de açúcar','Kristal gula','Tinh thể đường'],
+    '찐빵': ['Bun','まんじゅう','豆包','豆包','Bollito','Brioche','Dampfnudel','Pãozinho','Bakpao','Bánh bao'],
+    '마카롱': ['Macaron','マカロン','马卡龙','馬卡龍','Macaron','Macaron','Macaron','Macaron','Makaron','Macaron'],
+    '얼굴': ['Face','顔','表情','表情','Cara','Visage','Gesicht','Rosto','Wajah','Khuôn mặt'],
+    '스프레이': ['Spray','スプレー','喷枪','噴槍','Spray','Spray','Spray','Spray','Semprot','Bình xịt'],
+    '가는 붓': ['Thin brush','細いふで','细笔','細筆','Pincel fino','Pinceau fin','Feiner Pinsel','Pincel fino','Kuas tipis','Cọ nhỏ'],
+    '굵은 붓': ['Thick brush','太いふで','粗笔','粗筆','Pincel grueso','Gros pinceau','Dicker Pinsel','Pincel grosso','Kuas tebal','Cọ to'],
+    '누른 자리에 붙여요': ['Tap where you want to stick it','おしたところにくっつくよ','点一下就能贴上','點一下就能貼上','Toca donde quieras pegarlo','Touche là où tu veux le coller','Tippe dorthin, wo es kleben soll','Toque onde quer colar','Ketuk tempat untuk menempel','Chạm vào chỗ muốn gắn'],
+    '왁뿌 하러 가기': ['Dip it in wax','ワックスにつけに行く','去裹蜡','去裹蠟','A bañar en cera','Tremper dans la cire','In Wachs tauchen','Mergulhar na cera','Celup ke lilin','Đi nhúng sáp'],
+    '직접 그리기': ['Draw it yourself','自分で描く','自己画','自己畫','Dibújalo tú','Dessine-la toi-même','Selbst zeichnen','Desenhe você mesmo','Gambar sendiri','Tự vẽ'],
+    '사진으로 만들기': ['From a photo','写真からつくる','用照片做','用照片做','Desde una foto','Depuis une photo','Aus einem Foto','A partir de foto','Dari foto','Từ ảnh'],
+    '이대로 만들기': ['Use this','このままつくる','就这样做','就這樣做','Usar así','Utiliser tel quel','So übernehmen','Usar assim','Pakai ini','Dùng như vậy'],
+    '직접 따라 그리기': ['Trace it myself','自分でなぞる','自己描边','自己描邊','Repasarlo yo','Tracer moi-même','Selbst nachzeichnen','Contornar eu mesmo','Telusuri sendiri','Tự tô viền'],
+    '다시 고르기': ['Pick again','選びなおす','重新选择','重新選擇','Elegir otra','Choisir à nouveau','Neu wählen','Escolher outra','Pilih lagi','Chọn lại'],
+    '손가락으로 물건 둘레를 따라 그려 주세요': ['Trace around the object with your finger','指で物のまわりをなぞってね','用手指沿着物体描一圈','用手指沿著物體描一圈','Repasa el contorno del objeto con el dedo','Trace le contour de l’objet avec ton doigt','Fahre mit dem Finger um den Gegenstand herum','Contorne o objeto com o dedo','Telusuri tepi benda dengan jarimu','Dùng ngón tay tô quanh đồ vật'],
+    '점선 모양으로 만들어져요': ['It will be made in the dotted shape','点線の形でできるよ','会按虚线的形状做出来','會按虛線的形狀做出來','Se hará con la forma punteada','Elle prendra la forme en pointillés','Es wird in der gestrichelten Form gemacht','Será feito no formato pontilhado','Akan dibuat sesuai garis putus-putus','Sẽ làm theo hình nét đứt'],
+    '물건을 찾고 있어요…': ['Finding the object…','物をさがしているよ…','正在寻找物体…','正在尋找物體…','Buscando el objeto…','Recherche de l’objet…','Gegenstand wird gesucht…','Procurando o objeto…','Mencari benda…','Đang tìm đồ vật…'],
+    '사진 붙이기': ['Stick a photo','写真をはる','贴照片','貼照片','Pegar foto','Coller une photo','Foto aufkleben','Colar foto','Tempel foto','Dán ảnh'],
+    '사진 고르기': ['Choose photo','写真をえらぶ','选照片','選照片','Elegir foto','Choisir une photo','Foto wählen','Escolher foto','Pilih foto','Chọn ảnh'],
+    '사진 넣기': ['Add photo','写真を入れる','放照片','放照片','Añadir foto','Ajouter une photo','Foto einfügen','Inserir foto','Tambah foto','Thêm ảnh'],
+    '사진을 불러오지 못했어요': ['Could not open the photo','写真をひらけなかったよ','无法打开照片','無法打開照片','No se pudo abrir la foto','Impossible d’ouvrir la photo','Foto konnte nicht geöffnet werden','Não foi possível abrir a foto','Foto tidak bisa dibuka','Không mở được ảnh'],
+    '사진 속 물건을 못 찾아서 동글게 잘랐어요': ['Could not find the object, so it was cut round','形が見つからなかったので丸く切ったよ','没找到物体，所以剪成了圆形','沒找到物體，所以剪成了圓形','No encontré el objeto, así que lo recorté redondo','Objet introuvable, découpé en rond','Kein Gegenstand gefunden, rund ausgeschnitten','Não achei o objeto, então cortei redondo','Benda tidak ditemukan, jadi dipotong bulat','Không tìm thấy đồ vật nên đã cắt tròn'],
+    '보관함이 비어 있어요': ['Your shelf is empty','コレクションは空っぽだよ','收藏还是空的','收藏還是空的','Tu estante está vacío','Ton étagère est vide','Dein Regal ist leer','Sua prateleira está vazia','Rak kamu masih kosong','Kệ của bạn đang trống']
+  }; const langs = ['en','ja','zh-Hans','zh-Hant','es','fr','de','pt','id','vi'];
+  window.SLIME_STRINGS ||= {}; for (const [key, values] of Object.entries(rows)) langs.forEach((lang, i) => { const d = window.SLIME_STRINGS[lang] ||= {}; if (!d[key]) d[key] = values[i]; }); }
+  </script>
+  <script src="i18n.js"></script><script src="color-pick.js"></script><script src="sound-setting.js"></script><script src="audio-unmute.js"></script><script src="feel-audio.js"></script>
+</head>
+<body class="app">
+  <canvas id="c"></canvas><canvas id="drawc"></canvas>
+  <div class="bar"><button id="back" aria-label="홈으로">⌂</button><span class="mid"><button id="saveBtn">저장</button><button id="shelfBtn">내 보관함</button></span><button id="snd" aria-label="소리">♫</button></div>
+  <div class="hint" id="hint">꾹 눌러 보세요</div>
+  <div class="dock" id="dock">
+    <div class="panel" id="pShape"><div class="row" id="shapes"></div><div class="row" id="shapes2"></div></div>
+    <div class="panel hide" id="pPaint"><div class="row" id="tools"></div><div class="row fix" id="pal1"></div><div class="row fix" id="pal2"></div></div>
+    <div class="panel hide" id="pDeco"><div class="row" id="decoTop"></div><div class="row" id="decoA"></div><div class="row" id="decoB"></div></div>
+    <div class="panel hide" id="pFinish"><div class="row" id="finishes"></div></div>
+    <div class="panel hide" id="pPlay"><div class="row" id="playRow"></div></div>
+    <div class="tabs" id="tabs"></div>
+  </div>
+  <div id="frame" hidden role="dialog"><div id="frHint"></div><canvas id="frc"></canvas><div id="frRow"></div></div>
+  <div id="shelf" hidden role="dialog"><div class="box"><div class="head"><span>내 보관함</span><button id="shelfClose" class="word">닫기</button></div><div class="grid" id="shelfGrid"></div></div></div>
+<script src="pixel-icons.js"></script>
+<script>
+{ const I = window.PixelIcons; if (I) I.apply(document.getElementById('back'), 'home'); SlimeSound.button(document.getElementById('snd'));
+  document.getElementById('back').onclick = () => { try { if (window.__csSave) window.__csSave(); } catch (e) {} try { if (parent !== window && parent.closeBall) return parent.closeBall('home'); } catch (e) {} history.back(); }; }
+</script>
+<script type="module">
+// 커스텀 스퀴시: 하얀 폼 스퀴시를 골라 손가락으로 칠하고, 얼굴·토핑을 붙이고, 마무리를 고른 뒤 꾹 눌러 놀아요.
+// 눌림은 구름 말랑이처럼 출렁임 없이 꺼지고, 말랑이(squishy.html)처럼 놓자마자 톡, 그다음 천천히 부풀어 올라요.
+import * as THREE from './three.module.min.js';
+const P0 = window.parent !== window ? window.parent : null;
+const $ = id => document.getElementById(id);
+const T = s => (window.I18N && I18N.lang !== 'ko' && I18N.t) ? I18N.t(s) : s;
+const Q = new URLSearchParams(location.search), THUMB = Q.has('thumb');
+if (THUMB) document.body.classList.add('thumb');
+const cv = $('c');
+function toyFail(msg) { if (toyFail.done) return; toyFail.done = 1; try { if (P0 && P0.slimeToyFail) return P0.slimeToyFail(msg); } catch (e) {} try { if (P0 && P0.closeBall) return P0.closeBall(); } catch (e) {} try { location.replace('index.html'); } catch (e) {} }
+let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' }); } catch (e) { toyFail('장난감을 열지 못했어요'); throw e; }
+let alive = true, resScale = 1, slowN = 0, runN = 0;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, 1, .1, 60);
+
+// ---- 작은 수학 도구 ----
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, sst = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const len2 = (x, y) => Math.sqrt(x * x + y * y), len3 = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
+const smin = (a, b, k) => { const h = clamp(.5 + .5 * (b - a) / k, 0, 1); return b + (a - b) * h - k * h * (1 - h); };
+const ell = (x, y, z, a, b, c) => { const k0 = len3(x / a, y / b, z / c), k1 = len3(x / (a * a), y / (b * b), z / (c * c)); return k0 * (k0 - 1) / Math.max(k1, 1e-6); };
+function hash3(x, y, z) { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); }
+function vnoise(x, y, z) { const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), xf = x - xi, yf = y - yi, zf = z - zi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf), L = (a, b, t) => a + (b - a) * t, c = (i, j, k) => hash3(xi + i, yi + j, zi + k);
+  return L(L(L(c(0, 0, 0), c(1, 0, 0), u), L(c(0, 1, 0), c(1, 1, 0), u), v), L(L(c(0, 0, 1), c(1, 0, 1), u), L(c(0, 1, 1), c(1, 1, 1), u), v), w); }
+function roundCone(px, py, pz, ax, ay, az, bx, by, bz, r1, r2) { // 둥근 원뿔(귀): 끝도 동글동글해서 가시처럼 안 보여요
+  const bax = bx - ax, bay = by - ay, baz = bz - az, l2 = bax * bax + bay * bay + baz * baz, rr = r1 - r2, a2 = l2 - rr * rr, il2 = 1 / l2;
+  const pax = px - ax, pay = py - ay, paz = pz - az, y = pax * bax + pay * bay + paz * baz, z = y - l2;
+  const xx = pax * l2 - bax * y, xy = pay * l2 - bay * y, xz = paz * l2 - baz * y, x2 = xx * xx + xy * xy + xz * xz, y2 = y * y * l2, z2 = z * z * l2, k = Math.sign(rr) * rr * rr * x2;
+  if (Math.sign(z) * a2 * z2 > k) return Math.sqrt(x2 + z2) * il2 - r2;
+  if (Math.sign(y) * a2 * y2 < k) return Math.sqrt(x2 + y2) * il2 - r1;
+  return (Math.sqrt(x2 * a2 * il2) + y * rr) * il2 - r1; }
+function heart2(x, y) { x = Math.abs(x); if (y + x > 1) return len2(x - .25, y - .75) - Math.SQRT2 / 4; const d1 = len2(x, y - 1), m = .5 * Math.max(x + y, 0), d2 = len2(x - m, y - m); return Math.min(d1, d2) * Math.sign(x - y); }
+const CLOUD = [[.05, .38, 0, .95], [-1.05, -.08, .1, .74], [1.02, -.04, .05, .78], [0, -.2, .5, .8], [.2, .1, -.42, .8], [.62, .48, -.1, .6], [-.55, .3, .2, .62]];
+
+// ---- 윤곽 도구(손 그림·사진 → 말랑이 모양): 배경과 다른 자리를 찾아 바깥선을 따라가고, 매끈하게 다듬어 통통하게 부풀려요(커스텀 스퀴시·왁스 만들기가 똑같이 써요) ----
+const SIL = (() => {
+  const resample = (pts, n) => { const L = [0]; for (let i = 1; i <= pts.length; i++) { const a = pts[i - 1], b = pts[i % pts.length]; L.push(L[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); } const tot = L[pts.length], out = []; let j = 0; for (let k = 0; k < n; k++) { const s = tot * k / n; while (L[j + 1] < s) j++; const a = pts[j], b = pts[(j + 1) % pts.length], u = (s - L[j]) / ((L[j + 1] - L[j]) || 1); out.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]); } return out; };
+  const smooth = (p, k) => { for (let t = 0; t < k; t++) p = p.map((q, i) => { const a = p[(i - 1 + p.length) % p.length], b = p[(i + 1) % p.length]; return [q[0] * .5 + (a[0] + b[0]) * .25, q[1] * .5 + (a[1] + b[1]) * .25]; }); return p; };
+  const segX = (a, b, c, d) => { const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0; };
+  const selfX = p => { const n = p.length; for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++) { if (i === 0 && j === n - 1) continue; if (segX(p[i], p[(i + 1) % n], p[j], p[(j + 1) % n])) return true; } return false; };
+  const area = p => { let A = 0; p.forEach((q, i) => { const r = p[(i + 1) % p.length]; A += q[0] * r[1] - r[0] * q[1]; }); return A / 2; };
+  // 점들(y는 위쪽이 +) → 다듬은 닫힌 윤곽을 W×H 칸에 맞춰 바닥이 bot에 오게. 엇갈리거나 너무 가늘면 이유를 돌려줘요
+  function fit(pts, W, H, bot, n) { let p = smooth(resample(pts, n || 120), 3); if (selfX(p)) { p = smooth(p, 5); if (selfX(p)) return { why: '선이 엇갈렸어요. 겹치지 않게 한 바퀴만 그려 보세요' }; }
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; p.forEach(q => { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); });
+    if (Math.abs(area(p)) < (x1 - x0) * (y1 - y0) * .12) return { why: '너무 가늘어요. 통통하게 그려 보세요' };
+    const k = Math.min(W / (x1 - x0 || 1), H / (y1 - y0 || 1)), cx = (x0 + x1) / 2; p = p.map(q => [(q[0] - cx) * k, (q[1] - y0) * k + bot]); if (area(p) < 0) p.reverse();
+    return { poly: p, k, cx, y0, bot }; }
+  // 그림 → M×M 물체 자리(1). alpha: 투명한 곳이 배경인 그림(종이 스퀴시). 아니면 가장자리 띠 색(완만한 그라데이션까지)과 다른 곳이 물체예요
+  function mask(img, M, alpha) { const c = document.createElement('canvas'); c.width = c.height = M; const g = c.getContext('2d', { willReadFrequently: true });
+    const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, s = M / Math.max(w, h), dw = w * s, dh = h * s, ox = (M - dw) / 2, oy = (M - dh) / 2; g.drawImage(img, ox, oy, dw, dh);
+    const d = g.getImageData(0, 0, M, M).data, n = M * M; if (!alpha) for (let pass = 0; pass < 2; pass++) { const t = Uint8ClampedArray.from(d); for (let y = 1; y < M - 1; y++) for (let x = 1; x < M - 1; x++) for (let ch = 0; ch < 3; ch++) { let s2 = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) s2 += t[((y + dy) * M + x + dx) * 4 + ch]; d[(y * M + x) * 4 + ch] = s2 / 9; } } // 나뭇결·잡티는 흐려서 무시해요
+    const ob = new Uint8Array(n), X0 = Math.ceil(ox) + 2, X1 = Math.floor(ox + dw) - 3, Y0 = Math.ceil(oy) + 2, Y1 = Math.floor(oy + dh) - 3; /* 가장자리 2칸은 흐리기에 여백이 섞여서 빼요 */
+    if (alpha) { for (let i = 0; i < n; i++) ob[i] = d[i * 4 + 3] > 128 ? 1 : 0; }
+    else { const S = new Float64Array(9), R = [new Float64Array(3), new Float64Array(3), new Float64Array(3)], ring = [];
+      for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) { if (x > X0 + 2 && x < X1 - 2 && y > Y0 + 2 && y < Y1 - 2) continue; const u = x / M - .5, v = y / M - .5, o = (y * M + x) * 4, f = [1, u, v]; ring.push(o, u, v);
+        for (let a = 0; a < 3; a++) { for (let b = 0; b < 3; b++) S[a * 3 + b] += f[a] * f[b]; for (let ch = 0; ch < 3; ch++) R[ch][a] += f[a] * d[o + ch]; } }
+      const det3 = m => m[0] * (m[4] * m[8] - m[5] * m[7]) - m[1] * (m[3] * m[8] - m[5] * m[6]) + m[2] * (m[3] * m[7] - m[4] * m[6]), D = det3(S) || 1e-9;
+      const coef = R.map(r => [0, 1, 2].map(j => { const m = S.slice(); for (let a = 0; a < 3; a++) m[a * 3 + j] = r[a]; return det3(m) / D; }));
+      const bgAt = (o, u, v, ch) => coef[ch][0] + coef[ch][1] * u + coef[ch][2] * v; let rs = 0;
+      const res = []; for (let i = 0; i < ring.length; i += 3) { let e = 0; for (let ch = 0; ch < 3; ch++) e += (d[ring[i] + ch] - bgAt(0, ring[i + 1], ring[i + 2], ch)) ** 2; res.push(Math.sqrt(e)); } res.sort((a, b) => a - b); rs = res.length ? res[Math.floor(res.length * .95)] : 0;
+      const t = Math.min(64, Math.max(30, rs * 1.3 + 8)); // 배경 띠에서 가장 튀는 5%보다 더 달라야 물체(무늬 많은 배경은 아래 배경 색 모음이 걸러요)
+      // 배경 색 모음: 가장자리 띠에 자주 나오는 색들(식탁보 무늬·나뭇결·손이 걸친 곳). 이 색들과 비슷하면 배경이에요
+      const bins = new Map(), nR = ring.length / 3; for (let i = 0; i < ring.length; i += 3) { const o = ring[i], k = (d[o] >> 5) << 6 | (d[o + 1] >> 5) << 3 | d[o + 2] >> 5; let b = bins.get(k); if (!b) bins.set(k, b = [0, 0, 0, 0]); b[0] += d[o]; b[1] += d[o + 1]; b[2] += d[o + 2]; b[3]++; }
+      const pal = []; if (rs * 1.3 + 8 > 38) bins.forEach(b => { if (b[3] >= Math.max(4, nR * .015)) pal.push(b[0] / b[3], b[1] / b[3], b[2] / b[3]); }); /* 민무늬 배경이면 안 써요(밝은 물건이 배경으로 깎이지 않게) */
+      const palD = o => { let m = 1e9; for (let j = 0; j < pal.length; j += 3) { const a = d[o] - pal[j], b = d[o + 1] - pal[j + 1], c = d[o + 2] - pal[j + 2], q = a * a + b * b + c * c; if (q < m) m = q; } return Math.sqrt(m); };
+      for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) { const o = (y * M + x) * 4, u = x / M - .5, v = y / M - .5; let e = 0, pb = 0, bb = 0; for (let ch = 0; ch < 3; ch++) { const bv = bgAt(0, u, v, ch); e += (d[o + ch] - bv) ** 2; pb += d[o + ch] * bv; bb += bv * bv; }
+        if (Math.sqrt(e) > t && palD(o) < 36) { ob[y * M + x] = 0; continue; }
+        let sh = false; if (Math.sqrt(e) > t) { const k = pb / (bb || 1); if (k > .45 && k < .97) { let f = 0; for (let ch = 0; ch < 3; ch++) f += (d[o + ch] - k * bgAt(0, u, v, ch)) ** 2; sh = Math.sqrt(f) < 13; } } /* 바닥 그림자(배경색이 그대로 어두워진 곳)는 물체가 아니에요 */
+        ob[y * M + x] = Math.sqrt(e) > t && !sh ? 1 : 0; } }
+    // 가장자리와 이어진 빈 곳만 배경(안쪽 구멍은 메워요) → 가장 큰 덩어리만 → 살짝 다듬고 한 칸 깎아요(배경색이 테두리에 안 묻게)
+    const bg = new Uint8Array(n), st = []; for (let i = 0; i < M; i++) st.push(i, n - M + i, i * M, i * M + M - 1);
+    while (st.length) { const i = st.pop(); if (bg[i] || ob[i]) continue; bg[i] = 1; const x = i % M; if (x > 0) st.push(i - 1); if (x < M - 1) st.push(i + 1); if (i >= M) st.push(i - M); if (i < n - M) st.push(i + M); }
+    const lab = new Int32Array(n), size = [0]; let best = 0, bestN = 0, L = 0;
+    for (let i = 0; i < n; i++) { if (bg[i] || lab[i]) continue; L++; let cnt = 0; st.push(i); lab[i] = L; while (st.length) { const j = st.pop(); cnt++; const x = j % M; for (const q of [x > 0 ? j - 1 : -1, x < M - 1 ? j + 1 : -1, j - M, j + M]) if (q >= 0 && q < n && !bg[q] && !lab[q]) { lab[q] = L; st.push(q); } } size.push(cnt); if (cnt > bestN) { bestN = cnt; best = L; } }
+    let m = new Uint8Array(n); for (let i = 0; i < n; i++) m[i] = lab[i] === best && best ? 1 : 0;
+    if (best && L > 1) { // 가장 큰 덩어리 바로 옆(3칸 안)에 붙은 조각도 물건이에요(살짝 떨어진 머그 손잡이 같은 것): 넣고 틈을 메워 한 덩어리로
+      const R = 3, grow = (a, v) => { const t = new Uint8Array(n), o = new Uint8Array(n); for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) { let h = 1 - v; for (let e = -R; e <= R && h !== v; e++) { const xx = x + e; if (xx >= 0 && xx < M && a[y * M + xx] === v) h = v; } t[y * M + x] = h; } for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) { let h = 1 - v; for (let e = -R; e <= R && h !== v; e++) { const yy = y + e; if (yy >= 0 && yy < M && t[yy * M + x] === v) h = v; } o[y * M + x] = h; } return o; };
+      const near = grow(m, 1), keep = new Uint8Array(L + 1), minN = Math.max(10, bestN * .015); let add = false; for (let i = 0; i < n; i++) { const l = lab[i]; if (l && l !== best && near[i] && size[l] >= minN && !keep[l]) { keep[l] = 1; add = true; } }
+      if (add) { for (let i = 0; i < n; i++) if (keep[lab[i]]) m[i] = 1; const c = grow(grow(m, 1), 0); for (let i = 0; i < n; i++) if (c[i]) m[i] = 1; } }
+    for (let pass = 0; pass < 3; pass++) { const o = new Uint8Array(n); for (let y = 1; y < M - 1; y++) for (let x = 1; x < M - 1; x++) { let s2 = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) s2 += m[(y + dy) * M + x + dx]; o[y * M + x] = pass < 2 ? (s2 >= 5 ? 1 : 0) : (s2 === 9 ? 1 : 0); } m = o; }
+    let cnt = 0, cr = 0, cg = 0, cb = 0; for (let i = 0; i < n; i++) if (m[i]) { cnt++; cr += d[i * 4]; cg += d[i * 4 + 1]; cb += d[i * 4 + 2]; }
+    return { m, M, frac: cnt / (dw * dh), avg: cnt ? [cr / cnt, cg / cnt, cb / cnt] : [240, 230, 230] }; }
+  // 물체 자리의 바깥선을 시계 방향으로 따라가요(무어 이웃). 점은 화소 가운데(y 아래가 +)
+  function trace(m, M) { let s = -1; for (let i = 0; i < M * M; i++) if (m[i]) { s = i; break; } if (s < 0) return null;
+    const DX = [1, 1, 0, -1, -1, -1, 0, 1], DY = [0, 1, 1, 1, 0, -1, -1, -1], at = (x, y) => x >= 0 && y >= 0 && x < M && y < M && m[y * M + x];
+    const sx = s % M, sy = s / M | 0; let cx = sx, cy = sy, bd = 4; const out = [[cx + .5, cy + .5]];
+    for (let it = 0; it < 40000; it++) { let mv = -1; for (let k = 1; k <= 8; k++) { const d = (bd + k) % 8; if (at(cx + DX[d], cy + DY[d])) { mv = d; break; } } if (mv < 0) break;
+      cx += DX[mv]; cy += DY[mv]; bd = mv % 2 ? (mv + 5) % 8 : (mv + 6) % 8; if (cx === sx && cy === sy) break; out.push([cx + .5, cy + .5]); }
+    return out.length > 12 ? out : null; }
+  // 윤곽 → 통통한 그물(앞은 볼록, 뒤도 거의 같은 두께, 가장자리는 둥글게). h: 이보다 긴 변은 반으로 나눠요(작을수록 촘촘)
+  function inflate(poly, h) { const n = poly.length, V = poly.map(q => [q[0], q[1]]), bnd = new Set(), bE = new Set(), key = (a, b) => a < b ? a + '_' + b : b + '_' + a;
+    for (let i = 0; i < n; i++) { bnd.add(i); bE.add(key(i, (i + 1) % n)); }
+    const T = THREE.ShapeUtils.triangulateShape(poly.map(q => new THREE.Vector2(q[0], q[1])), []).map(t => t.slice()), E = new Map(), eAdd = (a, b, ti) => { const k = key(a, b); let l = E.get(k); if (!l) E.set(k, l = []); l.push(ti); }, eDel = (a, b, ti) => { const l = E.get(key(a, b)); if (l) { const j = l.indexOf(ti); if (j >= 0) l.splice(j, 1); } };
+    const L2 = (a, b) => (V[a][0] - V[b][0]) ** 2 + (V[a][1] - V[b][1]) ** 2, h2 = h * h; T.forEach((t, ti) => { eAdd(t[0], t[1], ti); eAdd(t[1], t[2], ti); eAdd(t[2], t[0], ti); });
+    const split = (u, v) => { const k = key(u, v), m = V.length; V.push([(V[u][0] + V[v][0]) / 2, (V[u][1] + V[v][1]) / 2]); if (bE.has(k)) { bnd.add(m); bE.add(key(u, m)); bE.add(key(m, v)); }
+      for (const ti of (E.get(k) || []).slice()) { const t = T[ti], i = [0, 1, 2].find(j => (t[j] === u && t[(j + 1) % 3] === v) || (t[j] === v && t[(j + 1) % 3] === u)), a = t[i], b = t[(i + 1) % 3], c = t[(i + 2) % 3];
+        eDel(a, b, ti); eDel(b, c, ti); eDel(c, a, ti); T[ti] = [a, m, c]; eAdd(a, m, ti); eAdd(m, c, ti); eAdd(c, a, ti); const nj = T.length; T.push([m, b, c]); eAdd(m, b, nj); eAdd(b, c, nj); eAdd(c, m, nj); } E.delete(k); };
+    for (let pass = 0, any = true; any && pass < 40 && T.length < 9000; pass++) { any = false; for (let ti = 0; ti < T.length && T.length < 9000; ti++) { const t = T[ti], e = [[t[0], t[1]], [t[1], t[2]], [t[2], t[0]]].map(([a, b]) => [a, b, L2(a, b)]).sort((x, y) => y[2] - x[2])[0]; if (e[2] > h2) { split(e[0], e[1]); any = true; } } }
+    { const nb = V.map(() => new Set()); for (const t of T) for (let j = 0; j < 3; j++) { nb[t[j]].add(t[(j + 1) % 3]); nb[t[(j + 1) % 3]].add(t[j]); } // 안쪽 점을 이웃 가운데로 살살 옮겨 가늘고 긴 삼각형을 펴요(빛에 줄무늬가 안 생겨요)
+      for (let it = 0; it < 8; it++) { const nv = V.map((q, i) => { if (bnd.has(i) || !nb[i].size) return q; let x = 0, y = 0; for (const k of nb[i]) { x += V[k][0]; y += V[k][1]; } return [q[0] * .4 + x / nb[i].size * .6, q[1] * .4 + y / nb[i].size * .6]; }); for (let i = 0; i < V.length; i++) V[i] = nv[i]; } }
+    const dist = V.map((q, i) => { if (bnd.has(i)) return 0; let m = 1e9; for (let k = 0; k < n; k++) { const a = poly[k], b = poly[(k + 1) % n], ex = b[0] - a[0], ey = b[1] - a[1], t = Math.min(1, Math.max(0, ((q[0] - a[0]) * ex + (q[1] - a[1]) * ey) / (ex * ex + ey * ey || 1))); m = Math.min(m, Math.hypot(q[0] - a[0] - ex * t, q[1] - a[1] - ey * t)); } return m; });
+    let dmax = 0; for (const v of dist) dmax = Math.max(dmax, v); const D = Math.min(dmax, .9), H = .88 * Math.min(1, dmax / .6) ** .6, prof = d => { const t = Math.min(1, d / D); return Math.sqrt(1 - (1 - t) * (1 - t)); };
+    const pos = [], idx = [], bot = []; V.forEach((q, i) => pos.push(q[0], q[1], H * prof(dist[i])));
+    V.forEach((q, i) => { if (bnd.has(i)) bot[i] = i; else { bot[i] = pos.length / 3; pos.push(q[0], q[1], -H * .9 * prof(dist[i])); } });
+    for (const [a, b, c] of T) { idx.push(a, b, c); idx.push(bot[a], bot[c], bot[b]); }
+    return { pos: new Float32Array(pos), idx, H, top: V.length }; }
+  return { resample, smooth, selfX, area, fit, mask, trace, inflate };
+})();
+
+// ---- 하얀 스퀴시 모양 8가지: 모두 코드로 만든 부드러운 거리장이에요(파일 없음) ----
+// ext: 대략의 반지름. 그림판 좌표와 그물 점을 이 비율로 고르게 퍼뜨려요(납작한 모양도 앞면이 또렷하게).
+const SHAPES = [
+  { id: 'bun', ko: '찐빵', ext: [1.12, .82, 1.08], yb: -.6, f: (x, y, z) => ell(x, y + .02, z, 1.12, .82, 1.08) },
+  { id: 'toast', ko: '식빵', ext: [1.02, 1.0, .38], yb: -.97, f: (x, y, z) => { y += .08; const bx = Math.abs(x) - .64, by = Math.abs(y + .3) - .48; const rect = len2(Math.max(bx, 0), Math.max(by, 0)) + Math.min(Math.max(bx, by), 0) - .2;
+      const top = smin(smin(len2(x - .5, y - .4) - .5, len2(x + .5, y - .4) - .5, .1), len2(x, y - .48) - .58, .1), d2 = smin(rect, top, .12) + .14, h = .36 - .14;
+      const wx = d2, wy = Math.abs(z) - h; return Math.min(Math.max(wx, wy), 0) + len2(Math.max(wx, 0), Math.max(wy, 0)) - .14; } },
+  { id: 'bear', ko: '곰돌이', ext: [1.08, 1.06, .86], yb: -.9, f: (x, y, z) => { const head = ell(x, y + .1, z, 1.0, .9, .86), ear = Math.min(ell(x - .66, y - .66, z + .03, .34, .32, .27), ell(x + .66, y - .66, z + .03, .34, .32, .27)); return smin(head, ear, .14); } },
+  { id: 'cat', ko: '고양이', ext: [1.1, 1.06, .84], yb: -.88, f: (x, y, z) => { const head = ell(x, y + .12, z, 1.08, .84, .84), zz = z * 1.5;
+      const ear = Math.min(roundCone(x, y, zz, .5, .36, 0, .8, .98, 0, .34, .12), roundCone(x, y, zz, -.5, .36, 0, -.8, .98, 0, .34, .12)); return smin(head, ear, .12); } },
+  { id: 'peach', ko: '복숭아', ext: [1.02, 1.04, 1.0], yb: -.86, f: (x, y, z) => { let d = len3(x * .98, (y + .04) * 1.04, z) - 1.0; d = smin(d, len3(x, y - .8, z - .1) - .18, .42);
+      return d + .06 * Math.exp(-x * x / .014) * sst(-.4, .7, z) * sst(-.75, .2, y); } },
+  { id: 'cloud', ko: '구름', ext: [1.5, .98, .82], yb: -.62, f: (x, y, z) => { const s = .86, X = x / s, Y = y / s, Z = z / s * 1.32; let d = 1e9;
+      for (const L of CLOUD) { const a = len3(X - L[0], Y - L[1], Z - L[2]) - L[3], h = clamp(.5 + .5 * (d - a) / .24, 0, 1); d += (a - d) * h - .24 * h * (1 - h); } return d * s * .8; } },
+  { id: 'heart', ko: '하트', ext: [1.08, .96, .52], yb: -9, f: (x, y, z) => { const lobe = smin(ell(x - .44, y - .2, z, .6, .56, .48), ell(x + .44, y - .2, z, .6, .56, .48), .12 + .26 * (1 - sst(.18, .62, y))); /* 위쪽 홈은 그대로, 얼굴 자리(가운데)는 접힌 골을 얕게: 눈에 골이 지나가지 않게(11/11 테스트) */ // 둥근 덩이 두 개 + 아래 끝: 접힌 선 없이 통통하게
+      return smin(lobe, roundCone(x, y, z * 1.25, 0, -.08, 0, 0, -.58, 0, .56, .24), .26); } },
+  { id: 'macaron', ko: '마카롱', ext: [1.04, .66, 1.04], yb: -.6, f: (x, y, z) => { const sh = Math.min(ell(x, y - .25, z, 1.0, .36, 1.0), ell(x, y + .25, z, 1.0, .36, 1.0)), r = len2(x, z);
+      const fill = Math.min(Math.max(r - .9, Math.abs(y) - .13), 0) + len2(Math.max(r - .9, 0), Math.max(Math.abs(y) - .13, 0)) - .04; return smin(sh, fill, .05); } }
+];
+// 정이십면체를 잘게 나눠 겹친 점을 합친 공(경도선 솔기·극점이 없어요)
+function ball(detail) { const src = new THREE.IcosahedronGeometry(1, detail), p = src.attributes.position, seen = new Map(), xyz = [], index = [];
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), key = (Math.round(x * 1e4) + 1e4) * 4e8 + (Math.round(y * 1e4) + 1e4) * 2e4 + Math.round(z * 1e4) + 1e4; let k = seen.get(key);
+    if (k === undefined) { k = xyz.length / 3; seen.set(key, k); xyz.push(x, y, z); } index.push(k); }
+  src.dispose(); return { xyz: new Float32Array(xyz), index }; }
+// 한 방향으로 바깥에서 안쪽으로 걸어 들어가 겉면을 찾아요(넘으면 반씩 나눠 정확히)
+function surfR(S, dx, dy, dz) { let r = 3.2, prev = 3.2;
+  for (let s = 0; s < 90; s++) { const d = S.f(dx * r, dy * r, dz * r); if (d < 0) break; prev = r; r -= Math.min(.22, Math.max(d * .8, .006)); if (r < .05) return .05; }
+  let a = r, b = prev; for (let k = 0; k < 16; k++) { const m = (a + b) * .5; if (S.f(dx * m, dy * m, dz * m) < 0) a = m; else b = m; } return (a + b) * .5; }
+// 손으로 그린(또는 사진에서 찾은) 모양: 윤곽을 통통하게 부풀린 그물. 바닥은 다른 모양처럼 살포시 납작
+// ph: 사진 { src, A, Bx, By } (그 사진을 앞뒤에 입혀요)
+function makeDrawn(poly, ph) { const raw = SIL.inflate(poly, .062), coarse = SIL.inflate(poly, .17); let ex = 0, ey = 0, ez = 0, minY = 1e9;
+  for (let j = 0; j < raw.pos.length; j += 3) { ex = Math.max(ex, Math.abs(raw.pos[j])); ey = Math.max(ey, Math.abs(raw.pos[j + 1])); ez = Math.max(ez, Math.abs(raw.pos[j + 2])); minY = Math.min(minY, raw.pos[j + 1]); }
+  const inside = (x, y) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  let A2 = 0, gx = 0, gy = 0; poly.forEach((q, i) => { const r = poly[(i + 1) % poly.length], c = q[0] * r[1] - r[0] * q[1]; A2 += c; gx += (q[0] + r[0]) * c; gy += (q[1] + r[1]) * c; }); // 넓이 가운데(얼굴을 처음 붙일 자리)
+  return { id: 'draw', ko: '모양 그리기', poly, ph: ph || null, raw, coarse, fc: [gx / (3 * A2), gy / (3 * A2)], ext: [ex * 1.02, ey * 1.02, ez * 1.02], yb: minY + .06, f: (x, y, z) => inside(x, y) ? Math.abs(z) - raw.H * .9 : .05 }; }
+function buildDrawn(S, R, fine) { const N = R.pos.length / 3, pos = new Float32Array(R.pos), dir = new Float32Array(N * 3), [ex, ey, ez] = S.ext; let minY = 1e9, maxY = -1e9;
+  for (let i = 0, j = 0; i < N; i++, j += 3) { let x = pos[j], y = pos[j + 1], z = pos[j + 2];
+    if (fine) { const l = len3(x / ex, y / ey, z / ez) || 1, bump = (vnoise(x * 2.1 + 5, y * 2.1, z * 2.1) - .5) * .02; x += x / ex / l * bump; y += y / ey / l * bump; z += z / ez / l * bump; } // 손으로 만든 듯 아주 살짝 울퉁불퉁
+    if (y < S.yb + .12) { const t = S.yb + .12, yy = t - .12 * (1 - Math.exp((y - t) / .12)); y = Math.max(yy, S.yb); }
+    pos[j] = x; pos[j + 1] = y; pos[j + 2] = z; dir[j] = x / ex; dir[j + 1] = y / ey; dir[j + 2] = z / ez; minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aDir', new THREE.BufferAttribute(dir, 3)); g.setIndex(R.idx); g.computeVertexNormals(); return { g, N, minY, maxY }; }
+let DRAWN = null; const SH = i => i === 8 && DRAWN ? DRAWN : SHAPES[Math.min(i, 7)];
+function buildShape(S, detail) { if (S.raw) return buildDrawn(S, detail >= 20 ? S.raw : S.coarse, detail >= 20); const { xyz, index } = ball(detail), N = xyz.length / 3, pos = new Float32Array(N * 3), dir = new Float32Array(N * 3), [ex, ey, ez] = S.ext;
+  let minY = 1e9, maxY = -1e9;
+  for (let i = 0, j = 0; i < N; i++, j += 3) { let dx = xyz[j] * ex, dy = xyz[j + 1] * ey, dz = xyz[j + 2] * ez; const l = len3(dx, dy, dz); dx /= l; dy /= l; dz /= l;
+    const r = surfR(S, dx, dy, dz); let x = dx * r, y = dy * r, z = dz * r;
+    const bump = (vnoise(x * 2.1 + 5, y * 2.1, z * 2.1) - .5) * .022; x += dx * bump; y += dy * bump; z += dz * bump; // 손으로 만든 듯 아주 살짝 울퉁불퉁
+    if (y < S.yb + .12) { const t = S.yb + .12, yy = t - .12 * (1 - Math.exp((y - t) / .12)); y = Math.max(yy, S.yb); } // 바닥에 닿는 쪽은 살포시 납작
+    pos[j] = x; pos[j + 1] = y; pos[j + 2] = z; dir[j] = x / ex; dir[j + 1] = y / ey; dir[j + 2] = z / ez; minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aDir', new THREE.BufferAttribute(dir, 3)); g.setIndex(index); g.computeVertexNormals();
+  return { g, N, minY, maxY }; }
+
+// ---- 빛: 부드러운 방 조명(반사광용 환경맵) + 따뜻한 주광 ----
+const buildEnv = () => { if (scene.environment) scene.environment.dispose(); const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene(), box = new THREE.Mesh(new THREE.BoxGeometry(20, 20, 20), new THREE.MeshBasicMaterial({ color: 0xf3e2e6, side: THREE.BackSide })); es.add(box);
+  const panel = (w, h, x, y, z, c) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); es.add(m); };
+  panel(7, 3.4, -4, 7, 6, 0xffffff); panel(3.4, 5, 8, 2, 4, 0xfff2ea); panel(10, 3, 0, -6, 7, 0xf6d7e4); panel(4, 2.2, 3, 6, -7, 0xeaf0ff);
+  scene.environment = pm.fromScene(es, .03).texture; scene.environmentIntensity = .5; pm.dispose(); es.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); };
+buildEnv(); // 그래픽이 끊겼다 돌아오면 다시 불러요(안 그러면 반사가 사라져 회색이 돼요)
+scene.add(new THREE.HemisphereLight(0xfffaf6, 0xe6bccb, .95));
+const sun = new THREE.DirectionalLight(0xfff3e8, 1.5); sun.position.set(-3.2, 6, 6.5); scene.add(sun);
+const fill = new THREE.DirectionalLight(0xe9efff, .35); fill.position.set(5, 1.5, 3); scene.add(fill);
+
+// ---- 폼 결: 미리 구운 3D 잡음(잔구멍·설탕 알갱이·색 얼룩). 칠한 그림과 같이 처음 모양에 붙어 있어요 ----
+const noiseTex = (() => { const L = 12, C = 4, S = L * C, lat = new Float32Array(L * L * L), val = new Float32Array(S * S * S), out = new Uint8Array(S * S * S * 4); let sd = 0x9e3779b9; const rnd = () => { sd |= 0; sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; for (let i = 0; i < lat.length; i++) lat[i] = rnd(); /* 고른 난수(줄무늬 없이) */
+  const at = (i, j, k) => lat[(i % L) + (j % L) * L + (k % L) * L * L], sm = t => t * t * (3 - 2 * t), M = (a, b, t) => a + (b - a) * t;
+  for (let z = 0, o = 0; z < S; z++) for (let y = 0; y < S; y++) for (let x = 0; x < S; x++, o++) { const i = x / C | 0, j = y / C | 0, k = z / C | 0, u = sm(x / C - i), v = sm(y / C - j), w = sm(z / C - k);
+    val[o] = M(M(M(at(i, j, k), at(i + 1, j, k), u), M(at(i, j + 1, k), at(i + 1, j + 1, k), u), v), M(M(at(i, j, k + 1), at(i + 1, j, k + 1), u), M(at(i, j + 1, k + 1), at(i + 1, j + 1, k + 1), u), v), w); }
+  // 결의 기울기를 미리 구워 넣어요(화면에서 높이 차로 계산하면 매끈한 광택 면에 동심원 줄이 보여요)
+  const V = (x, y, z) => val[((x + S) % S) + ((y + S) % S) * S + ((z + S) % S) * S * S], q8 = g => Math.max(0, Math.min(255, Math.round((.5 + g * 1.3) * 255)));
+  for (let z = 0, o = 0; z < S; z++) for (let y = 0; y < S; y++) for (let x = 0; x < S; x++, o++) { out[o * 4] = Math.round(val[o] * 255); out[o * 4 + 1] = q8((V(x + 1, y, z) - V(x - 1, y, z)) / 2); out[o * 4 + 2] = q8((V(x, y + 1, z) - V(x, y - 1, z)) / 2); out[o * 4 + 3] = q8((V(x, y, z + 1) - V(x, y, z - 1)) / 2); }
+  const t = new THREE.Data3DTexture(out, S, S, S); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return t; })();
+
+// ---- 그림판: 정육면체 6면(512×512)에 칠해요. 모서리 근처 붓 자국은 이웃 면에도 같이 그려서 솔기가 안 보여요 ----
+const TS = 512, FA = [[1, 0, 0, 0, 0, -1, 0, 1, 0], [-1, 0, 0, 0, 0, 1, 0, 1, 0], [0, 1, 0, 1, 0, 0, 0, 0, -1], [0, -1, 0, 1, 0, 0, 0, 0, 1], [0, 0, 1, 1, 0, 0, 0, 1, 0], [0, 0, -1, -1, 0, 0, 0, 1, 0]];
+const tiles = FA.map(() => { const c = document.createElement('canvas'); c.width = c.height = TS; const g = c.getContext('2d'); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.premultiplyAlpha = true; /* 캔버스 값 그대로(옅은 스프레이 가장자리에 띠·얼룩이 안 생겨요) */ t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return { c, g, t, dirty: false }; });
+const COLORS = [['하양', '#fbf6f0'], ['분홍', '#f4a0b9'], ['코랄', '#f28a7f'], ['빨강', '#dd5560'], ['살구', '#f6b48e'], ['노랑', '#f5d469'], ['연두', '#b4d97f'],
+  ['민트', '#86d2b4'], ['하늘', '#8cc6ea'], ['파랑', '#6688d4'], ['연보라', '#c3a8e8'], ['보라', '#9874c6'], ['갈색', '#b07a55'], ['초코', '#6f4a3a']];
+const BASE_COLORS = COLORS.length; try { (JSON.parse(localStorage.getItem('cs-my-colors') || '[]') || []).slice(0, 200).forEach(h => { if (/^#[0-9a-f]{6}$/i.test(h)) COLORS.push(['내 색', h]); }); } catch (e) {} /* 내가 고른 색은 번호가 안 바뀌게 뒤에 차곡차곡(저장한 스퀴시 색이 그대로) */
+const BLANK = '#f6f0e9'; // 막 꺼낸 하얀 폼(살짝 따뜻한 흰색)
+// ---- 볼록 그림(퍼피 물감처럼): 붓 자국만 따로 높이판(면마다 256)에 그려 두고, 붓을 멈추면 살짝 흐려 둥근 언덕으로 바꿔 올려요 ----
+// 가는 붓이 가장 또렷하게, 굵은 붓은 조금 낮게, 얼굴(눈·입)은 살짝. 스프레이·전체 칠하기는 평평(절벽이 안 생겨요), 지우개는 볼록도 지워요
+const RS = 256, RK = RS / TS, REL_H = .011;
+const rtiles = FA.map(() => { const c = document.createElement('canvas'); c.width = c.height = RS; const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#000'; g.fillRect(0, 0, RS, RS); return { c, g, dirty: false }; });
+const relData = [new Uint8Array(RS * RS * 4), new Uint8Array(RS * RS * 4)], relMax = new Float32Array(6), relA = new Float32Array(RS * RS), relB = new Float32Array(RS * RS);
+const relTex = relData.map(d => { for (let i = 3; i < d.length; i += 4) d[i] = 255; const t = new THREE.DataTexture(d, RS, RS, THREE.RGBAFormat, THREE.UnsignedByteType); t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; return t; });
+const uRel = { value: 0 }, uLD = { value: new THREE.Vector3(0, 1, 0) }, _qL = new THREE.Quaternion();
+let relPend = false, relT = 0, RELV = null; // RELV: 높이판에 얼굴을 그릴 땐 색 대신 이 밝기로
+function boxBlur(a, b, r) { const n = RS, w = 1 / (2 * r + 1); // 가로 → b, 세로 → a (가장자리는 끝 값을 이어 써요)
+  for (let y = 0; y < n; y++) { const o = y * n; let s = a[o] * (r + 1); for (let k = 1; k <= r; k++) s += a[o + Math.min(n - 1, k)]; for (let x = 0; x < n; x++) { b[o + x] = s * w; s += a[o + Math.min(n - 1, x + r + 1)] - a[o + Math.max(0, x - r)]; } }
+  for (let x = 0; x < n; x++) { let s = b[x] * (r + 1); for (let k = 1; k <= r; k++) s += b[Math.min(n - 1, k) * n + x]; for (let y = 0; y < n; y++) { a[y * n + x] = s * w; s += b[Math.min(n - 1, y + r + 1) * n + x] - b[Math.max(0, y - r) * n + x]; } } }
+function relFlush(now) { relPend = false; relT = now; let u0 = false, u1 = false;
+  for (let f = 0; f < 6; f++) { const t = rtiles[f]; if (!t.dirty) continue; t.dirty = false; const src = t.g.getImageData(0, 0, RS, RS).data; let any = 0;
+    for (let i = 0, j = 0; i < RS * RS; i++, j += 4) { relA[i] = src[j]; any |= src[j]; }
+    const D = relData[f / 3 | 0], ch = f % 3; let mx = 0;
+    if (any) { boxBlur(relA, relB, 2); boxBlur(relA, relB, 1); }
+    for (let y = 0; y < RS; y++) { const o = (RS - 1 - y) * RS, q = y * RS; for (let x = 0; x < RS; x++) { const v = any ? relA[q + x] : 0; D[(o + x) * 4 + ch] = v; if (v > mx) mx = v; } } // 캔버스 위쪽 = 텍스처 위쪽(그림판과 같은 방향)
+    relMax[f] = mx; if (f < 3) u0 = true; else u1 = true; }
+  if (u0) relTex[0].needsUpdate = true; if (u1) relTex[1].needsUpdate = true;
+  let m = 0; for (let f = 0; f < 6; f++) m = Math.max(m, relMax[f]); uRel.value = m > 6 ? REL_H : 0; need = true; }
+let EXT = new THREE.Vector3(1, 1, 1);
+const _q = [0, 0];
+function proj(f, x, y, z) { const A = FA[f], w = x * A[0] + y * A[1] + z * A[2]; if (w <= .25 * Math.sqrt(x * x + y * y + z * z)) return false; /* 면에서 너무 비스듬한 점은 옆면 몫이에요 */ _q[0] = (x * A[3] + y * A[4] + z * A[5]) / w; _q[1] = (x * A[6] + y * A[7] + z * A[8]) / w; return true; }
+// 표면 점 p(처음 모양 좌표)·접평면(T,B)·크기 rad → 면 f 그림판 위의 변환(로컬 단위 → 화소)
+function xform(f, px, py, pz, T, B, rad) { const ex = EXT.x, ey = EXT.y, ez = EXT.z;
+  const J = (x, y, z) => { const e = .01; if (!proj(f, x / ex, y / ey, z / ez)) return null; const s0 = _q[0], t0 = _q[1];
+    if (!proj(f, (x + e * T[0]) / ex, (y + e * T[1]) / ey, (z + e * T[2]) / ez)) return null; const su = (_q[0] - s0) / e, tu = (_q[1] - t0) / e;
+    if (!proj(f, (x + e * B[0]) / ex, (y + e * B[1]) / ey, (z + e * B[2]) / ez)) return null; return [s0, t0, su, tu, (_q[0] - s0) / e, (_q[1] - t0) / e]; };
+  let j = J(px, py, pz); if (!j) return null; let [s0, t0, su, tu, sv, tv] = j; const rs = rad * Math.max(Math.hypot(su, tu), Math.hypot(sv, tv));
+  if (rs > 4 || s0 < -1 - rs || s0 > 1 + rs || t0 < -1 - rs || t0 > 1 + rs) return null;
+  // 경계를 넘는 자국은 두 면 모두 '경계를 넘는 바로 그 점'에서 맞춰요(옅은 스프레이도 숨은 경계선에서 뚝 끊기지 않게)
+  let ts = s0, tt = t0; const os = Math.abs(s0) + rs - 1, ot = Math.abs(t0) + rs - 1;
+  if (Math.abs(s0) > 1 || Math.abs(t0) > 1) { ts = clamp(s0, -1, 1); tt = clamp(t0, -1, 1); } else if (os > 0 || ot > 0) { if (os >= ot) ts = Math.sign(s0); else tt = Math.sign(t0); }
+  let du = 0, dv = 0;
+  if (ts !== s0 || tt !== t0) { const det = su * tv - sv * tu; if (Math.abs(det) < 1e-9) return null; const a = ts - s0, b = tt - t0; du = (a * tv - sv * b) / det; dv = (su * b - a * tu) / det;
+    if (Math.hypot(du, dv) > rad * 1.1) return null; const k = J(px + du * T[0] + dv * B[0], py + du * T[1] + dv * B[1], pz + du * T[2] + dv * B[2]); if (!k) return null; [s0, t0, su, tu, sv, tv] = k; }
+  const H = TS / 2; return [H * su, -H * tu, H * sv, -H * tv, (s0 + 1) * H - H * (su * du + sv * dv), (1 - t0) * H + H * (tu * du + tv * dv)]; }
+// 점마다의 접평면: 모양을 감싼 타원 면 방향(다시 그려도 늘 똑같아요). up을 주면 그쪽이 위가 돼요
+const _T = [0, 0, 0], _B = [0, 0, 0];
+function frame(px, py, pz, ux, uy, uz) { let nx = px / (EXT.x * EXT.x), ny = py / (EXT.y * EXT.y), nz = pz / (EXT.z * EXT.z); let l = len3(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+  if (ux === undefined) { ux = 0; uy = 1; uz = 0; if (Math.abs(ny) > .92) { ux = 0; uy = 0; uz = -Math.sign(ny); } }
+  const d = ux * nx + uy * ny + uz * nz; let bx = ux - d * nx, by = uy - d * ny, bz = uz - d * nz; l = len3(bx, by, bz); if (l < 1e-4) { bx = 1; by = 0; bz = 0; l = 1; } bx /= l; by /= l; bz /= l;
+  _B[0] = bx; _B[1] = by; _B[2] = bz; _T[0] = by * nz - bz * ny; _T[1] = bz * nx - bx * nz; _T[2] = bx * ny - by * nx; }
+function stamp(px, py, pz, rad, draw, ux, uy, uz, rdraw) { frame(px, py, pz, ux, uy, uz);
+  for (let f = 0; f < 6; f++) { const m = xform(f, px, py, pz, _T, _B, rad); if (!m) continue; const g = tiles[f].g; g.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]); draw(g); tiles[f].dirty = true;
+    if (rdraw) { const r = rtiles[f], rg = r.g; rg.setTransform(m[0] * RK, m[1] * RK, m[2] * RK, m[3] * RK, m[4] * RK, m[5] * RK); rdraw(rg); rg.globalCompositeOperation = 'source-over'; r.dirty = true; relPend = true; } } }
+const relDot = (v, r) => g => { g.globalCompositeOperation = 'lighten'; g.fillStyle = v; g.beginPath(); g.arc(0, 0, r, 0, 6.2832); g.fill(); };
+const BR = [.034, .082], SPR = .25, ERR = .09;
+function dab(op, x, y, z) { const col = COLORS[op.c] ? COLORS[op.c][1] : BLANK;
+  if (op.k === 0) { const r = BR[op.z] || BR[0]; stamp(x, y, z, r, g => { g.globalCompositeOperation = 'source-over'; g.fillStyle = col; g.beginPath(); g.arc(0, 0, r, 0, 6.2832); g.fill(); }, undefined, undefined, undefined, op.z ? relDot('#c4c4c4', r) : relDot('#fff', r)); }
+  else if (op.k === 1) { const sp = spraySprite(col); stamp(x, y, z, SPR, g => { g.globalCompositeOperation = 'source-over'; g.drawImage(sp, -SPR, -SPR, SPR * 2, SPR * 2); }); }
+  else if (op.k === 2) stamp(x, y, z, ERR, g => { g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, ERR, 0, 6.2832); g.fill(); g.globalCompositeOperation = 'source-over'; }, undefined, undefined, undefined, g => { g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, ERR, 0, 6.2832); g.fill(); }); }
+// 스프레이 한 점: 색마다 한 번 그려 둔 부드러운 동그라미(크롬의 그라데이션 무늬가 겹쳐 지문처럼 보이지 않게)
+const sprites = new Map();
+function spraySprite(col) { let c = sprites.get(col); if (c) return c; const n = 96, v = parseInt(col.slice(1), 16); c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), im = g.createImageData(n, n);
+  for (let y = 0, o = 0; y < n; y++) for (let x = 0; x < n; x++, o += 4) { const r = Math.hypot(x + .5 - n / 2, y + .5 - n / 2) / (n / 2), a = r >= 1 ? 0 : .088 * Math.pow(1 - r * r, 1.5); im.data[o] = v >> 16; im.data[o + 1] = v >> 8 & 255; im.data[o + 2] = v & 255; im.data[o + 3] = Math.round(a * 255); }
+  g.putImageData(im, 0, 0); sprites.set(col, c); return c; }
+function hexA(h, a) { const n = parseInt(h.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
+const spacingOf = op => op.k === 1 ? SPR * .16 : op.k === 2 ? ERR * .3 : (BR[op.z] || BR[0]) * .28;
+function segment(op, a, b) { const sp = spacingOf(op), d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.max(1, Math.ceil(d / sp));
+  for (let i = 1; i <= n; i++) { const t = i / n; dab(op, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t); } }
+function drawStroke(op) { const p = op.p; if (!p.length) return; dab(op, p[0][0], p[0][1], p[0][2]); for (let i = 1; i < p.length; i++) segment(op, p[i - 1], p[i]); }
+
+// ---- 얼굴 8가지(진한 갈색, 깔끔한 가장자리) ----
+const INK0 = '#4b2d2a', HL0 = '#fffaf5', BLUSH = '#f28aa3', MOUTH0 = '#7d3b3c', TONGUE0 = '#ee8796';
+const FACES = [
+  [['e', -.23, .07, .046, .054, 0], ['e', .23, .07, .046, .054, 0], ['c', 0, -.07, .12, .035, .024, -1], ['b', -.4, -.05, .085, .052], ['b', .4, -.05, .085, .052]],
+  [['e', -.25, .07, .068, .08, 1], ['e', .25, .07, .068, .08, 1], ['w', 0, -.075, .13, .035, .021], ['b', -.43, -.06, .09, .055], ['b', .43, -.06, .09, .055]],
+  [['c', -.24, .06, .13, .05, .027, 1], ['c', .24, .06, .13, .05, .027, 1], ['m', 0, -.07, .15, .1], ['b', -.42, -.04, .09, .055], ['b', .42, -.04, .09, .055]],
+  [['c', -.24, .06, .13, .036, .025, -1], ['c', .24, .06, .13, .036, .025, -1], ['o', 0, -.1, .036, .03], ['b', -.42, -.04, .09, .055], ['b', .42, -.04, .09, .055]],
+  [['e', -.24, .07, .052, .06, 1], ['c', .24, .06, .12, .045, .027, 1], ['t', 0, -.07, .13, .035], ['b', -.42, -.05, .09, .055], ['b', .42, -.05, .09, .055]],
+  [['v', -.24, .07, .09, .085, .026, 1], ['v', .24, .07, .09, .085, .026, -1], ['m', 0, -.09, .11, .075], ['b', -.42, -.06, .1, .062], ['b', .42, -.06, .1, .062]],
+  [['e', -.21, .07, .032, .05, 0], ['e', .21, .07, .032, .05, 0], ['c', 0, -.06, .07, .022, .019, -1], ['b', -.36, -.04, .08, .05], ['b', .36, -.04, .08, .05]],
+  [['e', -.24, .08, .062, .07, 1], ['e', .24, .08, .062, .07, 1], ['o', 0, -.1, .045, .055], ['b', -.42, -.05, .09, .055], ['b', .42, -.05, .09, .055]]
+];
+// 얼굴 한 조각을 그려요(로컬 좌표: x 오른쪽, y 위쪽, 단위는 스퀴시 크기)
+function faceEl(g, el) { const k = el[0]; if (!RELV) g.globalCompositeOperation = 'source-over'; g.lineCap = g.lineJoin = 'round'; const INK = RELV || INK0, HL = RELV || HL0, MOUTH = RELV || MOUTH0, TONGUE = RELV || TONGUE0;
+  if (k === 'e') { const [, , , rx, ry, hl] = el; g.fillStyle = INK; g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, 6.2832); g.fill(); if (hl) { g.fillStyle = HL; g.beginPath(); g.ellipse(-rx * .3, ry * .36, rx * .34, rx * .34, 0, 0, 6.2832); g.fill(); g.beginPath(); g.ellipse(rx * .32, -ry * .34, rx * .16, rx * .16, 0, 0, 6.2832); g.fill(); } }
+  else if (k === 'c') { const [, , , w, h, lw, dir] = el; g.strokeStyle = INK; g.lineWidth = lw; g.beginPath(); g.moveTo(-w / 2, -dir * h * .5); g.quadraticCurveTo(0, dir * h * 1.5, w / 2, -dir * h * .5); g.stroke(); }
+  else if (k === 'w') { const [, , , w, h, lw] = el; g.strokeStyle = INK; g.lineWidth = lw; g.beginPath(); g.moveTo(-w / 2, h * .4); g.quadraticCurveTo(-w / 4, -h * 1.4, 0, h * .3); g.quadraticCurveTo(w / 4, -h * 1.4, w / 2, h * .4); g.stroke(); }
+  else if (k === 'm') { const [, , , w, h] = el; g.fillStyle = MOUTH; g.beginPath(); g.moveTo(-w / 2, h * .35); g.bezierCurveTo(-w / 2, -h * .9, w / 2, -h * .9, w / 2, h * .35); g.closePath(); g.fill(); g.save(); g.clip(); g.fillStyle = TONGUE; g.beginPath(); g.ellipse(0, -h * .62, w * .3, h * .36, 0, 0, 6.2832); g.fill(); g.restore(); }
+  else if (k === 'o') { const [, , , rx, ry] = el; g.fillStyle = MOUTH; g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, 6.2832); g.fill(); g.fillStyle = TONGUE; g.beginPath(); g.ellipse(0, -ry * .45, rx * .55, ry * .38, 0, 0, 6.2832); g.fill(); }
+  else if (k === 't') { const [, , , w, h] = el; g.fillStyle = TONGUE; g.beginPath(); g.ellipse(w * .14, -h * .55, w * .2, h * 1.05, 0, 0, 6.2832); g.fill(); g.strokeStyle = INK; g.lineWidth = .022; g.beginPath(); g.moveTo(-w / 2, h * .2); g.quadraticCurveTo(0, -h * 1.1, w / 2, h * .2); g.stroke(); }
+  else if (k === 'v') { const [, , , w, h, lw, dir] = el; g.strokeStyle = INK; g.lineWidth = lw; g.beginPath(); g.moveTo(-dir * w / 2, h / 2); g.lineTo(dir * w / 2, 0); g.lineTo(-dir * w / 2, -h / 2); g.stroke(); }
+  else if (k === 'b') { const [, , , rx, ry] = el; g.save(); g.scale(1, ry / rx); const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx); gr.addColorStop(0, hexA(BLUSH, .62)); gr.addColorStop(.62, hexA(BLUSH, .5)); gr.addColorStop(1, hexA(BLUSH, 0)); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx, 0, 6.2832); g.fill(); g.restore(); } }
+function drawFace(op) { const set = FACES[op.i]; if (!set) return; const [px, py, pz] = op.p, [ux, uy, uz] = op.u, s = op.s || 1; frame(px, py, pz, ux, uy, uz); const T0 = _T.slice(), B0 = _B.slice();
+  for (const el of set) { const ox = el[1] * s, oy = el[2] * s, x = px + T0[0] * ox + B0[0] * oy, y = py + T0[1] * ox + B0[1] * oy, z = pz + T0[2] * ox + B0[2] * oy;
+    stamp(x, y, z, .16 * s, g => { g.scale(s, s); faceEl(g, el); }, B0[0], B0[1], B0[2], el[0] === 'b' ? null : g => { g.globalCompositeOperation = 'lighten'; RELV = '#8a8a8a'; g.scale(s, s); faceEl(g, el); RELV = null; }); } }
+
+// ---- 사진 스티커: 폰 사진을 작게(긴 쪽 200) 줄여 하얀 테두리 인쇄 스티커처럼 붙여요(살짝 도톰). 누른 자리로 옮기고, 크게·작게·돌리기 ----
+const stickImgs = new Map(), MAXST = 4;
+function stickImg(op) { let im = stickImgs.get(op.src); if (!im) { im = new Image(); im.onload = () => { if (alive) { replay(); kick(); } }; im.src = op.src; stickImgs.set(op.src, im); } return im.complete && im.naturalWidth ? im : null; }
+function stickPath(op, w, h) { const key = w.toFixed(4) + '|' + h.toFixed(4); if (op._pk === key) return op._pp; const P = new Path2D();
+  if (op.c) { const c = op.c, n = c.length / 2, X = i => (c[2 * (i % n)] / 255 - .5) * w, Y = i => (.5 - c[2 * (i % n) + 1] / 255) * h; /* 사진은 위아래를 뒤집어 그려서 윤곽도 똑같이 뒤집어요 */
+    P.moveTo((X(n - 1) + X(0)) / 2, (Y(n - 1) + Y(0)) / 2); for (let i = 0; i < n; i++) P.quadraticCurveTo(X(i), Y(i), (X(i) + X(i + 1)) / 2, (Y(i) + Y(i + 1)) / 2); P.closePath(); }
+  else { const r = Math.min(w, h) * .1, x = -w / 2, y = -h / 2; P.moveTo(x + r, y); P.arcTo(x + w, y, x + w, y + h, r); P.arcTo(x + w, y + h, x, y + h, r); P.arcTo(x, y + h, x, y, r); P.arcTo(x, y, x + w, y, r); P.closePath(); } /* iOS 15: roundRect 없이 */
+  op._pk = key; op._pp = P; return P; }
+// 한 면(정육면체 그림판 한 장)에만 그려요: 면 경계에서 비스듬히 잘리던 것(11/11 테스트) → 스티커가 그 면 안에 다 들어가게 크기를 줄여요
+function faceJ(f, px, py, pz, T, B) { const ex = EXT.x, ey = EXT.y, ez = EXT.z, e = .01; if (!proj(f, px / ex, py / ey, pz / ez)) return null; const s0 = _q[0], t0 = _q[1];
+  if (!proj(f, (px + e * T[0]) / ex, (py + e * T[1]) / ey, (pz + e * T[2]) / ez)) return null; const su = (_q[0] - s0) / e, tu = (_q[1] - t0) / e;
+  if (!proj(f, (px + e * B[0]) / ex, (py + e * B[1]) / ey, (pz + e * B[2]) / ez)) return null; return [s0, t0, su, tu, (_q[0] - s0) / e, (_q[1] - t0) / e]; }
+function drawSticker(op) { const im = stickImg(op); if (!im) return; const L = .42 * op.s, k = L / Math.max(im.naturalWidth, im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k, bd = .022, [ux, uy, uz] = op.u; let [px, py, pz] = op.p;
+  frame(px, py, pz, ux, uy, uz); const qx = px / EXT.x, qy = py / EXT.y, qz = pz / EXT.z; let f = 0, best = -1e9; for (let i = 0; i < 6; i++) { const A = FA[i], d = A[0] * qx + A[1] * qy + A[2] * qz; if (d > best) { best = d; f = i; } }
+  const cr = Math.cos(op.r), sr = Math.sin(op.r), hw = w / 2 + bd, hh = h / 2 + bd, M2 = .94; let j = null, es = 0, et = 0;
+  for (let it = 0; it < 3; it++) { j = faceJ(f, px, py, pz, _T, _B); if (!j) return; es = 0; et = 0;
+    for (let c = 0; c < 4; c++) { const ax = c & 1 ? hw : -hw, ay = c & 2 ? hh : -hh, x = ax * cr - ay * sr, y = ax * sr + ay * cr; es = Math.max(es, Math.abs(j[2] * x + j[4] * y)); et = Math.max(et, Math.abs(j[3] * x + j[5] * y)); }
+    if (it === 2) break; const ts = es < M2 ? clamp(j[0], es - M2, M2 - es) : 0, tt = et < M2 ? clamp(j[1], et - M2, M2 - et) : 0; if (Math.abs(ts - j[0]) < .004 && Math.abs(tt - j[1]) < .004) break;
+    // 면 가장자리에 걸치면 스티커를 면 안쪽으로 살짝 옮겨요(표면 위 같은 자리 근처, 크기는 그대로)
+    const det = j[2] * j[5] - j[4] * j[3]; if (Math.abs(det) < 1e-9) break; const a = ts - j[0], b = tt - j[1], du = (a * j[5] - j[4] * b) / det, dv = (j[2] * b - a * j[3]) / det;
+    let nx = px + du * _T[0] + dv * _B[0], ny = py + du * _T[1] + dv * _B[1], nz = pz + du * _T[2] + dv * _B[2]; const l = len3(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; const R = surfR(SH(shapeI), nx, ny, nz); px = nx * R; py = ny * R; pz = nz * R; frame(px, py, pz, ux, uy, uz); }
+  const [s0, t0, su, tu, sv, tv] = j, kf = Math.min(1, (M2 - Math.abs(s0)) / (es || 1e-6), (M2 - Math.abs(t0)) / (et || 1e-6)); if (!(kf > .08)) return; /* 그래도 넘치면 그 면에 맞게 줄여요 */
+  const H = TS / 2, m = [H * su, -H * tu, H * sv, -H * tv, (s0 + 1) * H, (1 - t0) * H], path = stickPath(op, w, h);
+  const g = tiles[f].g; g.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]); g.scale(kf, kf); g.rotate(op.r); g.globalCompositeOperation = 'source-over'; g.lineJoin = 'round'; g.fillStyle = g.strokeStyle = '#fffdf8'; g.lineWidth = bd * 2; g.fill(path); g.stroke(path); /* 하얀 테두리(인쇄 스티커처럼 불투명) */
+  g.save(); g.clip(path); g.scale(1, -1); g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); tiles[f].dirty = true;
+  const r = rtiles[f], rg = r.g; rg.setTransform(m[0] * RK, m[1] * RK, m[2] * RK, m[3] * RK, m[4] * RK, m[5] * RK); rg.scale(kf, kf); rg.rotate(op.r); rg.globalCompositeOperation = 'lighten'; rg.lineJoin = 'round'; rg.fillStyle = rg.strokeStyle = '#505050'; rg.lineWidth = bd * 2; rg.fill(path); rg.stroke(path); rg.globalCompositeOperation = 'source-over'; r.dirty = true; relPend = true; }
+const lastSticker = () => { for (let i = ops.length - 1; i >= 0; i--) if (ops[i].k === 6) return i; return -1; };
+function editSticker(fn) { const i = lastSticker(); if (i < 0) { showHint('사진 고르기'); return; } snap(); ops = ops.slice(); ops[i] = fn({ ...ops[i] }); replay(); changed(); Hap.tick(); kick(); }
+function moveSticker(hp) { const u = localUp(); editSticker(o => { o.p = q3(hp); o.u = [+u.x.toFixed(3), +u.y.toFixed(3), +u.z.toFixed(3)]; return o; }); }
+// 사진 풀기: 큰 사진(48MP 같은)을 통째로 풀면 아이폰 웹뷰가 메모리 때문에 꺼질 수 있어서, 처음부터 작게(가로 max) 풀어요. 줄여 풀기를 못 하는 기기(iOS 15)는 25MB 넘는 사진을 받지 않아요
+let bmpRsz = null;
+function canBmpResize() { if (!bmpRsz) bmpRsz = new Promise(res => { try { if (typeof createImageBitmap !== 'function') { res(false); return; } const c = document.createElement('canvas'); c.width = c.height = 8; createImageBitmap(c, { resizeWidth: 2, resizeHeight: 2, resizeQuality: 'high' }).then(b => { const ok = b.width === 2 && b.height === 2; try { b.close(); } catch (e) {} res(ok); }, () => res(false)); } catch (e) { res(false); } }); return bmpRsz; }
+function imgDims(f){return f.slice(0,262144).arrayBuffer().then(b=>{const u=new Uint8Array(b),n=u.length,be16=i=>u[i]<<8|u[i+1],be32=i=>(u[i]<<24|u[i+1]<<16|u[i+2]<<8|u[i+3])>>>0,le16=i=>u[i]|u[i+1]<<8,le24=i=>u[i]|u[i+1]<<8|u[i+2]<<16;
+ if(n>24&&u[0]===0x89&&u[1]===0x50)return[be32(16),be32(20)];
+ if(n>10&&u[0]===0x47&&u[1]===0x49)return[le16(6),le16(8)];
+ if(n>30&&u[0]===0x52&&u[8]===0x57){const t=String.fromCharCode(u[12],u[13],u[14],u[15]);if(t==='VP8X')return[le24(24)+1,le24(27)+1];if(t==='VP8 ')return[le16(26)&0x3fff,le16(28)&0x3fff];if(t==='VP8L')return[1+((u[22]<<8|u[21])&0x3fff),1+(((u[24]&0xf)<<10)|u[23]<<2|(u[22]&0xc0)>>6)];}
+ if(n>4&&u[0]===0xff&&u[1]===0xd8){let i=2;while(i+9<n){if(u[i]!==0xff){i++;continue;}const m=u[i+1];if(m>=0xc0&&m<=0xcf&&m!==0xc4&&m!==0xc8&&m!==0xcc)return[be16(i+7),be16(i+5)];if(m===0xd8||m===0x01||(m>=0xd0&&m<=0xd7)){i+=2;continue;}i+=2+be16(i+2);}}
+ return null;}).catch(()=>null);}
+function loadPhotoSmall(f,max,ok,bad){ /* 큰 사진도 메모리를 넘지 않게: 먼저 머리말에서 가로·세로를 읽고, 줄여서 풀 수 있으면 가로·세로를 둘 다 정해 줄여서 풀어요. 못 줄이는 폰(iOS 15)은 1600만 화소가 넘으면 안내만 해요 */
+ const viaImg=(w,h)=>{if(w&&h?w*h>16e6:f.size>8*1024*1024){bad();return;}let url;try{url=URL.createObjectURL(f);}catch(e){bad();return;}const im=new Image();im.onload=()=>{try{URL.revokeObjectURL(url);}catch(e){}try{ok(im,im.naturalWidth,im.naturalHeight);}catch(e){bad();}im.onload=im.onerror=null;im.src='';};im.onerror=()=>{try{URL.revokeObjectURL(url);}catch(e){}bad();};im.src=url;};
+ imgDims(f).then(d=>{const w=d&&d[0],h=d&&d[1];if(!(w>0&&h>0)){viaImg(0,0);return;}
+  canBmpResize().then(can=>{if(!can){viaImg(w,h);return;}const k=Math.min(1,max/Math.max(w,h)),rw=Math.max(1,Math.round(w*k)),rh=Math.max(1,Math.round(h*k));
+   createImageBitmap(f,{resizeWidth:rw,resizeHeight:rh,resizeQuality:'high'}).then(b=>{try{ok(b,b.width,b.height);}catch(e){bad();}try{b.close();}catch(e){}},()=>viaImg(w,h));},()=>viaImg(w,h));});}
+
+const stickIn = document.createElement('input'); stickIn.type = 'file'; stickIn.accept = 'image/*'; stickIn.style.display = 'none'; document.body.appendChild(stickIn);
+function pickSticker() { if (THUMB) return; if (ops.filter(o => o.k === 6).length >= MAXST) { const r = $('pDeco'); r.classList.remove('shake'); void r.offsetWidth; r.classList.add('shake'); Hap.light(); return; } stickIn.value = ''; try { stickIn.click(); } catch (e) {} }
+stickIn.addEventListener('change', () => { const f = stickIn.files && stickIn.files[0]; if (!f) return;
+  loadPhotoSmall(f, 384, (im, w, h) => { const k = Math.min(1, 384 / Math.max(w, h, 1)), c0 = document.createElement('canvas'); c0.width = Math.max(1, Math.round(w * k)); c0.height = Math.max(1, Math.round(h * k)); c0.getContext('2d').drawImage(im, 0, 0, c0.width, c0.height); stickerCut(c0); }, () => showHint('사진을 불러오지 못했어요')); });
+// 사진 스티커 = 물건만 오린 인쇄 스티커(11/11 테스트: 베이지 배경 네모가 통째로 붙었어요). 폰 앱이면 기기의 피사체 오려 내기, 아니면 배경 빼기. 물건을 못 찾으면 하얀 테두리 사진 카드. 사진은 기기 밖으로 안 나가요
+let stickJob = 0;
+function stickerCut(c0) { const SM = 128, job = ++stickJob; let auto = null; try { const K = SIL.mask(c0, SM, false); auto = K.frac > .03 && K.frac < .85 ? SIL.trace(K.m, SM) : null; } catch (e) { auto = null; }
+  const finish = poly => { if (job !== stickJob || !alive) return; const w0 = c0.width, h0 = c0.height, sc = SM / Math.max(w0, h0), ox = (SM - w0 * sc) / 2, oy = (SM - h0 * sc) / 2; let cx0 = 0, cy0 = 0, cw = w0, ch = h0, cut = null;
+    if (poly) { const pts = SIL.smooth(SIL.resample(poly, 72), 2).map(q => [(q[0] - ox) / sc, (q[1] - oy) / sc]); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; pts.forEach(q => { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); });
+      const pad = Math.max(x1 - x0, y1 - y0) * .03; cx0 = Math.max(0, Math.floor(x0 - pad)); cy0 = Math.max(0, Math.floor(y0 - pad)); cw = Math.min(w0, Math.ceil(x1 + pad)) - cx0; ch = Math.min(h0, Math.ceil(y1 + pad)) - cy0;
+      if (cw > 8 && ch > 8) { cut = []; pts.forEach(q => cut.push(clamp(Math.round((q[0] - cx0) / cw * 255), 0, 255), clamp(Math.round((q[1] - cy0) / ch * 255), 0, 255))); } else { cx0 = cy0 = 0; cw = w0; ch = h0; } }
+    const k = Math.min(1.5, 200 / Math.max(cw, ch)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(cw * k)); c.height = Math.max(1, Math.round(ch * k)); c.getContext('2d').drawImage(c0, cx0, cy0, cw, ch, 0, 0, c.width, c.height);
+    const r = cv.getBoundingClientRect(), S = SH(shapeI); let sx = r.left + r.width / 2, sy = r.top + (viewTop + viewBot) / 2 + (viewBot - viewTop) * .05; if (S.fc) { const v = new THREE.Vector3(S.fc[0], S.fc[1], EXT.z); ROT.localToWorld(v); v.project(camera); sx = r.left + (v.x * .5 + .5) * r.width; sy = r.top + (1 - (v.y * .5 + .5)) * r.height; }
+    const p = hitBodyAt({ clientX: sx, clientY: sy }); if (!p) return; const u = localUp(); snap(); const op = { k: 6, src: c.toDataURL('image/jpeg', .72), p: q3(p), u: [+u.x.toFixed(3), +u.y.toFixed(3), +u.z.toFixed(3)], s: 1, r: 0 }; if (cut) op.c = cut; ops.push(op); decoMode = 'photo'; replay(); markPicks(); changed(); Hap.tick(); kick(); };
+  const P = cutPlugin(); if (!P) { finish(auto); return; }
+  showHint('물건을 찾고 있어요…'); let fin = false; const done = np => { if (fin) return; fin = true; clearTimeout(to); finish(np || auto); }, to = setTimeout(() => done(null), 6000);
+  try { Promise.resolve(P.cutout({ image: c0.toDataURL('image/jpeg', .9) })).then(r => { if (!r || !r.ok || typeof r.mask !== 'string') { done(null); return; } const mi = new Image(); mi.onload = () => { let np = null; try { const K = SIL.mask(mi, SM, true); np = K.frac > .01 && K.frac < .92 ? SIL.trace(K.m, SM) : null; } catch (e) { np = null; } done(np); }; mi.onerror = () => done(null); mi.src = r.mask; }, () => done(null)); } catch (e) { done(null); } }
+
+// ---- 그리기 기록: 붓질·채우기·얼굴을 순서대로 모아 두고, 되돌리기·불러오기 때 처음부터 다시 그려요 ----
+let ops = [], parts = [], shapeI = 0, finishI = 0, curId = null, dirty = false; // dirty: 보관함에 아직 안 담긴 바뀐 것
+let baseHex = BLANK;
+function replay() { tiles.forEach(t => { t.g.setTransform(1, 0, 0, 1, 0, 0); t.g.clearRect(0, 0, TS, TS); t.dirty = true; }); rtiles.forEach(t => { t.g.setTransform(1, 0, 0, 1, 0, 0); t.g.globalCompositeOperation = 'source-over'; t.g.fillStyle = '#000'; t.g.fillRect(0, 0, RS, RS); t.dirty = true; }); relPend = true; baseHex = BLANK; let lastFace = -1;
+  for (let i = 0; i < ops.length; i++) if (ops[i].k === 4) lastFace = i;
+  for (let i = 0; i < ops.length; i++) { const o = ops[i]; if (o.k === 3) baseHex = COLORS[o.c] ? COLORS[o.c][1] : BLANK; /* 전체 칠하기 = 바탕색(칠한 그림은 그 위에 그대로) */
+    else if (o.k === 5) { if (o.im && o.im.complete && o.im.naturalWidth) { const z = o.im.naturalWidth / 3; tiles.forEach((t, f) => { t.g.setTransform(1, 0, 0, 1, 0, 0); t.g.globalCompositeOperation = 'source-over'; t.g.drawImage(o.im, (f % 3) * z, (f / 3 | 0) * z, z, z, 0, 0, TS, TS); }); } else if (!o.im) { o.im = new Image(); o.im.onload = () => { if (alive) { replay(); kick(); } }; o.im.src = o.src; } } else if (o.k === 4) { if (i === lastFace && o.i >= 0) drawFace(o); } else if (o.k === 6) drawSticker(o); else drawStroke(o); }
+  setBase(); relFlush(performance.now()); need = true; }
+function setBase() { uBase.value.setStyle(baseHex, THREE.SRGBColorSpace); const S = SH(shapeI); uPh.value.w = S.ph && phSrc === S.ph.src && baseHex === BLANK ? 1 : 0; }
+// 사진 모양의 사진: 한 번만 불러와 올려요(같은 사진이면 다시 안 불러요)
+let phSrc = null, phWant = null;
+function setPhoto() { const S = SH(shapeI); if (!S.ph) { uPh.value.w = 0; return; } uPh.value.set(S.ph.A, S.ph.Bx, S.ph.By, 0); if (phSrc === S.ph.src) { setBase(); return; } phWant = S.ph.src; const im = new Image();
+  im.onload = () => { if (!alive || phWant !== S.ph.src) return; const t = new THREE.Texture(im); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; const old = uPhT.value; uPhT.value = t; old.dispose(); phSrc = S.ph.src; setBase(); need = true; kick(); };
+  im.src = S.ph.src; }
+const curFace = () => { for (let i = ops.length - 1; i >= 0; i--) if (ops[i].k === 4) return ops[i].i >= 0 ? ops[i] : null; return null; };
+
+// ---- 몸통 재질: PU 폼 + 칠한 그림 + 마무리(가벼운 숫자만 바꿔요: 다시 컴파일하지 않게 광택·결 값은 0보다 크게 둬요) ----
+const uBase = { value: new THREE.Color() }, uExt = { value: new THREE.Vector3(1, 1, 1) }, uNM = { value: new THREE.Matrix3() }, uKeyV = { value: new THREE.Vector3() };
+const uF = { value: new THREE.Vector4(1, 0, 0, 0) }; // x: 잔구멍 세기, y: 설탕, z: 보송, w: 펄
+const uYb = { value: -.6 }, uPh = { value: new THREE.Vector4(0, 0, 0, 0) }, uPhT = { value: new THREE.DataTexture(new Uint8Array([246, 240, 233, 255]), 1, 1) }; uPhT.value.needsUpdate = true;
+const FINISH = [
+  { ko: '폼', rough: .64, sheen: .5, sheenR: .5, sheenC: 0xffffff, cc: .1, ccR: .6, F: [1, 0, 0, 0] },
+  { ko: '보송', rough: .92, sheen: 1, sheenR: .62, sheenC: 0xfff6f2, cc: .01, ccR: 1, F: [.45, 0, 1, 0] },
+  { ko: '설탕 가루', rough: .58, sheen: .45, sheenR: .55, sheenC: 0xffffff, cc: .25, ccR: .35, F: [1.25, 1, .2, 0] },
+  { ko: '유광', rough: .32, sheen: .05, sheenR: .5, sheenC: 0xffffff, cc: 1, ccR: .05, F: [.28, 0, 0, 0] },
+  { ko: '펄', rough: .46, sheen: .9, sheenR: .3, sheenC: 0xf0dcff, cc: .42, ccR: .24, F: [.45, 0, 0, 1] }
+];
+const bodyMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .64, sheen: .5, sheenRoughness: .5, sheenColor: new THREE.Color(0xffffff), clearcoat: .1, clearcoatRoughness: .6, envMapIntensity: 1 });
+bodyMat.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uP0: { value: tiles[0].t }, uP1: { value: tiles[1].t }, uP2: { value: tiles[2].t }, uP3: { value: tiles[3].t }, uP4: { value: tiles[4].t }, uP5: { value: tiles[5].t }, uBase, uExt, uNM, uKeyV, uF, uYb, uNoise: { value: noiseTex }, uH0: { value: relTex[0] }, uH1: { value: relTex[1] }, uRel, uLD, uPh, uPhT });
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aDir; varying vec3 vDir;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDir = aDir;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+precision highp sampler3D;
+uniform sampler2D uP0, uP1, uP2, uP3, uP4, uP5; uniform sampler3D uNoise; uniform vec3 uBase, uExt, uKeyV; uniform mat3 uNM; uniform vec4 uF; uniform float uYb; varying vec3 vDir;
+vec4 paintAt(vec3 q){ vec3 a = abs(q); vec2 st; vec4 c;
+  if (a.x >= a.y && a.x >= a.z) { st = (q.x > 0. ? vec2(-q.z, q.y) : vec2(q.z, q.y)) / a.x; vec2 uv = clamp(st * .5 + .5, .001, .999); c = q.x > 0. ? textureLod(uP0, uv, 0.) : textureLod(uP1, uv, 0.); }
+  else if (a.y >= a.z) { st = (q.y > 0. ? vec2(q.x, -q.z) : vec2(q.x, q.z)) / a.y; vec2 uv = clamp(st * .5 + .5, .001, .999); c = q.y > 0. ? textureLod(uP2, uv, 0.) : textureLod(uP3, uv, 0.); }
+  else { st = (q.z > 0. ? vec2(q.x, q.y) : vec2(-q.x, q.y)) / a.z; vec2 uv = clamp(st * .5 + .5, .001, .999); c = q.z > 0. ? textureLod(uP4, uv, 0.) : textureLod(uP5, uv, 0.); }
+  return c; }
+uniform sampler2D uH0, uH1, uPhT; uniform float uRel; uniform vec3 uLD; uniform vec4 uPh;
+float hAt(vec3 q){ vec3 a = abs(q); // 볼록 그림 높이(0~1): 그림판과 같은 면·같은 자리
+  if (a.x >= a.y && a.x >= a.z) { vec2 uv = clamp((q.x > 0. ? vec2(-q.z, q.y) : vec2(q.z, q.y)) / a.x * .5 + .5, .002, .998); vec4 c = textureLod(uH0, uv, 0.); return q.x > 0. ? c.r : c.g; }
+  if (a.y >= a.z) { vec2 uv = clamp((q.y > 0. ? vec2(q.x, -q.z) : vec2(q.x, q.z)) / a.y * .5 + .5, .002, .998); return q.y > 0. ? textureLod(uH0, uv, 0.).b : textureLod(uH1, uv, 0.).r; }
+  vec2 uv = clamp((q.z > 0. ? vec2(q.x, q.y) : vec2(-q.x, q.y)) / a.z * .5 + .5, .002, .998); vec4 c = textureLod(uH1, uv, 0.); return q.z > 0. ? c.g : c.b; }`)
+    .replace('#include <color_fragment>', `#include <color_fragment>
+vec3 vRest = vDir * uExt; vec4 pnt = paintAt(vDir); vec3 pcs = clamp(pnt.rgb / max(pnt.a, 1e-4), 0., 1.); pnt.rgb = mix(pcs * 0.0773993808, pow(pcs * 0.9478672986 + 0.0521327014, vec3(2.4)), vec3(greaterThan(pcs, vec3(0.04045))));
+float mott = texture(uNoise, vRest * .55 + .31).r;
+vec3 baseC = uBase; if (uPh.w > .5) baseC = textureLod(uPhT, clamp(vRest.xy * uPh.x + uPh.yz, .002, .998), 0.).rgb; /* 사진 모양: 사진을 앞뒤로 입혀요 */
+diffuseColor.rgb = mix(baseC, pnt.rgb, pnt.a) * (.965 + .07 * mott) * mix(.86, 1., smoothstep(uYb, uYb + .5, vRest.y));
+float sugarG = 0.; if (uF.y > 0.) { sugarG = smoothstep(.7, .78, texture(uNoise, vRest * 6.3 + .17).r) * smoothstep(.04, .2, dot(diffuseColor.rgb, vec3(.3, .59, .11))); /* 눈·입(진한 갈색)엔 설탕이 안 묻어요 */ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.), sugarG * .22 * uF.y); }
+float csH = 0.; vec2 csDH = vec2(0.);
+if (uRel > 0.) { vec3 dqx = dFdx(vDir), dqy = dFdy(vDir), nn = normalize(vDir), lt = uLD - nn * dot(uLD, nn); csH = hAt(vDir); float hl = hAt(vDir + lt * .016);
+  if (csH + hl > 0.) { csDH = vec2(hAt(vDir + dqx), hAt(vDir + dqy)) - csH; /* 그림 근처만 이웃 높이를 더 읽어요(빈 폼은 두 번만) */
+    diffuseColor.rgb *= 1. - .34 * clamp((hl - csH) * 2.4, 0., 1.) - .05 * csH * (1. - csH) * 4.; } }`)
+    .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+roughnessFactor *= 1. - .32 * csH; /* 볼록 물감은 폼보다 살짝 반들 */
+if (uPh.w > .5) roughnessFactor *= 1. - .6 * (1. - smoothstep(.0, .4, abs(vRest.z) / max(uExt.z, .01))); /* 사진 모양: 가장자리 투명 레진 테두리는 반들반들 */`)
+    .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{ vec3 gr = (texture(uNoise, vRest * 3.1).gba - .5) * (.39 * uF.x); /* 잔구멍 결: 구워 둔 기울기 한 번만 읽어요 */
+  vec3 gv = uNM * gr; normal = normalize(normal - (gv - dot(gv, normal) * normal)); }
+vec3 csG = vec3(0.); float csD = 0.;
+if (uRel > 0.) { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), R1 = cross(sy, normal), R2 = cross(normal, sx); csD = dot(sx, R1) * faceDirection; /* 높이 차로 면 방향을 기울여요(그림 테두리가 동글게 빛을 받아요) */
+  csG = sign(csD) * (csDH.x * R1 + csDH.y * R2) * uRel; normal = normalize(abs(csD) * normal - csG); }`)
+    .replace('#include <clearcoat_normal_fragment_maps>', `#include <clearcoat_normal_fragment_maps>
+#ifdef USE_CLEARCOAT
+  if (uRel > 0.) clearcoatNormal = normalize(abs(csD) * clearcoatNormal - csG);
+#endif`)
+    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+{ vec3 V = normalize(vViewPosition); float nv = clamp(dot(normal, V), 0., 1.);
+  if (uF.z > 0.) totalEmissiveRadiance += diffuseColor.rgb * pow(1. - nv, 2.2) * .16 * uF.z; // 보송: 가장자리 솜털이 빛을 머금어요
+  if (uF.w > 0.) totalEmissiveRadiance += mix(vec3(.08, .04, .1), vec3(.03, .07, .09), nv) * pow(1. - nv, 1.6) * uF.w; // 펄: 각도에 따라 은은한 분홍·하늘빛
+  if (uF.y > 0. && sugarG > 0.) { vec3 jit = (texture(uNoise, vRest * 9.7 + .5).gba - .5) * 2.6; vec3 fn = normalize(normal + jit * 2.4);
+    vec3 Hh = normalize(uKeyV + V); totalEmissiveRadiance += vec3(1., .98, .95) * pow(max(dot(fn, Hh), 0.), 120.) * sugarG * 1.2 * uF.y; } }`);
+};
+function applyFinish(i) { finishI = i; const F = FINISH[i]; bodyMat.roughness = F.rough; bodyMat.sheen = F.sheen; bodyMat.sheenRoughness = F.sheenR; bodyMat.sheenColor.setHex(F.sheenC); bodyMat.clearcoat = F.cc; bodyMat.clearcoatRoughness = F.ccR; uF.value.set(...F.F); need = true; }
+
+// ---- 장면 구조: 찌그러짐(세로) → 돌리기 → 몸통과 토핑 ----
+const SQG = new THREE.Group(), ROT = new THREE.Group(); scene.add(SQG); SQG.add(ROT);
+let body = null, hitBody = null, geo, pos, P, NRM, TRI, N = 0, rest, softN, area, rise, disp, mem, fresh, age, held, minY = -.6, maxY = .8, bodyR = 1.2;
+const shTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 4, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(120,52,84,.36)'); gr.addColorStop(.45, 'rgba(120,52,84,.2)'); gr.addColorStop(1, 'rgba(120,52,84,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false })); shadow.renderOrder = -1; scene.add(shadow);
+function updateNormals() { NRM.fill(0);
+  for (let t = 0; t < TRI.length; t += 3) { const a = TRI[t] * 3, b = TRI[t + 1] * 3, c = TRI[t + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    NRM[a] += nx; NRM[a + 1] += ny; NRM[a + 2] += nz; NRM[b] += nx; NRM[b + 1] += ny; NRM[b + 2] += nz; NRM[c] += nx; NRM[c + 1] += ny; NRM[c + 2] += nz; }
+  for (let j = 0; j < NRM.length; j += 3) { const l = 1 / (Math.sqrt(NRM[j] * NRM[j] + NRM[j + 1] * NRM[j + 1] + NRM[j + 2] * NRM[j + 2]) || 1); NRM[j] *= l; NRM[j + 1] *= l; NRM[j + 2] *= l; } }
+function setShape(i) { shapeI = i; const S = SH(i); setPhoto(); EXT.set(...S.ext); uExt.value.copy(EXT); uYb.value = S.yb < -5 ? -1 : S.yb;
+  if (body) { ROT.remove(body); ROT.remove(hitBody); body.geometry.dispose(); hitBody.geometry.dispose(); }
+  const B = buildShape(S, 30); geo = B.g; N = B.N; minY = B.minY; maxY = B.maxY; if (S.yb < -5) uYb.value = minY;
+  pos = geo.attributes.position; P = pos.array; NRM = geo.attributes.normal.array; TRI = geo.index.array; rest = new Float32Array(P);
+  pos.setUsage(THREE.DynamicDrawUsage); geo.attributes.normal.setUsage(THREE.DynamicDrawUsage);
+  body = new THREE.Mesh(geo, bodyMat); body.frustumCulled = false; ROT.add(body);
+  const H = buildShape(S, 12); hitBody = new THREE.Mesh(H.g, new THREE.MeshBasicMaterial({ visible: false })); ROT.add(hitBody);
+  // 누르는 방향(잔 굴곡을 뺀 부드러운 바깥쪽): 이웃끼리 여러 번 평균 낸 면 방향
+  const nb = Array.from({ length: N }, () => []); for (let t = 0; t < TRI.length; t += 3) { const a = TRI[t], b = TRI[t + 1], c = TRI[t + 2]; nb[a].push(b, c); nb[b].push(a, c); nb[c].push(a, b); }
+  softN = new Float32Array(NRM); let tmp = new Float32Array(N * 3);
+  for (let it = 0; it < 8; it++) { for (let v = 0; v < N; v++) { let x = softN[v * 3], y = softN[v * 3 + 1], z = softN[v * 3 + 2]; for (const w of nb[v]) { x += softN[w * 3]; y += softN[w * 3 + 1]; z += softN[w * 3 + 2]; } const l = len3(x, y, z) || 1; tmp[v * 3] = x / l; tmp[v * 3 + 1] = y / l; tmp[v * 3 + 2] = z / l; } [softN, tmp] = [tmp, softN]; }
+  area = new Float32Array(N); for (let t = 0; t < TRI.length; t += 3) { const a = TRI[t], b = TRI[t + 1], c = TRI[t + 2], j = a * 3, k = b * 3, l = c * 3;
+    const ux = rest[k] - rest[j], uy = rest[k + 1] - rest[j + 1], uz = rest[k + 2] - rest[j + 2], vx = rest[l] - rest[j], vy = rest[l + 1] - rest[j + 1], vz = rest[l + 2] - rest[j + 2], w = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 6; area[a] += w; area[b] += w; area[c] += w; }
+  rise = new Float32Array(N); for (let v = 0, j = 0; v < N; v++, j += 3) { const m = vnoise(rest[j] * 3.4 + 21, rest[j + 1] * 3.4, rest[j + 2] * 3.4) * .65 + vnoise(rest[j] * 9 + 40, rest[j + 1] * 9, rest[j + 2] * 9) * .35; rise[v] = .7 + .6 * clamp((m - .28) / .44, 0, 1); }
+  disp = new Float32Array(N); mem = new Float32Array(N); fresh = new Float32Array(N); age = new Float32Array(N).fill(99); held = new Float32Array(N);
+  bodyR = 0; for (let j = 0; j < P.length; j += 3) bodyR = Math.max(bodyR, len3(P[j], P[j + 1] - (minY + maxY) / 2, P[j + 2]));
+  shadow.scale.set(S.ext[0] * 2.5, 1, S.ext[2] * 2.3 + .5); touches.clear(); squash = 0;
+  parts.forEach(anchorPart); rebuildParts(); applyRot(); fitCam(true); need = true; }
+
+// ---- 토핑(작은 3D 파츠): 종류마다 한 번에 그려요(최대 30개). 붙은 자리를 따라 같이 눌려요 ----
+function merge(list) { let nv = 0, ni = 0; const parts2 = list.map(({ g, m, c }) => { let gg = g.clone(); if (m) gg.applyMatrix4(m); if (!gg.index) { const a = []; for (let i = 0; i < gg.attributes.position.count; i++) a.push(i); gg.setIndex(a); } if (!gg.attributes.normal) gg.computeVertexNormals(); return { gg, c }; });
+  parts2.forEach(({ gg }) => { nv += gg.attributes.position.count; ni += gg.index.count; });
+  const p = new Float32Array(nv * 3), n = new Float32Array(nv * 3), col = new Float32Array(nv * 3), idx = new Uint32Array(ni); let ov = 0, oi = 0;
+  for (const { gg, c } of parts2) { const cc = new THREE.Color(c || 0xffffff), gp = gg.attributes.position, gn = gg.attributes.normal, gc = gg.attributes.color; p.set(gp.array, ov * 3); n.set(gn.array, ov * 3);
+    for (let i = 0; i < gp.count; i++) { if (gc) { col[(ov + i) * 3] = gc.getX(i); col[(ov + i) * 3 + 1] = gc.getY(i); col[(ov + i) * 3 + 2] = gc.getZ(i); } else { col[(ov + i) * 3] = cc.r; col[(ov + i) * 3 + 1] = cc.g; col[(ov + i) * 3 + 2] = cc.b; } }
+    for (let i = 0; i < gg.index.count; i++) idx[oi + i] = gg.index.array[i] + ov; ov += gp.count; oi += gg.index.count; gg.dispose(); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); return g; }
+const M4 = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz));
+const srgb = h => new THREE.Color().setStyle(h, THREE.SRGBColorSpace);
+function creamGeo() { const R = 18, H = 22, pts = [], idx = [];
+  for (let j = 0; j <= H; j++) { const h = j / H; for (let i = 0; i <= R * 3; i++) { const a = i / (R * 3) * 6.2832, ridge = 1 + .13 * Math.cos(8 * a + h * 7.5), rr = .175 * Math.pow(Math.max(0, 1 - h), .62) * (h < .12 ? .82 + 1.5 * h : 1) * ridge;
+      pts.push(Math.cos(a) * rr + .028 * h * h * h, h * .3, Math.sin(a) * rr); } }
+  const W = R * 3 + 1; for (let j = 0; j < H; j++) for (let i = 0; i < R * 3; i++) { const a = j * W + i, b = a + W; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; }
+function starShape(ro, ri, n = 5) { const s = new THREE.Shape(); for (let i = 0; i < n * 2; i++) { const a = i / (n * 2) * 6.2832 + Math.PI / 2, r = i % 2 ? ri : ro, x = Math.cos(a) * r, y = Math.sin(a) * r; if (!i) s.moveTo(x, y); else { const a0 = (i - .5) / (n * 2) * 6.2832 + Math.PI / 2, r0 = (r + (i % 2 ? ro : ri)) / 2 * (i % 2 ? 1.04 : .96); s.quadraticCurveTo(Math.cos(a0) * r0, Math.sin(a0) * r0, x, y); } } s.closePath(); return s; }
+function heartShape(k) { const s = new THREE.Shape(); s.moveTo(0, -1 * k); s.bezierCurveTo(-.55 * k, -.55 * k, -1.05 * k, -.1 * k, -.95 * k, .38 * k); s.bezierCurveTo(-.85 * k, .85 * k, -.25 * k, .95 * k, 0, .5 * k); s.bezierCurveTo(.25 * k, .95 * k, .85 * k, .85 * k, .95 * k, .38 * k); s.bezierCurveTo(1.05 * k, -.1 * k, .55 * k, -.55 * k, 0, -1 * k); return s; }
+const ext3 = (shape, d, bv) => { const g = new THREE.ExtrudeGeometry(shape, { depth: d, bevelEnabled: true, bevelThickness: bv, bevelSize: bv * .9, bevelSegments: 4, curveSegments: 10 }); g.translate(0, 0, -d / 2); g.rotateX(-Math.PI / 2); return g; };
+const SPR_C = ['#f590b4', '#f7d36c', '#8ccaee', '#acd97f', '#fbf7f0', '#c4a5ec'];
+const PART_TYPES = [
+  { id: 'cream', ko: '생크림', lift: -.02, mk: () => merge([{ g: creamGeo(), c: srgb('#fff9f1') }]), mat: () => new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .5, sheen: .4, sheenRoughness: .5, sheenColor: new THREE.Color(0xffffff), clearcoat: .15, clearcoatRoughness: .5 }) },
+  { id: 'sprinkle', ko: '스프링클', lift: .004, mk: () => { const L = []; let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; const cap = new THREE.CapsuleGeometry(.019, .048, 3, 8);
+      for (let i = 0; i < 9; i++) { const a = rnd() * 6.28, r = .03 + rnd() * .13; L.push({ g: cap, m: M4(Math.cos(a) * r, .012, Math.sin(a) * r, Math.PI / 2, 0, rnd() * 6.28), c: srgb(SPR_C[i % SPR_C.length]) }); } return merge(L); },
+    mat: () => new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .42, clearcoat: .4, clearcoatRoughness: .3 }) },
+  { id: 'pearl', ko: '진주', lift: .03, mk: () => merge([{ g: new THREE.SphereGeometry(.056, 22, 16), c: srgb('#fbf3ec') }]), mat: () => new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .2, clearcoat: 1, clearcoatRoughness: .08, sheen: .9, sheenRoughness: .3, sheenColor: new THREE.Color(0xffd3e6) }) },
+  { id: 'star', ko: '별', lift: .012, mk: () => merge([{ g: ext3(starShape(.13, .066), .03, .022), c: srgb('#f5c75c') }]), mat: () => new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .36, clearcoat: .6, clearcoatRoughness: .2 }) },
+  { id: 'heart', ko: '하트', lift: .012, mk: () => merge([{ g: ext3(heartShape(.12), .03, .024), c: srgb('#ef7d97') }]), mat: () => new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .36, clearcoat: .6, clearcoatRoughness: .2 }) },
+  { id: 'bow', ko: '리본', lift: .028, mk: () => { const lobe = side => { const g = new THREE.SphereGeometry(1, 20, 12), P = g.attributes.position; // 바깥쪽이 넓고 가운데가 잘록한 리본 고리
+        for (let i = 0; i < P.count; i++) { const X = P.getX(i), Y = P.getY(i), Z = P.getZ(i), w = .42 + .58 * (X + 1) / 2; P.setXYZ(i, side * (.1 + X * .095), Y * .036 * (.7 + .3 * w), Z * .085 * w); } g.computeVertexNormals(); if (side < 0) { g.index.array.reverse(); g.computeVertexNormals(); } return g; };
+      const s = new THREE.SphereGeometry(1, 14, 10);
+      return merge([{ g: lobe(1), c: srgb('#f390b2') }, { g: lobe(-1), c: srgb('#f390b2') }, { g: s, m: M4(.045, -.006, .085, 0, -.45, 0, .026, .02, .06), c: srgb('#ee86aa') }, { g: s, m: M4(-.045, -.006, .085, 0, .45, 0, .026, .02, .06), c: srgb('#ee86aa') }, { g: s, m: M4(0, .012, 0, 0, 0, 0, .042, .04, .05), c: srgb('#e97aa0') }]); },
+    mat: () => new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .45, sheen: .6, sheenRoughness: .4, sheenColor: new THREE.Color(0xffe0ec), clearcoat: .2, clearcoatRoughness: .4 }) },
+  { id: 'berry', ko: '딸기', lift: .006, mk: () => { // 진짜 딸기: 빨간 원뿔 몸통 + 작은 씨 + 초록 꼭지(아래)
+      const prof = [[0, 0], [.04, .002], [.075, .014], [.096, .04], [.1, .07], [.092, .105], [.074, .145], [.048, .182], [.022, .208], [.006, .219], [0, .22]].map(([x, y]) => new THREE.Vector2(x, y));
+      const g = new THREE.LatheGeometry(prof, 32); const n = g.attributes.position.count, c = new Float32Array(n * 3), base = srgb('#d93445'), tip = srgb('#ee5a5f');
+      for (let i = 0; i < n; i++) { const k = clamp(g.attributes.position.getY(i) / .22, 0, 1), col = base.clone().lerp(tip, k * .7); c[i * 3] = col.r; c[i * 3 + 1] = col.g; c[i * 3 + 2] = col.b; } g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+      const L = [{ g }], seed = new THREE.SphereGeometry(1, 6, 4), R0 = y => { for (let j = 1; j < prof.length; j++) if (prof[j].y >= y) { const a = prof[j - 1], b = prof[j], t = (y - a.y) / (b.y - a.y); return a.x + (b.x - a.x) * t; } return 0; };
+      for (let i = 0; i < 30; i++) { const y = .03 + (i + .5) / 30 * .16, a = i * 2.39996, r = R0(y) - .002; L.push({ g: seed, m: M4(Math.cos(a) * r, y, Math.sin(a) * r, 0, -a, 0, .0075, .011, .0075), c: srgb('#f1d27a') }); }
+      const leaf = new THREE.SphereGeometry(1, 10, 6); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832; L.push({ g: leaf, m: M4(Math.cos(a) * .072, .012, Math.sin(a) * .072, 0, -a, 0, .06, .014, .032), c: srgb('#4f9a4c') }); }
+      L.push({ g: leaf, m: M4(0, .01, 0, 0, 0, 0, .05, .02, .05), c: srgb('#57a353') }); return merge(L); },
+    mat: () => new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .3, clearcoat: .7, clearcoatRoughness: .12 }) },
+  { id: 'sugar', ko: '설탕 결정', lift: .008, mk: () => { const L = []; let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, b = new THREE.OctahedronGeometry(1, 0); // 반짝이는 각진 설탕 알갱이
+      for (let i = 0; i < 9; i++) { const a = rnd() * 6.28, r = rnd() * .08, k = .026 + rnd() * .014; L.push({ g: b, m: M4(Math.cos(a) * r, k * .5, Math.sin(a) * r, rnd() * 3, rnd() * 3, rnd() * 3, k, k * 1.35, k), c: srgb(i % 3 ? '#f4f8ff' : '#fdf3f7') }); } return merge(L); },
+    mat: () => new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .04, clearcoat: 1, clearcoatRoughness: .02, specularIntensity: 1, envMapIntensity: 1.7, flatShading: true }) }
+];
+const MAXP = 30;
+const partMeshes = PART_TYPES.map(pt => { const m = new THREE.InstancedMesh(pt.mk(), pt.mat(), MAXP); m.count = 0; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); ROT.add(m); return m; });
+function anchorPart(p) { let best = 0, bd = -2; const qx = p.q[0], qy = p.q[1], qz = p.q[2], ql = len3(qx, qy, qz) || 1; if (!geo) return; const D = geo.attributes.aDir.array;
+  for (let v = 0, j = 0; v < N; v++, j += 3) { const l = len3(D[j], D[j + 1], D[j + 2]), d = (D[j] * qx + D[j + 1] * qy + D[j + 2] * qz) / (l * ql); if (d > bd) { bd = d; best = v; } } p.v = best; }
+const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _n = new THREE.Vector3(), _t = new THREE.Vector3(), _b = new THREE.Vector3(), _s = new THREE.Vector3(), _qt = new THREE.Quaternion(), _mb = new THREE.Matrix4();
+let selPart = -1, selT = 0;
+function placePartMatrices(now) { const cnt = PART_TYPES.map(() => 0);
+  parts.forEach((p, i) => { const tI = p.t, mesh = partMeshes[tI], v = p.v * 3; _n.set(NRM[v], NRM[v + 1], NRM[v + 2]).normalize();
+    _t.set(0, 1, 0); if (Math.abs(_n.y) > .9) _t.set(0, 0, 1); _t.addScaledVector(_n, -_t.dot(_n)).normalize(); _b.crossVectors(_t, _n).normalize(); // 접평면
+    const ca = Math.cos(p.r), sa = Math.sin(p.r), tx = _t.x * ca + _b.x * sa, ty = _t.y * ca + _b.y * sa, tz = _t.z * ca + _b.z * sa; _b.crossVectors(_n, new THREE.Vector3(tx, ty, tz)); _t.set(tx, ty, tz);
+    _mb.makeBasis(_t, _n, _b.negate()); _qt.setFromRotationMatrix(_mb); const sc = (p.s || 1) * (i === selPart ? 1.12 + .06 * Math.sin((now - selT) / 90) * Math.max(0, 1 - (now - selT) / 1400) : 1); _s.set(sc, sc, sc);
+    _p.set(P[v], P[v + 1], P[v + 2]).addScaledVector(_n, PART_TYPES[tI].lift * sc); _m.compose(_p, _qt, _s); mesh.setMatrixAt(cnt[tI]++, _m); p.slot = cnt[tI] - 1; });
+  partMeshes.forEach((m, i) => { m.count = cnt[i]; m.instanceMatrix.needsUpdate = true; }); }
+function rebuildParts() { if (!geo) return; parts.forEach(p => { if (p.v === undefined || p.v >= N) anchorPart(p); }); placePartMatrices(performance.now()); partMeshes.forEach(m => m.computeBoundingSphere && (m.boundingSphere = null)); need = true; }
+
+// ---- 카메라: 버튼 줄을 뺀 빈 곳 가운데에 스퀴시가 오게 ----
+const CAM = { d: 12, td: 12, cy: 0, zoom: 1, off: 0, toff: 0 };
+let viewTop = 80, viewBot = 600;
+function measureView() { const H = innerHeight || 1; if (THUMB) { viewTop = 0; viewBot = H; return; } const bar = document.querySelector('.bar').getBoundingClientRect(), dk = $('dock').getBoundingClientRect(); viewTop = bar.bottom + 6; viewBot = Math.max(viewTop + 120, dk.top - 4); }
+function fitCam(snap) { measureView(); const w = innerWidth || 1, h = innerHeight || 1, tan = Math.tan(camera.fov * Math.PI / 360), avail = viewBot - viewTop, r = bodyR * (THUMB ? .9 : 1.06) + (parts.length ? .12 : 0);
+  const dH = r * h / (.92 * avail * tan), dW = r / (.88 * tan * camera.aspect); CAM.td = Math.max(dH, dW); CAM.toff = h / 2 - (viewTop + viewBot) / 2; if (snap) { CAM.d = CAM.td; CAM.off = CAM.toff; } placeCam(); }
+function placeCam() { const d = CAM.d / CAM.zoom, el = .2, cy = (minY + maxY) / 2; camera.position.set(0, cy + Math.sin(el) * d, Math.cos(el) * d); camera.lookAt(0, cy, 0); const w = innerWidth || 1, h = innerHeight || 1;
+  camera.setViewOffset(w, h, 0, CAM.off, w, h); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); }
+function resize() { const w = innerWidth || 1, h = innerHeight || 1; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, THUMB ? 2 : 2.4, Math.sqrt(2.4e6 / (w * h))) * resScale); renderer.setSize(w, h, false); camera.aspect = w / h; fitCam(true); placeHint(); need = true; }
+
+// ---- 돌리기·확대(빈 곳을 밀면 빙글, 두 손가락 벌리면 크게, 빈 곳 두 번 톡 = 처음처럼) ----
+const ORB = { yaw: -.32, pitch: 0, vy: 0, vp: 0, drag: null, pinch: null, lastTap: 0 };
+function applyRot() { ROT.rotation.set(ORB.pitch, ORB.yaw, 0, 'XYZ'); ROT.updateMatrixWorld(true); const sp = Math.abs(Math.sin(ORB.pitch)); shadow.material.opacity = 1 - sp * .5;
+  const e = ROT.matrixWorld.elements, sup = Math.sqrt((e[1] * EXT.x) ** 2 + (e[5] * EXT.y) ** 2 + (e[9] * EXT.z) ** 2) * .94, lowY = sp > .02 ? Math.min(minY, minY + (-sup - minY) * Math.min(1, sp * 3)) : minY; shadow.position.y = lowY - .005; SQG.userData.floor = lowY; }
+
+// ---- 소리(진짜 녹음)·진동 ----
+if (!THUMB) { try { FeelAudio.load('foam'); } catch (e) {} }
+const Hap = (() => { let H = null, lt = -1e9; try { H = P0 && P0.Capacitor?.isNativePlatform?.() ? P0.Capacitor.Plugins?.Haptics : null; } catch (e) {} const q = p => { try { p && p.catch && p.catch(() => {}); } catch (e) {} };
+  return { light() { const n = performance.now(); if (!H || n - lt < 300) return; lt = n; q(H.impact({ style: 'LIGHT' })); }, tick() { const t = performance.now(); if (!H || t - lt < 120) return; lt = t; q(H.selectionChanged()); } }; })();
+const feel = (e, o) => { try { FeelAudio.feel('foam', e, o); } catch (er) {} };
+
+// ---- 화면 아래 버튼들 ----
+const TABS = [['shape', '모양'], ['paint', '색칠하기'], ['deco', '꾸미기'], ['finish', '마무리'], ['play', '놀기']];
+let tab = 'shape', tool = 'b0', colorI = 1, decoMode = 'face', faceI = 0, partI = 0;
+const PANEL = { shape: 'pShape', paint: 'pPaint', deco: 'pDeco', finish: 'pFinish', play: 'pPlay' };
+const HINTS = { shape: '꾹 누르면 천천히 부풀어 올라요', paint: '손가락으로 말랑이에 그려 보세요', deco: '누른 자리에 붙여요', finish: '꾹 누르면 천천히 부풀어 올라요', play: '꾹 눌러 보세요. 옆 빈 곳을 밀면 빙글 돌아가요' };
+function btn(cls, label, aria, fn) { const b = document.createElement('button'); if (cls) b.className = cls; if (label instanceof Node) b.appendChild(label); else if (label) b.textContent = label; if (aria) b.setAttribute('aria-label', aria); b.onclick = e => { e.preventDefault(); fn(b); }; return b; }
+function mini(w, h, draw) { const c = document.createElement('canvas'), d = Math.min(3, devicePixelRatio || 1); c.width = w * d; c.height = h * d; c.style.width = w + 'px'; c.style.height = h + 'px'; const g = c.getContext('2d'); g.scale(d, d); draw(g); return c; }
+function glyph(rows, px) { const ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg'), w = rows[0].length, h = rows.length; s.setAttribute('viewBox', `0 0 ${w} ${h}`); s.setAttribute('width', w * px); s.setAttribute('height', h * px); s.style.shapeRendering = 'crispEdges'; let d = '';
+  rows.forEach((r, y) => [...r].forEach((v, x) => { if (v === '1') d += `M${x} ${y}h1v1h-1z`; })); const p = document.createElementNS(ns, 'path'); p.setAttribute('d', d); p.setAttribute('fill', 'currentColor'); s.appendChild(p); return s; }
+function drawIcon() { return mini(40, 34, g => { g.strokeStyle = '#ae387e'; g.lineWidth = 2.4; g.lineCap = g.lineJoin = 'round'; g.setLineDash([3.5, 3]); g.beginPath(); g.moveTo(12, 26); g.bezierCurveTo(2, 22, 4, 8, 14, 9); g.bezierCurveTo(18, 3, 30, 4, 31, 12); g.bezierCurveTo(38, 15, 36, 27, 27, 27); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#ff9fd0'; g.save(); g.translate(26, 22); g.rotate(-.75); g.fillRect(-2.5, -11, 5, 12); g.fillStyle = '#ae387e'; g.beginPath(); g.moveTo(-2.5, 1); g.lineTo(2.5, 1); g.lineTo(0, 5); g.closePath(); g.fill(); g.restore(); }); }
+function photoIcon() { return mini(40, 34, g => { g.fillStyle = '#ae387e'; g.fillRect(6, 6, 28, 22); g.fillStyle = '#fff4f9'; g.fillRect(8.5, 8.5, 23, 17); g.fillStyle = '#f7c55e'; g.beginPath(); g.arc(26, 13, 2.6, 0, 6.2832); g.fill();
+    g.fillStyle = '#ff9fd0'; g.beginPath(); g.moveTo(8.5, 25.5); g.lineTo(16, 15); g.lineTo(22, 21); g.lineTo(25, 18); g.lineTo(31.5, 25.5); g.closePath(); g.fill(); }); }
+const G_ERASE = ['00000011100', '00000111110', '00001111111', '00011111110', '00111111100', '01011111000', '10001110000', '10000100000', '01001000000', '00110000000', '11111111111'];
+const G_FILL = ['00011100000', '00100010000', '00100010000', '01111111000', '11111111100', '11111111110', '11111111111', '01111111101', '00111111001', '00011110001', '00001100011'];
+function shapeIcon(S) { return mini(40, 34, g => { const W = 40, H = 34, sc = Math.max(S.ext[0] * 1.06 / 18.5, S.ext[1] * 1.08 / 15.5), cy = (S.ext[1] > .9 ? 0 : -.06); const im = g.createImageData(W * 2, H * 2);
+    for (let y = 0; y < H * 2; y++) for (let x = 0; x < W * 2; x++) { const X = (x - W) * sc * .5, Y = -(y - H) * sc * .5 + cy; if (S.f(X, Y, 0) < 0 && Y > S.yb - .02) { const nx = S.f(X + .03, Y, 0) - S.f(X - .03, Y, 0), ny = S.f(X, Y + .03, 0) - S.f(X, Y - .03, 0), edge = -S.f(X, Y, 0) < .06, sh = clamp(.5 + (-nx * .5 + ny * .8) * 6, 0, 1), o = (y * W * 2 + x) * 4;
+        const c = edge ? [222, 160, 190] : [Math.round(236 + 18 * sh), Math.round(222 + 26 * sh), Math.round(226 + 24 * sh)]; im.data[o] = c[0]; im.data[o + 1] = c[1]; im.data[o + 2] = c[2]; im.data[o + 3] = 255; } }
+    const tmp = document.createElement('canvas'); tmp.width = W * 2; tmp.height = H * 2; tmp.getContext('2d').putImageData(im, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(tmp, 0, 0, W, H); }); }
+function faceIcon(i) { return mini(40, 40, g => { g.fillStyle = '#fbf3ee'; g.beginPath(); g.arc(20, 20, 18, 0, 6.2832); g.fill(); if (i < 0) { g.strokeStyle = '#d9a3c0'; g.lineWidth = 3; g.beginPath(); g.moveTo(10, 30); g.lineTo(30, 10); g.stroke(); return; } g.save(); g.translate(20, 21); g.scale(31, -31); FACES[i].forEach(el => { g.save(); g.translate(el[1], el[2]); faceEl(g, el); g.restore(); }); g.restore(); }); }
+function partIcon(i) { const id = PART_TYPES[i].id; return mini(40, 40, g => { g.translate(20, 22); g.lineJoin = 'round';
+    const fillS = (c, f) => { g.fillStyle = c; g.beginPath(); f(); g.fill(); };
+    if (id === 'cream') { for (let k = 0; k < 4; k++) fillS(k % 2 ? '#f6ece2' : '#fffaf3', () => g.ellipse(0, 8 - k * 6, 14 - k * 3.2, 5, 0, 0, 6.28)); fillS('#fffaf3', () => g.ellipse(1, -12, 3, 3, 0, 0, 6.28)); }
+    else if (id === 'sprinkle') SPR_C.forEach((c, k) => { g.save(); g.rotate(k * 1.1); g.translate(5 + (k % 3) * 3, 0); g.rotate(k * .7); fillS(k === 4 ? '#f1e6dc' : c, () => g.roundRect(-5, -2, 10, 4, 2)); g.restore(); });
+    else if (id === 'pearl') { const gr = g.createRadialGradient(-3, -4, 1, 0, 0, 10); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.6, '#f6ebe6'); gr.addColorStop(1, '#e3cdd6'); fillS(gr, () => g.arc(0, 0, 10, 0, 6.28)); }
+    else if (id === 'star') { g.fillStyle = '#f5c75c'; g.beginPath(); for (let k = 0; k < 10; k++) { const a = k / 10 * 6.2832 - Math.PI / 2, r = k % 2 ? 6.5 : 14; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill(); }
+    else if (id === 'heart') { g.fillStyle = '#ef7d97'; g.beginPath(); g.moveTo(0, 12); g.bezierCurveTo(-8, 6, -15, 0, -13, -6); g.bezierCurveTo(-11, -13, -3, -13, 0, -7); g.bezierCurveTo(3, -13, 11, -13, 13, -6); g.bezierCurveTo(15, 0, 8, 6, 0, 12); g.fill(); }
+    else if (id === 'bow') { g.fillStyle = '#f390b2'; g.beginPath(); g.moveTo(0, 0); g.lineTo(-14, -9); g.quadraticCurveTo(-18, 0, -14, 9); g.closePath(); g.fill(); g.beginPath(); g.moveTo(0, 0); g.lineTo(14, -9); g.quadraticCurveTo(18, 0, 14, 9); g.closePath(); g.fill(); g.fillStyle = '#ee86aa'; g.fillRect(-5, 3, 4, 11); g.fillRect(1, 3, 4, 11); fillS('#e97aa0', () => g.ellipse(0, 0, 4.5, 5, 0, 0, 6.28)); }
+    else if (id === 'berry') { fillS('#dd3a4a', () => { g.moveTo(0, 13); g.bezierCurveTo(-14, 2, -12, -9, 0, -8); g.bezierCurveTo(12, -9, 14, 2, 0, 13); }); g.fillStyle = '#f1d27a'; [[-5, -2], [0, -4], [5, -2], [-3, 3], [3, 3], [0, 8], [-7, 3], [7, 3]].forEach(([x, y]) => { g.beginPath(); g.ellipse(x, y, 1, 1.4, 0, 0, 6.28); g.fill(); }); g.fillStyle = '#4f9a4c'; for (let k = 0; k < 5; k++) { g.save(); g.translate(0, -9); g.rotate(-1.2 + k * .6); g.beginPath(); g.ellipse(0, -4, 2.6, 5, 0, 0, 6.28); g.fill(); g.restore(); } }
+    else if (id === 'sugar') { fillS('#efe4f3', () => g.arc(0, 0, 15, 0, 6.28)); [[-6, 3, .3], [5, 4, -.4], [0, -5, .8], [-1, 8, 0], [8, -3, .2]].forEach(([x, y, r]) => { g.save(); g.translate(x, y); g.rotate(r); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(0, -5); g.lineTo(4, 0); g.lineTo(0, 5); g.lineTo(-4, 0); g.closePath(); g.fill(); g.fillStyle = '#bfd3ea'; g.beginPath(); g.moveTo(0, 0); g.lineTo(4, 0); g.lineTo(0, 5); g.closePath(); g.fill(); g.restore(); }); }
+  }); }
+function buildUI() {
+  const tabs = $('tabs'); TABS.forEach(([k, ko]) => tabs.appendChild(btn('', ko, null, () => setTab(k)))); tabs.children[0].classList.add('on');
+  SHAPES.forEach((S, i) => $(i < 5 ? 'shapes' : 'shapes2').appendChild(btn('pick', shapeIcon(S), S.ko, b => { exitDraw(); if (i === shapeI) return; snap(); setShape(i); replay(); markPicks(); changed(); })));
+  $('shapes2').appendChild(btn('pick', drawIcon(), '직접 그리기', () => { if (drawMode) exitDraw(); else enterDraw(); }));
+  $('shapes2').appendChild(btn('pick', photoIcon(), '사진으로 만들기', () => pickPhoto()));
+  const dot = (sz, soft) => { const d = document.createElement('i'); d.style.width = d.style.height = sz + 'px'; d.className = 'cdot' + (soft ? ' soft' : ''); return d; };
+  const tools = $('tools');
+  [['b0', dot(9), '가는 붓'], ['b1', dot(21), '굵은 붓'], ['sp', dot(28, 1), '스프레이'], ['fill', glyph(G_FILL, 2), '전체 칠하기'], ['er', glyph(G_ERASE, 2), '지우기']].forEach(([k, el, aria]) => { const b = btn('tool', el, aria, () => { tool = k; markPicks(); }); b.dataset.tool = k; tools.appendChild(b); });
+  const und = btn('tool', null, '되돌리기', () => undo()); if (window.PixelIcons) PixelIcons.apply(und, 'back'); und.classList.add('undo'); tools.appendChild(und);
+  const SHOW = [0, 1, 3, 5, 6, 8, 9, 11, 13]; /* 보기 색은 9개만(하양·분홍·빨강·노랑·연두·하늘·파랑·보라·초코), 나머지는 '+ 내 색'의 R·G·B로(사용자 11/12) */ SHOW.forEach((i, n) => { const [ko, hx] = COLORS[i]; const b = btn('sw', null, ko, () => { colorI = i; if (tool === 'er') tool = 'b0'; markPicks(); }); b.style.background = hx; b.dataset.c = i; $(n < 5 ? 'pal1' : 'pal2').appendChild(b); });
+  if (window.SlimeColorPick) { const mb = SlimeColorPick.button('sw'); mb.dataset.c = colorI >= BASE_COLORS ? colorI : -1; mb.addEventListener('click', () => SlimeColorPick.open({ hex: COLORS[colorI][1], onPick: h => { let i = COLORS.findIndex((c, k) => k >= BASE_COLORS && c[1].toLowerCase() === h); if (i < 0) { COLORS.push(['내 색', h]); i = COLORS.length - 1; try { localStorage.setItem('cs-my-colors', JSON.stringify(COLORS.slice(BASE_COLORS).map(c => c[1]))); } catch (e) {} } colorI = i; mb.dataset.c = i; mb.style.boxShadow = 'inset 0 0 0 7px ' + h; if (tool === 'er') tool = 'b0'; markPicks(); } })); $('pal2').appendChild(mb); } /* 내 맘대로 색(사용자 11/12) */
+  const top = $('decoTop'); top.appendChild(btn('tool word', '얼굴', null, () => { decoMode = 'face'; selPart = -1; markPicks(); rebuildParts(); }));
+  top.appendChild(btn('tool word', '토핑', null, () => { decoMode = 'part'; markPicks(); }));
+  top.appendChild(btn('tool word', '사진 붙이기', null, () => { decoMode = 'photo'; selPart = -1; markPicks(); rebuildParts(); if (lastSticker() < 0) pickSticker(); }));
+  const del = btn('tool word', '삭제', null, () => removeSel()); del.id = 'delBtn'; top.appendChild(del);
+  const und2 = btn('tool', null, '되돌리기', () => undo()); if (window.PixelIcons) PixelIcons.apply(und2, 'back'); und2.classList.add('undo'); und2.style.flex = '0 0 52px'; top.appendChild(und2);
+  for (let i = -1; i < FACES.length; i++) { const b = btn('pick face', faceIcon(i), i < 0 ? '없음' : '얼굴', () => pickFace(i)); b.dataset.f = i; $(i < 4 ? 'decoA' : 'decoB').appendChild(b); }
+  [['사진 고르기', () => pickSticker()], ['크게', () => editSticker(o => { o.s = Math.min(2.5, o.s * 1.18); return o; })], ['작게', () => editSticker(o => { o.s = Math.max(.3, o.s / 1.18); return o; })], ['돌리기', () => editSticker(o => { o.r = Math.round((o.r + .2618) * 100) / 100; return o; })]].forEach(([ko, fn]) => { const b = btn('tool word phb', ko, null, fn); $('decoA').appendChild(b); });
+  PART_TYPES.forEach((pt, i) => { const b = btn('pick part', partIcon(i), pt.ko, () => { partI = i; decoMode = 'part'; markPicks(); }); b.dataset.p = i; $(i < 4 ? 'decoA' : 'decoB').appendChild(b); });
+  FINISH.forEach((F, i) => { const b = btn('tool word fin', F.ko, null, () => { snap(); applyFinish(i); markPicks(); changed(); }); b.dataset.fi = i; $('finishes').appendChild(b); });
+  const pr = $('playRow'); pr.appendChild(btn('word', '저장', null, () => saveToShelf())); pr.appendChild(btn('word', '왁뿌 하러 가기', null, () => toWax())); pr.appendChild(btn('tool word', '새로 만들기', null, () => { if (!keepWork()) return; snap(); ops = []; parts = []; curId = null; applyFinish(0); exitDraw(); if (shapeI !== 0) setShape(0); /* 처음 모양(찐빵) 기본 크기로 */ replay(); rebuildParts(); fitCam(false); changed(true); dirty = false; setTab('shape'); }));
+  $('shelfBtn').onclick = () => openShelf(); if (new URLSearchParams(location.search).get('shelf')) setTimeout(() => { try { openShelf(); } catch (e) {} }, 400); /* 11/26 홈 '내 보관함'에서 바로 */ $('saveBtn').onclick = () => saveToShelf(); $('shelfClose').onclick = () => closeShelf();
+  markPicks(); }
+function markPicks() { const col = COLORS[colorI][1];
+  document.querySelectorAll('#tools .tool').forEach(b => b.classList.toggle('on', b.dataset.tool === tool));
+  document.querySelectorAll('#tools .cdot').forEach(d => { d.style.background = d.classList.contains('soft') ? `radial-gradient(${col} 15%, ${hexA(col, .55)} 45%, ${hexA(col, 0)} 72%)` : col; d.style.boxShadow = colorI === 0 ? 'inset 0 0 0 2px #e2c6d4' : 'none'; });
+  document.querySelectorAll('#tools svg').forEach(s => s.style.color = '#ae387e');
+  document.querySelectorAll('.sw').forEach(b => b.classList.toggle('on', +b.dataset.c === colorI && tool !== 'er'));
+  const ph = shapeI === 8 && DRAWN && DRAWN.ph; document.querySelectorAll('#shapes .pick,#shapes2 .pick').forEach((b, i) => b.classList.toggle('on', i < 8 ? i === shapeI && !drawMode : i === 8 ? drawMode || (shapeI === 8 && !ph) : !!ph && !drawMode));
+  const f = curFace(); document.querySelectorAll('.pick.face').forEach(b => { b.classList.toggle('hide', decoMode !== 'face'); b.classList.toggle('on', +b.dataset.f === (f ? f.i : -1)); });
+  document.querySelectorAll('.pick.part').forEach(b => { b.classList.toggle('hide', decoMode !== 'part'); b.classList.toggle('on', +b.dataset.p === partI); });
+  document.querySelectorAll('.phb').forEach(b => b.classList.toggle('hide', decoMode !== 'photo'));
+  const top = $('decoTop').children; top[0].classList.toggle('on', decoMode === 'face'); top[1].classList.toggle('on', decoMode === 'part'); top[2].classList.toggle('on', decoMode === 'photo'); $('delBtn').classList.toggle('hide', !(decoMode === 'part' && selPart >= 0));
+  document.querySelectorAll('.fin').forEach(b => b.classList.toggle('on', +b.dataset.fi === finishI)); }
+function setTab(k) { exitDraw(); tab = k; TABS.forEach(([kk], i) => $('tabs').children[i].classList.toggle('on', kk === k)); Object.entries(PANEL).forEach(([kk, id]) => $(id).classList.toggle('hide', kk !== k)); setTimeout(fitText, 30);
+  document.body.classList.toggle('picking', k === 'paint' || k === 'deco'); cv.setAttribute('role', k === 'play' ? 'img' : 'dialog'); /* 앱의 말랑이 누른 횟수엔 놀기만 세요 */ if (k !== 'deco') selPart = -1; markPicks(); rebuildParts(); showHint(HINTS[k]); fitCam(false); placeHint(); changed(true); kick(); }
+let hintT = 0; function showHint(s) { const h = $('hint'); h.textContent = T(s); h.style.opacity = 1; clearTimeout(hintT); hintT = setTimeout(() => { h.style.opacity = 0; }, 3200); }
+function placeHint() { const dk = $('dock').getBoundingClientRect(); $('hint').style.bottom = (innerHeight - dk.top + 10) + 'px'; }
+
+// ---- 모양 그리기: 빈 곳에 손가락으로 한 바퀴 그리면 그 모양 그대로 통통한 말랑이가 돼요 ----
+const dcv = $('drawc'), dctx = dcv.getContext('2d'); let drawMode = false, drawing = false, drawPts = [];
+function sizeDraw() { const d = Math.min(2, devicePixelRatio || 1); dcv.width = Math.round(innerWidth * d); dcv.height = Math.round(innerHeight * d); dctx.setTransform(d, 0, 0, d, 0, 0); }
+function paintDraw() { const w = innerWidth, h = innerHeight; dctx.clearRect(0, 0, w, h); if (!drawMode) return; const t = viewTop, b = viewBot;
+  dctx.fillStyle = '#fdf0f6'; dctx.fillRect(0, t - 4, w, b - t + 8); /* 그릴 땐 뒤에 있던 스퀴시가 비치지 않게 판을 꽉 채워요(사용자 11/12 '뒤에 이미 뭐가 있어서 싫어') */ dctx.save(); dctx.setLineDash([6, 8]); dctx.strokeStyle = 'rgba(174,56,126,.32)'; dctx.lineWidth = 2; dctx.strokeRect(w * .08, t + 10, w * .84, b - t - 20); dctx.restore();
+  if (drawPts.length > 1) { dctx.lineCap = dctx.lineJoin = 'round'; dctx.strokeStyle = '#ff7fbf'; dctx.lineWidth = 9; dctx.beginPath(); drawPts.forEach((q, i) => i ? dctx.lineTo(q[0], q[1]) : dctx.moveTo(q[0], q[1])); if (!drawing) dctx.closePath(); dctx.stroke(); } }
+function enterDraw() { if (THUMB) return; drawMode = true; drawing = false; drawPts = []; touches.clear(); bg.clear(); sizeDraw(); dcv.style.display = 'block'; paintDraw(); showHint('손가락으로 스퀴시 모양을 그려 보세요'); markPicks(); }
+function exitDraw() { if (!drawMode) return; drawMode = false; drawing = false; dcv.style.display = 'none'; markPicks(); }
+// 새 모양으로 바꿔요(되돌리기 되게). 사진 모양으로 바꿀 땐 전체 칠한 바탕색을 걷어서 사진이 보이게
+function applyDrawn(D) { snap(); DRAWN = D; if (D.ph && ops.some(o => o.k === 3)) ops = ops.filter(o => o.k !== 3); setShape(8); replay(); markPicks(); changed(); Hap.tick(); try { FeelAudio.play('press_foam', { strength: .5, db: -32 }); } catch (e) {} kick(); }
+const FIT_W = 2.2, FIT_H = 1.9, FIT_BOT = -.86;
+dcv.addEventListener('pointerdown', e => { e.preventDefault(); drawing = true; drawPts = [[e.clientX, e.clientY]]; try { dcv.setPointerCapture(e.pointerId); } catch (er) {} paintDraw(); });
+dcv.addEventListener('pointermove', e => { if (!drawing) return; e.preventDefault(); const l = drawPts[drawPts.length - 1]; if (Math.hypot(e.clientX - l[0], e.clientY - l[1]) > 3) { drawPts.push([e.clientX, e.clientY]); paintDraw(); } });
+const endDraw = () => { if (!drawing) return; drawing = false; const px = drawPts; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, L = 0; px.forEach((q, i) => { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); if (i) L += Math.hypot(q[0] - px[i - 1][0], q[1] - px[i - 1][1]); });
+  let r = px.length < 8 || Math.min(x1 - x0, y1 - y0) < 60 || L < 240 ? { why: '조금 더 크게, 한 바퀴 그려 보세요' } : SIL.fit(px.map(q => [q[0], -q[1]]), FIT_W, FIT_H, FIT_BOT);
+  if (r.why) { showHint(r.why); drawPts = []; paintDraw(); Hap.light(); return; } exitDraw(); applyDrawn(makeDrawn(r.poly, null)); showHint('꾹 누르면 천천히 부풀어 올라요'); };
+dcv.addEventListener('pointerup', endDraw); dcv.addEventListener('pointercancel', endDraw);
+['touchstart', 'touchmove', 'touchend'].forEach(n => dcv.addEventListener(n, ev => ev.preventDefault(), { passive: false }));
+// ---- 사진으로 만들기: 폰 사진을 골라 기기 안에서만 줄이고(긴 쪽 320) 배경과 다른 물건 모양을 찾아 부풀려요. 어디에도 올리지 않아요 ----
+const PS = 320, PV = 720, photoIn = document.createElement('input'); photoIn.type = 'file'; photoIn.accept = 'image/*'; photoIn.style.display = 'none'; document.body.appendChild(photoIn);
+function pickPhoto() { exitDraw(); if (THUMB) return; photoIn.value = ''; try { photoIn.click(); } catch (e) {} }
+photoIn.addEventListener('change', () => { const f = photoIn.files && photoIn.files[0]; if (!f) return; loadPhotoSmall(f, PV, im => frameOpen(im), () => showHint('사진을 불러오지 못했어요')); });
+// 사진을 크게 띄우고 찾은 물건 둘레를 점선으로 보여 줘요: 이대로 만들기 / 직접 따라 그리기 / 다시 고르기. 못 찾으면 바로 따라 그리기로 열어요
+// 폰 앱이면 기기의 '피사체 오려 내기'(아이폰 iOS 17+, 안드로이드 ML Kit)를 먼저 써요. 사진은 기기 밖으로 안 나가요
+const FM = 160, RIM = '#e6ebee', frc = $('frc'), frg = frc.getContext('2d'); let FR = null, frJob = 0;
+function cutPlugin() { try { const C = (P0 && P0.Capacitor) || window.Capacitor; if (!C || !C.isNativePlatform || !C.isNativePlatform()) return null; return (C.Plugins && C.Plugins.SlimeCutout) || (C.registerPlugin ? C.registerPlugin('SlimeCutout') : null); } catch (e) { return null; } }
+function maskPoly(K, lo) { return K && K.frac > lo && K.frac < .92 ? SIL.trace(K.m, FM) : null; }
+function frameOpen(im, auto) { /* auto = 그림판에서 직접 그린 그림: 윤곽을 찾으면 확인 화면 없이 바로 만들어요(11/26 사용자 '이미 그렸는데 왜 다시 그려') */ const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height; if (!w || !h) throw Error('size'); const k = Math.min(1, PV / Math.max(w, h)), fp = document.createElement('canvas'); fp.width = Math.max(1, Math.round(w * k)); fp.height = Math.max(1, Math.round(h * k)); fp.getContext('2d').drawImage(im, 0, 0, fp.width, fp.height);
+  let poly = null; try { poly = maskPoly(SIL.mask(fp, FM, false), .04); } catch (e) { poly = null; }
+  const job = ++frJob; FR = { fp, poly, mode: poly ? 'view' : 'trace', pts: [], drawing: false, rect: [0, 0, 1, 1] }; exitDraw(); touches.clear(); if (auto && poly && frameMake(poly) === null) return; $('frame').hidden = false; frameUI();
+  const P = cutPlugin(); if (!P) return; FR.mode = 'busy'; frameUI();
+  let fin = false; const done = np => { if (fin) return; fin = true; if (!FR || frJob !== job) return; if (np) FR.poly = np; if (auto && FR.poly && FR.mode === 'busy' && frameMake(FR.poly) === null) return; if (FR.mode === 'busy') FR.mode = FR.poly ? 'view' : 'trace'; frameUI(); }, to = setTimeout(() => done(null), 9000);
+  try { Promise.resolve(P.cutout({ image: fp.toDataURL('image/jpeg', .9) })).then(r => { clearTimeout(to); if (!r || !r.ok || typeof r.mask !== 'string') { done(null); return; } const mi = new Image(); mi.onload = () => { let np = null; try { np = maskPoly(SIL.mask(mi, FM, true), .01); } catch (e) { np = null; } done(np); }; mi.onerror = () => done(null); mi.src = r.mask; }, () => { clearTimeout(to); done(null); }); } catch (e) { clearTimeout(to); done(null); } }
+function frameClose() { frJob++; FR = null; $('frame').hidden = true; }
+const frBtns = [['이대로 만들기', () => { if (FR && FR.poly) frameMake(FR.poly); }], ['직접 따라 그리기', () => { if (!FR) return; FR.mode = 'trace'; FR.pts = []; frameUI(); }], ['다시 고르기', () => { frameClose(); pickPhoto(); }]].map(([ko, fn]) => { const b = btn('', T(ko), null, fn); $('frRow').appendChild(b); return b; });
+function frameUI() { if (!FR) return; $('frHint').textContent = T(FR.mode === 'busy' ? '물건을 찾고 있어요…' : FR.mode === 'trace' ? '손가락으로 물건 둘레를 따라 그려 주세요' : '점선 모양으로 만들어져요'); frBtns[0].disabled = !FR.poly || FR.mode === 'busy'; frBtns[1].classList.toggle('on', FR.mode === 'trace'); frameDraw(); }
+// 사진 자리: 모양 칸(FM×FM, 사진을 가운데 맞춤) ↔ 화면
+function frMap() { const fp = FR.fp, s = FM / Math.max(fp.width, fp.height), ox = (FM - fp.width * s) / 2, oy = (FM - fp.height * s) / 2, [rx, ry, rw, rh] = FR.rect; return { toS: q => [rx + (q[0] - ox) / (fp.width * s) * rw, ry + (q[1] - oy) / (fp.height * s) * rh], toM: (x, y) => [ox + clamp((x - rx) / rw, 0, 1) * fp.width * s, oy + clamp((y - ry) / rh, 0, 1) * fp.height * s] }; }
+function frameDraw() { if (!FR) return; const d = Math.min(2, devicePixelRatio || 1), cw = frc.clientWidth, ch = frc.clientHeight; if (frc.width !== Math.round(cw * d) || frc.height !== Math.round(ch * d)) { frc.width = Math.round(cw * d); frc.height = Math.round(ch * d); }
+  const g = frg, fp = FR.fp, k = Math.min((cw - 8) / fp.width, (ch - 8) / fp.height), rw = fp.width * k, rh = fp.height * k; FR.rect = [(cw - rw) / 2, (ch - rh) / 2, rw, rh]; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, cw, ch); g.drawImage(fp, FR.rect[0], FR.rect[1], rw, rh);
+  const mp = frMap(), line = (pts, closed) => { g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); if (closed) g.closePath(); };
+  g.lineCap = g.lineJoin = 'round';
+  if (FR.mode !== 'trace' && FR.poly) { const sp = SIL.smooth(SIL.resample(FR.poly, 160), 2).map(mp.toS); g.save(); g.beginPath(); g.rect(FR.rect[0], FR.rect[1], rw, rh); sp.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.fillStyle = 'rgba(255,247,251,.55)'; g.fill('evenodd'); g.restore();
+    line(sp, true); g.strokeStyle = '#fff'; g.lineWidth = 6; g.stroke(); g.setLineDash([9, 7]); g.strokeStyle = '#ae387e'; g.lineWidth = 3; g.stroke(); g.setLineDash([]); }
+  if (FR.mode === 'trace' && FR.pts.length > 1) { line(FR.pts, !FR.drawing); g.strokeStyle = '#fff'; g.lineWidth = 9; g.stroke(); g.strokeStyle = '#ff7fbf'; g.lineWidth = 5; g.stroke(); } }
+frc.addEventListener('pointerdown', e => { if (!FR || FR.mode !== 'trace') return; e.preventDefault(); FR.drawing = true; const R = frc.getBoundingClientRect(); FR.pts = [[e.clientX - R.left, e.clientY - R.top]]; try { frc.setPointerCapture(e.pointerId); } catch (er) {} frameDraw(); });
+frc.addEventListener('pointermove', e => { if (!FR || !FR.drawing) return; e.preventDefault(); const R = frc.getBoundingClientRect(), x = e.clientX - R.left, y = e.clientY - R.top, l = FR.pts[FR.pts.length - 1]; if (Math.hypot(x - l[0], y - l[1]) > 3) { FR.pts.push([x, y]); frameDraw(); } });
+const frEnd = () => { if (!FR || !FR.drawing) return; FR.drawing = false; const px = FR.pts; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, L = 0; px.forEach((q, i) => { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); if (i) L += Math.hypot(q[0] - px[i - 1][0], q[1] - px[i - 1][1]); });
+  let why = px.length < 8 || Math.min(x1 - x0, y1 - y0) < 50 || L < 200 ? '조금 더 크게, 한 바퀴 그려 보세요' : null; if (!why) { const mp = frMap(); why = frameMake(px.map(q => mp.toM(q[0], q[1])), true); }
+  if (why && FR) { $('frHint').textContent = T(why); FR.pts = []; frameDraw(); Hap.light(); } };
+frc.addEventListener('pointerup', frEnd); frc.addEventListener('pointercancel', frEnd);
+['touchstart', 'touchmove', 'touchend'].forEach(n => frc.addEventListener(n, ev => ev.preventDefault(), { passive: false }));
+// 모양 만들기: 물건 윤곽(subj, 모양 칸 점)을 투명 레진 테두리만큼 살짝 넓혀 부풀리고, 사진은 물건 윤곽 안에만(바깥 테두리는 맑은 레진 색) 입혀요
+function frameMake(subj, traced) { const fp = FR.fp, w = fp.width, h = fp.height, s = FM / Math.max(w, h), ox = (FM - w * s) / 2, oy = (FM - h * s) / 2;
+  const sm = SIL.smooth(SIL.resample(subj, 200), 2); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; sm.forEach(q => { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); });
+  const pad = Math.max(1.5, Math.max(x1 - x0, y1 - y0) * (traced ? .012 : .028)), mc = document.createElement('canvas'); mc.width = mc.height = FM; const mg = mc.getContext('2d', { willReadFrequently: true }); mg.beginPath(); sm.forEach((q, i) => i ? mg.lineTo(q[0], q[1]) : mg.moveTo(q[0], q[1])); mg.closePath(); mg.fillStyle = mg.strokeStyle = '#000'; mg.lineJoin = 'round'; mg.lineWidth = pad * 2; mg.fill(); mg.stroke();
+  const id = mg.getImageData(0, 0, FM, FM).data, m = new Uint8Array(FM * FM); for (let i = 0; i < m.length; i++) m[i] = id[i * 4 + 3] > 127 ? 1 : 0;
+  const out = SIL.trace(m, FM); let r = out ? SIL.fit(out.map(q => [q[0], -q[1]]), FIT_W, FIT_H, FIT_BOT, 160) : null; if (!r || r.why) r = SIL.fit(sm.map(q => [q[0], -q[1]]), FIT_W, FIT_H, FIT_BOT, 160); if (r.why) return r.why;
+  const c = document.createElement('canvas'); c.width = c.height = PS; const g = c.getContext('2d'), k = PS / FM, sp = new Path2D(); sm.forEach((q, i) => i ? sp.lineTo(q[0] * k, q[1] * k) : sp.moveTo(q[0] * k, q[1] * k)); sp.closePath();
+  const a = document.createElement('canvas'); a.width = a.height = PS; const ag = a.getContext('2d'); ag.clip(sp); ag.drawImage(fp, ox * k, oy * k, w * s * k, h * s * k); /* 물건만 오린 사진 */
+  // 투명 레진 테두리: 물건 가장자리 색을 바깥으로 번지게 깔고 맑은 회백색을 얹어요(속이 비치는 레진처럼). 그 위에 또렷한 물건 사진
+  g.fillStyle = RIM; g.fillRect(0, 0, PS, PS); const R2 = Math.ceil(pad * k * 1.6) + 2; for (let rr = R2; rr >= 1; rr -= Math.max(1, rr / 3 | 0)) for (let t = 0; t < 8; t++) g.drawImage(a, Math.round(Math.cos(t * .785) * rr), Math.round(Math.sin(t * .785) * rr));
+  g.fillStyle = 'rgba(236,241,244,.58)'; g.fillRect(0, 0, PS, PS); g.drawImage(a, 0, 0);
+  g.lineWidth = 1.4; g.strokeStyle = 'rgba(255,255,255,.4)'; g.stroke(sp); /* 사진 테두리 계단을 살짝 풀어요 */
+  const A = 1 / (r.k * FM); frameClose(); applyDrawn(makeDrawn(r.poly, { src: c.toDataURL('image/jpeg', .72), A, Bx: r.cx / FM, By: 1 + r.y0 / FM - r.bot * A })); setTab('play'); showHint('꾹 누르면 천천히 부풀어 올라요'); return null; }
+// 토핑을 칠판(6면)에 납작한 그림으로 찍어요: 왁스 속에서도 보이게(왁스 만들기는 바꾸지 않아요)
+function bakeParts() { const S = SH(shapeI), rnd0 = i => { const x = Math.sin(i * 91.7 + 3.1) * 43758.5; return x - Math.floor(x); };
+  const glyph = (t, i) => g => { g.globalCompositeOperation = 'source-over'; g.lineJoin = g.lineCap = 'round';
+    const id = PART_TYPES[t] && PART_TYPES[t].id, dot = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fill(); };
+    if (id === 'sprinkle') { for (let k = 0; k < 9; k++) { const a = rnd0(i * 9 + k) * 6.28, r = .03 + rnd0(i * 9 + k + 50) * .13, x = Math.cos(a) * r, y = Math.sin(a) * r, b = rnd0(i * 9 + k + 99) * 6.28; g.strokeStyle = SPR_C[k % SPR_C.length]; g.lineWidth = .036; g.beginPath(); g.moveTo(x - Math.cos(b) * .03, y - Math.sin(b) * .03); g.lineTo(x + Math.cos(b) * .03, y + Math.sin(b) * .03); g.stroke(); } }
+    else if (id === 'star') { g.fillStyle = '#f5c75c'; g.beginPath(); for (let k = 0; k < 10; k++) { const a = k / 10 * 6.2832 - Math.PI / 2, r = k % 2 ? .066 : .13; g.lineTo(Math.cos(a) * r, -Math.sin(a) * r); } g.closePath(); g.fill(); }
+    else if (id === 'heart') { g.fillStyle = '#ef7d97'; g.beginPath(); g.moveTo(0, -.1); g.bezierCurveTo(-.15, .0, -.09, .12, 0, .05); g.bezierCurveTo(.09, .12, .15, .0, 0, -.1); g.fill(); }
+    else if (id === 'pearl') { dot(0, 0, .056, '#efe4da'); dot(-.016, .018, .02, '#ffffff'); }
+    else if (id === 'cream') { dot(0, 0, .13, '#fff6ea'); g.strokeStyle = '#efe2d2'; g.lineWidth = .014; g.beginPath(); for (let k = 0; k < 40; k++) { const a = k * .45, r = .11 * (1 - k / 44); g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.stroke(); }
+    else if (id === 'bow') { g.fillStyle = '#f390b2'; g.beginPath(); g.ellipse(-.1, 0, .09, .06, 0, 0, 6.2832); g.ellipse(.1, 0, .09, .06, 0, 0, 6.2832); g.fill(); dot(0, 0, .03, '#ee86aa'); }
+    else if (id === 'berry') { dot(0, 0, .09, '#e2475e'); for (let k = 0; k < 7; k++) dot(Math.cos(k) * .05, Math.sin(k * 1.7) * .05, .008, '#f7e0a0'); }
+    else { for (let k = 0; k < 14; k++) dot((rnd0(i * 14 + k) - .5) * .22, (rnd0(i * 14 + k + 7) - .5) * .22, .012, '#ffffff'); } };
+  parts.forEach((p, i) => { let [x, y, z] = p.q; x *= EXT.x; y *= EXT.y; z *= EXT.z; const l = len3(x, y, z) || 1; x /= l; y /= l; z /= l; const r = surfR(S, x, y, z), s = p.s || 1;
+    stamp(x * r, y * r, z * r, .2 * s, g => { g.rotate(p.r || 0); g.scale(s, s); glyph(p.t, i)(g); }); }); }
+// ---- 왁뿌 하러 가기: 지금 스퀴시(모양·칠한 그림·얼굴·볼록 그림·사진·마무리)를 왁스 만들기로 넘겨요(토핑은 왁스 속에 못 들어가요) ----
+const WAXKEY = 'customsquishy-wax';
+function toWax() { if (THUMB) return; saveDraft(); if (relPend) relFlush(performance.now());
+  const rec = { v: 1, ...shapeRec(), f: finishI, b: baseHex, t: Date.now() }; let hsrc = null;
+  if (uRel.value > 0) { const c = document.createElement('canvas'); c.width = RS * 3; c.height = RS * 2; const g = c.getContext('2d'), im = g.createImageData(RS * 3, RS * 2);
+    for (let f = 0; f < 6; f++) { const D = relData[f / 3 | 0], ch = f % 3, ox = (f % 3) * RS, oy = (f / 3 | 0) * RS; for (let y = 0; y < RS; y++) { const sr = (RS - 1 - y) * RS; for (let x = 0; x < RS; x++) { const v = D[(sr + x) * 4 + ch], o = ((oy + y) * RS * 3 + ox + x) * 4; im.data[o] = im.data[o + 1] = im.data[o + 2] = v; im.data[o + 3] = 255; } } }
+    g.putImageData(im, 0, 0); hsrc = c.toDataURL('image/png'); }
+  const keep = parts.length ? tiles.map(t => { const k = document.createElement('canvas'); k.width = k.height = TS; k.getContext('2d').drawImage(t.c, 0, 0); return k; }) : null; if (keep) bakeParts(); /* 토핑도 왁스 속 무늬로 같이 넘겨요(넘긴 뒤 칠판은 그대로 되돌려요) */
+  for (const sz of [512, 384, 256]) { const c = document.createElement('canvas'); c.width = sz * 3; c.height = sz * 2; const g = c.getContext('2d'); tiles.forEach((t, f) => g.drawImage(t.c, (f % 3) * sz, (f / 3 | 0) * sz, sz, sz));
+    rec.img = c.toDataURL('image/png'); rec.h = sz === 256 ? null : hsrc; try { localStorage.setItem(WAXKEY, JSON.stringify(rec)); break; } catch (e) { try { localStorage.removeItem(WAXKEY); } catch (er) {} } }
+  if (keep) tiles.forEach((t, f) => { t.g.setTransform(1, 0, 0, 1, 0, 0); t.g.globalCompositeOperation = 'copy'; t.g.drawImage(keep[f], 0, 0); t.g.globalCompositeOperation = 'source-over'; t.dirty = true; });
+  Hap.tick(); const url = 'waxdip3d.html?from=custom'; try { if (P0 && P0.openBall) { try { P0.ToyCount && P0.ToyCount.flush(); } catch (e) {} P0.openBall(url); return; } } catch (e) {} location.href = url; }
+
+// ---- 되돌리기(최근 40번) ----
+const undoStack = [];
+function snap() { undoStack.push({ ops: ops.slice(), parts: parts.map(p => ({ ...p })), shape: shapeI, dr: DRAWN, finish: finishI, id: curId, dirty }); if (undoStack.length > 40) undoStack.shift(); }
+function undo() { touches.forEach((t, id) => { if (t.paint) touches.delete(id); }); /* 다른 손가락이 칠하던 줄은 여기서 멈춰요 */ const s = undoStack.pop(); if (!s) return; ops = s.ops; parts = s.parts; selPart = -1; curId = s.id;  if (s.shape !== shapeI || (s.shape === 8 && s.dr !== DRAWN)) { if (s.dr) DRAWN = s.dr; setShape(s.shape); } if (s.finish !== finishI) applyFinish(s.finish); replay(); rebuildParts(); markPicks(); changed(); dirty = !!s.dirty; Hap.tick(); }
+
+// ---- 손가락 ----
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), touches = new Map(), bg = new Map();
+let squash = 0, lastTouch = 0, need = true;
+function rayAt(e) { const r = cv.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); }
+function hitBodyAt(e) { rayAt(e); const h = ray.intersectObject(hitBody, false)[0]; return h ? hitBody.worldToLocal(h.point.clone()) : null; }
+function hitPartAt(e) { rayAt(e); let best = null; partMeshes.forEach((m, ti) => { if (!m.count) return; m.computeBoundingSphere(); const h = ray.intersectObject(m, false)[0]; if (h && (!best || h.distance < best.d)) best = { d: h.distance, ti, slot: h.instanceId }; });
+  if (!best) return -1; return parts.findIndex(p => p.t === best.ti && p.slot === best.slot); }
+const localUp = () => { const u = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion), q = new THREE.Quaternion(); ROT.getWorldQuaternion(q); return u.applyQuaternion(q.invert()); };
+const q3 = p => [Math.round(p.x * 512) / 512, Math.round(p.y * 512) / 512, Math.round(p.z * 512) / 512];
+function pickFace(i) { faceI = i; decoMode = 'face'; const f = curFace(); snap();
+  if (i < 0) { if (f) ops.push({ k: 4, i: -1 }); }
+  else if (f) ops.push({ k: 4, i, p: f.p, u: f.u, s: f.s });
+  else { // 처음 고르면 보이는 앞쪽 가운데에 바로 붙여요
+    const r = cv.getBoundingClientRect(), y = THUMB ? r.height * .5 : (viewTop + viewBot) / 2 - (viewBot - viewTop) * .06, S = SH(shapeI); let sx = r.left + r.width / 2, sy = r.top + y;
+    if (S.fc) { const v = new THREE.Vector3(S.fc[0], S.fc[1] + .08, EXT.z); ROT.localToWorld(v); v.project(camera); sx = r.left + (v.x * .5 + .5) * r.width; sy = r.top + (1 - (v.y * .5 + .5)) * r.height; } // 그린 모양: 몸통 가운데(귀 사이 오목한 곳 말고)
+    const p = hitBodyAt({ clientX: sx, clientY: sy });
+    if (p) { const u = localUp(); ops.push({ k: 4, i, p: q3(p), u: [+u.x.toFixed(3), +u.y.toFixed(3), +u.z.toFixed(3)], s: faceScale() }); } }
+  replay(); markPicks(); changed(); Hap.tick(); kick(); }
+const faceScale = () => clamp(Math.min(EXT.x, EXT.y * 1.15) * 1.12, .85, 1.3);
+function addPart(p) { if (parts.length >= MAXP) { const r = $('pDeco'); r.classList.remove('shake'); void r.offsetWidth; r.classList.add('shake'); Hap.light(); return; } snap(); const q = [p.x / EXT.x, p.y / EXT.y, p.z / EXT.z], l = len3(...q); const np = { t: partI, q: q.map(v => Math.round(v / l * 1000) / 1000), r: Math.random() * 6.2832, s: 1.15 };
+  anchorPart(np); parts.push(np); selPart = -1; rebuildParts(); changed(); Hap.tick(); try { FeelAudio.play('press_foam', { strength: .35, db: -36 }); } catch (e) {} }
+function removeSel() { if (selPart < 0 || !parts[selPart]) return; snap(); parts.splice(selPart, 1); selPart = -1; rebuildParts(); markPicks(); changed(); Hap.tick(); }
+// 손가락 규칙: 몸통 위 한 손가락 = 칠하기·붙이기(꾸미기에선 톡 눌러야 붙고, 밀면 돌아가요), 빈 곳 = 돌리기, 두 손가락 = 돌리기·확대(칠하던 줄은 취소)
+const DRAG_PX = 9;
+function addBg(id, x, y, moved) { bg.set(id, { x, y, x0: x, y0: y, t0: performance.now(), moved: !!moved }); if (bg.size === 2) { const [a, b] = [...bg.values()]; ORB.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: CAM.zoom }; } }
+function cancelEdits() { // 칠하던 줄은 지우고(그 줄 직전으로), 나머지 손가락은 돌리기 손가락으로 바꿔요
+  let undoPaint = false; touches.forEach((t, id) => { if (t.paint) { undoPaint = true; ops = ops.filter(o => !t.ops.includes(o)); } if (t.kind === 'part' && t.moved) changed(); addBg(id, t.x, t.y, true); });
+  if (undoPaint) { undoStack.pop(); replay(); } touches.clear(); }
+cv.addEventListener('pointerdown', e => { if (!alive) return; e.preventDefault(); lastTouch = performance.now(); try { cv.setPointerCapture(e.pointerId); } catch (er) {} kick();
+  const editing = tab === 'paint' || tab === 'deco', x = e.clientX, y = e.clientY;
+  if (editing && (touches.size || bg.size)) { cancelEdits(); addBg(e.pointerId, x, y); return; }
+  if (tab === 'deco' && decoMode === 'part') { const pi = hitPartAt(e); if (pi >= 0) { selPart = pi; selT = performance.now(); markPicks(); rebuildParts(); touches.set(e.pointerId, { kind: 'part', idx: pi, x, y, x0: x, y0: y, t0: performance.now(), moved: false }); return; } }
+  const p = bg.size ? null : hitBodyAt(e);
+  if (!p || touches.size >= 3) { addBg(e.pointerId, x, y); return; }
+  $('hint').style.opacity = 0;
+  if (tab === 'paint') { if (tool === 'fill') { snap(); ops.push({ k: 3, c: colorI }); replay(); changed(); Hap.light(); feel(e, { strength: .4 }); touches.set(e.pointerId, { kind: 'done', x, y }); return; }
+    snap(); const op = { k: tool === 'sp' ? 1 : tool === 'er' ? 2 : 0, c: colorI, z: tool === 'b1' ? 1 : 0, p: [q3(p)] }; ops.push(op); drawStroke(op); touches.set(e.pointerId, { paint: op, ops: [op], last: p, x, y }); feel(e, { strength: .3 }); Hap.light(); kick(); return; }
+  if (tab === 'deco') { touches.set(e.pointerId, { kind: 'tap', hp: p, x, y, x0: x, y0: y, t0: performance.now() }); return; }
+  touches.set(e.pointerId, { p, x, y, pressure: Math.max(0, (e.pressure - .5) * 2), t0: performance.now() }); feel(e, { strength: .7 }); Hap.light(); });
+cv.addEventListener('pointermove', e => { const t = touches.get(e.pointerId), b = bg.get(e.pointerId); if (!t && !b) return; e.preventDefault(); lastTouch = performance.now();
+  if (b) { const dx = e.clientX - b.x, dy = e.clientY - b.y; b.x = e.clientX; b.y = e.clientY; if (Math.hypot(b.x - b.x0, b.y - b.y0) > DRAG_PX) b.moved = true;
+    if (bg.size >= 2 && ORB.pinch) { const [a, c] = [...bg.values()]; CAM.zoom = clamp(ORB.pinch.z * Math.hypot(a.x - c.x, a.y - c.y) / Math.max(20, ORB.pinch.d), .7, 2); placeCam(); need = true; }
+    else { ORB.yaw += dx * .009; ORB.pitch = clamp(ORB.pitch + dy * .007, -1.25, 1.25); ORB.vy = dx * .009 * 60; ORB.vp = dy * .007 * 60; applyRot(); need = true; } kick(); return; }
+  t.x = e.clientX; t.y = e.clientY;
+  if (t.kind === 'done') return;
+  if (t.kind === 'tap') { if (Math.hypot(t.x - t.x0, t.y - t.y0) > DRAG_PX) { touches.delete(e.pointerId); addBg(e.pointerId, t.x0, t.y0, true); bg.get(e.pointerId).x = t.x; bg.get(e.pointerId).y = t.y; ORB.yaw += (t.x - t.x0) * .009; ORB.pitch = clamp(ORB.pitch + (t.y - t.y0) * .007, -1.25, 1.25); applyRot(); need = true; kick(); } return; }
+  if (t.kind === 'part') { if (!t.moved && Math.hypot(t.x - t.x0, t.y - t.y0) > DRAG_PX) { t.moved = true; snap(); }
+    if (t.moved) { const p = hitBodyAt(e), pp = parts[t.idx]; if (p && pp) { const q = [p.x / EXT.x, p.y / EXT.y, p.z / EXT.z], l = len3(...q); pp.q = q.map(v => Math.round(v / l * 1000) / 1000); anchorPart(pp); placePartMatrices(performance.now()); need = true; kick(); } } return; }
+  if (t.paint) { const p = hitBodyAt(e); if (!p) { t.lost = true; return; } const l = t.last; if (t.lost || p.distanceTo(l) > .6) { // 몸통 밖으로 나갔다 오면 새 줄로
+      t.lost = false; const op = { ...t.paint, p: [q3(p)] }; ops.push(op); t.ops.push(op); t.paint = op; drawStroke(op); t.last = p; kick(); return; }
+    if (p.distanceTo(l) < Math.max(spacingOf(t.paint) * .9, .02)) return; const a = t.paint.p[t.paint.p.length - 1], q = q3(p); t.paint.p.push(q); segment(t.paint, a, q); t.last = p; feel(e); kick(); return; }
+  t.pressure = Math.max(0, (e.pressure - .5) * 2); const p = hitBodyAt(e); if (p) { t.p = p; feel(e); } });
+const up = e => { const t = touches.get(e.pointerId), b = bg.get(e.pointerId); lastTouch = performance.now();
+  if (b) { bg.delete(e.pointerId); if (bg.size < 2) ORB.pinch = null; const now = performance.now();
+    if (!b.moved && now - b.t0 < 260 && e.type === 'pointerup') { if (now - ORB.lastTap < 320) { ORB.yaw = -.32; ORB.pitch = 0; ORB.vy = ORB.vp = 0; CAM.zoom = 1; applyRot(); placeCam(); } ORB.lastTap = now; if (tab === 'deco' && selPart >= 0) { selPart = -1; markPicks(); rebuildParts(); } }
+    kick(); return; }
+  if (!t) return; touches.delete(e.pointerId); const ok = e.type === 'pointerup';
+  if (t.kind === 'part') { if (t.moved) { changed(); Hap.tick(); } else if (ok && performance.now() - t.t0 > 520) { selPart = t.idx; removeSel(); } kick(); return; } // 움직이지 않고 꾹 누르면 지워요
+  if (t.kind === 'tap') { if (!ok) return; if (decoMode === 'face') { const f = curFace(), i = f ? f.i : faceI; if (i < 0) return; const u = localUp(); snap(); ops.push({ k: 4, i, p: q3(t.hp), u: [+u.x.toFixed(3), +u.y.toFixed(3), +u.z.toFixed(3)], s: faceScale() }); faceI = i; replay(); markPicks(); changed(); Hap.tick(); }
+    else if (decoMode === 'photo') moveSticker(t.hp); else addPart(t.hp); kick(); return; }
+  if (t.paint) { changed(); feel(e); return; } if (t.p) feel(e); kick(); };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
+['touchstart', 'touchmove', 'touchend'].forEach(n => cv.addEventListener(n, ev => ev.preventDefault(), { passive: false }));
+['contextmenu', 'selectstart', 'gesturestart', 'dblclick'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+const letGo = () => { touches.clear(); bg.clear(); ORB.pinch = null; try { FeelAudio.stop(); FeelAudio.pressure(null); } catch (e) {} }; addEventListener('blur', letGo);
+document.addEventListener('visibilitychange', () => { letGo(); if (document.hidden) saveDraft(); });
+addEventListener('pagehide', () => saveDraft());
+
+// ---- 눌림: 손끝 자리만 폭 꺼지고(옆은 아주 조금만 불룩), 놓으면 톡 → 쭈욱 천천히 ----
+const FP = .78;
+function footprint(t) { if (t.at && t.at.distanceToSquared(t.p) < .0002) return; t.at = t.p.clone(); t.dent ||= new Float32Array(N); t.rim ||= new Float32Array(N); if (t.dent.length !== N) { t.dent = new Float32Array(N); t.rim = new Float32Array(N); }
+  // 손끝 아래 부드러운 바깥 방향(가장 가까운 점의 softN)
+  let bi = 0, bd = 1e9; for (let i = 0, j = 0; i < N; i += 3, j += 9) { const dx = rest[j] - t.p.x, dy = rest[j + 1] - t.p.y, dz = rest[j + 2] - t.p.z, d = dx * dx + dy * dy + dz * dz; if (d < bd) { bd = d; bi = i; } }
+  const n = new THREE.Vector3(softN[bi * 3], softN[bi * 3 + 1], softN[bi * 3 + 2]).normalize(), tx = new THREE.Vector3(0, 1, 0).cross(n); if (tx.lengthSq() < .01) tx.set(1, 0, 0).addScaledVector(n, -n.x); tx.normalize(); const ty = n.clone().cross(tx).normalize();
+  let inside = 0, outside = 0;
+  for (let i = 0, j = 0; i < N; i++, j += 3) { const dx = rest[j] - t.p.x, dy = rest[j + 1] - t.p.y, dz = rest[j + 2] - t.p.z;
+    const x = (dx * tx.x + dy * tx.y + dz * tx.z) / (.82 * FP), y = (dx * ty.x + dy * ty.y + dz * ty.z) / (1.0 * FP), z = (dx * n.x + dy * n.y + dz * n.z) / FP, r2 = x * x + y * y + z * z * 1.6;
+    if (r2 >= 1.44) { t.dent[i] = t.rim[i] = 0; continue; } const fade = 1 - r2 / 1.44, d = Math.exp(-r2 / .105) * fade * fade, b = r2 * Math.exp(-r2 / .32) * fade * fade; t.dent[i] = d; t.rim[i] = b; inside += d * area[i]; outside += b * area[i]; }
+  t.balance = outside > 1e-6 ? inside / outside : 0; }
+const riseK = a => a < .08 ? 2.8 : Math.max(.2, .6 * Math.exp(-(a - .08) / 2.5)); // 말랑이와 같은 곡선: 놓자마자 20%쯤 톡, 그다음 점점 천천히
+let deepT = 0;
+function stepSquish(dt, now) { fresh.fill(0); let press = 0, any = false;
+  touches.forEach(t => { if (!t.p) return; any = true; footprint(t); const hold = Math.max(0, (now - t.t0) / 1000), depth = .07 + .07 * (1 - Math.exp(-hold * 2.2)); press = Math.max(press, depth);
+    const sq = (.24 + .26 * (1 - Math.exp(-hold * 1.5))) * (1 + .22 * (t.pressure || 0)); for (let i = 0; i < N; i++) if (t.dent[i] || t.rim[i]) fresh[i] += sq * (t.dent[i] - t.rim[i] * t.balance * .22);
+    if (hold > .3 && !t.deep) { t.deep = true; try { FeelAudio.play('press_foam', { strength: .9, db: -30, rate: .9 }); } catch (e) {} Hap.light(); } });
+  let moved = false;
+  for (let i = 0, j = 0; i < N; i++, j += 3) { const f = fresh[i];
+    if (f > .004 && Math.min(.5, f) >= mem[i] * .92) { age[i] = 0; held[i] = Math.min(1, held[i] + dt / 2.4); mem[i] = Math.max(mem[i], Math.min(.5, f)); }
+    else if (f > .004) { age[i] += dt; const k = 1.35 * riseK(age[i]) * rise[i] / (1 + .6 * held[i]); mem[i] = Math.max(mem[i] * Math.exp(-dt * k), f); } // 손가락이 지나간 자리도 천천히
+    else if (f < -.004) { age[i] = 0; mem[i] = Math.max(-.08, Math.min(mem[i], f)); }
+    else if (mem[i] !== 0) { age[i] += dt; const k = 1.35 * riseK(age[i]) * rise[i] / (1 + .6 * held[i]); mem[i] *= Math.exp(-dt * k); if (Math.abs(mem[i]) < .004) { mem[i] = 0; held[i] = 0; } }
+    let nd = disp[i] + (mem[i] - disp[i]) * Math.min(1, dt * 14); if (!mem[i] && Math.abs(nd) < .001) nd = 0; if (nd === disp[i]) continue; disp[i] = nd; moved = true;
+    P[j] = rest[j] - softN[j] * nd; P[j + 1] = rest[j + 1] - softN[j + 1] * nd; P[j + 2] = rest[j + 2] - softN[j + 2] * nd; }
+  if (moved) { updateNormals(); pos.needsUpdate = true; geo.attributes.normal.needsUpdate = true; if (parts.length) placePartMatrices(now); }
+  try { FeelAudio.pressure(press ? Math.min(1, press / .14) : null); } catch (e) {}
+  const st = press ? .03 + .07 * Math.max(0, (press - .07) / .07) : 0; squash += (st - squash) * (1 - Math.exp(-dt * (press ? 9 : 1.1))); if (!press && squash < .0001) squash = 0;
+  const wide = 1 / Math.sqrt(1 - squash), fl = SQG.userData.floor ?? minY; SQG.scale.set(wide, 1 - squash, wide); SQG.position.y = fl * squash; shadow.scale.x = SH(shapeI).ext[0] * 2.5 * wide;
+  return moved || any || squash > 0; }
+
+// ---- 저장: 그린 기록(숫자 몇 개)·토핑·마무리·작은 사진. 한 칸 4만 자, 모두 60만 자 안에서 ----
+const KEY = 'customsquishy-v1', DRAFT = 'customsquishy-draft', MAXITEMS = 12, ITEM_CAP = 48000, TOTAL_CAP = 600000;
+function encOps(list, every = 1) { return list.map(o => { if (o.k === 5) return [5, o.src]; if (o.k === 6) { const a = [6, o.src, ...o.p.map(v => Math.round(v * 512)), ...o.u.map(v => Math.round(v * 100)), Math.round(o.s * 100), Math.round(o.r * 100)]; if (o.c) a.push(o.c); return a; } /* 끝에 오린 윤곽(옛 기록에는 없어요) */ if (o.k === 3) return [3, o.c]; if (o.k === 4) return o.i < 0 ? [4, -1] : [4, o.i, ...o.p.map(v => Math.round(v * 512)), ...o.u.map(v => Math.round(v * 100)), Math.round((o.s || 1) * 100)];
+    const out = [o.k, o.c, o.z || 0]; let px = 0, py = 0, pz = 0; o.p.forEach((q, i) => { if (every > 1 && i % every && i !== o.p.length - 1) return; const x = Math.round(q[0] * 512), y = Math.round(q[1] * 512), z = Math.round(q[2] * 512); out.push(x - px, y - py, z - pz); px = x; py = y; pz = z; }); return out; }); }
+function decOps(arr) { const out = []; if (!Array.isArray(arr)) return out; for (const a of arr) { if (!Array.isArray(a)) continue; const k = a[0] | 0;
+    if (k === 5) { if (typeof a[1] === 'string' && a[1].startsWith('data:image/jpeg')) out.push({ k: 5, src: a[1] }); }
+    else if (k === 6) { if (typeof a[1] === 'string' && a[1].startsWith('data:image/jpeg') && a[1].length < 60000 && a.length >= 10 && a.slice(2, 10).every(v => typeof v === 'number' && isFinite(v))) { const o = { k: 6, src: a[1], p: [a[2] / 512, a[3] / 512, a[4] / 512], u: [a[5] / 100, a[6] / 100, a[7] / 100], s: clamp(a[8] / 100, .3, 2.5), r: a[9] / 100 }, c = a[10]; if (Array.isArray(c) && c.length >= 24 && c.length <= 192 && !(c.length % 2) && c.every(v => Number.isInteger(v) && v >= 0 && v <= 255)) o.c = c.slice(); out.push(o); } }
+    else if (k === 3) out.push({ k: 3, c: clamp(a[1] | 0, 0, COLORS.length - 1) });
+    else if (k === 4) out.push(a[1] < 0 ? { k: 4, i: -1 } : { k: 4, i: clamp(a[1] | 0, 0, FACES.length - 1), p: [a[2] / 512, a[3] / 512, a[4] / 512], u: [a[5] / 100, a[6] / 100, a[7] / 100], s: (a[8] || 100) / 100 });
+    else if (k >= 0 && k <= 2) { const p = []; let x = 0, y = 0, z = 0; for (let i = 3; i + 2 < a.length; i += 3) { x += a[i]; y += a[i + 1]; z += a[i + 2]; p.push([x / 512, y / 512, z / 512]); } if (p.length) out.push({ k, c: clamp(a[1] | 0, 0, COLORS.length - 1), z: a[2] ? 1 : 0, p }); } } return out; }
+const encParts = () => parts.map(p => [p.t, ...p.q.map(v => Math.round(v * 1000)), Math.round(p.r * 100), Math.round((p.s || 1) * 100)]);
+const decParts = a => Array.isArray(a) ? a.filter(x => Array.isArray(x) && PART_TYPES[x[0]]).slice(0, MAXP).map(x => ({ t: x[0] | 0, q: [x[1] / 1000, x[2] / 1000, x[3] / 1000], r: (x[4] || 0) / 100, s: (x[5] || 100) / 100 })) : [];
+// 그린 모양·사진 모양은 윤곽 점(천분의 일 단위)과 작은 사진을 같이 담아요
+function shapeRec() { const S = SH(shapeI), r = { s: S.id }; if (S.poly) { r.g = []; S.poly.forEach(q => r.g.push(Math.round(q[0] * 1000), Math.round(q[1] * 1000))); if (S.ph) r.ph = [S.ph.src, +S.ph.A.toFixed(6), +S.ph.Bx.toFixed(5), +S.ph.By.toFixed(5)]; } return r; }
+function drawnOf(r) { if (!r || r.s !== 'draw' || !Array.isArray(r.g) || r.g.length < 32 || r.g.length > 800 || r.g.length % 2) return null; const poly = [];
+  for (let i = 0; i < r.g.length; i += 2) { const x = r.g[i] / 1000, y = r.g[i + 1] / 1000; if (!isFinite(x) || !isFinite(y) || Math.abs(x) > 2 || Math.abs(y) > 2) return null; poly.push([x, y]); }
+  if (SIL.selfX(poly) || Math.abs(SIL.area(poly)) < .2) return null; let ph = null; const a = r.ph; if (Array.isArray(a) && typeof a[0] === 'string' && a[0].startsWith('data:image/') && [a[1], a[2], a[3]].every(v => typeof v === 'number' && isFinite(v))) ph = { src: a[0], A: a[1], Bx: a[2], By: a[3] };
+  try { return makeDrawn(poly, ph); } catch (e) { return null; } }
+function shapeIndexOf(r) { if (r && r.s === 'draw') { const D = drawnOf(r); if (D) { DRAWN = D; return 8; } return 0; } return Math.max(0, SHAPES.findIndex(S => S.id === (r && r.s))); }
+function stateRec(every) { return { ...shapeRec(), f: finishI, o: encOps(ops, every), p: encParts() }; }
+function loadRec(r) { if (!r) return; snap(); const si = shapeIndexOf(r); ops = decOps(r.o); parts = decParts(r.p); applyFinish(clamp(r.f | 0, 0, FINISH.length - 1)); setShape(si); replay(); rebuildParts(); markPicks(); curId = typeof r.id === 'string' ? r.id : null; dirty = false; }
+let draftT = 0; function changed(soft) { need = true; kick(); if (THUMB) return; if (!soft) dirty = true; clearTimeout(draftT); draftT = setTimeout(saveDraft, soft ? 400 : 900); }
+function saveDraft() { if (THUMB) return; try { const r = fitRec(150000); r.tab = tab; r.id = curId; r.d = dirty ? 1 : 0; const s = JSON.stringify(r); localStorage.setItem(DRAFT, s); } catch (e) {} }
+window.__csSave = saveDraft;
+function readShelf() { try { const a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a.filter(x => x && typeof x.id === 'string') : []; } catch (e) { return null; } }
+function snapThumb() { // 지금 모습을 작은 사진으로(버튼 없이, 스퀴시만)
+  const prevOff = CAM.off, prevD = CAM.d, prevZ = CAM.zoom, pY = ORB.yaw, pP = ORB.pitch, w = cv.width, h = cv.height; CAM.off = 0; CAM.zoom = 1; ORB.yaw = -.32; ORB.pitch = 0; applyRot(); placeCam(); renderer.render(scene, camera);
+  const c = document.createElement('canvas'); c.width = c.height = 132; const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 0, 132); gr.addColorStop(0, '#fcebf1'); gr.addColorStop(1, '#f1d6e1'); g.fillStyle = gr; g.fillRect(0, 0, 132, 132);
+  const cyW = new THREE.Vector3(0, (minY + maxY) / 2, 0).project(camera), cx = (cyW.x * .5 + .5) * w, cy = (1 - (cyW.y * .5 + .5)) * h; const rad = bodyR * 1.25 / (CAM.d / CAM.zoom * Math.tan(camera.fov * Math.PI / 360)) * h / 2;
+  g.drawImage(cv, cx - rad, cy - rad, rad * 2, rad * 2, 0, 0, 132, 132); CAM.off = prevOff; CAM.d = prevD; CAM.zoom = prevZ; ORB.yaw = pY; ORB.pitch = pP; applyRot(); placeCam(); need = true; kick(); return c.toDataURL('image/jpeg', .8); }
+function writeShelf(list) { const s = JSON.stringify(list); if (s.length > TOTAL_CAP) throw Error('full'); localStorage.setItem(KEY, s); }
+// 기록이 너무 길면: 점을 솎고, 그래도 크면 칠한 그림을 작은 사진(6면)으로 굳혀요(얼굴은 그대로 선으로). 저장은 늘 돼요
+function bakeOps(sz) { const fi = ops.map((o, i) => o.k === 4 ? i : -1).filter(i => i >= 0).pop(), keep = ops; ops = ops.filter(o => o.k !== 4); replay(); ops = keep;
+  const c = document.createElement('canvas'); c.width = sz * 3; c.height = sz * 2; const g = c.getContext('2d'); tiles.forEach((t, f) => { const x = (f % 3) * sz, y = (f / 3 | 0) * sz; g.fillStyle = baseHex; g.fillRect(x, y, sz, sz); g.drawImage(t.c, x, y, sz, sz); });
+  replay(); const out = [{ k: 5, src: c.toDataURL('image/jpeg', .74) }]; if (fi !== undefined && ops[fi].i >= 0) out.push(ops[fi]); return out; }
+function fitRec(cap) { for (const ev of [1, 2, 3, 4]) { const r = stateRec(ev); if (JSON.stringify(r).length < cap) return r; }
+  for (const sz of [192, 128, 96]) { const r = { ...shapeRec(), f: finishI, o: encOps(bakeOps(sz)), p: encParts() }; if (JSON.stringify(r).length < cap) return r; }
+  { const r = { ...shapeRec(), f: finishI, o: [], p: encParts() }; if (JSON.stringify(r).length < cap) return r; delete r.ph; return r; } }
+function saveToShelf(quiet) { const list = readShelf(); if (!list) { showHint('저장하지 못했어요. 기존 보관함은 그대로예요.'); return false; }
+  const at = curId ? list.findIndex(x => x.id === curId) : -1;
+  if (at < 0 && list.length >= MAXITEMS) { showHint('보관함이 가득 찼어요. 하나를 비우고 저장해 주세요.'); Hap.tick(); return false; }
+  const rec = fitRec(ITEM_CAP - 9000); rec.th = snapThumb(); rec.t = Date.now();
+  rec.id = at >= 0 ? curId : 'cs' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36); const next = list.slice(); if (at >= 0) next[at] = rec; else next.unshift(rec);
+  let total = JSON.stringify(next).length; if (total > TOTAL_CAP) { showHint('보관함이 가득 찼어요. 하나를 비우고 저장해 주세요.'); return false; }
+  try { writeShelf(next); curId = rec.id; dirty = false; saveDraft(); showHint('보관함에 소중히 담았어요'); Hap.tick(); return true; } catch (e) { showHint(e && e.message === 'full' ? '보관함이 가득 찼어요. 하나를 비우고 저장해 주세요.' : '저장하지 못했어요. 기존 보관함은 그대로예요.'); return false; } }
+// 새로 만들기·다른 것 열기 전에: 안 담긴 작업은 먼저 보관함에 담아요(꽉 차서 못 담으면 바꾸지 않아요)
+function keepWork() { if (!dirty || !(ops.length || parts.length)) return true; return saveToShelf(true); }
+function openShelf() { const list = readShelf() || [], grid = $('shelfGrid'); grid.innerHTML = '';
+  if (!list.length) { const d = document.createElement('div'); d.className = 'empty'; d.textContent = T('보관함이 비어 있어요'); d.style.gridColumn = '1 / -1'; grid.appendChild(d); }
+  list.forEach(r => { const it = document.createElement('div'); it.className = 'it'; const o = btn('open', null, T('커스텀 스퀴시'), () => { if (r.id === curId && !dirty) { closeShelf(); return; } if (!keepWork()) return; const fresh = (readShelf() || []).find(x => x.id === r.id) || r; loadRec(fresh); closeShelf(); changed(true); setTab('play'); }); const im = document.createElement('img'); im.alt = ''; if (typeof r.th === 'string' && r.th.startsWith('data:image/')) im.src = r.th; o.appendChild(im);
+    const d = btn('del', '삭제', null, b => { if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = T('확인'); setTimeout(() => { if (b.isConnected) { b.classList.remove('sure'); b.textContent = T('삭제'); } }, 2600); return; }
+      const cur = readShelf(); if (!cur) return; try { writeShelf(cur.filter(x => x.id !== r.id)); if (curId === r.id) curId = null; openShelf(); } catch (e) {} });
+    it.appendChild(o); it.appendChild(d); grid.appendChild(it); });
+  $('shelf').hidden = false; }
+function closeShelf() { $('shelf').hidden = true; }
+window.slimeBack = () => { if (!$('shelf').hidden) { closeShelf(); return true; } saveDraft(); try { if (P0 && P0.closeBall) P0.closeBall('home'); } catch (e) {} return true; };
+
+// ---- 그리기 루프: 움직일 때만 돌고, 다 멈추면 쉬어요 ----
+let last = performance.now(), rafId = 0;
+function frameLoop(now) { rafId = 0; if (!alive) return; const raw = (now - last) / 1000, dt = Math.max(0, Math.min(.05, raw)); last = now; let busy = false;
+  if (!bg.size && (Math.abs(ORB.vy) > .01 || Math.abs(ORB.vp) > .01)) { ORB.yaw += ORB.vy * dt; ORB.pitch = clamp(ORB.pitch + ORB.vp * dt, -1.25, 1.25); const k = Math.exp(-dt * 7); ORB.vy *= k; ORB.vp *= k; applyRot(); busy = true; } else if (!bg.size) { ORB.vy = ORB.vp = 0; }
+  if (Math.abs(CAM.d - CAM.td) > .002 || Math.abs(CAM.off - CAM.toff) > .3) { const k = 1 - Math.exp(-dt * 9); CAM.d += (CAM.td - CAM.d) * k; CAM.off += (CAM.toff - CAM.off) * k; placeCam(); busy = true; }
+  if (body && stepSquish(dt, now)) busy = true;
+  if (selPart >= 0 && now - selT < 1500) { placePartMatrices(now); busy = true; }
+  let up = 0; for (const t of tiles) if (t.dirty) { t.t.needsUpdate = true; t.dirty = false; up++; } if (up) busy = true; // 칠한 면만, 한 프레임에 한 번 올려요
+  if (relPend) { let painting = false; touches.forEach(t => { if (t.paint) painting = true; }); if (!painting || now - relT > 220) relFlush(now); busy = true; } // 볼록은 붓을 멈추면(칠하는 중엔 0.2초마다) 다시 만들어요
+  if (touches.size || bg.size) busy = true;
+  if (busy || need) { uNM.value.getNormalMatrix(new THREE.Matrix4().multiplyMatrices(camera.matrixWorldInverse, body.matrixWorld)); uKeyV.value.copy(sun.position).normalize().transformDirection(camera.matrixWorldInverse); ROT.getWorldQuaternion(_qL); uLD.value.copy(sun.position).normalize().applyQuaternion(_qL.invert());
+    renderer.render(scene, camera); need = false;
+    if (touches.size && raw > .042 && raw < .12) { if (++slowN > 45 && resScale > .7) { slowN = 0; resScale *= .85; resize(); } } else if (slowN) slowN--; }
+  if (busy) rafId = requestAnimationFrame(frameLoop); }
+function kick() { if (!rafId && alive) { last = performance.now(); rafId = requestAnimationFrame(frameLoop); } }
+// 번역된 글자가 단추보다 길면 글씨만 조금 줄여요(단어를 자르지 않게)
+function fitText() { const m = fitText.c ||= document.createElement('canvas').getContext('2d'); document.querySelectorAll('.tabs button,.row>.fin,#playRow button,#decoTop .word,#shelfBtn,#saveBtn').forEach(b => { b.style.fontSize = ''; const cs = getComputedStyle(b); let fs = parseFloat(cs.fontSize) || 13; const words = (b.textContent || '').split(/\s+/), room = b.clientWidth - 8; const wid = () => { m.font = `700 ${fs}px ${cs.fontFamily}`; return Math.max(...words.map(w => m.measureText(w).width)); }; for (let k = 0; k < 4 && fs > 10 && (wid() > room || b.scrollHeight > b.clientHeight + 1); k++) { fs -= 1; b.style.fontSize = fs + 'px'; } }); } // 가장 긴 낱말이 단추 안에 여유 있게 들어가게(10px 아래로는 안 줄이고 두 줄로)
+addEventListener('resize', () => { resize(); fitText(); if (drawMode) { sizeDraw(); paintDraw(); } if (FR) frameDraw(); kick(); });
+
+// ---- 시작: 하던 것 이어서(없으면 하얀 찐빵) ----
+buildUI();
+let draft = null; if (!THUMB) { try { draft = JSON.parse(localStorage.getItem(DRAFT) || 'null'); } catch (e) { draft = null; } }
+if (THUMB) { // 갤러리 사진: 분홍 곰돌이 + 얼굴 + 생크림·딸기·스프링클·진주, 보송 마무리
+  shapeI = 2; EXT.set(...SHAPES[2].ext);
+  const arc = (cx, cy, z, r, n) => Array.from({ length: n + 1 }, (_, i) => { const a = i / n * 6.2832; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r, z]; });
+  ops = [{ k: 3, c: 1 }, { k: 1, c: 0, z: 0, p: arc(0, -.3, .8, .12, 18) }, { k: 1, c: 0, z: 0, p: arc(0, -.3, .8, .05, 10) }, { k: 4, i: 1, p: [0, -.06, .86], u: [0, 1, 0], s: 1.15 }];
+  parts = [{ t: 0, q: [-.05, .74, .48], r: .4, s: 1.3 }, { t: 6, q: [.16, .78, .5], r: 1, s: 1.3 }, { t: 1, q: [-.36, .62, .58], r: .2, s: 1 }, { t: 1, q: [.42, .6, .56], r: 2.2, s: 1 }, { t: 5, q: [-.62, .78, .1], r: .5, s: .95 }];
+  ORB.yaw = -.22; ORB.pitch = .02; applyFinish(1); setShape(2); }
+else if (draft && (draft.s === 'draw' || SHAPES.some(S => S.id === draft.s))) { const si = shapeIndexOf(draft); ops = decOps(draft.o); parts = decParts(draft.p); curId = typeof draft.id === 'string' ? draft.id : null; dirty = !!draft.d; applyFinish(clamp(draft.f | 0, 0, FINISH.length - 1)); setShape(si); }
+else { applyFinish(0); setShape(0); }
+applyRot(); replay(); resize(); markPicks();
+if (!THUMB) { setTab(draft && PANEL[draft.tab] ? draft.tab : 'shape'); setTimeout(fitText, 80); try { document.fonts.ready.then(() => setTimeout(fitText, 30)); } catch (e) {} }
+kick();
+if (THUMB) { let n = 0; const go = () => { need = true; kick(); if (++n < 4) requestAnimationFrame(go); else setTimeout(() => { window.__thumbReady = true; }, 120); }; requestAnimationFrame(go); }
+else setTimeout(() => { try { renderer.compile(scene, camera); } catch (e) {} }, 400); // 토핑 재질을 미리 준비(처음 붙일 때 멈칫하지 않게)
+
+// 시험용: 상태 보기
+window.__cs = { info() { let dent = 0, bulge = 0, nz = 0; for (let i = 0; i < N; i++) { dent = Math.max(dent, disp[i]); bulge = Math.max(bulge, -disp[i]); if (disp[i]) nz++; } return { tab, shape: SH(shapeI).id, finish: FINISH[finishI].ko, ops: ops.length, parts: parts.length, dent, bulge, moving: nz, squash, verts: N, tris: TRI.length / 3, raf: !!rafId, curId, undo: undoStack.length, face: curFace() ? curFace().i : -1, base: baseHex }; },
+  draws: () => renderer.info.render.calls, sil: SIL, drawn() { const S = SH(shapeI); return S.poly ? { poly: S.poly.map(q => q.slice()), ph: S.ph ? { A: S.ph.A, Bx: S.ph.Bx, By: S.ph.By, n: S.ph.src.length } : null } : null; }, frame: () => FR ? { mode: FR.mode, poly: FR.poly, fw: FR.fp.width, fh: FR.fp.height, rect: FR.rect.slice() } : null, parts: () => parts.map(p => p.q.slice()),
+  bulk(n, k = 0) { snap(); let x = 0, y = 0, z = 1; const p = []; for (let i = 0; i < n; i++) { x = clamp(x + (Math.random() - .5) * .06, -.8, .8); y = clamp(y + (Math.random() - .5) * .06, -.6, .6); const q = this.surf(x, y, z); p.push(q3({ x: q[0], y: q[1], z: q[2] })); } ops.push({ k, c: 1 + (n % 12), z: 0, p }); replay(); changed(); kick(); return ops.length; }, project(x, y, z) { const v = new THREE.Vector3(x, y, z); ROT.localToWorld(v); v.project(camera); const r = cv.getBoundingClientRect(); return [r.left + (v.x * .5 + .5) * r.width, r.top + (1 - (v.y * .5 + .5)) * r.height]; },
+  surf(dx, dy, dz) { const S = SH(shapeI); let x = dx * EXT.x, y = dy * EXT.y, z = dz * EXT.z; const l = len3(x, y, z); x /= l; y /= l; z /= l; const r = surfR(S, x, y, z); return [x * r, y * r, z * r]; } };
+
+// ---- 앱이 닫을 때·화면이 멈출 때 ----
+let lostTimer = 0; cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!alive) return; clearTimeout(lostTimer); lostTimer = setTimeout(() => { if (!alive) return; alive = false; cancelAnimationFrame(rafId); toyFail('화면이 멈춰서 닫았어요'); }, 3000); });
+cv.addEventListener('webglcontextrestored', () => { clearTimeout(lostTimer); try { buildEnv(); } catch (e) {} tiles.forEach(t => t.t.needsUpdate = true); relTex.forEach(t => t.needsUpdate = true); need = true; kick(); });
+/* 그림판에서 넘어온 그림: 사진으로 만들기와 같은 길(물건 윤곽 찾기 → 이대로 만들기)로 열어요 */
+if (Q.get('from') === 'paint') try { const d = JSON.parse(localStorage.getItem('slime-paint-handoff') || 'null'); if (d && typeof d.flat === 'string' && d.flat.startsWith('data:image/png')) { const im = new Image(); im.onload = () => { try { frameOpen(im, true); } catch (e) { showHint('사진을 불러오지 못했어요'); } }; im.onerror = () => showHint('사진을 불러오지 못했어요'); im.src = d.flat; try { localStorage.removeItem('slime-paint-handoff'); } catch (e) {} } } catch (e) {}
+window.slimeDispose = () => { saveDraft(); alive = false; cancelAnimationFrame(rafId); clearTimeout(draftT); clearTimeout(hintT); try { FeelAudio.stop(); FeelAudio.pressure(null); } catch (e) {}
+  scene.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); tiles.forEach(t => t.t.dispose()); relTex.forEach(t => t.dispose()); noiseTex.dispose(); shTex.dispose(); if (scene.environment) scene.environment.dispose(); renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) {} };
+</script>
+<script src="emoji-art.js"></script>
+</body>
+</html>

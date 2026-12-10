@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
+<title>SLIME LAB</title>
+<!-- 이 파일은 3D를 못 그리는 기기에서만 여는 예전 2D 판이에요(keybuild.html 이 넘겨 줘요). 점수 표시는 뺐어요.
+     12/09 키보드 조립: 위에는 키캡이 하나도 없는 빈 키보드(칸마다 + 스위치, 긴 키는 양옆 받침), 아래 매트에는 키캡이 널려 있어요.
+     하나씩 집어(끌기 / 톡-톡 둘 다) 제자리에 딸깍. 하트·시간·실패 없음. 틀린 횟수로 별.
+     12/09 사용자 "다 넣어 줘"(글자 들어간 10판 시안) + "언제든 하기로": 테마 키보드 10개를 잠금 없이 골라서 조립해요.
+       1 딸기우유 숫자판 · 2 블루베리 미니 · 3 레몬 60% · 4 우드 60% · 5 사과 75%+노브 · 6 얼음 75%+노브 · 7 민트초코 스플릿 · 8 대리석 타자기(동그란 키) · 9 펄 텐키리스 · 10 레트로 풀배열
+       게임을 열면(하던 판이 없을 때) 고르기 화면, 판을 하는 중엔 위 줄 격자 단추로 고르기 화면. 키보드마다 진행을 따로 저장해요.
+       키보드마다 처음엔 판에 글자가 보이고, 한 번 완성한 뒤엔 연하게, 두 번 완성 뒤부터는 숨겨요(무늬 키 자리도 회차마다 바뀜).
+       12/09 사용자 "키캡 꽂기 전에 키보드 밑에 있는 거": 1단계 스위치 꽂기 — 판의 스위치 대부분은 꽂혀 있고 빈 구멍 10~14개(+긴 키 받침 1~3개)만 매트의 스위치·받침으로 하나씩 채워요(아무 빈 구멍이나 OK, 틀림 없음). 다 꽂으면 판이 통 튀고 키캡이 떨어져요(2단계).
+       칸은 26px 밑으로 안 줄여요 — 판이 화면보다 넓으면 판만 옆으로 밀어서 봐요(확대는 안 써요). 키캡을 끌고 화면 끝 40px에 가면 판이 저절로 밀려요.
+     틀림은 '다른 빈 칸 위'에 놓았을 때만 · 제 칸은 44px 이상 넉넉히 · 매트 키캡은 서로 안 겹치게 · 소리는 audio-unmute.js 로 앱 엔진 함께 씀.
+     시안: 슬라임랩_실험/키보드조립_시안_1209/10판_글자_1.jpg · _2.jpg · 그림 재료: ~/Documents/Codex/키보드10판_재료_1209(아스트라) → keybuild/t/<세트>/
+     저장 localStorage 'slimelab.keybuild.v1' { v, kb:1, mute, last:하던 키보드, st:{키보드:별}, wins:{키보드:완성 횟수}, progs:{키보드:{sig,on:[끼운 칸],mist,hints, st:1이면 스위치 단계, sw:[채운 구멍], sb:[채운 받침 자리]}} }
+     화면에 설명 글·토스트는 넣지 않아요(사용자 규칙). 시험 갈고리는 주소에 ?dev 가 있을 때만 window.__kb -->
+<style>
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+@font-face{font-family:'Galmuri11';font-weight:700;src:url('fonts/Galmuri11-Bold.woff2') format('woff2')}
+html{font-size:16px;--px:2px}
+@media (min-width:700px) and (min-height:900px){html{font-size:22px;--px:3px}}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none}
+body{position:fixed;inset:0;font-family:'Galmuri11',ui-monospace,"Noto Sans KR",monospace;font-weight:700;color:#6b1f4f;
+  background:#fde1e0 url('keybuild/bg_mat_p.webp') center/cover no-repeat}
+[hidden]{display:none!important}
+img{pointer-events:none;-webkit-user-drag:none}
+.pxi{image-rendering:pixelated;display:block;flex:none}
+
+/* 도트 단추(스도쿠와 같은 모양) */
+.k{--f:#ffc7de;--hi:#ffe8f1;--lo:#f291ba;--b:#7a2458;
+  position:relative;display:flex;align-items:center;justify-content:center;gap:.35rem;margin:3px;padding:0 0 3px;border:0;border-radius:0;
+  background:var(--f);color:#6b1f4f;font:inherit;line-height:1;cursor:pointer;touch-action:manipulation;
+  box-shadow:inset 0 -4px 0 var(--lo),inset 0 3px 0 var(--hi),-3px 0 0 var(--b),3px 0 0 var(--b),0 -3px 0 var(--b),0 3px 0 var(--b),0 6px 0 rgba(122,36,88,.16)}
+.k.cr{--f:#fff5e3;--hi:#fffdf7;--lo:#f5cfc4}
+.k.pk{--f:#ff8fc2;--hi:#ffc3de;--lo:#e2569c;color:#fff;text-shadow:0 2px 0 #b83a80}
+button.k:active{transform:translateY(2px);box-shadow:inset 0 -2px 0 var(--lo),inset 0 3px 0 var(--hi),-3px 0 0 var(--b),3px 0 0 var(--b),0 -3px 0 var(--b),0 3px 0 var(--b),0 4px 0 rgba(122,36,88,.16)}
+
+.top{position:fixed;left:0;right:0;top:0;z-index:30;display:flex;align-items:center;gap:6px;
+  padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left))}
+.top .sq{width:2.75rem;height:2.75rem;flex:none}
+#snd.off img{opacity:.3}
+#snd.off::after{content:'';position:absolute;left:50%;top:calc(50% - 2px);width:62%;height:3px;background:#7a2458;transform:translate(-50%,-50%) rotate(-45deg)}
+.info{flex:1;min-width:0;height:2.75rem;gap:.5rem;font-size:min(1.06rem,5vw);cursor:default;white-space:nowrap;padding-bottom:9px}
+.info .div{width:2px;height:1.1rem;background:#f3b5cd}
+#pg{font-size:.86em;color:#b0497f}
+#bar{position:absolute;left:8px;right:8px;bottom:7px;height:4px;background:#f6d6c6}
+#bar i{display:block;width:0;height:100%;background:#ff8fc2;transition:width .2s steps(5)}
+body.picking .info{visibility:hidden}
+body.picking #grid,body.picking #view,body.picking #pos,body.picking #tray,body.picking #caps,body.picking #hint,body.picking #sheet,body.picking #loupe{display:none!important}
+
+/* 판 보는 창: 판이 화면보다 넓으면 판만 옆으로 밀어요(매트·위 줄은 그대로) */
+#view,#caps,#loupe,#pick{direction:ltr} /* 아랍어·히브리어 화면에서도 [ ] 같은 글자가 안 뒤집혀요 */
+#view{position:fixed;left:0;right:0;top:0;z-index:5;overflow:hidden;touch-action:none}
+#board{position:absolute;left:0;top:0;will-change:transform}
+#pos{position:fixed;z-index:6;height:4px;border-radius:2px;background:rgba(174,56,126,.14);pointer-events:none}
+#pos i{position:absolute;top:0;bottom:0;border-radius:2px;background:#e879ae}
+
+/* 키보드 한 대: 몸통 그림을 9조각으로 늘리고, 그 위에 칸·부품을 얹어요. 글자 크기 1em = 한 칸 */
+.kb{position:relative;line-height:1}
+.body,.btop{position:absolute;border-style:solid;border-color:transparent;border-image-repeat:stretch;pointer-events:none}
+#board .body{filter:drop-shadow(0 5px 0 rgba(120,50,90,.2))}
+.plate{position:absolute}
+.part{position:absolute;background:center/100% 100% no-repeat;pointer-events:none}
+.part.flip{transform:scaleX(-1)}
+.part.knob{pointer-events:auto;cursor:pointer;transition:transform .16s cubic-bezier(.3,1.4,.5,1);border-radius:50%}
+.part.vent{border-style:solid;border-color:transparent;background:none}
+.scr{position:absolute;display:flex;align-items:center;justify-content:center;color:#9be37a;text-shadow:0 0 .25em rgba(120,255,120,.7);white-space:nowrap;pointer-events:none;line-height:1}
+#band{position:absolute;height:1em;border-radius:.2em;background:rgba(255,207,74,.42);box-shadow:0 0 0 max(1px,.04em) rgba(255,170,0,.55);opacity:0;transition:opacity .15s;pointer-events:none}
+#band.on{opacity:1}
+.slot{position:absolute}
+.slot.full{z-index:1}
+.sw{position:absolute;left:50%;top:50%;width:.8em;height:.8em;margin:-.4em 0 0 -.4em;background:var(--sw) center/contain no-repeat;transition:transform .06s}
+.slot.poke .sw{transform:scale(.88)}
+.slot.hole .sw{background-image:var(--hole)}
+/* 긴 키 받침(스테빌라이저): 그림 한 장의 가운데(철사)를 늘려 칸 폭에 맞춰요. 세로로 긴 칸은 돌려서 */
+.stb{position:absolute;left:.1em;right:.1em;top:50%;height:.5em;margin-top:-.25em;border-style:solid;border-color:transparent;border-width:0 .25em;border-image:var(--stb) 0 25% fill;pointer-events:none}
+.slot.nostab .stb{border-image-source:var(--stbh)}
+.slot.tall .stb{left:50%;right:auto;top:50%;width:1.8em;margin-left:-.9em;transform:rotate(90deg)}
+.sw.pop,.stb.pop{animation:swp .22s cubic-bezier(.3,1.4,.5,1)}
+@keyframes swp{0%{opacity:.6;filter:brightness(1.3)}40%{opacity:1}100%{filter:none}}
+.slot.glow .sw{animation:swg .42s ease-out}
+@keyframes swg{0%,100%{filter:none}30%{filter:brightness(1.3) drop-shadow(0 0 .12em #fff3b8)}}
+.kb.bump{animation:bump .38s cubic-bezier(.3,1.5,.5,1)}
+@keyframes bump{0%,100%{transform:none}35%{transform:translateY(7px)}}
+.lg{position:absolute;left:0;top:0;font-size:max(8px,.3em);line-height:1;color:var(--lg,#8a2c62);white-space:nowrap;pointer-events:none;
+  text-shadow:1px 0 var(--lgh,#faedd9),-1px 0 var(--lgh,#faedd9),0 1px var(--lgh,#faedd9),0 -1px var(--lgh,#faedd9),1px 1px var(--lgh,#faedd9),-1px -1px var(--lgh,#faedd9),1px -1px var(--lgh,#faedd9),-1px 1px var(--lgh,#faedd9);display:none}
+.plate.lgd .lg{display:block;opacity:.9}
+.plate.lgd.dim .lg{opacity:.5}
+/* 글자가 찍힌 판: 칸 맨 위에 글자 한 줄(왼쪽 위 귀퉁이, 아주 작게)을 두고, 스위치는 그 아래로 줄여 내려요 — 글자와 + 가 한 픽셀도 안 겹쳐요 */
+.plate.lgd .sw{--lt:max(8.5px,.32em);--sz:calc(1em - var(--lt) - .02em);width:var(--sz);height:var(--sz);margin:0;left:calc(50% - var(--sz)/2);top:var(--lt)}
+.plate.lgd .slot.tall .sw{top:calc(50% - var(--sz)/2)}
+.plate.lgd .slot:not(.tall) .stb{--lt:max(8.5px,.32em);top:calc((1em + var(--lt))/2)}
+.plate.sw1 .lg{display:none} /* 1단계(스위치 꽂기) 동안은 판 글자를 안 보여요 — 스위치는 자리 구분이 없으니 */
+.slot.full .sw,.slot.full .stb,.slot.full .lg{visibility:hidden}
+.slot.bad{animation:bad .3s steps(5)}
+@keyframes bad{0%,100%{transform:none}25%{transform:translateX(-.06em)}50%{transform:translateX(.06em)}75%{transform:translateX(-.04em)}}
+.slot.hint::after{content:'';position:absolute;inset:-.02em;border-radius:.22em;box-shadow:0 0 0 max(2px,.09em) #ffb300,0 0 0 max(4px,.17em) rgba(255,255,255,.9);animation:hp .5s ease-in-out 4 both;pointer-events:none;z-index:5}
+@keyframes hp{0%,100%{transform:scale(1);opacity:.55}50%{transform:scale(1.16);opacity:1}}
+#ring{position:absolute;border-radius:.22em;box-shadow:0 0 0 max(2px,.1em) #ffb300,0 0 0 max(4px,.19em) rgba(255,255,255,.92);pointer-events:none;display:none;z-index:6;animation:rp .7s ease-in-out infinite}
+#ring.on{display:block}
+@keyframes rp{0%,100%{transform:scale(1.06)}50%{transform:scale(1.16)}}
+.spk{position:absolute;width:.34em;height:.34em;min-width:10px;min-height:10px;margin:-.17em;background:var(--spk) center/100% 100% no-repeat;image-rendering:pixelated;animation:twk .46s steps(6) both;pointer-events:none;z-index:8}
+@keyframes twk{0%{opacity:0;transform:scale(.3)}40%{opacity:1;transform:scale(1.15)}100%{opacity:0;transform:scale(.6) translateY(-60%)}}
+
+/* 키캡: 널려 있을 땐 #caps 층에서 transform 으로 자리 잡고, 끼우면 칸 안으로 옮겨요 */
+#tray{position:fixed;z-index:2;border-radius:20px;background:rgba(255,255,255,.26);border:2px dashed rgba(206,104,154,.4);pointer-events:none}
+#caps{position:fixed;inset:0;z-index:20;pointer-events:none}
+.cap{position:absolute;left:0;top:0;height:1em;touch-action:none}
+#caps .cap{pointer-events:auto;cursor:grab;z-index:2;will-change:transform;transition:transform .28s cubic-bezier(.3,1.25,.5,1),font-size .12s,width .12s}
+#caps .cap.long{z-index:1}
+#caps .cap.sel{z-index:40}
+#caps .cap.drag{z-index:50;transition:font-size .12s,width .12s}
+#caps .cap.fly{z-index:45;pointer-events:none;transition:transform var(--fly,.13s) ease-out,font-size .1s,width .1s}
+#caps .cap.wait{pointer-events:none}
+.in{position:absolute;inset:0;transform:rotate(var(--rot,0deg));transition:transform .12s}
+#caps .in::before{content:'';position:absolute;left:.04em;right:.04em;top:.12em;bottom:-.05em;border-radius:.22em;background:rgba(120,50,90,.2)}
+#caps .cap.rnd .in::before{border-radius:.5em}
+#caps .cap.item .in::before{display:none}
+.cap.item .art{inset:.08em}
+.cap.item.stab .art{inset:.26em .08em;border-width:0 .24em}
+.art{position:absolute;inset:.03em;background:center/100% 100% no-repeat;border-style:solid;border-color:transparent;border-width:0;border-image-repeat:stretch}
+.lb{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#7a1f55;line-height:1;white-space:nowrap;pointer-events:none}
+.lb b{font-weight:700;display:block}
+.lb.pb b{padding:.08em .16em .1em;border-radius:.3em;background:var(--pb)}
+#caps .cap.lift .in{transform:rotate(0deg) scale(1.1)}
+#caps .cap.sel .in{transform:translateY(-.1em) rotate(0deg) scale(1.14);filter:drop-shadow(0 0 .09em #ffb300) drop-shadow(0 0 .04em #fff)}
+#caps .cap.drag.over .in{transform:rotate(0deg) scale(1.04);opacity:.9}
+#caps .cap.drop .in{animation:drop .4s cubic-bezier(.4,0,.7,1) both}
+@keyframes drop{0%{transform:translateY(-190px) rotate(calc(var(--rot,0deg)*-1)) scale(1.1);opacity:0}15%{opacity:1}62%{transform:translateY(0) rotate(var(--rot,0deg)) scale(1.04,.94)}80%{transform:translateY(-9px) rotate(var(--rot,0deg))}100%{transform:translateY(0) rotate(var(--rot,0deg));opacity:1}}
+#caps .cap.no .in{animation:no .34s steps(7)}
+@keyframes no{0%,100%{transform:rotate(0deg)}20%{transform:rotate(-9deg)}40%{transform:rotate(8deg)}60%{transform:rotate(-6deg)}80%{transform:rotate(4deg)}}
+#caps .cap.hint .in{animation:ch .5s ease-in-out 4}
+@keyframes ch{0%,100%{transform:rotate(var(--rot,0deg)) scale(1);filter:none}50%{transform:rotate(var(--rot,0deg)) scale(1.18);filter:drop-shadow(0 0 .1em #ffb300)}}
+.slot .cap{left:50%;top:50%;font-size:1em;transform:translate(-50%,-50%);z-index:2}
+.slot .cap .in{transform:none;transition:transform .05s}
+.slot .cap.seat{z-index:4}
+.slot .cap.seat .in{animation:seat .24s cubic-bezier(.3,.9,.4,1)}
+@keyframes seat{0%{transform:translateY(-.24em) scale(1.16)}50%{transform:translateY(.05em) scale(.9)}78%{transform:translateY(-.02em) scale(1.03)}100%{transform:none}}
+.slot .cap.dn .in{transform:translateY(.05em) scale(.9)}
+
+#loupe{position:fixed;left:0;top:0;z-index:60;min-width:36px;height:36px;padding:0 9px 2px;display:none;align-items:center;justify-content:center;font-size:19px;line-height:1;
+  background:#faedd9;color:#7a1f55;border-radius:10px;box-shadow:0 0 0 2px #ffb300,0 4px 0 rgba(122,36,88,.18);pointer-events:none;will-change:transform}
+#loupe.on{display:flex}
+
+#hint{position:fixed;z-index:22;width:2.75rem;height:2.75rem;right:max(10px,calc(env(safe-area-inset-right) + 8px));bottom:max(12px,calc(env(safe-area-inset-bottom) + 8px))}
+#hint.none{opacity:.45}
+.badge{position:absolute;right:-5px;top:-7px;min-width:1.25rem;height:1.25rem;padding:0 .2rem;display:flex;align-items:center;justify-content:center;font-size:.8rem;line-height:1;color:#fff;background:#e2569c;box-shadow:-2px 0 0 #7a2458,2px 0 0 #7a2458,0 -2px 0 #7a2458,0 2px 0 #7a2458}
+
+/* 결과 칸: 아래 매트 자리에서 올라와요(판은 안 가려요) */
+#sheet{position:fixed;left:50%;bottom:max(12px,calc(env(safe-area-inset-bottom) + 8px));z-index:28;width:min(19rem,calc(100vw - 1.75rem));transform:translate(-50%,calc(100% + 60px));transition:transform .34s cubic-bezier(.2,1.15,.4,1)}
+#sheet.on{transform:translate(-50%,0)}
+.card{--b:#7a2458;padding:.9rem 1rem 1.1rem;display:flex;flex-direction:column;align-items:center;gap:.7rem;background:#fff5e3;
+  box-shadow:inset 0 3px 0 #fffdf7,inset 0 -4px 0 #f5cfc4,-3px 0 0 var(--b),3px 0 0 var(--b),0 -3px 0 var(--b),0 3px 0 var(--b),0 8px 0 rgba(107,31,79,.22)}
+.card h2{margin:0;font-size:1.7rem;line-height:1.1;color:#d6338a;text-shadow:0 3px 0 #ffd0e4}
+.marks{display:flex;gap:.5rem;min-height:calc(var(--px)*22)}
+.card .row{display:flex;gap:.6rem;width:100%}
+.card .row .k{flex:1;min-width:0;height:3.1rem;font-size:min(1.2rem,5vw);white-space:nowrap;overflow:hidden}
+@media (max-height:660px){.card{gap:.45rem;padding:.6rem .9rem .9rem}.card h2{font-size:1.4rem}.card .row .k{height:2.8rem}}
+
+/* 고르기 화면: 키보드 10개를 잠금 없이 골라요(글자 없음 — 완성해 본 키보드엔 작은 별만) */
+#pick{position:fixed;left:0;right:0;bottom:0;z-index:26;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;
+  padding:6px max(8px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+#pkG{display:grid;grid-template-columns:1fr 1fr;gap:8px 6px;max-width:46rem;margin:0 auto}
+.cell{flex-direction:column;gap:5px;padding:9px 6px 10px;min-width:0;touch-action:pan-y}
+.cell.w2{grid-column:span 2}
+.cell .mb{position:relative;width:100%;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.cell .ms{display:flex;gap:3px;height:calc(var(--px)*11);align-items:center}
+</style>
+<script src="compat.js"></script><script src="i18n-strings.js"></script><script src="i18n.js"></script><script src="audio-unmute.js"></script>
+</head>
+<body>
+<div class="top">
+  <button id="home" class="k sq" aria-label="홈으로"></button>
+  <div class="k cr info"><b id="lv">01</b><i class="div"></i><span id="pg">0/0</span><div id="bar"><i></i></div></div>
+  <button id="grid" class="k sq" aria-label="키보드 고르기"></button>
+  <button id="snd" class="k sq" aria-label="소리"></button>
+</div>
+<div id="view"><div id="board"></div></div>
+<div id="pos" hidden><i></i></div>
+<div id="tray"></div>
+<div id="caps"></div>
+<div id="loupe" class="notranslate"></div>
+<button id="hint" class="k cr sq" aria-label="힌트"><b class="badge" id="hintN">3</b></button>
+<div id="sheet" hidden><div class="card"><h2>완성!</h2><div class="row"><button id="again" class="k cr">다시</button><button id="next" class="k pk">다음</button></div></div></div>
+<div id="pick" hidden><div id="pkG"></div></div>
+<div id="safe" style="position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)"></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), QS = new URLSearchParams(location.search), DEV = QS.has('dev'), FROM_CLEAN = QS.get('from') === 'clean';
+const A = 'keybuild/', KEY = 'slimelab.keybuild.v1', NKB = 10, MINU = 26, GAP = 6;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const el = (t, c) => { const e = document.createElement(t); if (c) e.className = c; return e; };
+const mul = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+/* ---------- 배열(키 한 칸 = 1u). R(줄, 시작 x, [[글자, 폭, 높이]…]) · 글자가 null 이면 빈 틈 ---------- */
+const ks = s => [...s].map(c => [c, 1]), Fk = (a, b) => { const o = []; for (let i = a; i <= b; i++) o.push(['F' + i, 1]); return o; };
+function R(y, x, items, blk) { const o = []; for (const [lab, w, h] of items) { if (lab !== null) o.push({ lab, x, y, w, h: h || 1, blk: blk || 0 }); x += w; } return o; }
+const main5 = (y, first) => [
+  ...R(y, 0, [[first, 1], ...ks('1234567890-='), ['Backspace', 2]]),
+  ...R(y + 1, 0, [['Tab', 1.5], ...ks('QWERTYUIOP[]'), ['\\', 1.5]]),
+  ...R(y + 2, 0, [['Caps', 1.75], ...ks("ASDFGHJKL;'"), ['Enter', 2.25]]),
+  ...R(y + 3, 0, [['Shift', 2.25], ...ks('ZXCVBNM,./'), ['Shift', 2.75]]),
+  ...R(y + 4, 0, [['Ctrl', 1.25], ['Meta', 1.25], ['Alt', 1.25], ['', 6.25], ['Alt', 1.25], ['Fn', 1.25], ['Menu', 1.25], ['Ctrl', 1.25]])];
+const numpad = (y, x, top) => [...R(y, x, top.map(t => [t, 1])), ...R(y + 1, x, [...ks('789'), ['+', 1, 2]]), ...R(y + 2, x, ks('456')), ...R(y + 3, x, [...ks('123'), ['Enter', 1, 2]]), ...R(y + 4, x, [['0', 2], ['.', 1]])];
+const tkl = () => [
+  ...R(0, 0, [['Esc', 1], [null, 1], ...Fk(1, 4), [null, .5], ...Fk(5, 8), [null, .5], ...Fk(9, 12), [null, .25], ['PrtSc', 1], ['ScrLk', 1], ['Pause', 1]]),
+  ...main5(1.25, '`'), ...R(1.25, 15.25, [['Ins', 1], ['Home', 1], ['PgUp', 1]]), ...R(2.25, 15.25, [['Del', 1], ['End', 1], ['PgDn', 1]]), ...R(4.25, 16.25, [['↑', 1]]), ...R(5.25, 15.25, ks('←↓→'))];
+const BOARDS = {
+  num: () => ({ keys: numpad(0, 0, ['Esc', '/', '*', '-']), blocks: [[0, 4]], rows: 5 }),
+  mini: () => ({ keys: [...R(0, 0, [['Tab', 1.5], ...ks('QWERTYUIOP'), ['←', 1.5]]), ...R(1, 0, [['Caps', 1.75], ...ks('ASDFGHJKL'), ['Enter', 2.25]]), ...R(2, 0, [['Shift', 2.25], ...ks('ZXCVBNM,.'), ['Shift', 1.75]]), ...R(3, 0, [['Ctrl', 1.5], ['Alt', 1.5], ['', 7], ['Alt', 1.5], ['Ctrl', 1.5]])], blocks: [[0, 13]], rows: 4 }),
+  k60: () => ({ keys: main5(0, 'Esc'), blocks: [[0, 15]], rows: 5 }),
+  k75: () => ({ keys: [...R(0, 0, [['Esc', 1], ...Fk(1, 12), ['Del', 1]]),
+    ...R(1.25, 0, [['`', 1], ...ks('1234567890-='), ['Backspace', 2], ['Home', 1]]), ...R(2.25, 0, [['Tab', 1.5], ...ks('QWERTYUIOP[]'), ['\\', 1.5], ['PgUp', 1]]),
+    ...R(3.25, 0, [['Caps', 1.75], ...ks("ASDFGHJKL;'"), ['Enter', 2.25], ['PgDn', 1]]), ...R(4.25, 0, [['Shift', 2.25], ...ks('ZXCVBNM,./'), ['Shift', 1.75], ['↑', 1], ['End', 1]]),
+    ...R(5.25, 0, [['Ctrl', 1.25], ['Meta', 1.25], ['Alt', 1.25], ['', 6.25], ['Alt', 1], ['Fn', 1], ['Ctrl', 1], ...ks('←↓→')])], blocks: [[0, 16]], rows: 6.25 }),
+  /* 스플릿: 60%를 6|7 · T|Y · G|H · B|N 사이에서 갈라 몸통 두 개로. 왼쪽은 왼쪽 맞춤, 오른쪽은 오른쪽 맞춤 */
+  split: () => ({ keys: [
+    ...R(0, 0, [['Esc', 1], ...ks('123456')]), ...R(1, 0, [['Tab', 1.5], ...ks('QWERT')]), ...R(2, 0, [['Caps', 1.75], ...ks('ASDFG')]), ...R(3, 0, [['Shift', 2.25], ...ks('ZXCVB')]), ...R(4, 0, [['Ctrl', 1.25], ['Meta', 1.25], ['Alt', 1.25], ['', 3.5]]),
+    ...R(0, 7.75, [...ks('7890-='), ['Backspace', 2]], 1), ...R(1, 7.25, [...ks('YUIOP[]'), ['\\', 1.5]], 1), ...R(2, 7.5, [...ks("HJKL;'"), ['Enter', 2.25]], 1), ...R(3, 8, [...ks('NM,./'), ['Shift', 2.75]], 1), ...R(4, 7.25, [['', 3.5], ['Alt', 1.25], ['Fn', 1.25], ['Menu', 1.25], ['Ctrl', 1.25]], 1)],
+    blocks: [[0, 7.25], [7.25, 8.5]], rows: 5 }),
+  tkl: () => ({ keys: tkl(), blocks: [[0, 18.25]], rows: 6.25 }),
+  full: () => ({ keys: [...tkl(), ...numpad(1.25, 18.75, ['Num', '/', '*', '-'])], blocks: [[0, 22.75]], rows: 6.25 })
+};
+const ARROWS = '←↑↓→';
+
+/* ---------- 세트 10개(키보드 번호 순서) ----------
+   bd 배열 · band 위쪽 띠 높이(칸) — tf 가 있으면 몸통 그림의 윗테를 그만큼 늘리고(tf=[둥근 모서리 끝 줄, 평평한 테 끝 줄]), 없으면 판 안쪽을 띄워요
+   inner 몸통 그림(1600×640) 안쪽 판 경계[왼,위,오른,아래] · sl 9조각 고정 폭[위,오른쪽,아래,왼쪽] · we 긴 키 양 끝 비율 · wr 긴 키 그림 가로/세로
+   ink 글자 색(a 글자 키 · b 기능 키 · p 무늬 키) · pbg 무늬 키 글자 뒤 옅은 바탕 · lg/lgh 판에 찍힌 글자·그 테두리 색 · ly 글자 세로 밀기(em) · rnd 동그란 키
+   space 스페이스 키캡(a/b, 스플릿은 [왼쪽, 오른쪽]) · parts 붙는 부품[종류, 자리] */
+const SETS = /*SETS*/[
+  {"id":"s01_strawberry","dir":"keybuild/t/s01_strawberry/","bd":"num","band":0.8,"sw":"pink","space":"a","parts":[["deco","l"]],"inner":[64,64,1536,576],"sl":[144,144,144,144],"we":0.1924,"wr":2.0,"ink":{"a":"#632939","b":"#551c2d","p":"#59213b"},"lg":"#632939","lgh":"#f8cfd8","ly":0.05},
+  {"id":"s02_blueberry","dir":"keybuild/t/s02_blueberry/","bd":"mini","band":0.6,"sw":"sky","space":"b","parts":[["deco","l"],["deco","r"]],"inner":[64,64,1536,576],"sl":[144,144,144,144],"we":0.1893,"wr":2.0,"ink":{"a":"#34234e","b":"#fff4ff","p":"#352052"},"lg":"#34234e","lgh":"#d2bfed","ly":0.02},
+  {"id":"s03_lemon","dir":"keybuild/t/s03_lemon/","bd":"k60","band":0.6,"sw":"butter","space":"a","parts":[["deco","l"],["deco","r"]],"inner":[64,64,1536,576],"sl":[144,144,144,144],"we":0.166,"wr":2.0,"ink":{"a":"#523a17","b":"#46300c","p":"#49320d"},"lg":"#523a17","lgh":"#f4e3b6","ly":0.06},
+  {"id":"s04_wood","dir":"keybuild/t/s04_wood/","bd":"k60","band":0.6,"sw":"butter","space":"b","parts":[["deco","l"],["deco","r"]],"inner":[50,50,1550,590],"sl":[112,112,112,112],"we":0.1035,"wr":2.0085,"ink":{"a":"#382e1d","b":"#171805","p":"#382e1d"},"lg":"#f3e6cf","lgh":"#494a29","ly":0.06},
+  {"id":"s05_apple","dir":"keybuild/t/s05_apple/","bd":"k75","band":0.7,"sw":"pink","space":"a","parts":[["deco","l"],["knob","f"]],"inner":[50,50,1550,590],"sl":[112,112,112,112],"we":0.1808,"wr":2.0128,"ink":{"a":"#fffbf1","b":"#4c291f","p":"#210b0c"},"lg":"#f3e6cf","lgh":"#8e786f","pbg":"rgba(255,249,238,.88)","ly":0.03},
+  {"id":"s06_ice","dir":"keybuild/t/s06_ice/","bd":"k75","band":0.7,"sw":"sky","space":"b","parts":[["deco","l"],["knob","f"]],"inner":[50,50,1550,590],"sl":[112,112,112,112],"we":0.1852,"wr":2.0064,"ink":{"a":"#122c4d","b":"#f5faff","p":"#122c4d"},"lg":"#122c4d","lgh":"#9c9fa9","ly":0.02},
+  {"id":"s07_mint","dir":"keybuild/t/s07_mint/","bd":"split","band":0.6,"sw":"butter","space":["b","a"],"parts":[["deco","l"],["deco","r"]],"inner":[64,62,1539,578],"sl":[100,100,100,100],"we":0.1977,"wr":2.0,"ink":{"a":"#38281e","b":"#fff5df","p":"#2e2019"},"lg":"#f3e6cf","lgh":"#422d24","ly":0.06},
+  {"id":"s08_marble","dir":"keybuild/t/s08_marble/","bd":"k60","band":0.9,"sw":"pink","space":"a","parts":[["bar","c"]],"inner":[71,69,1528,568],"sl":[170,170,170,170],"we":0.25,"wr":2.0,"ink":{"a":"#693736","b":"#fff9ed","p":"#693736"},"lg":"#693736","lgh":"#eec4be","ly":0.03,"rnd":1,"barR":28.38},
+  {"id":"s09_pearl","dir":"keybuild/t/s09_pearl/","bd":"tkl","band":0,"sw":"pink","space":"a","parts":[],"inner":[64,64,1536,576],"sl":[165,150,130,150],"we":0.1903,"wr":2.0053,"ink":{"a":"#382944","b":"#382944","p":"#382944"},"lg":"#382944","lgh":"#d6c3f3","ly":0.07},
+  {"id":"s10_retro","dir":"keybuild/t/s10_retro/","bd":"full","band":1.25,"sw":"butter","space":"b","parts":[["screen","b"],["vent","b"],["knob","b"]],"inner":[59,127,1541,581],"sl":[165,150,130,150],"we":0.1829,"wr":2.0032,"ink":{"a":"#482c1f","b":"#fff3da","p":"#482c1f"},"lg":"#f3e6cf","lgh":"#412a1e","tf":[90,114],"ly":0.07}]/*END*/;
+
+/* ---------- 저장 ---------- */
+function readSave() { const o = { v: 1, kb: 1, mute: false, last: 0, st: {}, wins: {}, progs: {} };
+  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && typeof s === 'object' && s.v === 1) { o.mute = !!s.mute;
+    if (s.kb === 1) { const ok = n => Number.isInteger(n) && n >= 1 && n <= NKB; /* 옛 저장(판 번호 체계)은 소리 설정만 가져와요 */
+      if (ok(s.last)) o.last = s.last;
+      if (s.st && typeof s.st === 'object') for (const k in s.st) { const v = s.st[k]; if (ok(+k) && Number.isInteger(v) && v >= 1 && v <= 3) o.st[+k] = v; }
+      if (s.wins && typeof s.wins === 'object') for (const k in s.wins) { const v = s.wins[k]; if (ok(+k) && Number.isInteger(v) && v >= 1) o.wins[+k] = Math.min(v, 9999); }
+      if (s.progs && typeof s.progs === 'object') for (const k in s.progs) { const p = s.progs[k]; if (ok(+k) && p && typeof p === 'object' && typeof p.sig === 'string' && Array.isArray(p.on))
+        o.progs[+k] = { sig: p.sig.slice(0, 40), on: p.on.filter(Number.isInteger).slice(0, 200), mist: Number.isInteger(p.mist) && p.mist >= 0 ? Math.min(p.mist, 9999) : 0, hints: Number.isInteger(p.hints) ? clamp(p.hints, 0, 3) : 3 };
+        if (o.progs[+k] && p.st === 1) { o.progs[+k].st = 1; o.progs[+k].sw = Array.isArray(p.sw) ? p.sw.filter(Number.isInteger).slice(0, 40) : []; o.progs[+k].sb = Array.isArray(p.sb) ? p.sb.filter(Number.isInteger).slice(0, 40) : []; } } } } } catch (e) {}
+  return o; }
+const save = readSave();
+function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
+/* 키보드마다 진행을 따로 저장해요. 1단계(스위치)는 하나라도 꽂았을 때부터, 2단계(키캡)는 들어선 순간부터 '하던 판' */
+function saveProg() { if (!G) return; const n = G.n;
+  if (G.phase === 'play' || (G.phase === 'sw' && G.swDone > 0)) { const p = { sig: G.B.sig, on: G.S.filter(s => s.cap).map(s => s.i), mist: G.mist, hints: G.hints };
+    if (G.phase === 'sw') { p.st = 1; p.sw = G.holes.filter(i => G.S[i].sw); p.sb = G.stabs.filter(i => G.S[i].stb); } save.progs[n] = p; save.last = n; }
+  else { delete save.progs[n]; if (save.last === n) save.last = 0; } persist(); }
+
+/* ---------- 소리(작은 신시사이저)·진동 ---------- */
+let ac = null, master = null, nbuf = null, sndErr = 0, muted = save.mute;
+try { if (parent !== window && parent.SlimeSound && typeof parent.SlimeSound.on === 'function') muted = !parent.SlimeSound.on(); } catch (e) {}
+if (QS.has('mute')) muted = true;
+function AC() { if (muted) return null; try { if (!ac || ac.state === 'closed') { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ac = new C(); master = ac.createGain(); master.gain.value = .85; master.connect(ac.destination); nbuf = null; } } catch (e) { ac = null; } return ac; }
+function wake() { if (document.hidden) return; const a = AC(); try { if (a && a.state !== 'running') { const p = a.resume(); if (p && p.catch) p.catch(() => {}); } } catch (e) {} }
+function closeAudio() { try { if (ac && ac.state !== 'closed') ac.close(); } catch (e) {} ac = null; master = null; nbuf = null; }
+addEventListener('touchend', wake, true); addEventListener('click', wake, true);
+addEventListener('pagehide', () => { try { saveProg(); } catch (e) {} closeAudio(); });
+window.slimeDispose = () => { try { saveProg(); } catch (e) {} clearTimers(); closeAudio(); try { window.slimeAudioDispose && window.slimeAudioDispose(); } catch (e) {} };
+/* 멈춰 있을 때 예약하면 깨어나는 순간 한꺼번에 터져서, 안 돌고 있으면 깨우기만 하고 그 소리는 건너뛰어요 */
+const live = a => { if (window.slimeAudioActive && !window.slimeAudioActive()) return false; if (a.state === 'running') return true; wake(); return false; };
+function tone(f, at, dur, type, vol, f2) { const a = AC(); if (!a || !live(a)) return; try {
+  const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + at; o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .03); } catch (e) { sndErr++; } }
+function nz(at, dur, freq, q, vol, type) { const a = AC(); if (!a || !live(a)) return; try {
+  if (!nbuf) { const n = (a.sampleRate * .4) | 0; nbuf = a.createBuffer(1, n, a.sampleRate); const d = nbuf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; }
+  const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime + at; s.buffer = nbuf; f.type = type || 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur); s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * .3); s.stop(t + dur + .02); } catch (e) { sndErr++; } }
+const rp = (a = .06) => 1 + (Math.random() * 2 - 1) * a;
+const S = {
+  pick() { const p = rp(); nz(0, .03, 3200 * p, 1.4, .1); tone(540 * p, 0, .04, 'triangle', .035, 400 * p); },
+  /* 딸깍: 높고 짧은 '딸' 뒤에 낮고 통통한 '깍'. 긴 키는 더 낮고 받침 소리가 살짝 */
+  click(w) { const p = rp(.07) * (w >= 5 ? .72 : w >= 2 ? .86 : 1);
+    nz(0, .016, 4300 * p, 2.6, .3); tone(1500 * p, 0, .018, 'square', .025, 900 * p);
+    nz(.042, .05, 1500 * p, 1.4, .34); tone(196 * p, .042, .09, 'sine', .3, 112 * p); if (w >= 2) nz(.078, .04, 2500 * p, 3, .1); },
+  key(v = 1) { const p = rp(.08); nz(0, .03, 1750 * p, 1.5, .24 * v); tone(176 * p, 0, .07, 'sine', .22 * v, 108 * p); nz(.105, .018, 3100 * p, 2.2, .07 * v); },
+  poke() { const p = rp(.08); nz(0, .014, 4600 * p, 3, .14); tone(900 * p, 0, .02, 'triangle', .03, 620 * p); },
+  wrong() { tone(310, 0, .07, 'triangle', .07, 215); nz(0, .045, 650, 1, .12, 'lowpass'); },
+  back() { nz(0, .03, 1400, 1.2, .07); },
+  clack() { const p = rp(.1); nz(0, .028, 2100 * p, 1.8, .15); tone(330 * p, 0, .05, 'sine', .09, 205 * p); nz(.075, .018, 2500 * p, 2, .05); },
+  tap() { tone(880, 0, .04, 'triangle', .04); },
+  win() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * .1, i === 4 ? .5 : .16, 'triangle', .085)); }
+};
+const Hap = (() => { let H = null, lt = -1e9; try { H = parent.Capacitor && parent.Capacitor.isNativePlatform && parent.Capacitor.isNativePlatform() ? parent.Capacitor.Plugins && parent.Capacitor.Plugins.Haptics : null; } catch (e) {}
+  return (style, gap) => { const n = performance.now(); if (n - lt < (gap || 40)) return; lt = n;
+    try { if (parent !== window && typeof parent.SlimeHaptic === 'function') return void parent.SlimeHaptic(style || 'LIGHT'); } catch (e) {}
+    try { H && H.impact({ style: style || 'LIGHT' }).catch(() => {}); } catch (e) {} }; })();
+
+/* ---------- 도트 아이콘 ---------- */
+const pix = (rows, pal) => { const c = document.createElement('canvas'); c.width = rows[0].length; c.height = rows.length; const x = c.getContext('2d'); rows.forEach((r, y) => [...r].forEach((ch, X) => { if (pal[ch]) { x.fillStyle = pal[ch]; x.fillRect(X, y, 1, 1); } })); return { src: c.toDataURL(), w: c.width, h: c.height }; };
+const K = '#7a2458', STAR_ROWS = ['.....k.....', '....kyk....', '....kyk....', 'kkkkyyykkkk', 'kyyyyyyyyyk', '.kyyyyyyyk.', '..kyyyyyk..', '..kyykyyk..', '.kyyk.kyyk.', '.kyk...kyk.', '.kk.....kk.'];
+const IC = {
+  star: pix(STAR_ROWS, { k: K, y: '#ffcf4a' }), starOff: pix(STAR_ROWS, { k: '#d7a3c4', y: '#f6e0ea' }),
+  home: pix(['......k......', '.....kpk.....', '....kpppk....', '...kpppppk...', '..kpppppppk..', '.kpppppppppk.', 'kkkwwwwwwwkkk', '..kwwkkkwwk..', '..kwwkpkwwk..', '..kwwkpkwwk..', '..kkkkkkkkk..'], { k: K, p: '#ff8fc2', w: '#fff5e3' }),
+  note: pix(['....kkkkkkkk', '....kppppppk', '....kpkkkkpk', '....kpk..kpk', '....kpk..kpk', '....kpk..kpk', '.kkkkpkkkkpk', 'kpppppkkpppk', 'kpppppkkpppk', '.kkkkk..kkk.'], { k: K, p: '#ff8fc2' }),
+  bulb: pix(['....kkkk....', '...kyyyyk...', '..kywyyyyk..', '..kwyyyyyk..', '..kyyyyyyk..', '..kyyyyyyk..', '...kyyyyk...', '....kyyk....', '....kkkk....', '....kggk....', '....kkkk....', '.....kk.....'], { k: K, y: '#ffe07a', w: '#fff', g: '#d7a3c4' }),
+  spark: pix(['...y...', '...y...', '..yyy..', 'yyywyyy', '..yyy..', '...y...', '...y...'], { y: '#ffcf4a', w: '#fff' })
+};
+function ico(name, scale) { const d = IC[name], i = new Image(); i.src = d.src; i.alt = ''; i.className = 'pxi'; i.draggable = false; const k = scale || 1; i.style.width = `calc(var(--px)*${d.w * k})`; i.style.height = `calc(var(--px)*${d.h * k})`; return i; }
+document.documentElement.style.setProperty('--spk', `url(${IC.spark.src})`);
+IC.grid = pix(['kkkkk.kkkkk', 'kpppk.kpppk', 'kpppk.kpppk', 'kpppk.kpppk', 'kkkkk.kkkkk', '...........', 'kkkkk.kkkkk', 'kpppk.kpppk', 'kpppk.kpppk', 'kpppk.kpppk', 'kkkkk.kkkkk'], { k: K, p: '#ff8fc2' });
+
+/* ---------- 상태 ---------- */
+const viewEl = $('view'), boardEl = $('board'), capsEl = $('caps'), trayEl = $('tray'), loupe = $('loupe'), posEl = $('pos'), band = el('div'), ring = el('div'); band.id = 'band'; ring.id = 'ring';
+let G = null, drag = null, sel = null, raf = 0, pan = null, glideId = 0;
+const timers = new Set();
+function later(fn, ms) { const id = setTimeout(() => { timers.delete(id); fn(); }, ms); timers.add(id); return id; }
+function clearTimers() { for (const id of timers) clearTimeout(id); timers.clear(); }
+const shuffle = (a, r) => { for (let i = a.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ---------- 키캡 글자: 키 폭에 맞춰 줄이고, 판 위에서 8px 밑으로는 안 내려가게(안 들어가면 줄임말) ---------- */
+const ALT = { Backspace: 'Bksp', PrtSc: 'Prt', ScrLk: 'Scr', Pause: 'Paus', Enter: 'Ent' };
+let fontOK = false; const mcx = document.createElement('canvas').getContext('2d'), twc = {};
+function tw(t) { if (fontOK) { if (twc[t] == null) { mcx.font = '700 100px Galmuri11'; twc[t] = mcx.measureText(t).width / 100; } return twc[t]; }
+  let w = 0; for (const ch of t) w += /[il.,;:'|!1I\[\]]/.test(ch) ? .42 : /[mwMW]/.test(ch) ? .8 : .62; return w; }
+function fitLb(lb) { const [lab, w, h, T, u] = lb._f, av = (h > 1 ? 1 : w) - (T.rnd ? .4 : .26), max = lab.length === 1 ? (T.rnd ? .44 : .5) : (T.rnd ? .34 : .4);
+  let t = lab, fs = Math.min(max, av / tw(t));
+  if (u && fs * u < 8) { if (tw(t) * 8 / u <= av + .06) fs = 8 / u; else if (ALT[t]) { t = ALT[t]; fs = Math.min(max, av / tw(t)); if (fs * u < 8 && tw(t) * 8 / u <= av + .06) fs = 8 / u; } }
+  lb.firstChild.textContent = t; lb.style.fontSize = fs.toFixed(3) + 'em'; }
+if (document.fonts && document.fonts.load) document.fonts.load('700 16px Galmuri11').then(() => { fontOK = true; document.querySelectorAll('.lb').forEach(lb => lb._f && fitLb(lb)); }).catch(() => {});
+
+/* ---------- 키보드 한 대 만들기(게임 판과 고르기 화면의 작은 모습이 같은 코드를 써요) ---------- */
+function buildBoard(n, round) { const T = SETS[n - 1], D = BOARDS[T.bd](), pb = T.tf ? 0 : (T.band || 0);
+  const S = D.keys.map((k, i) => ({ i, lab: k.lab, x: k.x, gx: k.x, y: k.y + pb, w: k.w, h: k.h, blk: k.blk, fn: k.lab.length > 1 || ARROWS.includes(k.lab), kind: 'a', cap: null, el: null }));
+  for (const s of S) s.kind = s.lab === '' ? (Array.isArray(T.space) ? T.space[s.blk] : T.space) : s.fn ? 'b' : 'a';
+  /* 무늬 키: 글자 키의 15%쯤은 무늬, 몇 개는 귀퉁이 작은 무늬. 키보드 번호+회차 씨앗이라 같은 회차는 늘 같은 자리 */
+  const al = shuffle(S.filter(s => s.kind === 'a' && s.w === 1 && s.h === 1 && s.lab).map(s => s.i), mul(n * 7919 + round * 131 + 99)), np = Math.round(al.length * .15), nm = clamp(Math.round(al.length * .12), 1, 6);
+  al.slice(0, np).forEach(i => { S[i].kind = 'p'; }); al.slice(np, np + nm).forEach(i => { S[i].kind = 'm'; });
+  return { n, T, S, blocks: D.blocks.map(b => ({ x: b[0], w: b[1], gx: b[0] })), rows: D.rows + pb, pb, fb: T.tf ? (T.band || 0) : 0, sig: T.bd + ':' + S.length }; }
+/* 크기 재기: u 한 칸(px) → 테두리 두께·판 자리·전체 크기. 몸통이 둘(스플릿)이면 둘째 몸통의 칸들을 그만큼 옆으로 밀어요 */
+function geom(B, u, mini) { const T = B.T, I = T.inner, sl = T.sl, nb = B.blocks.length, pad = mini ? u * .2 : clamp(Math.round(u * .2), 4, 12);
+  let f = mini ? u * .42 : clamp(u * .42, 9, 24);
+  const minW = Math.min.apply(null, B.blocks.map(b => b.w)) * u + 2 * pad, hh = B.rows * u + 2 * pad;
+  f = Math.min(f, minW / Math.max(.5, (sl[1] + sl[3] - I[0] - (1600 - I[2])) / I[0] + .15), hh / Math.max(.5, (sl[0] + sl[2] - I[1] - (640 - I[3])) / I[0] + .15)); if (!mini) f = Math.max(4, Math.round(f * 2) / 2);
+  const s = f / I[0], fl = f, ft = I[1] * s, fr = (1600 - I[2]) * s, fb = (640 - I[3]) * s, ex = B.fb * u, gapU = (fl + fr + 2 * pad) / u + .6;
+  B.blocks.forEach((b, i) => { b.gx = b.x + i * gapU; }); for (const k of B.S) k.gx = k.x + k.blk * gapU;
+  const last = B.blocks[nb - 1];
+  return { u, f, pad, s, fl, ft, fr, fb, ex, ox: fl + pad, oy: ft + ex + pad, W: fl + pad + (last.gx + last.w) * u + pad + fr, H: ft + ex + pad + B.rows * u + pad + fb }; }
+function renderKB(B, mini) { const T = B.T, sl = T.sl, kb = el('div', 'kb'), pl = el('div', 'plate'), R = { kb, pl, bodies: [], tops: [], parts: [], scr: null, knob: null };
+  for (const b of B.blocks) { const e = el('div', 'body'); e.style.borderImage = `url(${T.dir}case.webp) ${sl.join(' ')} fill`; kb.append(e); R.bodies.push(e);
+    if (B.fb) { const t = el('div', 'btop'); t.style.borderImage = `url(${T.dir}case.webp) ${T.tf[0]} ${sl[1]} ${640 - T.tf[1]} ${sl[3]} fill`; kb.append(t); R.tops.push(t); } }
+  kb.append(pl); pl.style.setProperty('--sw', `url(${A}switch_${T.sw}.webp)`); pl.style.setProperty('--lg', T.lg); pl.style.setProperty('--lgh', T.lgh);
+  for (const [type, where] of T.parts || []) { const e = el('i', 'part ' + type + (where === 'r' ? ' flip' : '')), file = type === 'vent' ? 'deco' : type;
+    e.style.backgroundImage = `url(${T.dir}${file}.webp)`;
+    kb.append(e); R.parts.push({ e, type, where }); if (type === 'knob') R.knob = e; if (type === 'screen') { R.scr = el('b', 'scr notranslate'); kb.append(R.scr); } }
+  for (const s of B.S) { const e = el('div', 'slot' + (s.h > 1 ? ' tall' : '')); e.style.cssText = `left:${s.gx}em;top:${s.y}em;width:${s.w}em;height:${s.h}em`;
+    if (!mini) { if (s.w >= 2) { const o = s.w >= 5 ? .85 : .34, a = el('i', 'st'), b = el('i', 'st'); a.style.left = o + 'em'; b.style.left = (s.w - o) + 'em'; e.append(a, b); }
+      if (s.h >= 2) { const a = el('i', 'st v'), b = el('i', 'st v'); a.style.top = '.52em'; b.style.top = (s.h - .36) + 'em'; e.append(a, b); }
+      e.append(el('i', 'sw')); if (s.lab) { const t = el('b', 'lg notranslate'); t.textContent = ALT[s.lab] && s.w < 2 ? ALT[s.lab] : s.lab; t.style.left = (.07 / s.w * 100).toFixed(2) + '%'; e.append(t); } }
+    s.el = e; pl.append(e); }
+  return R; }
+function styleKB(R, B, g) { const T = B.T, u = g.u, sl = T.sl, px = v => v.toFixed(2) + 'px'; R.kb.style.cssText = `width:${px(g.W)};height:${px(g.H)};font-size:${u}px`;
+  B.blocks.forEach((b, i) => { const e = R.bodies[i], x = b.gx * u, w = b.w * u + 2 * g.pad + g.fl + g.fr; e.style.left = px(x); e.style.top = px(g.ex); e.style.width = px(w); e.style.height = px(g.H - g.ex); e.style.borderWidth = sl.map(v => px(v * g.s)).join(' ');
+    const t = R.tops[i]; if (t) { t.style.left = px(x); t.style.top = '0'; t.style.width = px(w); t.style.height = px(g.ex + T.tf[1] * g.s); t.style.borderWidth = `${px(T.tf[0] * g.s)} ${px(sl[1] * g.s)} 0 ${px(sl[3] * g.s)}`; } });
+  R.pl.style.left = px(g.ox); R.pl.style.top = px(g.oy); for (const s of B.S) s.el.style.left = s.gx + 'em';
+  /* 부품은 위쪽 띠에: 장식(왼쪽·오른쪽 귀퉁이) · 노브 · 화면 · 통풍구 · 금색 막대 */
+  const b0 = B.blocks[0], b1 = B.blocks[B.blocks.length - 1], X0 = g.ox + b0.gx * u, X1 = g.ox + (b1.gx + b1.w) * u, by = B.fb ? (g.ft + g.ex) * .17 : g.oy - g.pad * .35, bh = B.fb ? (g.ft + g.ex) * .7 : Math.max(B.pb * u, g.ft * 1.2);
+  for (const p of R.parts) { let x = X0, y = by, w = bh, h = bh; const t = p.type;
+    if (t === 'deco') { w = h = bh * (T.dsz || 1.15); y = by + (bh - h) * .5 - (B.pb ? g.pad * .3 : 0); x = p.where === 'r' ? X1 - w + g.pad * .5 : p.where === 'k' ? X1 - 2 * u - w : X0 - g.pad * .5; }
+    else if (t === 'knob') { if (p.where === 'f') { w = h = 1.5 * u; x = X1 - 1.75 * u; y = g.oy + (B.pb + .5) * u - h / 2; } else { w = h = bh; x = X1 - w - .2 * u; y = by; } }
+    else if (t === 'screen') { h = bh * .92; w = h * 2; x = X0 + .15 * u; y = by + (bh - h) / 2; R.scr.style.cssText = `left:${px(x)};top:${px(y)};width:${px(w)};height:${px(h)};font-size:${px(h * .4)}`; }
+    else if (t === 'vent') { h = bh * .46; x = X0 + bh * 1.84 + .9 * u; w = Math.max(u, X1 - bh - 1.1 * u - x); y = by + (bh - h) / 2; }
+    else if (t === 'bar') { x = X0 + .4 * u; w = X1 - X0 - .8 * u; h = w / T.barR; y = by + (bh - h) / 2; }
+    p.e.style.left = px(x); p.e.style.top = px(y); p.e.style.width = px(w); p.e.style.height = px(h); } }
+
+/* ---------- 키캡 ---------- */
+function makeCap(B, s, u) { const T = B.T, long = s.w > 1 || s.h > 1, ab = s.kind === 'b' ? 'b' : 'a', cls = 'cap' + (long ? ' long' : '') + (T.rnd ? ' rnd' : ''), e = el('div', cls), inn = el('div', 'in'), art = el('i', 'art');
+  if (s.h > 1) { art.style.borderWidth = '.414em 0'; art.style.borderImage = `url(${T.dir}cap_${ab}.webp) 44% 0 fill`; } /* 세로 두 칸: 한 칸 키캡을 위·아래로 늘려요 */
+  else if (s.w > 1) { art.style.borderWidth = `0 ${(T.we * T.wr * .94).toFixed(3)}em`; art.style.borderImage = `url(${T.dir}wide_${ab}.webp) 0 ${(T.we * 100).toFixed(1)}% fill`; }
+  else art.style.backgroundImage = `url(${T.dir}cap_${s.kind}.webp)`;
+  inn.append(art); if (s.lab) { const lb = el('span', 'lb notranslate' + (s.kind === 'p' && T.pbg ? ' pb' : '')); lb.append(el('b')); lb._f = [s.lab, s.w, s.h, T, u]; lb.style.color = T.ink[s.kind === 'm' ? 'a' : s.kind]; if (T.pbg) lb.style.setProperty('--pb', T.pbg); if (T.ly) lb.style.paddingBottom = T.ly + 'em'; fitLb(lb); inn.append(lb); }
+  e.append(inn); e.style.height = s.h + 'em';
+  const r = mul(B.n * 7919 + s.i * 977 + 5), c = { id: s.i, cls, lab: s.lab, w: s.w, h: s.h, pw: Math.min(s.w, 3), el: e, in: inn, rot: (r() * 2 - 1) * (long ? 6 : 15), x: 0, y: 0, cx: 0, cy: 0, box: null, slot: null };
+  e._cap = c; inn.style.setProperty('--rot', c.rot.toFixed(1) + 'deg'); return c; }
+function seatNow(c, s) { s.cap = c; c.slot = s; c.el.className = c.cls; c.el.style.cssText = `width:${c.w}em;height:${c.h}em`; s.el.classList.add('full'); s.el.append(c.el); }
+function size(c, board) { const g = G.geo; c.el.style.fontSize = (board ? g.u : g.P) + 'px'; c.el.style.width = (board ? c.w : c.pw) + 'em'; }
+function move(c, x, y) { c.cx = x; c.cy = y; c.el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-50%)`; }
+
+/* ---------- 자리 재기 ---------- */
+function measure() { const W = innerWidth, H = innerHeight, cs = getComputedStyle($('safe')), pf = v => parseFloat(v) || 0;
+  const sR = pf(cs.paddingRight), sB = pf(cs.paddingBottom), sL = pf(cs.paddingLeft), B = G.B, nb = B.blocks.length, old = G.geo;
+  let P = Math.round(clamp(Math.min(W, H * .62) * .135, 40, 88));
+  const topH = Math.round($('home').getBoundingClientRect().bottom) + 5, pileB = H - Math.max(8, sB) - 2;
+  const colsU = B.blocks.reduce((a, b) => a + b.w, 0) + (nb - 1) * .6, rowsU = B.rows + B.fb, aw = W - Math.max(3, sL) - Math.max(3, sR), ah = Math.round(H * .585) - topH - 28, UMAX = P * 1.42;
+  /* 한 칸: 가로에 맞추되 26px 밑으로는 안 줄여요(넘치면 판을 옆으로 밀어 봐요). 세로는 꼭 화면에 맞춰요 */
+  let u = aw / (colsU + 1.4 * nb), g;
+  for (let k = 0; k < 5; k++) { g = geom(B, u); u = Math.max(8, Math.min(Math.max((aw - (g.W - colsU * u)) / colsU, MINU), (ah - (g.H - rowsU * u)) / rowsU, UMAX)); }
+  u = Math.floor(u * 2) / 2; g = geom(B, u);
+  const maxS = g.W > W - 4 ? Math.ceil(g.W + 12 - W) : 0, bx = maxS ? 6 : Math.round((W - g.W) / 2), xt = maxS ? 22 : 0;
+  const pileT = Math.round(clamp(topH + 14 + g.H + xt + H * .1, H * .5, H * .585)), cy = Math.round(topH + 7 + Math.max(0, pileT - topH - 14 - g.H - xt) * .5);
+  /* 아래 매트: 키캡을 서로 안 겹치게 흩뿌리는 자리. 힌트 단추 둘레는 비워 두고, 매트가 낮아지면 키캡을 줄여요 */
+  const tl = Math.max(6, sL + 4), tr = W - Math.max(6, sR + 4), gl = tl + 5, gr = tr - 5, gt = pileT + 6, gb = pileB - 6, area = (gr - gl) * (gb - gt), cell = q => (q * 1.23 + GAP) * (q * 1.23 + GAP);
+  while (P > 22 && (gb - gt < P * 1.3 + GAP || area / cell(P) < 9)) P = Math.floor(P * .92);
+  const n = clamp(Math.floor(area / cell(P) / 2.3), 4, 12), hb = $('hint').getBoundingClientRect();
+  G.geo = Object.assign(g, { vw: W, vh: H, P, bx, cy, maxS, scroll: old ? clamp(old.scroll, 0, maxS) : 0, tl, tr, pileT, pileB, gl, gr, gt, gb, n, hint: hb.width ? [hb.left - 9, hb.top - 12, W, H] : null }); }
+function apply() { const g = G.geo; styleKB(G.R, G.B, g);
+  viewEl.style.top = (g.cy - 10) + 'px'; viewEl.style.height = Math.ceil(g.H + 22) + 'px'; posEl.hidden = !g.maxS;
+  if (g.maxS) { const w = clamp(g.vw * .28, 64, 160); posEl.style.left = ((g.vw - w) / 2) + 'px'; posEl.style.top = Math.round(g.cy + g.H + 13) + 'px'; posEl.style.width = w + 'px'; }
+  setScroll(g.scroll); trayEl.style.cssText = `left:${g.tl}px;top:${g.pileT}px;width:${g.tr - g.tl}px;height:${g.pileB - g.pileT}px`; }
+function layout() { if (!G) return; measure(); apply(); relayout(); if (G.phase === 'play') deal(false); /* 넓어졌으면 빈 자리를 다시 채워요 */ }
+/* 판 옆으로 밀기: 판만 움직이고, 아래 얇은 막대가 지금 보이는 구간을 알려 줘요 */
+function setScroll(x) { const g = G.geo; g.scroll = clamp(x, 0, g.maxS); boardEl.style.transform = `translate3d(${(g.bx - g.scroll).toFixed(1)}px,10px,0)`;
+  if (g.maxS) { const t = posEl.firstChild, all = g.W + 12; t.style.width = (g.vw / all * 100) + '%'; t.style.left = (g.scroll / all * 100) + '%'; } }
+function stopGlide() { if (glideId) cancelAnimationFrame(glideId); glideId = 0; }
+function glide(v) { stopGlide(); let last = performance.now(); const step = t => { glideId = 0; const g = G && G.geo; if (!g) return; const dt = Math.min(40, t - last), b = g.scroll; last = t; setScroll(b + v * dt); v *= Math.pow(.94, dt / 16.7); if (Math.abs(v) > .02 && g.scroll !== b) glideId = requestAnimationFrame(step); }; glideId = requestAnimationFrame(step); }
+function glideTo(x) { stopGlide(); const g = G.geo, x0 = g.scroll, t0 = performance.now(); x = clamp(x, 0, g.maxS); if (Math.abs(x - x0) < 1) return;
+  const step = t => { glideId = 0; if (!G || G.geo !== g) return; const k = Math.min(1, (t - t0) / 320); setScroll(x0 + (x - x0) * (1 - Math.pow(1 - k, 3))); if (k < 1) glideId = requestAnimationFrame(step); }; glideId = requestAnimationFrame(step); }
+function reveal(s) { const g = G.geo; if (g.maxS) glideTo(6 + g.ox + (s.gx + s.w / 2) * g.u - g.vw / 2); }
+const PX = () => G.geo.bx - G.geo.scroll + G.geo.ox, PY = () => G.geo.cy + G.geo.oy;
+const slotXY = s => [PX() + (s.gx + s.w / 2) * G.geo.u, PY() + (s.y + s.h / 2) * G.geo.u];
+const toPlate = (x, y) => [(x - PX()) / G.geo.u, (y - PY()) / G.geo.u];
+
+/* 널려 있는 키캡 자리: 돌린 네모를 감싸는 상자끼리(틈 GAP) 안 겹치는 곳만 써요. 후보 여럿 중 다른 키캡에서 가장 먼 곳을 골라 고르게 흩고,
+   마땅한 곳이 없으면 매트를 촘촘히 훑어요. 그래도 없으면 false — 그 키캡은 줄(queue)에 남아 다음에 다시 나와요 */
+function spot(c) { const g = G.geo, P = g.P, r = mul(G.n * 7919 + c.id * 977 + 31), a = Math.abs(c.rot) * Math.PI / 180;
+  c.pw = Math.min(c.w, 3, Math.max(1, (g.gr - g.gl - 12) / P * .72)); const cw = c.pw * P, ch = c.h * P; /* 아주 긴 키(스페이스)는 매트 폭에 맞게 줄여 그려요 */
+  const hw = (cw * Math.cos(a) + ch * Math.sin(a)) / 2 + GAP / 2, hh = (cw * Math.sin(a) + ch * Math.cos(a)) / 2 + GAP / 2, x0 = g.gl + hw, x1 = g.gr - hw, y0 = g.gt + hh, y1 = g.gb - hh;
+  if (x1 < x0 || y1 < y0) return false;
+  const Bx = G.pile.filter(o => o !== c).map(o => o.box); if (g.hint) Bx.push(g.hint);
+  const gap = (x, y) => { let m = 1e9; for (const b of Bx) { const dx = Math.max(b[0] - (x + hw), (x - hw) - b[2]), dy = Math.max(b[1] - (y + hh), (y - hh) - b[3]); if (dx < 0 && dy < 0) return -1; m = Math.min(m, Math.hypot(Math.max(dx, 0), Math.max(dy, 0))); } return m; };
+  let best = null, bs = -1;
+  for (let t = 0, ok = 0; t < 140 && ok < 12; t++) { const x = x0 + r() * (x1 - x0), y = y0 + r() * (y1 - y0), d = gap(x, y); if (d < 0) continue; ok++;
+    const sc = Math.min(d, P * 1.6) + Math.min(x - x0, x1 - x, y - y0, y1 - y, P * .5) * .6; if (sc > bs) { bs = sc; best = [x, y]; } }
+  for (let y = y0; !best && y <= y1; y += 5) for (let x = x0; x <= x1; x += 5) if (gap(x, y) >= 0) { best = [x, y]; break; }
+  if (!best) return false; c.x = best[0]; c.y = best[1]; c.box = [c.x - hw, c.y - hh, c.x + hw, c.y + hh]; return true; }
+/* 화면 크기가 바뀌면 긴 키캡부터 다시 놓아요. 못 놓은 키캡은 줄 맨 앞으로 돌려보내고, 거의 못 놓으면 키캡을 줄여 다시 */
+function relayout() { const g = G.geo, caps = G.pile.slice().sort((a, b) => b.w * b.h - a.w * a.h || a.id - b.id); if (!caps.length) return;
+  for (;;) { G.pile = []; const back = [];
+    for (const c of caps) { if (spot(c)) { G.pile.push(c); size(c, false); move(c, c.x, c.y); } else back.push(c); }
+    if (back.length && G.pile.length < Math.min(4, caps.length) && g.P > 22) { g.P = Math.max(22, Math.floor(g.P * .85)); continue; }
+    for (const c of back) { if (sel === c) unselect(); c.el.remove(); } G.queue = back.map(c => c.id).concat(G.queue); break; } }
+/* 매트에 자리가 나면 남은 키캡이 위에서 톡 떨어져요. 처음엔 긴 키캡부터 자리를 잡고, 자리가 없는 키캡은 줄에 남겨 둬요(그만큼 덜 보여요) */
+function settle(c) { c.el.classList.remove('drop', 'wait'); c.in.style.animationDelay = ''; }
+function deal(first) { const g = G.geo, need = g.n - G.pile.length; if (need <= 0 || !G.queue.length) return;
+  const ids = G.queue.slice(0, first ? need : need + 4), got = new Set(); if (first) ids.sort((a, b) => G.S[b].w * G.S[b].h - G.S[a].w * G.S[a].h); let k = 0;
+  for (const id of ids) { if (got.size >= need) break; const c = makeCap(G.B, G.S[id], g.u); if (!spot(c)) continue; got.add(id); G.pile.push(c); capsEl.append(c.el); size(c, false); move(c, c.x, c.y);
+    const d = first ? 80 + k * 55 : 190; c.in.style.animationDelay = d + 'ms'; c.el.classList.add('drop', 'wait'); later(() => { c.el.classList.remove('wait'); S.clack(); }, d + 250); k++; }
+  if (got.size) G.queue = G.queue.filter(id => !got.has(id));
+  if (!G.pile.length && G.queue.length && g.P > 22) { g.P = Math.max(22, Math.floor(g.P * .8)); deal(first); } }
+capsEl.addEventListener('animationend', e => { const c = e.target.closest && e.target.closest('.cap'); if (!c) return; if (e.animationName === 'drop') { c.classList.remove('drop', 'wait'); e.target.style.animationDelay = ''; } else if (e.animationName === 'no') c.classList.remove('no'); });
+boardEl.addEventListener('animationend', e => { const t = e.target; if (e.animationName === 'twk') t.remove(); else if (e.animationName === 'seat') { const c = t.closest('.cap'); c && c.classList.remove('seat'); } else if (e.animationName === 'bad') t.classList.remove('bad'); });
+
+/* ---------- 키보드 열기 ---------- */
+function start(n, prog) { n = clamp(n | 0, 1, NKB); clearTimers(); stopGlide(); endDrag(); pan = null; sel = null; loupe.classList.remove('on'); closePick(); $('hint').hidden = false;
+  boardEl.textContent = ''; capsEl.textContent = ''; ring.classList.remove('on'); band.classList.remove('on');
+  const wins = save.wins[n] | 0, B = buildBoard(n, wins), order = shuffle(B.S.map(s => s.i), mul(n * 7919 + wins * 131 + 17));
+  /* 처음엔 판에 글자가 보이고, 한 번 완성한 뒤엔 연하게, 두 번 완성 뒤부터는 숨겨요. 줄 빛은 네 번째 회차까지 */
+  G = { n, wins, B, T: B.T, S: B.S, R: null, queue: [], pile: [], placed: 0, total: B.S.length, mist: 0, hints: 3, stars: 0, phase: 'play', legends: wins < 2, rowHelp: wins < 4, geo: null };
+  measure(); const R = G.R = renderKB(B, false); boardEl.append(R.kb); R.pl.prepend(band); R.pl.append(ring); R.pl.className = 'plate' + (G.legends ? ' lgd' + (wins ? ' dim' : '') : '');
+  if (R.knob) { let a = 0; R.knob.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); wake(); a += 30; R.knob.style.transform = `rotate(${a}deg)`; S.poke(); Hap('LIGHT'); }); }
+  let on = []; if (prog && prog.sig === B.sig && Array.isArray(prog.on)) { on = [...new Set(prog.on.filter(i => Number.isInteger(i) && i >= 0 && i < G.total))]; if (on.length >= G.total) on = []; else { G.mist = prog.mist | 0; G.hints = clamp(prog.hints | 0, 0, 3); } }
+  const done = new Set(on); for (const i of on) seatNow(makeCap(B, G.S[i], G.geo.u), G.S[i]); G.placed = on.length; G.queue = order.filter(i => !done.has(i));
+  apply(); deal(true); hud();
+  const sh = $('sheet'); sh.classList.remove('on'); sh.hidden = true; saveProg(); }
+function hud() { $('lv').textContent = String(G.n).padStart(2, '0'); const t = G.placed + '/' + G.total; $('pg').textContent = t; if (G.R.scr) G.R.scr.textContent = t; $('bar').firstChild.style.width = (G.placed / G.total * 100) + '%'; $('hintN').textContent = G.hints; $('hint').classList.toggle('none', G.hints <= 0); }
+
+/* ---------- 고르기 화면: 키보드 10개, 잠금 없음 ---------- */
+const picking = () => document.body.classList.contains('picking');
+function closePick() { document.body.classList.remove('picking'); $('pick').hidden = true; $('pkG').textContent = ''; }
+function showPick() { if (G) saveProg(); clearTimers(); stopGlide(); endDrag(); pan = null; sel = null; G = null; boardEl.textContent = ''; capsEl.textContent = ''; loupe.classList.remove('on');
+  const sh = $('sheet'); sh.classList.remove('on'); sh.hidden = true; document.body.classList.add('picking');
+  const pk = $('pick'); pk.hidden = false; pk.style.top = (Math.round($('home').getBoundingClientRect().bottom) + 6) + 'px'; pk.scrollTop = 0; buildPick(); }
+function buildPick() { const gr = $('pkG'), cells = []; gr.textContent = '';
+  for (let n = 1; n <= NKB; n++) { const T = SETS[n - 1], c = el('button', 'k cr cell' + (T.bd === 'tkl' || T.bd === 'full' ? ' w2' : '')), mb = el('div', 'mb');
+    c.dataset.n = n; c.setAttribute('aria-label', String(n)); c.append(mb); gr.append(c); cells.push([n, c, mb]); }
+  const cw = cells[0][2].clientWidth; /* 작은 모습: 키캡이 다 꽂힌 완성 모습을 같은 코드로 줄여 그려요 */
+  for (const [n, c, mb] of cells) { const w = mb.clientWidth, bh = Math.round(c.classList.contains('w2') ? clamp(cw * .8, 90, 260) : clamp(cw * .5, 60, 170)), B = buildBoard(n, save.wins[n] | 0), g0 = geom(B, 10, true), g = geom(B, 10 * Math.min((w - 4) / g0.W, bh / g0.H), true), R = renderKB(B, true);
+    styleKB(R, B, g); for (const s of B.S) { const cap = makeCap(B, s, 0); cap.el.style.width = s.w + 'em'; s.el.append(cap.el); } if (R.scr) R.scr.textContent = B.S.length + '/' + B.S.length; mb.style.height = bh + 'px'; mb.append(R.kb); } }
+$('pkG').addEventListener('click', e => { const c = e.target.closest && e.target.closest('.cell'); if (!c) return; const n = +c.dataset.n; S.tap(); start(n, save.progs[n]); });
+
+/* ---------- 어느 칸인지 ---------- */
+const fits = (c, s) => !s.cap && s.lab === c.lab && s.w === c.w && s.h === c.h; // 같은 글자·같은 크기면 어느 쪽 칸이든 맞아요(Ctrl·Alt 두 개, 숫자판의 숫자)
+const inRect = (s, p, m) => p[0] >= s.gx - m && p[0] <= s.gx + s.w + m && p[1] >= s.y - m && p[1] <= s.y + s.h + m;
+const dist = (s, p) => Math.hypot(Math.max(s.gx + .5 - p[0], 0, p[0] - (s.gx + s.w - .5)), Math.max(s.y + .5 - p[1], 0, p[1] - (s.y + s.h - .5)));
+function nearest(p, ok) { let b = null, bd = 1e9; for (const s of G.S) { if (!ok(s)) continue; const d = dist(s, p); if (d < bd) { bd = d; b = s; } } return b && { s: b, d: bd }; }
+/* 놓은(톡 한) 자리 → { s: 칸, k }. ok 제 칸(언제나 44px 네모 이상으로 넉넉히 — 옆 칸과 겹치면 제 칸이 이겨요) · bad 다른 빈 칸 위(¼칸 여유, 실수 +1)
+   · near 제 칸 바로 옆(1.2칸 안) 빈 칸(흔들기만, 실수 X) · null 그 밖(판 밖·테두리·끼운 키 위·매트: 조용히 돌아가요) */
+const ownM = () => Math.max(.4, (44 / G.geo.u - 1) / 2);
+const sdist = (a, b) => Math.hypot(Math.max(0, Math.abs(a.gx + a.w / 2 - b.gx - b.w / 2) - (a.w + b.w) / 2 + 1), Math.max(0, Math.abs(a.y + a.h / 2 - b.y - b.h / 2) - (a.h + b.h) / 2 + 1));
+function target(c, p) { const mm = ownM(), m = nearest(p, s => fits(c, s) && inRect(s, p, mm)); if (m) return { s: m.s, k: 'ok' };
+  const n = nearest(p, s => !s.cap && inRect(s, p, .25)); if (!n) return null; return { s: n.s, k: G.S.some(o => fits(c, o) && sdist(o, n.s) <= 1.2) ? 'near' : 'bad' }; }
+function land(c, t) { if (t.k === 'ok') return place(c, t.s); if (t.k === 'bad') return miss(c, t.s); S.wrong(); shake(t.s); goBack(c, true); }
+const slotAt = p => G.S.find(s => inRect(s, p, 0)) || null;
+
+/* ---------- 끼우기 / 틀림 ---------- */
+function attempt(c, s) { if (!G || G.phase !== 'play' || c.slot) return false; if (fits(c, s)) { place(c, s); return true; } miss(c, s); return false; }
+function place(c, s) { const i = G.pile.indexOf(c); if (i >= 0) G.pile.splice(i, 1);
+  s.cap = c; c.slot = s; G.placed++; hud(); const [x, y] = slotXY(s), ms = Math.round(clamp(Math.hypot(c.cx - x, c.cy - y) * .55, 70, 210));
+  c.el.classList.remove('drag', 'over', 'lift', 'sel', 'no', 'hint', 'drop', 'wait'); c.el.style.setProperty('--fly', ms + 'ms'); c.el.classList.add('fly', 'lift'); size(c, true); move(c, x, y);
+  later(() => { seatNow(c, s); c.el.classList.add('seat'); S.click(s.w * s.h); Hap(s.w * s.h >= 2 ? 'MEDIUM' : 'LIGHT'); sparkle(s); }, ms);
+  const last = G.placed >= G.total; if (last) finish(ms); else deal(false); saveProg(); }
+function shake(s) { s.el.classList.remove('bad'); void s.el.offsetWidth; s.el.classList.add('bad'); }
+function miss(c, s) { G.mist++; S.wrong(); Hap('LIGHT'); shake(s); goBack(c, true); saveProg(); }
+function goBack(c, wob) { c.el.classList.remove('drag', 'over', 'lift', 'sel', 'fly'); if (wob) { settle(c); c.el.classList.remove('no'); void c.el.offsetWidth; c.el.classList.add('no'); } size(c, false); move(c, c.x, c.y); }
+function sparkle(s) { for (const [dx, dy, d] of [[s.w - .08, .1, 0], [.1, .22, 70], [s.w * .5, -.06, 130]]) { const k = el('i', 'spk'); k.style.left = (s.gx + dx) + 'em'; k.style.top = (s.y + dy) + 'em'; k.style.animationDelay = d + 'ms'; G.R.pl.append(k); } }
+function press(s, vol) { const c = s.cap; if (!c || !c.el.parentNode) return; c.el.classList.add('dn'); S.key(vol); later(() => c.el.classList.remove('dn'), 115); }
+function poke(s) { s.el.classList.add('poke'); S.poke(); later(() => s.el.classList.remove('poke'), 100); }
+
+/* ---------- 고르기(톡-톡) · 줄 빛 · 동그란 표시 ---------- */
+function showRow(c) { if (!G.rowHelp) return; const s = G.S.find(x => fits(c, x)); if (!s) return; const b = G.B.blocks[s.blk]; band.style.left = (b.gx - .12) + 'em'; band.style.width = (b.w + .24) + 'em'; band.style.top = s.y + 'em'; band.classList.add('on'); }
+function hideRow() { band.classList.remove('on'); }
+function select(c) { sel = c; c.el.classList.remove('lift'); c.el.classList.add('sel'); showRow(c); }
+function unselect() { if (!sel) return; const c = sel; sel = null; c.el.classList.remove('sel', 'lift'); hideRow(); }
+function setRing(s) { if (!s) { ring.classList.remove('on'); loupe.classList.remove('on'); return; } ring.style.left = s.gx + 'em'; ring.style.top = s.y + 'em'; ring.style.width = s.w + 'em'; ring.style.height = s.h + 'em'; ring.classList.add('on');
+  if (G.legends && s.lab) { loupe.textContent = s.lab; loupe.classList.add('on'); } else loupe.classList.remove('on'); }
+
+/* ---------- 끌기 ---------- */
+capsEl.addEventListener('pointerdown', e => { const t = e.target.closest && e.target.closest('.cap'); if (!t || !G || G.phase !== 'play') return; const c = t._cap; if (!c || c.slot || !G.pile.includes(c)) return;
+  if (drag) { if (drag.moved) return; const d = endDrag(); if (d.cap !== c && sel !== d.cap) d.cap.el.classList.remove('lift'); } /* 손가락 하나가 얹혀만 있으면(안 움직임) 새로 잡은 쪽이 이겨요 */
+  e.preventDefault(); wake(); stopGlide(); if (sel && sel !== c) unselect(); settle(c);
+  drag = { cap: c, pid: e.pointerId, lift: e.pointerType === 'mouse' ? 0 : 50, thr: e.pointerType === 'mouse' ? 8 : 14, t0: performance.now(), wasSel: sel === c, sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, gx: c.x - e.clientX, gy: c.y - e.clientY, moved: false, over: false, tg: null };
+  c.el.classList.remove('no', 'hint'); c.el.classList.add('lift'); S.pick(); Hap('LIGHT'); });
+addEventListener('pointermove', e => {
+  if (pan && e.pointerId === pan.pid && G) { const dx = e.clientX - pan.sx; if (!pan.moved && Math.abs(dx) > 8) pan.moved = true;
+    if (pan.moved) { setScroll(pan.s0 - dx); const t = performance.now(), dt = t - pan.lt; if (dt > 0) pan.v = .6 * pan.v + .4 * ((pan.lx - e.clientX) / dt); pan.lx = e.clientX; pan.lt = t; } return; }
+  if (!drag || e.pointerId !== drag.pid) return; drag.x = e.clientX; drag.y = e.clientY;
+  if (!drag.moved && Math.hypot(drag.x - drag.sx, drag.y - drag.sy) > drag.thr) { drag.moved = true; const c = drag.cap; if (sel === c) { sel = null; c.el.classList.remove('sel'); } c.el.classList.add('drag', 'lift'); showRow(c); }
+  if (drag.moved && !raf) raf = requestAnimationFrame(frame); }, { passive: true });
+function dragPos() { const d = drag, g = G.geo, k = Math.min(1, Math.hypot(d.x - d.sx, d.y - d.sy) / 36); return [clamp(d.x + d.gx * (1 - k), 4, g.vw - 4), clamp(d.y + d.gy * (1 - k) - d.lift * k, 4, g.vh - 4)]; }
+function frame() { raf = 0; if (!drag || !drag.moved || !G) return; const d = drag, c = d.cap, g = G.geo, [x, y] = dragPos(); let again = false;
+  /* 키캡을 든 채 화면 왼쪽·오른쪽 끝 40px 안에 가면 판이 그쪽으로 저절로 밀려요 */
+  if (g.maxS && y < g.pileT) { const e = d.x < 40 ? d.x - 40 : d.x > g.vw - 40 ? d.x - (g.vw - 40) : 0; if (e) { const b = g.scroll; setScroll(b + clamp(e / 40, -1, 1) * 9); again = g.scroll !== b; } }
+  const over = y < g.cy + g.H + g.u * .7 && y > g.cy - g.u; if (over !== d.over) { d.over = over; size(c, over); c.el.classList.toggle('over', over); }
+  move(c, x, y); const t = over ? target(c, toPlate(x, y)) : null, tg = t ? t.s : null; if (tg !== d.tg) { d.tg = tg; setRing(tg); if (tg) Hap('LIGHT', 60); }
+  if (loupe.classList.contains('on')) loupe.style.transform = `translate3d(${x.toFixed(1)}px,${(y - g.u * .5 - 12).toFixed(1)}px,0) translate(-50%,-100%)`;
+  if (again) raf = requestAnimationFrame(frame); }
+function endDrag() { if (raf) { cancelAnimationFrame(raf); raf = 0; } const d = drag; drag = null; setRing(null); if (!d) return null; if (sel !== d.cap) hideRow(); return d; }
+function up(e) {
+  if (pan && e.pointerId === pan.pid) { const p = pan; pan = null; if (!G) return; if (!p.moved) { if (e.type === 'pointerup') boardTap(p.sx, p.sy); } else if (e.type === 'pointerup' && Math.abs(p.v) > .08 && performance.now() - p.lt < 90) glide(p.v); return; }
+  if (!drag || e.pointerId !== drag.pid) return; const moved = drag.moved, pos = moved ? dragPos() : null, d = endDrag(), c = d.cap; if (!G || c.slot) return;
+  const quick = moved && e.type === 'pointerup' && performance.now() - d.t0 < 250 && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 20; /* 톡 하다 살짝 밀린 건 톡으로 쳐요 */
+  if (e.type === 'pointercancel') { if (sel !== c) goBack(c); return; }
+  if (!moved || quick) { if (moved) goBack(c); if (d.wasSel) { unselect(); S.back(); } else select(c); return; }
+  const t = target(c, toPlate(pos[0], pos[1]));
+  if (t) land(c, t); else { goBack(c); S.back(); } }
+addEventListener('pointerup', up); addEventListener('pointercancel', up);
+
+/* 판을 톡: 고른 키캡이 있으면 그 칸에 끼워 보고, 아니면 끼운 키는 눌리고 빈 스위치는 까딱. 판이 화면보다 넓으면 한 손가락으로 옆으로 밀어요(관성 조금) */
+function boardTap(x, y) { if (!G) return; const p = toPlate(x, y);
+  if (G.phase === 'play' && sel && !drag) { const t = target(sel, p); if (t) { const c = sel; unselect(); land(c, t); return; } }
+  const s = slotAt(p); if (!s) return; if (s.cap) { press(s, 1); Hap('LIGHT'); } else poke(s); }
+viewEl.addEventListener('pointerdown', e => { if (!G) return; e.preventDefault(); wake(); stopGlide();
+  if (!G.geo.maxS) return void boardTap(e.clientX, e.clientY);
+  if (pan || drag) return; pan = { pid: e.pointerId, sx: e.clientX, sy: e.clientY, s0: G.geo.scroll, moved: false, v: 0, lx: e.clientX, lt: performance.now() }; });
+addEventListener('pointerdown', e => { if (!sel || drag) return; const t = e.target; if (t.closest && (t.closest('.cap') || t.closest('#view') || t.closest('button'))) return; unselect(); });
+
+/* ---------- 힌트: 키캡 하나와 제 칸이 깜빡여요(칸이 화면 밖이면 판이 그쪽으로 밀려요) ---------- */
+$('hint').onclick = () => { if (!G || G.phase !== 'play' || G.hints <= 0 || !G.pile.length) return; const c = sel || G.pile[0], s = G.S.find(x => fits(c, x)); if (!s) return;
+  G.hints--; hud(); S.tap(); saveProg(); settle(c); reveal(s); c.el.classList.remove('hint'); s.el.classList.remove('hint'); void c.el.offsetWidth; c.el.classList.add('hint'); s.el.classList.add('hint');
+  later(() => { c.el.classList.remove('hint'); s.el.classList.remove('hint'); }, 2000); };
+
+/* ---------- 완성: 키가 차례로 눌리고, 그 뒤로는 눌러 보는 장난감 ---------- */
+function finish(ms) { const n = G.n; G.phase = 'free'; 
+  save.wins[n] = Math.min(9999, (save.wins[n] | 0) + 1);
+  if (sel) unselect(); $('hint').hidden = true;
+  const seq = G.S.slice().sort((a, b) => (a.gx + a.w / 2 + a.y * 1.2) - (b.gx + b.w / 2 + b.y * 1.2)), step = Math.min(34, 800 / seq.length), t0 = ms + 330;
+  seq.forEach((s, i) => later(() => press(s, .55), t0 + i * step)); later(() => { S.win(); Hap('HEAVY'); }, t0 + seq.length * step + 60);
+  later(sheet, Math.max(1200, t0 + seq.length * step + 260)); }
+function sheet() { const sh = $('sheet'); sh.hidden = false; void sh.offsetWidth; sh.classList.add('on');
+  for (const b of [$('again'), $('next')]) { b.style.fontSize = ''; let fs = parseFloat(getComputedStyle(b).fontSize) || 16; const r = document.createRange(); r.selectNodeContents(b); while (fs > 9 && r.getBoundingClientRect().width > b.clientWidth - 6) { fs -= 1; b.style.fontSize = fs + 'px'; } } /* 긴 번역은 글자를 줄여 한 줄로 */ }
+
+/* ---------- 단추 ---------- */
+const adBreak = () => { try { parent !== window && parent.slimeAdBreak && parent.slimeAdBreak('next'); } catch (e) {} };
+$('again').onclick = () => { if (!G || G.phase !== 'free') return; adBreak(); S.tap(); start(G.n, null); }; /* 같은 키보드 처음부터 */
+$('next').onclick = () => { if (!G || G.phase !== 'free') return; adBreak(); S.tap(); const n = G.n % NKB + 1; start(n, save.progs[n]); }; /* 다음 키보드(10번 다음은 1번) */
+$('grid').onclick = () => { if (!G || picking()) return; S.tap(); showPick(); };
+const toPick = () => { saveProg(); location.replace('clean.html?pick' + (muted ? '&mute' : '')); };
+if (FROM_CLEAN) window.slimeBack = () => { toPick(); return true; };
+window.slimeBackSoft = () => { if (G && !picking()) { showPick(); return true; } return false; }; /* 앱 뒤로가기: 판을 하는 중이면 먼저 고르기 화면으로 */
+$('home').onclick = () => { if (FROM_CLEAN) return toPick(); saveProg(); try { if (parent !== window && typeof parent.closeBall === 'function') return parent.closeBall('home'); } catch (e) {} location.href = 'index.html'; };
+$('snd').onclick = () => { muted = !muted; save.mute = muted; /* 주소의 ?mute 는 저장하지 않아요 */ $('snd').classList.toggle('off', muted); try { parent !== window && parent.SlimeSound && parent.SlimeSound.set && parent.SlimeSound.set(!muted); } catch (e) {} persist(); if (muted) closeAudio(); else { wake(); S.tap(); } };
+$('home').append(ico('home')); $('grid').append(ico('grid')); $('snd').append(ico('note')); $('snd').classList.toggle('off', muted); $('hint').prepend(ico('bulb'));
+addEventListener('contextmenu', e => e.preventDefault()); addEventListener('gesturestart', e => e.preventDefault());
+addEventListener('resize', () => { if (picking()) { $('pick').style.top = (Math.round($('home').getBoundingClientRect().bottom) + 6) + 'px'; return void buildPick(); } if (!G) return; const d = endDrag(); pan = null; if (d && !d.cap.slot) goBack(d.cap); layout(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { const d = endDrag(); pan = null; stopGlide(); if (d && G && !d.cap.slot) goBack(d.cap); saveProg(); try { ac && ac.state === 'running' && ac.suspend(); } catch (e) {} } });
+
+/* 하던 판이 있으면 그 키보드부터, 없으면 고르기 화면 */
+if (save.last && save.progs[save.last]) start(save.last, save.progs[save.last]); else showPick();
+
+if (DEV) window.__kb = {
+  state: () => G ? ({ n: G.n, lv: G.n, wins: G.wins, phase: G.phase, placed: G.placed, total: G.total, pile: G.pile.map(c => c.lab + ':' + c.w), left: G.queue.length, mist: G.mist, hints: G.hints, stars: G.stars, muted, sel: sel ? sel.lab : null, legends: G.legends, rowHelp: G.rowHelp,
+    u: G.geo.u, P: G.geo.P, cells: G.geo.n, ownPx: Math.round((1 + 2 * ownM()) * G.geo.u * 10) / 10, scroll: G.geo.scroll, maxS: G.geo.maxS, sheet: $('sheet').classList.contains('on'), picking: false, save: JSON.parse(JSON.stringify(save)) }) : { picking: picking(), muted, save: JSON.parse(JSON.stringify(save)) },
+  placeNext: () => { const c = G.pile[0]; if (!c || G.phase !== 'play') return false; return attempt(c, G.S.find(s => fits(c, s))); },
+  placeAll: () => { let n = 0; while (G.phase === 'play' && G.pile.length && n < 500) { const c = G.pile[0]; if (!attempt(c, G.S.find(s => fits(c, s)))) break; n++; } return n; },
+  wrongOnce: () => { const c = G.pile[0], s = c && G.S.find(x => !x.cap && !fits(c, x)); if (!s || G.phase !== 'play') return false; attempt(c, s); return G.mist; },
+  setLevel: n => { start(n, null); return G.n; }, open: n => { start(n, save.progs[n]); return G.placed; }, pick: () => { showPick(); return picking(); },
+  G: () => G, slotXY, setScroll: x => { setScroll(x); return G.geo.scroll; },
+  resume: () => { const o = readSave(); Object.assign(save, o); if (save.last && save.progs[save.last]) { start(save.last, save.progs[save.last]); return G.placed; } showPick(); return -1; },
+  probe: (c, x, y) => { const t = target(c, toPlate(x, y)); return t ? t.k : null; },
+  snd: () => { for (const k in S) S[k](k === 'click' ? 6.25 : 1); S.click(1); return { state: ac && ac.state, err: sndErr }; }
+};
+</script>
+</body>
+</html>

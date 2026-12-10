@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
+<title>SLIME LAB</title>
+<!-- 12/06 사용자 "더러운 옷 빠는 것도 재밌을 듯" + "손빨래도 있고 세탁기 해서 건조기 돌려서 말리는 건 어때": 빨래 놀이(바닥 옷 정리 clothes.html 다음 이야기).
+     한 판 = 빨래 한 바구니: ① 바구니에서 옷 꺼내 흰 옷·색깔 옷·손빨래 칸으로 휙 → ② 대야 손빨래(비누 → 빨래판 쓱쓱 → 바가지로 헹굼, 얼룩 97%)
+     → ③ 세탁기(문 열기·옷 넣기·세제 붓기·문 딸깍·다이얼 → 창 안에서 빙글, 톡 = 빨리감기) → ④ 건조기(젖은 옷 옮기기·문·다이얼 → 뽀송, 김 몽글, 꺼내기, 보풀 거름망 쓱)
+     → ⑤ 손빨래 옷 두 손가락으로 비틀어 짜기 → ⑥ 빨랫줄에 걸고 집게 톡 → 햇살에 보송 → 깨끗한 바구니. 전/후 사진, '다음' 때만 광고 자리.
+     그림은 전부 아스트라(~/Documents/Codex/빨래_1206/job*) → laundry/*.webp. 코드는 겹치기·지우개 마스크·작은 효과(거품·물방울·빛)만.
+     tidy.html·clothes.html 과 같은 단추·소리·완료 화면·홈 규약. ?mute 소리 끔, ?lv=N 판 바로 열기, from=clean 이면 판 고르기 단추로 clean.html?pick.
+     저장 localStorage 'slimelab.laundry.v1'(끝낸 판·다음 판). 게임 목록 연결은 메인 세션이 해요. -->
+<style>
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;background:#f6d3dc;font-family:ui-monospace,"Noto Sans KR",monospace;color:#85255f}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;font-weight:700;color:#85255f;border:3px solid #ae387e;background:#fff3f8;box-shadow:inset 3px 3px #fff,inset -3px -3px #f6c7dc,0 4px 0 #c795cb;border-radius:0;min-width:48px;min-height:48px;padding:4px;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation;cursor:pointer}
+button:active{transform:translateY(2px);box-shadow:inset 3px 3px #fff,inset -3px -3px #f6c7dc,0 2px 0 #c795cb}
+button.on{background:#ff9fd0;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 4px 0 #c795cb}
+button img,button canvas{pointer-events:none;max-width:100%;max-height:100%}
+button:disabled{opacity:.45}
+[hidden]{display:none!important}
+.bar{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));pointer-events:none;z-index:7}
+.bar>*{pointer-events:auto}
+.bar .pixel-icon{width:22px;height:22px}
+#prog{flex:1;height:22px;border:3px solid #ae387e;background:#fff7fb;box-shadow:inset 2px 2px #f6c7dc;position:relative;pointer-events:none}
+#prog i{position:absolute;left:0;top:0;bottom:0;width:0;background:#ff8fc0;box-shadow:inset 0 3px #ffc0dd;transition:width .25s steps(6)}
+.tray{position:fixed;left:0;right:0;bottom:0;z-index:3;padding:10px max(10px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));background:#ffe6f0;border-top:4px solid #ae387e;box-shadow:inset 0 4px #fff;display:flex;justify-content:center}
+.tools{display:flex;justify-content:space-evenly;gap:8px;width:100%;max-width:420px}
+.tools button{width:74px;height:74px;padding:6px;flex:none}
+.tools button img{width:100%;height:100%;object-fit:contain}
+.tools button:disabled{opacity:.35;filter:grayscale(.6)}
+.tools button.nudge{animation:hint 1.1s ease-in-out infinite}
+@keyframes hint{0%,100%{transform:none}30%{transform:translateY(-6px)}55%{transform:none}70%{transform:translateY(-3px)}}
+.photos{display:flex;justify-content:center;align-items:center;gap:14px;padding:0 0 4px}
+.photo{background:#fff;padding:6px 6px 18px;box-shadow:0 5px 0 rgba(133,37,95,.25);border:2px solid #e8cfd9}
+.photo canvas{display:block;width:80px;height:80px}
+.photo:first-child{transform:rotate(-4deg)}.photo+.photo{transform:rotate(3deg)}
+#next{width:68px;height:68px;flex:none;background:#ff9fd0;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 5px 0 #c795cb;animation:bob 1s steps(6) infinite}
+#next img{width:26px;image-rendering:pixelated}
+@keyframes bob{0%,100%{translate:0 0}50%{translate:0 -5px}}
+#veil{position:fixed;inset:0;background:#f6d3dc;z-index:2;transition:opacity .35s;pointer-events:none}
+#veil.off{opacity:0}
+#menu{position:fixed;inset:0;z-index:6;background:rgba(246,211,220,.94);display:flex;align-items:center;justify-content:center;padding:max(70px,calc(env(safe-area-inset-top) + 64px)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+#menu .grid{display:grid;grid-template-columns:repeat(2,minmax(0,140px));gap:12px;max-height:100%;overflow:auto;padding:4px}
+#menu .lv{flex-direction:column;gap:2px;height:auto;padding:8px 6px 6px;position:relative}
+#menu .lv canvas{width:100%;height:auto;aspect-ratio:1}
+#menu .lv b{position:absolute;left:6px;top:4px;font-size:15px}
+#menu .lv img.ok{position:absolute;right:-8px;top:-10px;width:28px;height:28px;image-rendering:pixelated}
+#menu .lv.cur{background:#ffe1f0}
+@media (orientation:landscape){
+ .tray{left:auto;top:0;width:auto;border-top:0;border-left:4px solid #ae387e;box-shadow:inset 4px 0 #fff;padding:max(66px,calc(env(safe-area-inset-top) + 60px)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) 10px;flex-direction:column;justify-content:center}
+ .tools{flex-direction:column;width:auto;gap:8px;justify-content:center}
+ .tools button{width:62px;height:62px;padding:5px}
+ .photos{flex-direction:column;gap:12px}
+ .photo canvas{width:62px;height:62px}
+ #next{width:58px;height:58px}
+ #menu .grid{grid-template-columns:repeat(6,minmax(0,120px))}
+}
+</style>
+<script src="sound-setting.js"></script><script src="audio-unmute.js"></script>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="veil"></div>
+<div class="bar"><button id="home" aria-label="홈으로">⌂</button><button id="pickBack" aria-label="판 고르기로" hidden></button><div id="prog"><i></i></div><button id="snd" aria-label="소리">♫</button><button id="back" aria-label="판 고르기">‹</button></div>
+<div class="tray" id="tray" hidden></div>
+<div id="menu" hidden><div class="grid" id="lvgrid"></div></div>
+<div id="safe" style="position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)"></div>
+<script src="pixel-icons.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), QS = new URLSearchParams(location.search), MUTE = QS.has('mute');
+const A = 'laundry/', KEY = 'slimelab.laundry.v1';
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, rnd = (a, b) => a + Math.random() * (b - a), now = () => performance.now();
+const mkc = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w | 0); c.height = Math.max(1, h | 0); return c; };
+const load = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
+const ease = t => 1 - Math.pow(1 - t, 3), easeIn = t => t * t * t, easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, backOut = t => { const s = 1.6; t -= 1; return t * t * ((s + 1) * t + s) + 1; };
+const TAU = Math.PI * 2;
+
+/* ---- 소리·진동 (tidy.html 과 같은 방식: 처음 쓸 때 그 소리만 읽음) ---- */
+const R2 = n => String(n).padStart(2, '0');
+const SND = { pick: [1, 2, 3, 4, 5].map(n => `fidget/sfx/pop_0${n}.wav`), whoosh: [1, 2, 3].map(n => `fidget/sfx/paper_0${n}.m4a`), plop: ['sfx/real/plop_01.m4a', 'sfx/real/plop_02.m4a'],
+  soft: [1, 2, 3, 4, 5, 6].map(n => `sfx/real/press_cloud_${R2(n)}.m4a`), boing: [1, 2, 3, 4].map(n => `sfx/real/press_slime_${R2(n)}.m4a`), foam: [1, 2, 3, 4, 5, 6, 7, 8].map(n => `sfx/real/foam_${R2(n)}.m4a`),
+  scrub: [1, 2, 3, 4, 5, 6, 7, 8].map(n => `sfx/real/sand_grain_${R2(n)}.m4a`), slosh: [1, 2, 3, 4].map(n => `sfx/real/slosh_${R2(n)}.m4a`), pour: [1, 2, 3].map(n => `sfx/pancake/pour_${n}.m4a`),
+  drip: [11, 12, 6].map(n => `sfx/real/slime_${R2(n)}.m4a`), click: ['fidget/sfx/lift_btn_01.wav'], clack: [1, 2, 3, 4, 5, 6].map(n => `fidget/sfx/charm-click-${n}.wav`), tick: [1, 2, 3, 4].map(n => `fidget/sfx/wax-click-${n}.wav`),
+  ding: ['fidget/sfx/lift_ding.wav'], ting: ['sfx/real/star_ting_01.m4a', 'sfx/real/star_ting_02.m4a'], fizz: ['sfx/real/fizz_01.m4a', 'sfx/real/fizz_02.m4a'], peel: [1, 2, 3, 4].map(n => `sfx/real/peel_slime_${R2(n)}.m4a`),
+  cloud: [1, 2, 3, 4].map(n => `sfx/real/lift_cloud_${R2(n)}.m4a`), squish: [1, 2, 3].map(n => `sfx/real/squish_press_${R2(n)}.m4a`), thud: ['fidget/sfx/board_01.wav', 'fidget/sfx/board_02.wav'], wrap: [1, 2, 3, 4].map(n => `sfx/real/wrap_${R2(n)}.m4a`) };
+let ac = null, out = null, muted = MUTE; const bufs = {}, got = {};
+function audio() { if (ac) return ac; try { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = .9; out.connect(ac.destination); } catch (e) { ac = null; } return ac; }
+function want(k) { if (got[k] || !ac || !SND[k]) return; got[k] = 1; bufs[k] = []; for (const f of SND[k]) fetch(f).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(x => bufs[k].push(x)).catch(() => {}); }
+const sndOn = () => !muted && !(window.SlimeSound && !SlimeSound.on()) && !(window.slimeAudioActive && !slimeAudioActive());
+addEventListener('click', e => { if (e.target && e.target.closest && e.target.closest('#snd')) muted = false; }, true); /* ?mute 로 열어도 소리 단추 켜면 소리 남 */
+addEventListener('pointerdown', () => { if (sndOn() && audio()) for (const k of ['pick', 'whoosh', 'plop', 'ting', 'click']) want(k); }, { capture: true, passive: true });
+let voices = 0; const lastPlay = {};
+function play(k, vol = 1, rate = 1, gap = 35) { if (!sndOn() || !audio()) return; want(k); const L = bufs[k]; if (!L || !L.length) return;
+  const t = now(); if (voices > 7 || t - (lastPlay[k] || 0) < gap) return; lastPlay[k] = t;
+  try { if (ac.state !== 'running') ac.resume(); const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = L[(Math.random() * L.length) | 0]; s.playbackRate.value = rate * (.94 + Math.random() * .12); g.gain.value = vol; s.connect(g).connect(out); voices++; setTimeout(() => voices--, s.buffer.duration / s.playbackRate.value * 1000 + 30); s.start(); } catch (e) {} }
+const Hap = (() => { let H = null, lt = -1e9; try { H = parent.Capacitor?.isNativePlatform?.() ? parent.Capacitor.Plugins?.Haptics : null; } catch (e) {}
+  return { hit(style = 'LIGHT', gap = 45) { const n = now(); if (!H || n - lt < gap) return; lt = n; try { H.impact({ style }).catch(() => {}); } catch (e) {} } }; })();
+
+/* ---- 옷 · 판 ---- */
+/* bin: 나누는 칸(white 흰 옷 / color 색깔 옷 / hand 손빨래), sc: 옷 크기(반팔 티 = 1) */
+const IT = { w_tee: { bin: 'white', sc: 1 }, w_shirt: { bin: 'white', sc: 1.02 }, w_towel: { bin: 'white', sc: .9 }, w_socks: { bin: 'white', sc: .58 },
+  c_tee_pink: { bin: 'color', sc: 1 }, c_jeans: { bin: 'color', sc: 1.12 }, c_hoodie_mint: { bin: 'color', sc: 1.05 }, c_skirt_yellow: { bin: 'color', sc: .86 }, c_socks_stripe: { bin: 'color', sc: .58 },
+  h_knit: { bin: 'hand', sc: 1.02 }, h_doll_dress: { bin: 'hand', sc: .62 }, h_cardigan: { bin: 'hand', sc: 1 } };
+const BINS = ['white', 'color', 'hand'];
+/* 한 판 = [옷, 큰 얼룩(없으면 세탁기만), u, v(옷 그림 안 자리), 크기(옷 폭 대비)] — 배열 순서 = 바구니 아래→위. 손빨래 옷은 늘 얼룩 하나(대야에서 빪) */
+const ROUNDS = [
+  [['w_towel'], ['h_knit', 'choco', .44, .56, .34], ['w_socks'], ['w_tee', 'ketchup', .5, .42, .36]],
+  [['c_hoodie_mint'], ['c_jeans', 'grass', .36, .74, .3], ['h_doll_dress', 'ketchup', .55, .62, .36], ['c_tee_pink']],
+  [['w_socks'], ['w_shirt', 'ink', .6, .46, .3], ['h_cardigan', 'mud', .4, .66, .34], ['w_towel']],
+  [['c_tee_pink'], ['h_knit', 'grass', .58, .5, .34], ['c_socks_stripe'], ['c_skirt_yellow', 'choco', .45, .6, .34]],
+  [['w_shirt'], ['w_towel'], ['h_doll_dress', 'ink', .45, .5, .36], ['w_socks'], ['w_tee', 'grass', .42, .62, .34]],
+  [['c_jeans'], ['c_skirt_yellow'], ['h_cardigan', 'ketchup', .6, .44, .32], ['c_socks_stripe'], ['c_hoodie_mint', 'mud', .5, .62, .34]]];
+const STAINS = ['ketchup', 'mud', 'ink', 'choco', 'grass'];
+
+/* ---- 그림 자리(아스트라 결과.md 를 재서 맞춤, 그림 캔버스 대비 비율) ---- */
+const GEO = {
+  basket: { cx: .5, cy: .358, rx: .389, ry: .064 },  /* 입구 타원 (jobB 결과.md: 384,275 r 299×49 / 768) */
+  bin: { white: { cx: .498, cy: .23, rx: .363, ry: .088 }, color: { cx: .498, cy: .236, rx: .363, ry: .111 }, hand: { cx: .498, cy: .389, rx: .369, ry: .096 } },
+  basin: { r: .4 },                                /* 물 원(가운데 .5,.5, 지름 820/1024) */
+  washer: { hole: { cx: .487, cy: .547, r: .261 }, door: { cx: .487, cy: .547, r: .296 }, dial: { cx: .409, cy: .137, r: .069 } }, /* jobC 결과.md(1024 캔버스) */
+  dryer: { hole: { cx: .488, cy: .547, r: .261 }, door: { cx: .488, cy: .547, r: .296 }, dial: { cx: .406, cy: .1375, r: .067 }, slot: { x0: .347, x1: .648, y: .885 } },
+  lint: { x0: .236, y0: .186, x1: .762, y1: .918 } };  /* 보풀 거름망 그물(512 캔버스 121,95–390,470) */
+
+/* ---- 저장 ---- */
+let saved = { v: 1, done: {}, last: 0 }; try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1 && s.done) saved = Object.assign(saved, s); } catch (e) {}
+function persist() { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} }
+
+/* ---- 그림 ---- */
+const IMG = {};
+const SCENE_FILES = ['bg_room_p', 'bg_room_l', 'bg_yard_p', 'bg_yard_l', 'basket_back', 'basket_front', ...BINS.flatMap(b => ['bin_' + b + '_back', 'bin_' + b + '_front']), 'basin', 'rope', 'pin', 'sun',
+  'washer_body', 'washer_door', 'washer_drum', 'washer_dial', 'dryer_body', 'dryer_door', 'dryer_drum', 'dryer_dial', 'lint_filter', 'lint_sheet',
+  't_soap', 't_board', 't_scoop', 't_cup', 't_pin', ...STAINS.map(s => 'st_' + s), 'st_dust', 'fx_foam1', 'fx_foam2', 'fx_bubble', 'fx_steam', 'fx_lint'];
+async function need(k) { if (k in IMG) return IMG[k]; IMG[k] = null; IMG[k] = await load(A + k + '.webp'); return IMG[k]; }
+const garmentFiles = id => [id, id + '_wet', ...(IT[id].bin === 'hand' ? [id + '_twist'] : [])];
+
+/* ---- 화면 ---- */
+const cv = $('cv'), ctx = cv.getContext('2d');
+let V = { W: 1, H: 1, dpr: 1, land: false }, AT = { x: 0, y: 60, w: 1, h: 1 }, AR = null;
+function safe() { const s = getComputedStyle($('safe')); return { t: parseFloat(s.paddingTop) || 0, r: parseFloat(s.paddingRight) || 0, b: parseFloat(s.paddingBottom) || 0, l: parseFloat(s.paddingLeft) || 0 }; }
+function layout() { const dpr = Math.min(3, devicePixelRatio || 1), W = innerWidth, H = innerHeight, land = W > H * 1.05, cw = Math.round(W * dpr), ch = Math.round(H * dpr);
+  if (cv.width !== cw) cv.width = cw; if (cv.height !== ch) cv.height = ch; V = { W, H, dpr, land };
+  const tr = $('tray'), bar = document.querySelector('.bar').getBoundingClientRect(), S = safe(); let r = { x: Math.max(4, land ? S.l : 0), y: bar.bottom + 6, w: 0, h: 0 }, right = W - (land ? Math.max(4, S.r) : 0), bot = H - Math.max(8, S.b);
+  if (!tr.hidden) { const b = tr.getBoundingClientRect(); if (land) right = b.left - 4; else bot = b.top - 6; document.documentElement.style.setProperty('--trayw', Math.round(b.width) + 'px'); }
+  r.w = right - r.x; r.h = bot - r.y; AT = r; if (!AR) AR = Object.assign({}, r); draw(); kick(); }
+let ui = { bar: 0 };
+/* 물건 자리: 단계마다 목표 자리를 정하고 매 프레임 부드럽게 따라감(세탁기 → 세탁기+건조기 처럼 화면이 미끄러짐) */
+const POS = {}; let snapPos = true;
+function at(name, x, y, s) { const t = { x, y, s }; let p = POS[name]; if (!p || snapPos) { POS[name] = p = Object.assign({}, t); } p.tx = x; p.ty = y; p.ts = s; return p; }
+function stepPos(dt) { const k = 1 - Math.exp(-dt * 7); let busy = false; for (const n in POS) { const p = POS[n]; if (p.tx == null) continue; const d = Math.abs(p.tx - p.x) + Math.abs(p.ty - p.y) + Math.abs(p.ts - p.s); if (d > .3) { busy = true; p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k; p.s += (p.ts - p.s) * k; } else { p.x = p.tx; p.y = p.ty; p.s = p.ts; } } return busy; }
+
+/* ---- 옷 한 벌(그림 + 얼룩 층 + 거품 층) ---- */
+const AM = mkc(64, 64), AMX = AM.getContext('2d', { willReadFrequently: true });
+function bboxOf(img) { AMX.clearRect(0, 0, 64, 64); AMX.drawImage(img, 0, 0, 64, 64); const d = AMX.getImageData(0, 0, 64, 64).data, a = new Uint8Array(4096); let x0 = 64, y0 = 64, x1 = -1, y1 = -1;
+  for (let i = 0; i < 4096; i++) { const v = d[i * 4 + 3]; a[i] = v; if (v > 60) { const x = i & 63, y = i >> 6; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+  if (x1 < 0) return { bb: { x: 0, y: 0, w: 1, h: 1 }, a }; return { bb: { x: x0 / 64, y: y0 / 64, w: (x1 - x0 + 1) / 64, h: (y1 - y0 + 1) / 64 }, a }; }
+const alphaIn = (G, u, v) => (u < 0 || v < 0 || u >= 1 || v >= 1) ? 0 : G.a[((v * 64) | 0) * 64 + ((u * 64) | 0)];
+function makeGarment(def, k, rs) { const [id, stain, su, sv, ss] = def, im = IMG[id], wet = IMG[id + '_wet'] || im, info = bboxOf(im);
+  const g = { k, id, bin: IT[id].bin, sc: IT[id].sc, im, wetIm: wet, twist: IMG[id + '_twist'], bb: info.bb, a: info.a, wet: 0, dust: IT[id].bin !== 'hand', stain: null, foam: null, st: 'dirty', rot: (rs() - .5) * .9 };
+  /* 옅은 때(세탁기로 빠짐): 옷 안에 두세 군데 */
+  if (g.dust && IMG.st_dust) { const c = mkc(512, 512), x = c.getContext('2d'); for (let n = 0; n < 2; n++) { let u = g.bb.x + g.bb.w * (.25 + rs() * .5), v = g.bb.y + g.bb.h * (.25 + rs() * .5); const s = 512 * g.bb.w * (.4 + rs() * .2); x.save(); x.translate(u * 512, v * 512); x.rotate(rs() * TAU); x.globalAlpha = .9; x.drawImage(IMG.st_dust, -s / 2, -s / 2, s, s); x.restore(); }
+    x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0, 512, 512); g.dustC = c; }
+  /* 큰 얼룩(대야에서 비누·빨래판으로) */
+  if (stain && IMG['st_' + stain]) { let u = su, v = sv; for (let n = 0; n < 20 && alphaIn(g, u, v) < 150; n++) { u += (g.bb.x + g.bb.w / 2 - u) * .2; v += (g.bb.y + g.bb.h / 2 - v) * .2; }
+    const c = mkc(512, 512), x = c.getContext('2d'), s = 512 * g.bb.w * ss; x.save(); x.translate(u * 512, v * 512); x.rotate((rs() - .5) * 1.2); x.drawImage(IMG['st_' + stain], -s / 2, -s / 2, s, s); x.restore();
+    x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0, 512, 512); g.stain = { c, x, type: stain, u, v, G0: null, G: null, done: false }; }
+  return g; }
+/* 옷 그리기: 가운데(cx,cy), 폭 w(그림 캔버스 전체 폭), 회전 r */
+function drawG(c, g, cx, cy, w, r = 0, o = {}) { const h = w; c.save(); c.translate(cx, cy); if (r) c.rotate(r); if (o.sx || o.sy) c.scale(o.sx || 1, o.sy || 1); if (o.alpha != null) c.globalAlpha = o.alpha;
+  const x = -w / 2, y = -h / 2, wt = o.wet != null ? o.wet : g.wet;
+  if (wt < 1) c.drawImage(g.im, x, y, w, h); if (wt > 0) { const a0 = c.globalAlpha; c.globalAlpha = a0 * (wt < 1 ? wt : 1); c.drawImage(g.wetIm, x, y, w, h); c.globalAlpha = a0; }
+  if (g.dust && g.dustC && !o.noDust) c.drawImage(g.dustC, x, y, w, h);
+  if (g.stain && !g.stain.done) c.drawImage(g.stain.c, x, y, w, h);
+  if (g.foam && !o.noFoam) c.drawImage(g.foam.c, x, y, w, h);
+  c.restore(); }
+/* 그림 캔버스 폭(w) 대비 실제 옷 크기: 단위 u 에 맞추려면 w = u / max(bb) */
+const fitW = (g, u) => u * g.sc / Math.max(g.bb.w, g.bb.h);
+
+/* ---- 효과(작은 도트·물방울·거품) ---- */
+let fx = [];
+function burst(x, y, n, kind, o = {}) { for (let i = 0; i < n; i++) { const a = o.dir != null ? o.dir + rnd(-(o.spread || .6), o.spread || .6) : Math.random() * TAU, v = (o.v || 90) * rnd(.4, 1.2);
+  fx.push({ x: x + rnd(-(o.jx || 4), o.jx || 4), y: y + rnd(-4, 4), vx: Math.cos(a) * v, vy: Math.sin(a) * v - (kind === 'spark' ? 50 : 0), t: 0, life: o.life || rnd(.45, .9), kind, s: o.s || rnd(2, 4), c: o.c, g: o.g != null ? o.g : (kind === 'spark' ? 240 : kind === 'steam' ? -30 : 420), im: o.im, r: rnd(0, 6.28), vr: o.vr != null ? o.vr : rnd(-2, 2), y1: o.y1, clip: o.clip }); }
+  if (fx.length > 300) fx.splice(0, fx.length - 300); kick(); }
+function drawFx() { for (const p of fx) { const a = clamp(1 - p.t / p.life, 0, 1); if (a <= 0) continue; const x = Math.round(p.x), y = Math.round(p.y);
+  if (p.clip) { ctx.save(); ctx.beginPath(); ctx.arc(p.clip.x, p.clip.y, p.clip.r, 0, TAU); ctx.clip(); }
+  if (p.kind === 'spark') { const s = Math.round(p.s); ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillRect(x - s * 2, y - s / 2, s * 4, s); ctx.fillRect(x - s / 2, y - s * 2, s, s * 4); ctx.fillStyle = `rgba(255,214,107,${a})`; ctx.fillRect(x - s / 2, y - s / 2, s, s); }
+  else if (p.kind === 'drop') { ctx.fillStyle = `rgba(150,210,245,${a * .9})`; ctx.beginPath(); ctx.ellipse(x, y, p.s * .7, p.s * 1.1, 0, 0, TAU); ctx.fill(); ctx.fillStyle = `rgba(255,255,255,${a * .8})`; ctx.fillRect(x - p.s * .35, y - p.s * .5, Math.max(1, p.s * .3), Math.max(1, p.s * .3)); }
+  else if (p.kind === 'img' && p.im) { const s = p.s * (p.grow ? 1 + p.t * p.grow : 1); ctx.save(); ctx.globalAlpha = a * (p.alpha || 1); ctx.translate(x, y); ctx.rotate(p.r); ctx.drawImage(p.im, -s / 2, -s / 2, s, s); ctx.restore(); }
+  else if (p.kind === 'steam' && p.im) { const s = p.s * (1 + p.t * 1.6); ctx.save(); ctx.globalAlpha = Math.sin(clamp(p.t / p.life, 0, 1) * Math.PI) * .85; ctx.translate(x, y); ctx.drawImage(p.im, -s / 2, -s / 2, s, s); ctx.restore(); }
+  else if (p.kind === 'ring') { ctx.strokeStyle = `rgba(255,255,255,${a * .8})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, p.s * (1 + p.t * 5), p.s * .5 * (1 + p.t * 5), 0, 0, TAU); ctx.stroke(); }
+  else { ctx.fillStyle = (p.c || 'rgba(255,255,255,A)').replace('A', a); const s = Math.round(p.s); ctx.fillRect(x - s / 2, y - s / 2, s, s); }
+  if (p.clip) ctx.restore(); } }
+function stepFx(dt) { for (const p of fx) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; p.vx *= .97; if (p.kind === 'img') p.r += dt * p.vr; if (p.kind === 'drop' && p.y1 != null && p.y > p.y1) { p.t = p.life; fx.push({ x: p.x, y: p.y1, vx: 0, vy: 0, g: 0, t: 0, life: .45, kind: 'ring', s: 3 }); if (Math.random() < .3) play('drip', .18, rnd(1.1, 1.5), 90); } }
+  fx = fx.filter(p => p.t < p.life); return fx.length > 0; }
+
+/* ---- 날아가는 옷(던지기·넣기·꺼내기) ---- */
+let flies = [];
+function fly(g, from, to, dur, o = {}) { const f = { g, from, to, t0: now(), dur, arc: o.arc != null ? o.arc : 60, then: o.then, spin: o.spin || 0, layer: o.layer || 'top', wet: o.wet }; flies.push(f); g.flying = f; kick(); return f; }
+function flyPos(f) { const t = clamp((now() - f.t0) / f.dur, 0, 1), e = easeIO(t); return { x: lerp(f.from.x, f.to.x, e), y: lerp(f.from.y, f.to.y, e) - Math.sin(t * Math.PI) * f.arc, w: lerp(f.from.w, f.to.w, e), r: lerp(f.from.r || 0, f.to.r || 0, e) + f.spin * Math.sin(t * Math.PI), t }; }
+function stepFlies() { const done = flies.filter(f => now() - f.t0 >= f.dur); flies = flies.filter(f => now() - f.t0 < f.dur); for (const f of done) { if (f.g.flying === f) f.g.flying = null; f.then && f.then(); } return flies.length > 0 || done.length > 0; }
+function drawFlies(layer) { for (const f of flies) if (f.layer === layer) { const p = flyPos(f); drawG(ctx, f.g, p.x, p.y, p.w, p.r, f.wet != null ? { wet: f.wet } : {}); } }
+
+/* ---- 한 판 ---- */
+let RUN = null, phase = 'load', sub = '', tool = -1, ptrs = new Map(), drag = null, lastAct = now(), hintT = 0, trans = null;
+const PHASES = ['sort', 'basin', 'wash', 'dry', 'wring', 'hang'];
+function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+async function startRound(li) { li = ((li | 0) % ROUNDS.length + ROUNDS.length) % ROUNDS.length; $('veil').classList.remove('off'); phase = 'load'; setTray(); $('menu').hidden = true;
+  const R = ROUNDS[li]; await Promise.all([...SCENE_FILES, ...R.flatMap(d => garmentFiles(d[0]))].map(need));
+  for (const k in IMG) if (/^(w|c|h)_/.test(k) && !R.some(d => k.startsWith(d[0]))) delete IMG[k]; /* 지난 판 옷 그림은 놓아줌 */
+  const rs = rng(li * 7919 + 17), G = R.map((d, k) => makeGarment(d, k, rs)), mbin = G.find(g => g.bin !== 'hand').bin;
+  RUN = { li, G, mbin, pile: G.slice(), bins: { white: [], color: [], hand: [] }, basinQ: G.filter(g => g.stain), bi: 0, shots: {}, hint: 0,
+    M: G.filter(g => g.bin !== 'hand'), H: G.filter(g => g.bin === 'hand'), clean: [], wash: null, dry: null, wr: null, hang: null };
+  saved.last = li; persist(); flies = []; fx = []; drag = null; ptrs.clear(); for (const k in POS) delete POS[k];
+  enter('sort'); setTimeout(() => $('veil').classList.add('off'), 30); }
+function enter(p) { phase = p; sub = ''; tool = -1; drag = null; snapPos = true; PH[p].enter && PH[p].enter(); setTray(); layout(); draw(); snapPos = false; setProg(); lastAct = now(); kick(); }
+/* 다음 단계로: 분홍 막이 살짝 덮였다 걷힘 */
+function goPhase(p, delay = 450) { if (trans) return; trans = { t0: now() + delay, to: p, swapped: false }; kick(); }
+function stepTrans() { if (!trans) return false; const t = (now() - trans.t0) / 520; if (t < 0) return true; if (t >= .5 && !trans.swapped) { trans.swapped = true; enter(trans.to); } if (t >= 1) { trans = null; return false; } return true; }
+function setProg() { if (!RUN) return; const i = PHASES.indexOf(phase), f = phase === 'done' ? 1 : (i < 0 ? 0 : (i + clamp(PH[phase].frac ? PH[phase].frac() : 0, 0, 1)) / PHASES.length); $('prog').firstElementChild.style.width = Math.round(f * 100) + '%'; }
+
+/* ---- 아래 칸(도구 · 완료 사진) ---- */
+const TOOL_KO = { soap: '비누', board: '빨래판', scoop: '바가지', cup: '세제 컵', pin: '빨래집게' };
+const icon = (src, w) => { const i = new Image(); i.src = src; i.alt = ''; i.draggable = false; if (w) i.style.width = w + 'px'; return i; };
+function setTray() { const t = $('tray'), P = PH[phase], tools = P && P.tools ? P.tools() : null; t.innerHTML = '';
+  if (phase === 'done') { const ph = document.createElement('div'); ph.className = 'photos';
+    for (const k of ['before', 'after']) { const f = document.createElement('div'); f.className = 'photo'; const c = mkc(168, 168), x = c.getContext('2d'); x.fillStyle = '#f6d3dc'; x.fillRect(0, 0, 168, 168); if (RUN.shots[k]) x.drawImage(RUN.shots[k], 0, 0); f.append(c); ph.append(f); }
+    const nb = document.createElement('button'); nb.id = 'next'; nb.setAttribute('aria-label', '다음 판'); nb.append(icon(NEXT_ICON)); nb.onclick = goNext; ph.append(nb); t.append(ph); t.hidden = false; }
+  else if (tools && tools.length) { const r = document.createElement('div'); r.className = 'tools';
+    tools.forEach((k, i) => { const b = document.createElement('button'); b.setAttribute('aria-label', TOOL_KO[k]); b.append(icon(A + 't_' + k + '.webp')); b.classList.toggle('on', i === tool); if (P.used && P.used()) b.disabled = true;
+      b.onclick = () => { tool = tool === i && P.toggle ? -1 : i; play('tick', .35, 1.3, 0); Hap.hit('LIGHT', 0); clearHint(); lastAct = now(); setTray(); }; r.append(b); });
+    t.append(r); t.hidden = false; }
+  else t.hidden = true;
+  requestAnimationFrame(layout); }
+const toolK = () => { const P = PH[phase], T = P && P.tools ? P.tools() : []; return tool >= 0 ? T[tool] : null; };
+function clearHint() { document.querySelectorAll('.tools .nudge').forEach(b => b.classList.remove('nudge')); }
+
+/* ---- 그리기 공통 ---- */
+function bgOf() { const k = (phase === 'hang' || (phase === 'done' && RUN && RUN.endYard)) ? 'bg_yard' : 'bg_room'; return V.land ? (IMG[k + '_l'] || IMG[k + '_p']) : (IMG[k + '_p'] || IMG[k + '_l']); }
+function drawBg() { const { W, H } = V, bg = bgOf(); ctx.fillStyle = '#f6d3dc'; ctx.fillRect(0, 0, W, H); if (!bg) return; const k = Math.max(W / bg.naturalWidth, H / bg.naturalHeight), w = bg.naturalWidth * k, h = bg.naturalHeight * k; ctx.drawImage(bg, (W - w) / 2, (H - h) / 2, w, h); }
+function img(k, x, y, w, h, r = 0) { const im = IMG[k]; if (!im) return; if (!r) { ctx.drawImage(im, x, y, w, h == null ? w : h); return; } ctx.save(); ctx.translate(x + w / 2, y + (h == null ? w : h) / 2); ctx.rotate(r); ctx.drawImage(im, -w / 2, -(h == null ? w : h) / 2, w, h == null ? w : h); ctx.restore(); }
+function shadowOn(b = 8, oy = 4, a = .28) { ctx.shadowColor = `rgba(110,40,70,${a})`; ctx.shadowBlur = b; ctx.shadowOffsetY = oy; }
+function shadowOff() { ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; }
+/* 바구니(뒤 → 안의 옷 → 앞) */
+function drawBasket(key, P, list, geo, o = {}) { const s = P.s, x = P.x - s / 2, y = P.y - s / 2; img(key + '_back', x, y, s); const u = s * (o.unit || .5), ox = x + geo.cx * s, oy = y + geo.cy * s;
+  list.forEach((g, j) => { if (g.flying || (drag && drag.g === g)) return; const p = pilePt(list, j, ox, oy, geo.rx * s, u, o.rise || 1); drawG(ctx, g, p.x, p.y, fitW(g, u), g.rot); });
+  img(key + '_front', x, y, s); }
+function pilePt(list, j, ox, oy, rx, u, rise = 1) { const k = j, side = [-.1, .45, -.42, .2, -.25, .5, 0][k % 7]; return { x: ox + side * rx * .6, y: oy - u * (k * .085 * rise) + u * .1 }; }
+/* 깨끗한 사진(168×168): 화면의 네모 부분 */
+function shot(cx, cy, side) { draw(); const c = mkc(168, 168), x = c.getContext('2d'), d = V.dpr; x.fillStyle = '#f6d3dc'; x.fillRect(0, 0, 168, 168); try { x.drawImage(cv, (cx - side / 2) * d, (cy - side / 2) * d, side * d, side * d, 0, 0, 168, 168); } catch (e) {} return c; }
+
+/* ===================== ① 나누기 ===================== */
+const PH = {};
+PH.sort = {
+  enter() { RUN.binGlow = {}; setTimeout(() => { if (phase === 'sort' && RUN && !RUN.shots.before && RUN.pile.length === RUN.G.length) this.shotBefore(); }, 160); },
+  frac() { return 1 - RUN.pile.length / RUN.G.length; },
+  lay() { const a = AR, P = {}; if (!V.land) { const bw = Math.min(a.w * .96, a.h * .55), b = Math.min(a.w / 3.05, a.h * .27);
+      P.basket = at('basket', a.x + a.w / 2, a.y + a.h * .4, bw); BINS.forEach((k, i) => { P[k] = at('bin_' + k, a.x + a.w * (i * 2 + 1) / 6, a.y + a.h - b / 2 + b * .04, b); }); }
+    else { const bw = Math.min(a.w * .46, a.h * 1.02), b = Math.min(a.w * .17, a.h * .44);
+      P.basket = at('basket', a.x + a.w * .25, a.y + a.h / 2 + bw * .02, bw); BINS.forEach((k, i) => { P[k] = at('bin_' + k, a.x + a.w * (.59 + i * .16), a.y + a.h * .64, b); }); }
+    return P; },
+  draw() { const P = this.lay(); for (const k of BINS) { const p = P[k], gl = RUN.binGlow[k]; let wob = 0; if (gl) { const t = (now() - gl.t0) / 900; if (t < 1) wob = Math.sin(t * Math.PI * 5) * (1 - t) * (gl.bad ? .05 : .03); else delete RUN.binGlow[k]; }
+      ctx.save(); ctx.translate(p.x, p.y + p.s * .45); ctx.rotate(wob); ctx.translate(-p.x, -p.y - p.s * .45);
+      if (drag && drag.over === k) { ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(p.x, p.y + p.s * .05, p.s * .5, p.s * .42, 0, 0, TAU); ctx.fill(); }
+      drawBasket('bin_' + k, p, RUN.bins[k], GEO.bin[k], { unit: .4, rise: .5 }); ctx.restore(); }
+    drawBasket('basket', P.basket, RUN.pile, GEO.basket, { unit: .46 });
+    drawFlies('top');
+    if (drag) { const g = drag.g; ctx.save(); shadowOn(14, 10, .3); drawG(ctx, g, drag.x, drag.y, fitW(g, P.basket.s * .5) * 1.05, drag.r); ctx.restore(); } },
+  binAt(x, y) { const P = this.lay(); for (const k of BINS) { const p = P[k]; if (Math.abs(x - p.x) < p.s * .55 && y > p.y - p.s * .75 && y < p.y + p.s * .55) return k; } return null; },
+  down(e) { if (!RUN.pile.length || drag) return; const P = this.lay(), b = P.basket; if (Math.abs(e.x - b.x) > b.s * .55 || e.y < b.y - b.s * .7 || e.y > b.y + b.s * .55) return;
+    const g = RUN.pile[RUN.pile.length - 1]; if (g.flying) return; const o = GEO.basket, u = b.s * .46, pp = pilePt(RUN.pile, RUN.pile.length - 1, b.x - b.s / 2 + o.cx * b.s, b.y - b.s / 2 + o.cy * b.s, o.rx * b.s, u);
+    drag = { g, id: e.id, x: pp.x, y: pp.y, sx: e.x, sy: e.y, ox: pp.x - e.x, oy: pp.y - e.y, r: g.rot, moved: false, hist: [[e.x, e.y, now()]], over: null }; play('pick', .55, 1.1, 0); play('cloud', .4, 1.1, 0); Hap.hit('LIGHT', 0); },
+  move(e) { if (!drag || drag.id !== e.id) return; const lift = e.type === 'mouse' ? 0 : -24; drag.ox = lerp(drag.ox, 0, .25); drag.oy = lerp(drag.oy, lift, .25); drag.x = e.x + drag.ox; drag.y = e.y + drag.oy; if (Math.hypot(e.x - drag.sx, e.y - drag.sy) > 8) drag.moved = true;
+    drag.hist.push([e.x, e.y, now()]); if (drag.hist.length > 8) drag.hist.shift(); const h = drag.hist, a = h[0], b = h[h.length - 1]; drag.r = lerp(drag.r, clamp((b[0] - a[0]) / 300, -.5, .5), .3); const ov = this.binAt(e.x, e.y); if (ov !== drag.over) { drag.over = ov; if (ov) play('tick', .2, 1.5, 60); } },
+  up(e, cancel) { if (!drag || drag.id !== e.id) return; const d = drag; drag = null; const g = d.g, P = this.lay(); let target = cancel ? null : this.binAt(e.x, e.y);
+    if (!target && !cancel) { const h = d.hist, a = h.find(q => now() - q[2] < 140) || h[0], dt = Math.max(16, now() - a[2]), vx = (e.x - a[0]) / dt * 1000, vy = (e.y - a[1]) / dt * 1000, sp = Math.hypot(vx, vy);
+      if (sp > 520) { let best = null, bd = .55; for (const k of BINS) { const p = P[k], dx = p.x - e.x, dy = p.y - e.y, ang = Math.acos(clamp((dx * vx + dy * vy) / (Math.hypot(dx, dy) * sp + 1e-6), -1, 1)); if (ang < bd) { bd = ang; best = k; } } target = best; } } /* 휙 던진 방향의 칸 */
+    const from = { x: d.x, y: d.y, w: fitW(g, P.basket.s * .5) * 1.05, r: d.r };
+    if (!target) { if (!d.moved) { play('soft', .3, 1.3, 0); } const b = P.basket, o = GEO.basket, u = b.s * .46, pp = pilePt(RUN.pile, RUN.pile.length - 1, b.x - b.s / 2 + o.cx * b.s, b.y - b.s / 2 + o.cy * b.s, o.rx * b.s, u); fly(g, from, { x: pp.x, y: pp.y, w: fitW(g, u), r: g.rot }, 260, { arc: d.moved ? 20 : 30, layer: 'top' }); return; }
+    const p = P[target], ob = GEO.bin[target], ub = p.s * .4, ox = p.x - p.s / 2 + ob.cx * p.s, oy = p.y - p.s / 2 + ob.cy * p.s;
+    if (target === g.bin) { RUN.pile.pop(); play('whoosh', .45, 1.2, 0);
+      const list = RUN.bins[target], pp = pilePt(list, list.length, ox, oy, ob.rx * p.s, ub, .5);
+      fly(g, from, { x: pp.x, y: pp.y, w: fitW(g, ub), r: g.rot }, 380, { arc: 70, spin: .4, then: () => { list.push(g); play('soft', .55, 1, 0); play('plop', .3, 1.3, 0); Hap.hit('LIGHT', 0); RUN.binGlow[target] = { t0: now() }; burst(pp.x, pp.y - ub * .3, 6, 'spark'); setProg();
+        if (!RUN.pile.length) { RUN.shots.sortDone = 1; goPhase('basin', 700); } } }); }
+    else { /* 틀린 칸: 테두리에 톡 튕겨 바구니로 — 맞는 칸이 통통 */ play('whoosh', .35, 1.1, 0); const rim = { x: ox, y: oy - ub * .4, w: fitW(g, ub) * 1.2, r: g.rot + .6 };
+      fly(g, from, rim, 300, { arc: 60, then: () => { play('boing', .5, 1.2, 0); Hap.hit('LIGHT', 0); RUN.binGlow[target] = { t0: now(), bad: 1 }; RUN.binGlow[g.bin] = { t0: now() + 200 };
+        const b = P.basket, o = GEO.basket, u = b.s * .46, pp = pilePt(RUN.pile, RUN.pile.length - 1, b.x - b.s / 2 + o.cx * b.s, b.y - b.s / 2 + o.cy * b.s, o.rx * b.s, u);
+        fly(g, rim, { x: pp.x, y: pp.y, w: fitW(g, u), r: g.rot }, 420, { arc: 90, spin: -.8 }); setTimeout(() => { const q = this.lay()[g.bin]; burst(q.x, q.y - q.s * .2, 8, 'spark'); }, 300); } }); } },
+  hint() { if (!RUN.pile.length || flies.length) return null; const g = RUN.pile[RUN.pile.length - 1], P = this.lay(), q = P[g.bin]; RUN.binGlow[g.bin] = { t0: now() }; return [q.x, q.y - q.s * .2]; },
+  shotBefore() { const P = this.lay(), b = P.basket; RUN.shots.before = shot(b.x, b.y - b.s * .04, b.s * 1.02); } };
+
+/* ===================== ② 대야 손빨래 ===================== */
+const GN = 32; /* 얼룩·비누·거품 칸(32×32) */
+function gridFrom(c) { AMX.clearRect(0, 0, 64, 64); AMX.drawImage(c, 0, 0, GN, GN); const d = AMX.getImageData(0, 0, GN, GN).data, G = new Float32Array(GN * GN); for (let i = 0; i < GN * GN; i++) G[i] = d[i * 4 + 3] / 255; return G; }
+const sum = G => { let s = 0; for (let i = 0; i < G.length; i++) s += G[i]; return s; };
+PH.basin = {
+  tools: () => ['soap', 'board', 'scoop'],
+  enter() { RUN.bi = 0; this.load(); },
+  load() { const g = RUN.basinQ[RUN.bi]; if (!g) return; g.wet = 1; g.st = 'basin'; const st = g.stain; st.G0 = gridFrom(st.c); st.G = st.G0.slice(); st.tot = sum(st.G0) || 1;
+    g.foam = { c: mkc(512, 512), F: new Float32Array(GN * GN), peak: 0 }; g.foam.x = g.foam.c.getContext('2d'); g.soap = new Float32Array(GN * GN); g.inT = now(); RUN.bdone = false; play('slosh', .5, 1, 0); },
+  frac() { const n = RUN.basinQ.length; if (!n) return 1; const g = RUN.basinQ[RUN.bi]; let f = 0; if (g && g.stain) { const st = g.stain; f = st.done ? .7 + .3 * (1 - this.foamLeft(g)) : .7 * (1 - sum(st.G) / st.tot); } return (RUN.bi + f) / n; },
+  lay() { const a = AR, D = Math.min(a.w * .98, a.h * .9); const P = { basin: at('basin', a.x + a.w / 2, a.y + a.h / 2, D) }; P.r = D * GEO.basin.r; return P; },
+  gRect(g) { const P = this.lay(), w = Math.min(P.r * 1.78 / Math.max(g.bb.w, g.bb.h), P.r * 2.3); const cx = P.basin.x - (g.bb.x + g.bb.w / 2 - .5) * w, cy = P.basin.y - (g.bb.y + g.bb.h / 2 - .5) * w; return { cx, cy, w, x: cx - w / 2, y: cy - w / 2 }; },
+  toU(g, x, y) { const R = this.gRect(g); return [(x - R.x) / R.w, (y - R.y) / R.w]; },
+  draw() { const P = this.lay(), B = P.basin, g = RUN.basinQ[RUN.bi], t = now(); img('basin', B.x - B.s / 2, B.y - B.s / 2, B.s);
+    ctx.save(); ctx.beginPath(); ctx.arc(B.x, B.y, P.r, 0, TAU); ctx.clip();
+    if (g && !g.flying) { const R = this.gRect(g), k = clamp((t - g.inT) / 420, 0, 1), sc = .7 + .3 * backOut(k), dy = (1 - k) * -P.r * .5; drawG(ctx, g, R.cx, R.cy + dy, R.w * sc, Math.sin(t / 900) * .01); }
+    drawFlies('basin');
+    /* 물빛·물결(빛 효과) */
+    ctx.fillStyle = 'rgba(150,215,235,.16)'; ctx.fillRect(B.x - P.r, B.y - P.r, P.r * 2, P.r * 2); ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 2;
+    for (let i = 0; i < 5; i++) { const ph = t / 1600 + i * 1.3, rr = P.r * (.25 + .14 * i + .05 * Math.sin(ph)); ctx.beginPath(); ctx.arc(B.x + Math.sin(ph * .7 + i) * 8, B.y + Math.cos(ph * .6) * 6, rr, ph % TAU, ph % TAU + .9); ctx.stroke(); }
+    ctx.restore(); drawFlies('top');
+    if (drag && drag.cur) this.cursor(drag.x, drag.y); },
+  cursor(x, y) { const k = toolK(); if (!k) return; const s = Math.min(96, AR.w * .24), wob = drag && drag.moved ? Math.sin(now() / 60) * .12 : 0;
+    ctx.save(); shadowOn(6, 5, .25); if (k === 'scoop') img('t_scoop', x - s * .2, y - s * 1.05, s, s, -.7 + wob * .3); else if (k === 'board') img('t_board', x - s * .5, y - s * .62, s, s, -.25 + wob); else img('t_soap', x - s * .5, y - s * .7, s, s, wob); ctx.restore(); },
+  stamp(g, x, y, dist) { const [u, v] = this.toU(g, x, y), k = toolK(), st = g.stain, F = g.foam; if (u < -.05 || v < -.05 || u > 1.05 || v > 1.05) return 0; const R = this.gRect(g), rad = Math.max(.07, 34 / R.w), cx = u * GN, cy = v * GN, rc = rad * GN; let got = 0;
+    for (let j = Math.max(0, (cy - rc) | 0); j <= Math.min(GN - 1, (cy + rc) | 0); j++) for (let i = Math.max(0, (cx - rc) | 0); i <= Math.min(GN - 1, (cx + rc) | 0); i++) { const d = Math.hypot(i + .5 - cx, j + .5 - cy) / rc; if (d > 1) continue; const w = 1 - d * d, n = j * GN + i;
+      if (k === 'soap') { const add = .22 * w * (alphaIn(g, (i + .5) / GN, (j + .5) / GN) > 40 ? 1 : 0); g.soap[n] = Math.min(1, g.soap[n] + add); F.F[n] = Math.min(1, F.F[n] + add * .6); got += add; }
+      else if (k === 'board' && !st.done) { const a = (.006 + .05 * g.soap[n]) * w; got += st.G[n] * a; st.G[n] *= 1 - a; if (g.soap[n] > .05) F.F[n] = Math.min(1, F.F[n] + .03 * w); }
+      else if (k === 'scoop') { const a = .2 * w; got += F.F[n] * a; F.F[n] *= 1 - a; g.soap[n] *= 1 - a; } }
+    const X = u * 512, Y = v * 512, rr = rad * 512;
+    if (k === 'soap' || (k === 'board' && got > .001)) { const fim = IMG[Math.random() < .5 ? 'fx_foam1' : 'fx_foam2']; if (fim && Math.random() < (k === 'soap' ? .8 : .35)) { const s = rr * rnd(1.1, 1.8); F.x.globalAlpha = k === 'soap' ? .85 : .6; F.x.drawImage(fim, X + rnd(-rr, rr) * .5 - s / 2, Y + rnd(-rr, rr) * .5 - s / 2, s, s); F.x.globalAlpha = 1; } } /* 거품은 옷 가장자리 밖 물 위로 살짝 번져도 자연스러워서 자르지 않음(매번 512 합성 → 느렸음) */
+    if (k === 'board' && !st.done) { st.x.globalCompositeOperation = 'destination-out'; st.x.globalAlpha = clamp(.006 + .05 * this.soapAt(g, u, v), 0, .1); /* 그림이 지워지는 빠르기 = 남은 얼룩 칸 줄어드는 빠르기(보이는 대로 97%) */ st.x.drawImage(BRUSH, X - rr, Y - rr, rr * 2, rr * 2); st.x.globalAlpha = 1; st.x.globalCompositeOperation = 'source-over'; }
+    if (k === 'scoop') { F.x.globalCompositeOperation = 'destination-out'; F.x.globalAlpha = .45; F.x.drawImage(BRUSH, X - rr * 1.3, Y - rr * 1.3, rr * 2.6, rr * 2.6); F.x.globalAlpha = 1; F.x.globalCompositeOperation = 'source-over'; }
+    F.peak = Math.max(F.peak, sum(F.F)); return got; },
+  soapAt(g, u, v) { const i = clamp((u * GN) | 0, 0, GN - 1), j = clamp((v * GN) | 0, 0, GN - 1); return g.soap[j * GN + i]; },
+  foamLeft(g) { const F = g.foam; if (!F || F.peak < .5) return 0; return sum(F.F) / F.peak; },
+  down(e) { if (drag) return; const g = RUN.basinQ[RUN.bi]; if (!g || g.flying || RUN.bdone) return; drag = { id: e.id, x: e.x, y: e.y, cur: true, moved: false, lx: e.x, ly: e.y, acc: 0 };
+    if (!toolK()) { const bs = document.querySelectorAll('.tools button'); bs.forEach((b, i) => b.classList.toggle('nudge', i === this.needTool())); return; } this.use(e.x, e.y, 0); },
+  move(e) { if (!drag || drag.id !== e.id) return; const d = Math.hypot(e.x - drag.lx, e.y - drag.ly); drag.x = e.x; drag.y = e.y; if (d > 2) drag.moved = true; const g = RUN.basinQ[RUN.bi]; if (!g || !toolK()) { drag.lx = e.x; drag.ly = e.y; return; }
+    const n = Math.max(1, Math.ceil(d / 9)); for (let i = 1; i <= n; i++) this.use(lerp(drag.lx, e.x, i / n), lerp(drag.ly, e.y, i / n), d / n); drag.lx = e.x; drag.ly = e.y; },
+  use(x, y, dist) { const g = RUN.basinQ[RUN.bi], k = toolK(); if (!g || RUN.bdone || !g.foam || g.flying) return; const got = this.stamp(g, x, y, dist);
+    if (k === 'soap') { if (got > .01) { play('foam', .35, rnd(1, 1.2), 130); Hap.hit('LIGHT', 120); if (Math.random() < .12 && IMG.fx_bubble) burst(x, y, 1, 'img', { im: IMG.fx_bubble, s: rnd(14, 26), v: 30, g: -40, life: 1.2, vr: 0 }); } }
+    else if (k === 'board') { play('scrub', .4, rnd(.9, 1.2), 95); Hap.hit('LIGHT', 90); if (got > .002 && Math.random() < .3) burst(x, y, 1, 'img', { im: IMG.fx_bubble, s: rnd(10, 20), v: 40, g: -30, life: 1, vr: 0 }); }
+    else if (k === 'scoop') { play('pour', .35, rnd(.95, 1.1), 260); if (Math.random() < .5) burst(x - 10, y - 30, 2, 'drop', { dir: Math.PI / 2, spread: .3, v: 120, s: rnd(3, 5), life: .5, y1: y + rnd(0, 14) }); if (Math.random() < .15) play('slosh', .3, 1.2, 300); }
+    this.check(); },
+  up(e) { if (!drag || drag.id !== e.id) return; drag = null; this.check(); },
+  check() { const g = RUN.basinQ[RUN.bi]; if (!g || RUN.bdone) return; const st = g.stain;
+    if (!st.done && 1 - sum(st.G) / st.tot >= .97) { st.done = true; st.x.clearRect(0, 0, 512, 512); play('ting', .6, 1.05, 0); Hap.hit('MEDIUM', 0); const R = this.gRect(g); for (let i = 0; i < 5; i++) burst(R.x + (st.u + rnd(-.1, .1)) * R.w, R.y + (st.v + rnd(-.1, .1)) * R.w, 3, 'spark', { v: 50 }); }
+    if (st.done && this.foamLeft(g) < .03) { RUN.bdone = true; g.foam = null; g.soap = null; g.st = 'washed'; play('ting', .5, 1.25, 0); play('slosh', .45, 1.1, 0); const R = this.gRect(g); for (let i = 0; i < 8; i++) burst(R.x + (g.bb.x + Math.random() * g.bb.w) * R.w, R.y + (g.bb.y + Math.random() * g.bb.h) * R.w, 2, 'spark');
+      setTimeout(() => { const P = this.lay(); fly(g, { x: R.cx, y: R.cy, w: R.w, r: 0 }, { x: AR.x + AR.w + R.w * .3, y: P.basin.y + P.r * .3, w: R.w * .5, r: .8 }, 520, { arc: 80, layer: 'top', then: () => { RUN.bi++; if (RUN.bi < RUN.basinQ.length) { this.load(); kick(); } else goPhase('wash', 200); } }); }, 550); }
+    setProg(); },
+  needTool() { const g = RUN.basinQ[RUN.bi]; if (!g || RUN.bdone) return -1; const st = g.stain; if (!st.done) { const w = this.worst(g); return w && this.soapAt(g, w[0], w[1]) < .3 ? 0 : 1; } return 2; },
+  worst(g) { const st = g.stain, A0 = st.done ? g.foam && g.foam.F : st.G; if (!A0) return null; let b = -1, bi = 0; for (let i = 0; i < A0.length; i++) if (A0[i] > b) { b = A0[i]; bi = i; } return b > .01 ? [((bi % GN) + .5) / GN, ((bi / GN | 0) + .5) / GN] : null; },
+  hint() { const g = RUN.basinQ[RUN.bi]; if (!g || RUN.bdone) return null; const w = this.worst(g); if (!w) return null; const R = this.gRect(g); return [R.x + w[0] * R.w, R.y + w[1] * R.w]; } };
+const BRUSH = (() => { const c = mkc(96, 96), x = c.getContext('2d'), g = x.createRadialGradient(48, 48, 0, 48, 48, 48); g.addColorStop(0, '#000'); g.addColorStop(.55, 'rgba(0,0,0,.75)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 96, 96); return c; })();
+
+/* ===================== 세탁기·건조기 공통 ===================== */
+function mach(kind, P) { const G = GEO[kind], s = P.s, x0 = P.x - s / 2, y0 = P.y - s / 2; return { kind, P, s, x0, y0, hx: x0 + G.hole.cx * s, hy: y0 + G.hole.cy * s, hr: G.hole.r * s, dx: x0 + G.dial.cx * s, dy: y0 + G.dial.cy * s, dr: G.dial.r * s, door: G.door, slot: G.slot }; }
+/* 통 안: 옷이 쌓이고(넣을수록 참), 돌 땐 벽에 붙어 빙글 → 느려지면 아래로 굴러 떨어짐 */
+function drawDrum(m, S) { const { hx, hy, hr } = m, t = now(); ctx.save(); ctx.beginPath(); ctx.arc(hx, hy, hr * 1.01, 0, TAU); ctx.clip();
+  img(m.kind + '_drum', hx - hr * 1.03, hy - hr * 1.03, hr * 2.06, hr * 2.06, S.ang); /* 통 */
+  if (S.glow) { const gr = ctx.createRadialGradient(hx, hy, 0, hx, hy, hr); gr.addColorStop(0, `rgba(255,190,120,${.32 * S.glow})`); gr.addColorStop(1, `rgba(255,150,90,${.12 * S.glow})`); ctx.fillStyle = gr; ctx.fillRect(hx - hr, hy - hr, hr * 2, hr * 2); }
+  const n = S.items.length, sp = clamp(S.spd || 0, 0, 1);
+  S.items.forEach((g, i) => { if (g.flying) return; const ph = i * 2.4 + .6, heap = Math.PI / 2 + (i - (n - 1) / 2) * .55, rH = hr * (.52 - .05 * Math.min(i, 3)) , tumb = Math.PI / 2 + Math.sin(S.ang * .9 + ph) * 1.1 * (S.run ? 1 : 0);
+    const a = lerp(S.run ? tumb : heap, S.ang + ph, sp), r = lerp(S.run ? hr * .42 : rH, hr * .58, sp), w = fitW(g, hr * (S.fluff ? .95 + .12 * S.fluff : .95)), rot = (S.run ? S.ang * (.4 + sp * .6) + ph : g.rot) ;
+    drawG(ctx, g, hx + Math.cos(a) * r, hy + Math.sin(a) * r, w, rot, S.fluff != null ? { wet: 1 - S.fluff } : {}); });
+  drawFlies('drum_' + m.kind);
+  if (S.water > 0) { const lv = hy + hr - S.water * hr * .9; ctx.fillStyle = 'rgba(105,185,240,.55)'; ctx.beginPath(); ctx.moveTo(hx - hr, hy + hr); for (let k = 0; k <= 20; k++) { const x = hx - hr + k / 20 * hr * 2; ctx.lineTo(x, lv + Math.sin(k * .8 + t / 140 + S.ang) * hr * .05 * (.4 + sp)); } ctx.lineTo(hx + hr, hy + hr); ctx.fill();
+    if (S.soap) { const fim = IMG.fx_foam1, fim2 = IMG.fx_foam2; for (let k = 0; k < 6; k++) { const im = k % 2 ? fim : fim2; if (!im) continue; const s = hr * (.62 + .1 * Math.sin(t / 300 + k)), x = hx - hr + ((k * .19 + S.ang * .05) % 1.2) * hr * 2 - hr * .2; ctx.globalAlpha = .85 * S.soap; ctx.drawImage(im, x - s / 2, lv - s * .6 + Math.sin(t / 200 + k) * 3, s, s); } ctx.globalAlpha = 1; } }
+  ctx.restore(); }
+function drawDoor(m, open) { const D = m.door, s = m.s, hingeX = m.x0 + (D.cx - D.r) * s, sx = Math.cos(open * Math.PI * .62); ctx.save(); ctx.translate(hingeX, 0); ctx.scale(sx, 1); ctx.translate(-hingeX, 0); if (sx < 0) ctx.filter = 'brightness(.85)'; img(m.kind + '_door', m.x0, m.y0, s); ctx.restore(); }
+function drawMachine(m, S) { const shake = S.run ? Math.sin(now() / 28) * clamp(S.spd || 0, 0, 1) * 1.4 : 0; ctx.save(); ctx.translate(shake, Math.abs(shake) * .3); ctx.fillStyle = 'rgba(120,60,90,.16)'; ctx.beginPath(); ctx.ellipse(m.P.x, m.y0 + m.s * .955, m.s * .41, m.s * .035, 0, 0, TAU); ctx.fill(); /* 바닥 그림자(블러 X, 가벼움) */
+  drawDrum(m, S); img(m.kind + '_body', m.x0, m.y0, m.s); /* 몸통이 통 가장자리(고무 패킹)를 덮음 */ ctx.save(); ctx.translate(m.dx, m.dy); ctx.rotate(S.dial || 0); img(m.kind + '_dial', -m.dr, -m.dr, m.dr * 2); ctx.restore();
+  if (S.lit) { ctx.fillStyle = `rgba(255,255,255,${.3 + .3 * Math.sin(now() / 160)})`; ctx.beginPath(); ctx.arc(m.dx, m.dy, m.dr * 1.25, 0, TAU); ctx.fill(); }
+  drawDoor(m, S.door); ctx.restore(); }
+function inHole(m, x, y, k = 1.15) { return Math.hypot(x - m.hx, y - m.hy) < m.hr * k; }
+function inDoorArea(m, x, y, open) { if (open < .5) return Math.hypot(x - m.hx, y - m.hy) < m.door.r * m.s * 1.1; const hingeX = m.x0 + (m.door.cx - m.door.r) * m.s; return (Math.abs(x - hingeX) < m.door.r * m.s * .6 && Math.abs(y - m.hy) < m.door.r * m.s) || inHole(m, x, y); }
+function dialDelta(m, e, st) { const a = Math.atan2(e.y - m.dy, e.x - m.dx); let d = a - st.la; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; st.la = a; return d; }
+function doorAnim(S, to, cb) { const from = S.door, t0 = now(); S.doorT = { from, to, t0, cb }; kick(); }
+function stepDoor(S) { const D = S.doorT; if (!D) return false; const t = clamp((now() - D.t0) / 380, 0, 1); S.door = lerp(D.from, D.to, D.to > D.from ? backOut(t) * (1 - .0) : ease(t)); if (t >= 1) { S.door = D.to; S.doorT = null; D.cb && D.cb(); } return true; }
+
+/* ===================== ③ 세탁기 ===================== */
+PH.wash = {
+  tools: () => ['cup'], toggle: true, used: () => !!(RUN && RUN.wash && RUN.wash.soap),
+  enter() { RUN.wash = { door: 0, items: [], ang: 0, spd: 0, water: 0, soap: 0, cup: 0, dial: 0, run: false, t: 0, ff: 1, closed: false }; sub = 'open'; RUN.binW = RUN.bins[RUN.mbin].slice(); },
+  frac() { const W = RUN.wash; if (sub === 'run') return .6 + .4 * W.t; if (sub === 'end') return 1; return .5 * W.items.length / RUN.M.length + .1 * W.cup; },
+  lay() { const a = AR, P = {}; if (!V.land) { const s = Math.min(a.w * .9, a.h * .6); P.w = at('washer', a.x + a.w / 2, Math.max(a.y + s / 2, a.y + a.h * .4), s); const b = Math.min(a.w * .4, a.h * .28); P.bin = at('wbin', a.x + a.w * .26, a.y + a.h - b * .46, b); }
+    else { const s = Math.min(a.w * .55, a.h * 1.02); P.w = at('washer', a.x + a.w * .36, a.y + a.h / 2, s); const b = Math.min(a.w * .3, a.h * .55); P.bin = at('wbin', a.x + a.w * .82, a.y + a.h * .62, b); }
+    P.dryer = at('dryer', P.w.x + P.w.s * 1.6, P.w.y, P.w.s); return P; },
+  draw() { const P = this.lay(), m = mach('washer', P.w), W = RUN.wash; drawMachine(m, W);
+    if (RUN.binW.length || sub === 'open' || sub === 'load') drawBasket('bin_' + RUN.mbin, P.bin, RUN.binW, GEO.bin[RUN.mbin], { unit: .42, rise: .5 });
+    drawFlies('top'); if (drag && drag.g) { ctx.save(); shadowOn(14, 10, .3); drawG(ctx, drag.g, drag.x, drag.y, fitW(drag.g, P.bin.s * .5), drag.r || 0); ctx.restore(); }
+    if (W.pour) { /* 세제 줄기(작은 효과) */ const c = W.pour; ctx.strokeStyle = 'rgba(200,170,240,.9)'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(c.x - 26, c.y - 30); ctx.quadraticCurveTo(c.x - 34, c.y - 4, c.x - 30 + Math.sin(now() / 50) * 2, c.y + 30); ctx.stroke(); }
+    if (drag && drag.cup) { const s = Math.min(92, AR.w * .23); ctx.save(); shadowOn(6, 5, .25); img('t_cup', drag.x - s * .3, drag.y - s * 1.1, s, s, W.pour ? -1.1 : -.25); ctx.restore(); } },
+  down(e) { if (drag) return; const P = this.lay(), m = mach('washer', P.w), W = RUN.wash; lastAct = now();
+    if (sub === 'run') { if (inHole(m, e.x, e.y, 1.6)) { W.ff = W.ff > 1 ? 1 : 4; play('tick', .4, W.ff > 1 ? 1.5 : 1, 0); Hap.hit('LIGHT', 0); burst(m.hx, m.hy - m.hr * 1.1, 6, 'spark'); } return; }
+    if (sub === 'end') return;
+    /* 다이얼 */ if (Math.hypot(e.x - m.dx, e.y - m.dy) < m.dr * 1.9) { drag = { id: e.id, dial: true, la: Math.atan2(e.y - m.dy, e.x - m.dx), acc: 0, lastTick: 0 }; return; }
+    /* 세제 컵(골랐을 때) */ if (toolK() === 'cup' && W.door > .5 && W.cup < 1 && inHole(m, e.x, e.y, 1.6)) { drag = { id: e.id, cup: true, x: e.x, y: e.y }; return; }
+    if (toolK() === 'cup' && W.door > .5 && W.cup < 1 && !inDoorArea(m, e.x, e.y, W.door)) { drag = { id: e.id, cup: true, x: e.x, y: e.y }; return; }
+    /* 바구니의 젖은 옷 꺼내기 */ const b = P.bin; if (RUN.binW.length && Math.abs(e.x - b.x) < b.s * .55 && Math.abs(e.y - b.y) < b.s * .6) { if (W.door < .5) { this.nudge(m); return; } const g = RUN.binW[RUN.binW.length - 1]; drag = { id: e.id, g, x: e.x, y: e.y - 20, r: g.rot }; play('pick', .5, 1, 0); play('cloud', .3, 1, 0); return; }
+    /* 문 */ if (inDoorArea(m, e.x, e.y, W.door) && !W.doorT) { if (W.door < .5) { doorAnim(W, 1); play('click', .7, 1, 0); play('clack', .4, .8, 0); Hap.hit('MEDIUM', 0); sub = 'load'; }
+      else if (W.items.length === RUN.M.length && W.cup >= 1) { doorAnim(W, 0, () => { play('click', .8, .9, 0); play('thud', .45, 1.2, 0); Hap.hit('HEAVY', 0); W.closed = true; sub = 'dial'; }); play('whoosh', .3, 1.4, 0); }
+      else { this.nudge(m); } } },
+  nudge(m) { play('boing', .3, 1.4, 0); const W = RUN.wash; const k = W.door < .5 ? null : (W.items.length < RUN.M.length ? 'bin' : 'cup'); if (k === 'cup') { const bs = document.querySelectorAll('.tools button'); bs.forEach(b => b.classList.add('nudge')); } else { const P = this.lay(); burst(k === 'bin' ? P.bin.x : m.hx, k === 'bin' ? P.bin.y - P.bin.s * .2 : m.hy, 6, 'spark'); } },
+  move(e) { if (!drag || drag.id !== e.id) return; const W = RUN.wash, m = mach('washer', this.lay().w);
+    if (drag.dial) { const d = dialDelta(m, e, drag); if (!W.closed || W.items.length < RUN.M.length || W.cup < 1) { W.dial = clamp(W.dial + d * .25, -.3, .3); if (Math.abs(W.dial) > .2) this.nudge(m); return; } W.dial += d; drag.acc += Math.abs(d); if (drag.acc - drag.lastTick > .5) { drag.lastTick = drag.acc; play('tick', .5, 1 + drag.acc * .1, 0); Hap.hit('LIGHT', 0); } if (drag.acc > 2.6) { drag = null; this.start(); } return; }
+    if (drag.cup) { drag.x = e.x; drag.y = e.y; return; }
+    if (drag.g) { drag.x = e.x; drag.y = e.y - 20; drag.r = lerp(drag.r, 0, .1); } },
+  up(e) { if (!drag || drag.id !== e.id) return; const d = drag; drag = null; const W = RUN.wash, P = this.lay(), m = mach('washer', P.w);
+    if (d.dial) { if (sub !== 'run') { const from = W.dial; const t0 = now(); const tw = () => { const t = clamp((now() - t0) / 300, 0, 1); W.dial = from * (1 - ease(t)); if (t < 1) requestAnimationFrame(tw); kick(); }; if (!W.closed) tw(); } return; }
+    if (d.cup) { W.pour = null; return; }
+    if (d.g) { const g = d.g, from = { x: d.x, y: d.y, w: fitW(g, P.bin.s * .5), r: d.r }; if (W.door > .5 && inHole(m, e.x, e.y, 1.5)) { RUN.binW.pop(); play('whoosh', .3, 1.3, 0);
+        fly(g, from, { x: m.hx, y: m.hy + m.hr * .3, w: fitW(g, m.hr * .95), r: g.rot }, 300, { arc: 30, then: () => { W.items.push(g); play('plop', .5, 1 - W.items.length * .05, 0); play('soft', .35, .9, 0); Hap.hit('LIGHT', 0); burst(m.hx, m.hy + m.hr * .4, 5, 'spark', { v: 40 }); setProg(); if (W.items.length === RUN.M.length) sub = W.cup >= 1 ? 'close' : 'soap'; } }); }
+      else { const b = P.bin, o = GEO.bin[RUN.mbin], u = b.s * .42, pp = pilePt(RUN.binW, RUN.binW.length - 1, b.x - b.s / 2 + o.cx * b.s, b.y - b.s / 2 + o.cy * b.s, o.rx * b.s, u, .5); fly(g, from, { x: pp.x, y: pp.y, w: fitW(g, u), r: g.rot }, 260, { arc: 20 }); } } },
+  hold(dt) { const W = RUN.wash; if (!drag || !drag.cup) return; const m = mach('washer', this.lay().w); if (inHole(m, drag.x, drag.y + 20, 1.25) && W.door > .5 && W.cup < 1) { W.pour = { x: drag.x, y: drag.y }; W.cup = Math.min(1, W.cup + dt / 1.1); play('pour', .35, 1.1, 300);
+      if (Math.random() < .3) burst(drag.x - 30, drag.y + 30, 1, 'drop', { c: 1, dir: Math.PI / 2, v: 60, s: 3, life: .4 }); if (W.cup >= 1) { W.pour = null; W.soap = 1; drag = null; tool = -1; setTray(); play('ting', .55, 1.1, 0); play('foam', .5, 1, 0); for (let i = 0; i < 6; i++) burst(m.hx + rnd(-m.hr, m.hr) * .6, m.hy + m.hr * .4, 1, 'img', { im: IMG.fx_bubble, s: rnd(14, 30), v: 40, g: -50, life: 1.3, vr: 0 }); setProg(); sub = W.items.length === RUN.M.length ? 'close' : 'load'; } } else W.pour = null; },
+  start() { const W = RUN.wash; sub = 'run'; W.run = true; W.t = 0; W.lit = false; play('ding', .5, 1, 0); play('click', .5, 1.2, 0); Hap.hit('MEDIUM', 0); setTray(); kick(); },
+  update(dt) { const W = RUN.wash; let busy = stepDoor(W); if (sub === 'run') { const T = 6.5; W.t = Math.min(1, W.t + dt * W.ff / T); const t = W.t;
+      /* 물 차오름 → 빠르게 빙글(거품·물 출렁) → 천천히 → 물 빠짐 */ W.water = t < .12 ? t / .12 * .5 : t < .78 ? .5 + .04 * Math.sin(t * 40) : Math.max(0, .5 * (1 - (t - .78) / .16)); W.spd = t < .1 ? t / .1 * .4 : t < .55 ? .4 + .6 * clamp((t - .1) / .15, 0, 1) : Math.max(0, 1 - (t - .55) / .4);
+      W.ang += dt * W.ff * (2 + W.spd * 9); if (Math.random() < dt * 8 * W.ff) { const m = mach('washer', this.lay().w); burst(m.hx + rnd(-.6, .6) * m.hr, m.hy + m.hr * .5, 1, 'img', { im: IMG.fx_bubble, s: rnd(8, 18), v: 30, g: -60, life: .9, vr: 0, clip: { x: m.hx, y: m.hy, r: m.hr } }); }
+      if (Math.random() < dt * 2.2) play('slosh', .22 + W.spd * .2, .8 + W.spd * .5, 250); if (W.spd > .7 && Math.random() < dt * 6) Hap.hit('LIGHT', 120);
+      setProg(); if (t >= 1) { sub = 'end'; W.run = false; W.spd = 0; W.water = 0; W.soap = 0; for (const g of W.items) { g.dust = false; g.wet = 1; g.st = 'wet'; } play('ding', .6, 1.1, 0); setTimeout(() => play('ding', .5, 1.3, 0), 260); Hap.hit('MEDIUM', 0);
+        const m = mach('washer', this.lay().w); for (let i = 0; i < 10; i++) burst(m.hx + rnd(-1, 1) * m.hr, m.hy + rnd(-1, 1) * m.hr, 2, 'spark'); goPhase('dry', 900); } busy = true; }
+    else if (sub === 'dial' && Math.random() < dt) W.lit = true; return busy; },
+  needTool() { return sub === 'soap' && RUN.wash.cup < 1 ? 0 : -1; },
+  hint() { const P = this.lay(), m = mach('washer', P.w), W = RUN.wash; if (sub === 'open' || sub === 'close') return [m.hx + m.door.r * m.s * .75, m.hy]; if (sub === 'load') return [P.bin.x, P.bin.y - P.bin.s * .2]; if (sub === 'soap') return tool >= 0 ? [m.hx, m.hy] : null; if (sub === 'dial') { W.lit = true; return [m.dx, m.dy]; } if (sub === 'run') return [m.hx, m.hy - m.hr * .6]; return null; } };
+
+/* ===================== ④ 건조기 ===================== */
+PH.dry = {
+  tools: () => [],
+  enter() { const W = RUN.wash; RUN.dry = { door: 1, items: [], ang: 0, spd: 0, run: false, t: 0, ff: 1, closed: false, dial: 0, fluff: null, glow: 0 }; RUN.wash = Object.assign(W, { door: 0, run: false, spd: 0, dial: 0, lit: false }); sub = 'openW'; RUN.lint = null; RUN.clean = []; },
+  frac() { const D = RUN.dry; return { openW: 0, move: .1 + .3 * D.items.length / RUN.M.length, close: .4, dial: .45, run: .5 + .3 * D.t, ready: .8, take: .82 + .1 * RUN.clean.length / RUN.M.length, lint: .93, lintOpen: .95 }[sub] || 1; },
+  lay() { const a = AR, P = {}; if (!V.land) { const s = Math.min(a.w * .49, a.h * .36), y = Math.max(a.y + s / 2, a.y + a.h * .3); P.w = at('washer', a.x + a.w * .255, y, s); P.d = at('dryer', a.x + a.w * .745, y, s); const b = Math.min(a.w * .74, a.h * .42); P.basket = at('cbasket', a.x + a.w / 2, Math.min(a.y + a.h - b * .3, y + s / 2 + b * .45), b); }
+    else { const s = Math.min(a.w * .33, a.h * .98); P.w = at('washer', a.x + a.w * .19, a.y + a.h / 2, s); P.d = at('dryer', a.x + a.w * .52, a.y + a.h / 2, s); const b = Math.min(a.w * .3, a.h * .7); P.basket = at('cbasket', a.x + a.w * .84, a.y + a.h * .6, b); }
+    return P; },
+  draw() { const P = this.lay(), mw = mach('washer', P.w), md = mach('dryer', P.d), D = RUN.dry; drawMachine(mw, RUN.wash); drawMachine(md, D);
+    drawBasket('basket', P.basket, RUN.clean, GEO.basket, { unit: .48, rise: 1.3 });
+    drawFlies('top'); if (drag && drag.g) { const g = drag.g, sag = drag.heavy ? 1.08 : 1; ctx.save(); shadowOn(14, 10, .3); drawG(ctx, g, drag.vx, drag.vy, fitW(g, P.d.s * .5) * (drag.heavy ? 1 : 1.05), drag.r || 0, { sx: 1 / Math.sqrt(sag), sy: sag }); ctx.restore(); }
+    if (RUN.lint) this.drawLint(); },
+  /* 보풀 거름망: 화면 가운데 크게 → 보풀 한 장 쓱 */
+  lintRect() { const a = AR, s = Math.min(a.w * .9, a.h * .8); return { x: a.x + a.w / 2 - s / 2, y: a.y + a.h / 2 - s / 2, s }; },
+  drawLint() { const L = RUN.lint, R = this.lintRect(), k = clamp((now() - L.t0) / 350, 0, 1), out = L.closeT ? clamp((now() - L.closeT) / 350, 0, 1) : 0, vis = ease(k) * (1 - ease(out));
+    ctx.fillStyle = `rgba(120,60,90,${.35 * vis})`; ctx.fillRect(0, 0, V.W, V.H); ctx.save(); ctx.globalAlpha = vis; const sc = .6 + .4 * vis, cx = R.x + R.s / 2, cy = R.y + R.s / 2 + (1 - vis) * R.s * .3; ctx.translate(cx, cy); ctx.scale(sc, sc); ctx.translate(-cx, -cy);
+    shadowOn(18, 10, .3); img('lint_filter', R.x, R.y, R.s); shadowOff();
+    if (!L.gone || L.fly) { const f = L.fly ? clamp((now() - L.fly.t0) / 450, 0, 1) : 0, dx = L.dx + (L.fly ? L.fly.vx * f * .45 : 0), dy = L.dy + (L.fly ? L.fly.vy * f * .45 - Math.sin(f * Math.PI) * 40 : 0), lift = clamp(Math.hypot(L.dx, L.dy) / (R.s * .5), 0, 1);
+      ctx.save(); ctx.globalAlpha *= 1 - f; const px = R.x + R.s / 2, py = R.y + GEO.lint.y0 * R.s; ctx.translate(px + dx, py + dy); ctx.rotate(dx / R.s * .6 + (L.fly ? f * 1.2 : 0)); ctx.scale(1 + lift * .04, 1 - lift * .1); ctx.translate(-px, -py); if (lift > .02) shadowOn(10 * lift, 8 * lift, .25); img('lint_sheet', R.x, R.y, R.s); ctx.restore(); }
+    ctx.restore(); },
+  down(e) { if (drag) return; const P = this.lay(), mw = mach('washer', P.w), md = mach('dryer', P.d), D = RUN.dry, W = RUN.wash; lastAct = now();
+    if (RUN.lint) { const L = RUN.lint, R = this.lintRect(); if (L.gone || L.closeT) return; if (e.x > R.x && e.x < R.x + R.s && e.y > R.y && e.y < R.y + R.s) { drag = { id: e.id, lint: true, sx: e.x - L.dx, sy: e.y - L.dy, hist: [[e.x, e.y, now()]] }; play('peel', .4, 1.2, 0); Hap.hit('LIGHT', 0); } return; }
+    if (sub === 'run') { if (inHole(md, e.x, e.y, 1.6)) { D.ff = D.ff > 1 ? 1 : 4; play('tick', .4, D.ff > 1 ? 1.5 : 1, 0); Hap.hit('LIGHT', 0); burst(md.hx, md.hy - md.hr * 1.1, 6, 'spark'); } return; }
+    if (sub === 'openW') { if (inDoorArea(mw, e.x, e.y, 0)) { doorAnim(W, 1); play('click', .7, 1, 0); Hap.hit('MEDIUM', 0); sub = 'move'; for (let i = 0; i < 4; i++) burst(mw.hx + rnd(-.5, .5) * mw.hr, mw.hy, 1, 'steam', { im: IMG.fx_steam, s: mw.hr * .7, v: 20, life: 1.2, g: -20 }); } else if (inDoorArea(md, e.x, e.y, 1)) play('boing', .25, 1.4, 0); return; }
+    if (sub === 'move') { if (W.items.length && inHole(mw, e.x, e.y, 1.3)) { const g = W.items[W.items.length - 1]; W.items.pop(); drag = { id: e.id, g, heavy: true, x: e.x, y: e.y, vx: mw.hx, vy: mw.hy + mw.hr * .3, r: 0 }; play('squish', .5, .8, 0); play('drip', .3, 1, 0); Hap.hit('MEDIUM', 0); } return; }
+    if (sub === 'close') { if (inDoorArea(md, e.x, e.y, 1)) { doorAnim(D, 0, () => { play('click', .8, .9, 0); play('thud', .45, 1.2, 0); Hap.hit('HEAVY', 0); D.closed = true; sub = 'dial'; }); play('whoosh', .3, 1.4, 0); } return; }
+    if (sub === 'dial') { if (Math.hypot(e.x - md.dx, e.y - md.dy) < md.dr * 1.9) drag = { id: e.id, dial: true, la: Math.atan2(e.y - md.dy, e.x - md.dx), acc: 0, lastTick: 0 }; return; }
+    if (sub === 'ready') { if (inDoorArea(md, e.x, e.y, 0)) { doorAnim(D, 1); play('click', .7, 1, 0); play('fizz', .45, .8, 0); Hap.hit('MEDIUM', 0); sub = 'take';
+        for (let i = 0; i < 9; i++) setTimeout(() => burst(md.hx + rnd(-.6, .6) * md.hr, md.hy - md.hr * .2, 1, 'steam', { im: IMG.fx_steam, s: md.hr * rnd(.7, 1.1), v: 30, dir: -Math.PI / 2, spread: .5, life: rnd(1.2, 1.8), g: -25 }), i * 90); } return; }
+    if (sub === 'take') { if (D.items.length && inHole(md, e.x, e.y, 1.3)) { const g = D.items[D.items.length - 1]; D.items.pop(); drag = { id: e.id, g, x: e.x, y: e.y, vx: md.hx, vy: md.hy, r: 0, sx: e.x, sy: e.y, fluffy: true }; play('cloud', .55, 1.1, 0); play('soft', .4, 1.2, 0); Hap.hit('LIGHT', 0); burst(md.hx, md.hy, 3, 'img', { im: IMG.fx_lint, s: 14, v: 50, g: 60, life: 1 }); } return; }
+    if (sub === 'lint') { const sx0 = md.x0 + md.slot.x0 * md.s, sx1 = md.x0 + md.slot.x1 * md.s, sy = md.y0 + md.slot.y * md.s; if (e.x > sx0 - 20 && e.x < sx1 + 20 && Math.abs(e.y - sy) < Math.max(34, md.s * .08)) { RUN.lint = { t0: now(), dx: 0, dy: 0 }; play('wrap', .5, 1.2, 0); play('click', .4, 1.4, 0); Hap.hit('LIGHT', 0); sub = 'lintOpen'; } return; } },
+  move(e) { if (!drag || drag.id !== e.id) return; const P = this.lay(), md = mach('dryer', P.d), D = RUN.dry;
+    if (drag.lint) { const L = RUN.lint; L.dx = e.x - drag.sx; L.dy = e.y - drag.sy; drag.hist.push([e.x, e.y, now()]); if (drag.hist.length > 6) drag.hist.shift(); if (Math.random() < .25) { const R = this.lintRect(); burst(R.x + R.s / 2 + L.dx + rnd(-.2, .2) * R.s, R.y + R.s * .15 + L.dy, 1, 'img', { im: IMG.fx_lint, s: rnd(8, 16), v: 30, g: 40, life: 1 }); play('peel', .25, rnd(1.1, 1.4), 140); } return; }
+    if (drag.dial) { const d = dialDelta(md, e, drag); D.dial += d; drag.acc += Math.abs(d); if (drag.acc - drag.lastTick > .5) { drag.lastTick = drag.acc; play('tick', .5, 1 + drag.acc * .1, 0); Hap.hit('LIGHT', 0); } if (drag.acc > 2.6) { drag = null; this.start(); } return; }
+    if (drag.g) { drag.x = e.x; drag.y = e.y - 16; if (!drag.heavy) { drag.vx = drag.x; drag.vy = drag.y; } } },
+  up(e, cancel) { if (!drag || drag.id !== e.id) return; const d = drag; drag = null; const P = this.lay(), mw = mach('washer', P.w), md = mach('dryer', P.d), D = RUN.dry, W = RUN.wash;
+    if (d.lint) { const L = RUN.lint, R = this.lintRect(); if (Math.hypot(L.dx, L.dy) > R.s * .32 && !cancel) { const h = d.hist, a = h[0], dt = Math.max(16, now() - a[2]); L.fly = { t0: now(), vx: (e.x - a[0]) / dt * 1000 || L.dx * 2, vy: (e.y - a[1]) / dt * 1000 || L.dy * 2 }; L.gone = true; play('peel', .7, .9, 0); play('cloud', .4, 1.3, 0); Hap.hit('MEDIUM', 0);
+        for (let i = 0; i < 12; i++) burst(R.x + R.s * rnd(.3, .7), R.y + R.s * rnd(.2, .8), 1, 'img', { im: IMG.fx_lint, s: rnd(10, 20), v: 120, g: 80, life: 1.2 }); setTimeout(() => { play('ting', .6, 1.15, 0); for (let i = 0; i < 6; i++) burst(R.x + R.s * rnd(.3, .7), R.y + R.s * rnd(.2, .8), 2, 'spark'); }, 300);
+        setTimeout(() => { L.closeT = now(); play('click', .5, 1.2, 0); setTimeout(() => { RUN.lint = null; sub = 'done'; setProg(); goPhase('wring', 200); }, 380); }, 900); }
+      else { const sx = L.dx, sy = L.dy, t0 = now(); const back = () => { const t = clamp((now() - t0) / 260, 0, 1); L.dx = sx * (1 - backOut(t)); L.dy = sy * (1 - backOut(t)); kick(); if (t < 1) requestAnimationFrame(back); }; back(); play('soft', .3, 1.4, 0); } return; }
+    if (d.dial) return;
+    if (!d.g) return; const g = d.g, from = { x: d.vx, y: d.vy, w: fitW(g, P.d.s * .5), r: d.r || 0 };
+    if (d.heavy) { if (!cancel && inHole(md, e.x, e.y, 1.6)) { fly(g, from, { x: md.hx, y: md.hy + md.hr * .3, w: fitW(g, md.hr * .95), r: g.rot }, 280, { arc: 14, then: () => { D.items.push(g); play('plop', .6, .75, 0); play('squish', .4, .7, 0); Hap.hit('MEDIUM', 0); burst(md.hx, md.hy + md.hr * .5, 4, 'drop', { dir: -Math.PI / 2, v: 80, s: 4, life: .5 }); setProg(); if (D.items.length === RUN.M.length) sub = 'close'; } }); }
+      else fly(g, from, { x: mw.hx, y: mw.hy + mw.hr * .3, w: fitW(g, mw.hr * .95), r: g.rot }, 300, { arc: 10, then: () => { W.items.push(g); play('plop', .4, .8, 0); } }); return; }
+    if (d.fluffy) { const b = P.basket, o = GEO.basket, u = b.s * .48, pp = pilePt(RUN.clean, RUN.clean.length, b.x - b.s / 2 + o.cx * b.s, b.y - b.s / 2 + o.cy * b.s, o.rx * b.s, u, 1.3);
+      if (!cancel && !(inHole(md, e.x, e.y, .9) && Math.hypot(e.x - d.sx, e.y - d.sy) > 30)) { /* 톡 하거나 바깥에 놓으면 바구니로 폭 */
+        fly(g, { x: d.x, y: d.y, w: fitW(g, P.d.s * .5), r: 0 }, { x: pp.x, y: pp.y, w: fitW(g, u), r: g.rot }, 420, { arc: 80, spin: .3, then: () => { RUN.clean.push(g); play('soft', .6, 1, 0); play('cloud', .4, 1.2, 0); Hap.hit('LIGHT', 0); burst(pp.x, pp.y - u * .3, 6, 'spark'); setProg();
+          if (RUN.clean.length === RUN.M.length) { sub = 'lint'; } } }); }
+      else fly(g, { x: d.x, y: d.y, w: fitW(g, P.d.s * .5), r: 0 }, { x: md.hx, y: md.hy + md.hr * .3, w: fitW(g, md.hr * .95), r: g.rot }, 260, { arc: 10, then: () => D.items.push(g) }); } },
+  start() { const D = RUN.dry; sub = 'run'; D.run = true; D.t = 0; D.fluff = 0; play('ding', .5, 1.1, 0); play('click', .5, 1.2, 0); Hap.hit('MEDIUM', 0); kick(); },
+  update(dt) { const D = RUN.dry, W = RUN.wash; let busy = stepDoor(D) | stepDoor(W);
+    if (drag && drag.heavy) { const k = 1 - Math.exp(-dt * 9); drag.vx += (drag.x - drag.vx) * k; drag.vy += (drag.y + 10 - drag.vy) * k; drag.r = clamp((drag.x - drag.vx) / 300, -.4, .4); if (Math.random() < dt * 9) burst(drag.vx + rnd(-20, 20), drag.vy + 30, 1, 'drop', { dir: Math.PI / 2, spread: .2, v: 40, s: rnd(3, 5), life: .7 }); busy = true; }
+    if (sub === 'run') { const T = 5.5; D.t = Math.min(1, D.t + dt * D.ff / T); const t = D.t; D.spd = t < .15 ? t / .15 * .55 : t < .8 ? .55 : Math.max(0, .55 * (1 - (t - .8) / .2)); D.ang += dt * D.ff * (1.6 + D.spd * 5); D.fluff = clamp((t - .1) / .75, 0, 1); D.glow = Math.sin(clamp(t, 0, 1) * Math.PI);
+      const md = mach('dryer', this.lay().d); if (Math.random() < dt * 3 * D.ff) burst(md.hx + rnd(-.5, .5) * md.hr, md.hy + md.hr * .3, 1, 'steam', { im: IMG.fx_steam, s: md.hr * .5, v: 15, g: -40, life: 1, clip: { x: md.hx, y: md.hy, r: md.hr } });
+      if (Math.random() < dt * 2) play('soft', .2, .8 + D.spd * .5, 300);
+      setProg(); if (t >= 1) { sub = 'ready'; D.run = false; D.glow = 0; for (const g of D.items) { g.wet = 0; g.st = 'clean'; } D.fluff = null; play('ding', .6, 1.2, 0); setTimeout(() => play('ding', .5, 1.4, 0), 260); Hap.hit('MEDIUM', 0); for (let i = 0; i < 10; i++) burst(md.hx + rnd(-1, 1) * md.hr, md.hy + rnd(-1, 1) * md.hr, 2, 'spark'); } busy = true; }
+    if (RUN.lint) busy = true; return busy; },
+  hint() { const P = this.lay(), mw = mach('washer', P.w), md = mach('dryer', P.d), D = RUN.dry; if (RUN.lint) { const R = this.lintRect(); return [R.x + R.s / 2, R.y + R.s * .2]; }
+    switch (sub) { case 'openW': return [mw.hx + mw.door.r * mw.s * .75, mw.hy]; case 'move': return [mw.hx, mw.hy]; case 'close': return [md.hx - md.door.r * md.s * 1.2, md.hy]; case 'dial': D.lit = true; return [md.dx, md.dy]; case 'run': return [md.hx, md.hy - md.hr * .6];
+      case 'ready': return [md.hx + md.door.r * md.s * .75, md.hy]; case 'take': return [md.hx, md.hy]; case 'lint': return [md.x0 + (md.slot.x0 + md.slot.x1) / 2 * md.s, md.y0 + md.slot.y * md.s]; } return null; } };
+
+/* ===================== ⑤ 비틀어 짜기 ===================== */
+PH.wring = {
+  enter() { RUN.wr = { i: 0, tw: 0, ang: 0, drip: 1, done: false, t0: now(), shake: 0 }; },
+  frac() { const n = RUN.H.length; return (RUN.wr.i + clamp(RUN.wr.tw, 0, 1)) / n; },
+  lay() { const a = AR, P = {}; if (!V.land) { const D = Math.min(a.w * 1.02, a.h * .6, 560); P.basin = at('wbasin', a.x + a.w / 2, a.y + a.h - D * .2, D); P.u = Math.min(a.w * .78, a.h * .48); P.cy = a.y + a.h * .42; }
+    else { const D = Math.min(a.w * .62, a.h * 1.2); P.basin = at('wbasin', a.x + a.w / 2, a.y + a.h + D * .12, D); P.u = Math.min(a.w * .56, a.h * .9); P.cy = a.y + a.h * .36; } P.cx = a.x + a.w / 2; return P; },
+  draw() { const P = this.lay(), g = RUN.H[RUN.wr.i], W = RUN.wr, t = now(); img('basin', P.basin.x - P.basin.s / 2, P.basin.y - P.basin.s / 2, P.basin.s);
+    if (g && !g.flying) { const w = fitW(g, P.u), tw = clamp(W.tw, 0, 1), roll = clamp(tw / .4, 0, 1), k = clamp((t - W.t0) / 380, 0, 1), y0 = P.cy - (1 - backOut(k)) * 60;
+      const sh = W.shake ? Math.sin(t / 25) * W.shake * 6 : 0;
+      if (roll < 1) drawG(ctx, g, P.cx + sh, y0, w, 0, { sy: 1 - roll * .7, sx: 1 + roll * .08, alpha: 1 - clamp((roll - .5) / .5, 0, 1), wet: W.done ? .45 : 1 });
+      if (g.twist && roll > .25) { const a = clamp((roll - .25) / .5, 0, 1), sq = 1 - (tw - .4) * .22, wob = Math.sin(W.ang * 2) * .04; ctx.save(); ctx.globalAlpha = a; ctx.translate(P.cx + sh, y0); ctx.rotate(wob); ctx.scale(clamp(sq, .8, 1), 1 + Math.sin(W.ang * 3) * .03); const tw2 = P.u * 1.25; ctx.drawImage(g.twist, -tw2 / 2, -tw2 / 2, tw2, tw2); ctx.restore(); } }
+    drawFlies('top');
+    if (ptrs.size && !W.done) { ctx.fillStyle = 'rgba(255,255,255,.5)'; for (const p of ptrs.values()) { ctx.beginPath(); ctx.arc(p.x, p.y, 16, 0, TAU); ctx.fill(); } } },
+  down(e) { lastAct = now(); const W = RUN.wr; if (W.done) return; const P = this.lay(); if (ptrs.size === 1) { play('squish', .4, .9, 0); Hap.hit('LIGHT', 0); } const p = ptrs.get(e.id); if (p) p.la = Math.atan2(e.y - P.cy, e.x - P.cx); if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; W.pa = Math.atan2(b.y - a.y, b.x - a.x); } },
+  move(e) { const W = RUN.wr, g = RUN.H[W.i]; if (W.done || !g || g.flying) return; const P = this.lay(); let d = 0;
+    if (ptrs.size >= 2) { const [a, b] = [...ptrs.values()], ang = Math.atan2(b.y - a.y, b.x - a.x); if (W.pa != null) { let x = ang - W.pa; while (x > Math.PI) x -= TAU; while (x < -Math.PI) x += TAU; d = Math.abs(x) * .3; /* 두 손가락 비틀기 */
+        const dy = Math.abs((a.y - a.py || 0) - (b.y - b.py || 0)); d += dy / P.u * .25; } W.pa = ang; for (const q of ptrs.values()) { q.py = q.y; } }
+    else { const p = ptrs.get(e.id); if (!p) return; const a2 = Math.atan2(e.y - P.cy, e.x - P.cx); if (p.la != null) { let x = a2 - p.la; while (x > Math.PI) x -= TAU; while (x < -Math.PI) x += TAU; d = Math.abs(x) * .13; } p.la = a2; /* 한 손가락은 빙글 돌리기 */ }
+    if (!d) return; W.tw = Math.min(1, W.tw + d); W.ang += d * 6; const rate = d * 60;
+    if (W.tw > .2 && Math.random() < Math.min(.9, rate * (1.2 - W.tw))) { const n = 1 + (Math.random() < .4 ? 1 : 0); burst(P.cx + rnd(-.32, .32) * P.u * (1 - W.tw * .3), P.cy + P.u * .12, n, 'drop', { dir: Math.PI / 2, spread: .15, v: 60, s: rnd(3, 6), life: 1.2, y1: P.basin.y - P.basin.s * .05 + rnd(-10, 10) }); }
+    if (Math.random() < rate * .15) { play('squish', .3, .8 + W.tw * .4, 160); Hap.hit('LIGHT', 110); } if (Math.random() < rate * .1) play('wrap', .25, .8, 200);
+    setProg(); if (W.tw >= 1) this.finishOne(); },
+  up() { const W = RUN.wr; W.pa = null; },
+  finishOne() { const W = RUN.wr, g = RUN.H[W.i], P = this.lay(); W.done = true; play('ting', .55, 1.1, 0); Hap.hit('MEDIUM', 0);
+    /* 탈탈 털어 펴기 */ setTimeout(() => { play('whoosh', .5, .9, 0); play('cloud', .4, 1, 0); W.tw = 0; W.shake = 1; const t0 = now(); const s = () => { W.shake = Math.max(0, 1 - (now() - t0) / 450); kick(); if (W.shake > 0) requestAnimationFrame(s); }; s(); g.wet = .45; g.st = 'damp'; for (let i = 0; i < 6; i++) burst(P.cx + rnd(-.4, .4) * P.u, P.cy, 1, 'drop', { v: 160, s: 4, life: .6 }); }, 250);
+    setTimeout(() => { fly(g, { x: P.cx, y: P.cy, w: fitW(g, P.u), r: 0 }, { x: AR.x + AR.w + 100, y: P.cy - 40, w: fitW(g, P.u * .5), r: .5 }, 450, { arc: 40, wet: .45, then: () => { W.i++; W.tw = 0; W.done = false; W.t0 = now(); setProg(); if (W.i >= RUN.H.length) goPhase('hang', 150); else play('slosh', .4, 1, 0); } }); }, 900); },
+  hint() { const P = this.lay(); const k = (Math.floor(now() / 1200) % 2) ? -1 : 1; return [P.cx + k * P.u * .3, P.cy]; } };
+
+/* ===================== ⑥ 널기 ===================== */
+PH.hang = {
+  tools: () => ['pin'], toggle: true,
+  enter() { RUN.hang = { on: [], pins: {}, sun: 0, dry: 0, t: 0, wind: 0, stage: 'hang', basketIn: 0 }; RUN.hbin = RUN.H.slice(); RUN.endYard = true; },
+  frac() { const H = RUN.hang, n = RUN.H.length; if (H.stage === 'hang') return .5 * (H.on.length + Object.values(H.pins).reduce((s, p) => s + p.filter(Boolean).length, 0) / 2) / n; return .5 + .5 * H.dry; },
+  lay() { const a = AR, P = {}; P.ropeY = a.y + a.h * (V.land ? .14 : .13); P.u = Math.min(a.w * (RUN.H.length > 1 ? .42 : .6), a.h * (V.land ? .56 : RUN.H.length > 1 ? .3 : .34)); const n = RUN.H.length; P.slots = RUN.H.map((g, i) => a.x + a.w * (n === 1 ? .5 : (.28 + .44 * i / (n - 1))));
+    const b = Math.min(a.w * .36, a.h * .26); P.bin = at('hbin', a.x + a.w * .22, a.y + a.h - b * .44, b); const cb = Math.min(a.w * (V.land ? .5 : .86), a.h * (V.land ? .66 : .5)); P.basket = at('cbasket2', a.x + a.w / 2, a.y + a.h * .66 + (1 - RUN.hang.basketIn) * a.h * .6, cb); return P; },
+  hangPt(g, slotX, P) { const w = fitW(g, P.u); return { cx: slotX - (g.bb.x + g.bb.w / 2 - .5) * w, cy: P.ropeY - (g.bb.y - .5) * w - w * .01, w }; },
+  pinPts(g, slotX, P) { const h = this.hangPt(g, slotX, P), x0 = h.cx - h.w / 2 + g.bb.x * h.w, ww = g.bb.w * h.w; return [[x0 + ww * .18, P.ropeY], [x0 + ww * .82, P.ropeY]]; },
+  draw() { const P = this.lay(), H = RUN.hang, t = now();
+    /* 해 */ if (H.sun > 0) { const s = Math.min(AR.w, AR.h) * .3, sx = AR.x + AR.w - s * .62, sy = lerp(-s, AR.y + s * .62, ease(H.sun)); const gr = ctx.createRadialGradient(sx, sy, 0, sx, sy, s * 2.4); gr.addColorStop(0, `rgba(255,236,170,${.45 * H.sun})`); gr.addColorStop(1, 'rgba(255,236,170,0)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, V.W, V.H); img('sun', sx - s / 2, sy - s / 2, s, s, t / 4000); }
+    /* 줄 */ const R = IMG.rope; if (R) { const h = Math.max(14, Math.min(AR.w, AR.h * 1.4) * .036); ctx.drawImage(R, -10, P.ropeY - h / 2, V.W + 20, h); }
+    for (const g of H.on) { const sx = P.slots[RUN.H.indexOf(g)], hp = this.hangPt(g, sx, P), sw = (Math.sin(t / 700 + g.k) * .02 + Math.sin(t / 330 + g.k * 2) * .012) * (1 + H.wind * 2.5);
+      ctx.save(); ctx.translate(sx, P.ropeY); ctx.rotate(sw); ctx.translate(-sx, -P.ropeY); drawG(ctx, g, hp.cx, hp.cy, hp.w, 0, { sx: 1 + Math.sin(t / 260 + g.k) * .01 * (1 + H.wind * 3) });
+      const pp = H.pins[g.k] || [], pts = this.pinPts(g, sx, P), ps = Math.max(30, P.u * .3 * Math.min(1, g.sc + .2)); pts.forEach((q, j) => { const pin = pp[j]; if (!pin || pin.off) return; const k = clamp((t - pin.t0) / 220, 0, 1); img('pin', q[0] - ps / 2, q[1] - ps * .45 - (1 - backOut(k)) * 20, ps, ps); });
+      ctx.restore(); }
+    if (H.stage === 'hang' || RUN.hbin.length) drawBasket('bin_hand', P.bin, RUN.hbin, GEO.bin.hand, { unit: .42, rise: .5 });
+    if (H.basketIn > 0) drawBasket('basket', P.basket, RUN.clean, GEO.basket, { unit: .48, rise: 1.3 });
+    drawFlies('top'); if (drag && drag.g) { ctx.save(); shadowOn(14, 10, .3); drawG(ctx, drag.g, drag.x, drag.y, fitW(drag.g, P.u) * .9, drag.r || 0); ctx.restore(); }
+    if (drag && drag.pinCur) { const ps = Math.max(30, P.u * .24); img('t_pin', drag.x - ps / 2, drag.y - ps * 1.2, ps, ps); } },
+  down(e) { if (drag) return; const P = this.lay(), H = RUN.hang; lastAct = now(); if (H.stage !== 'hang') return;
+    const b = P.bin; if (RUN.hbin.length && Math.abs(e.x - b.x) < b.s * .6 && Math.abs(e.y - b.y) < b.s * .6) { const g = RUN.hbin[RUN.hbin.length - 1]; drag = { id: e.id, g, x: e.x, y: e.y - 20, r: 0 }; play('pick', .5, 1, 0); play('squish', .3, 1.1, 0); return; }
+    /* 집게 */ const hit = this.pinHit(e.x, e.y); if (hit) { if (toolK() !== 'pin') { const bs = document.querySelectorAll('.tools button'); bs.forEach(x => x.classList.add('nudge')); play('boing', .25, 1.4, 0); return; } this.pin(hit.g, hit.j); return; }
+    if (toolK() === 'pin') drag = { id: e.id, pinCur: true, x: e.x, y: e.y }; },
+  pinHit(x, y) { const P = this.lay(), H = RUN.hang; let best = null, bd = Math.max(40, P.u * .3); for (const g of H.on) { const pts = this.pinPts(g, P.slots[RUN.H.indexOf(g)], P), pp = H.pins[g.k] || []; pts.forEach((q, j) => { if (pp[j]) return; const d = Math.hypot(x - q[0], y - q[1]); if (d < bd) { bd = d; best = { g, j }; } }); }
+    if (!best) for (const g of H.on) { const hp = this.hangPt(g, P.slots[RUN.H.indexOf(g)], P), pp = H.pins[g.k] || []; if (Math.abs(x - hp.cx) < hp.w * g.bb.w * .55 && y > P.ropeY - 30 && y < hp.cy + hp.w * g.bb.h * .5) { const pts = this.pinPts(g, P.slots[RUN.H.indexOf(g)], P); const j = [0, 1].filter(j => !pp[j]).sort((a, b) => Math.abs(x - pts[a][0]) - Math.abs(x - pts[b][0]))[0]; if (j != null) return { g, j }; } }
+    return best; },
+  pin(g, j) { const H = RUN.hang, P = this.lay(); const pp = H.pins[g.k] = H.pins[g.k] || []; pp[j] = { t0: now() }; play('clack', .7, 1.1, 0); play('click', .4, 1.5, 0); Hap.hit('MEDIUM', 0); const q = this.pinPts(g, P.slots[RUN.H.indexOf(g)], P)[j]; burst(q[0], q[1], 6, 'spark', { v: 50 }); setProg(); this.check(); },
+  move(e) { if (!drag || drag.id !== e.id) return; drag.x = e.x; drag.y = e.y - (drag.g ? 20 : 0); },
+  up(e, cancel) { if (!drag || drag.id !== e.id) return; const d = drag; drag = null; const P = this.lay(), H = RUN.hang;
+    if (d.pinCur) { const hit = this.pinHit(e.x, e.y - 30) || this.pinHit(e.x, e.y); if (hit && !cancel) this.pin(hit.g, hit.j); return; }
+    if (!d.g) return; const g = d.g, from = { x: d.x, y: d.y, w: fitW(g, P.u) * .9, r: 0 };
+    if (!cancel && e.y < P.ropeY + P.u * .9) { RUN.hbin.pop(); const sx = P.slots[RUN.H.indexOf(g)], hp = this.hangPt(g, sx, P); play('whoosh', .4, 1.2, 0);
+      fly(g, from, { x: hp.cx, y: hp.cy, w: hp.w, r: 0 }, 300, { arc: 20, then: () => { H.on.push(g); play('soft', .5, 1, 0); Hap.hit('LIGHT', 0); for (let i = 0; i < 4; i++) burst(hp.cx + rnd(-.3, .3) * hp.w * g.bb.w, hp.cy + hp.w * g.bb.h * .4, 1, 'drop', { dir: Math.PI / 2, v: 40, s: 4, life: 1 }); setProg(); } }); }
+    else { const b = P.bin, o = GEO.bin.hand, u = b.s * .42, pp = pilePt(RUN.hbin, RUN.hbin.length - 1, b.x - b.s / 2 + o.cx * b.s, b.y - b.s / 2 + o.cy * b.s, o.rx * b.s, u, .5); fly(g, from, { x: pp.x, y: pp.y, w: fitW(g, u), r: g.rot }, 260, { arc: 20 }); } },
+  check() { const H = RUN.hang; if (H.stage !== 'hang' || H.on.length < RUN.H.length) return; if (!RUN.H.every(g => (H.pins[g.k] || []).filter(Boolean).length === 2)) return;
+    H.stage = 'sun'; tool = -1; setTray(); setTimeout(() => { play('ding', .4, 1.4, 0); }, 200); kick(); },
+  update(dt) { const H = RUN.hang; let busy = H.on.length > 0 || !!drag; /* 바람에 살랑 */
+    if (H.stage === 'sun') { H.sun = Math.min(1, H.sun + dt / 1.1); H.wind = Math.min(1, H.wind + dt); H.dry = Math.min(1, H.dry + dt / 4.2 * (H.sun > .5 ? 1 : 0)); for (const g of RUN.H) g.wet = .45 * (1 - H.dry);
+      const P = this.lay(); if (H.dry < .5 && Math.random() < dt * 4 * (1 - H.dry * 2)) { const g = H.on[(Math.random() * H.on.length) | 0], hp = this.hangPt(g, P.slots[RUN.H.indexOf(g)], P); burst(hp.cx + rnd(-.3, .3) * hp.w * g.bb.w, hp.cy + hp.w * g.bb.h * .45, 1, 'drop', { dir: Math.PI / 2, v: 30, s: 3.5, life: 1.1 }); }
+      if (H.dry > .3 && Math.random() < dt * 3) { const g = H.on[(Math.random() * H.on.length) | 0], hp = this.hangPt(g, P.slots[RUN.H.indexOf(g)], P); burst(hp.cx + rnd(-.35, .35) * hp.w * g.bb.w, hp.cy + rnd(-.3, .3) * hp.w * g.bb.h, 1, 'spark', { v: 20 }); }
+      if (Math.random() < dt * .8) play('cloud', .15, .7, 600);
+      setProg(); if (H.dry >= 1) { H.stage = 'collect'; for (const g of RUN.H) { g.wet = 0; g.st = 'clean'; } play('ting', .6, 1.2, 0); Hap.hit('MEDIUM', 0); this.collect(); } busy = true; }
+    if (H.stage === 'collect' && H.basketIn < 1) { H.basketIn = Math.min(1, H.basketIn + dt / .6); busy = true; }
+    return busy; },
+  collect() { const H = RUN.hang, R0 = RUN; /* 12/07 점검: 걷는 사이 다른 판으로 가면 예전 판 예약이 새 판을 건드리지 않게 */ setTimeout(() => { if (RUN !== R0) return; const P = this.lay(); H.on.slice().forEach((g, i) => setTimeout(() => { if (RUN !== R0) return; const P2 = this.lay(), sx = P2.slots[RUN.H.indexOf(g)], hp = this.hangPt(g, sx, P2); (H.pins[g.k] || []).forEach(p => p && (p.off = true)); play('clack', .5, 1.3, 0);
+      const pts = this.pinPts(g, sx, P2); for (const q of pts) burst(q[0], q[1], 1, 'img', { im: IMG.pin, s: Math.max(34, P2.u * .3), v: 120, g: 500, life: .8 }); H.on = H.on.filter(x => x !== g);
+      const b = P2.basket, o = GEO.basket, u = b.s * .48, pp = pilePt(RUN.clean, RUN.clean.length, b.x - b.s / 2 + o.cx * b.s, b.y - b.s / 2 + o.cy * b.s, o.rx * b.s, u, 1.3);
+      fly(g, { x: hp.cx, y: hp.cy, w: hp.w, r: 0 }, { x: pp.x, y: pp.y, w: fitW(g, u), r: g.rot }, 520, { arc: 60, spin: .5, then: () => { if (RUN !== R0) return; RUN.clean.push(g); play('soft', .6, 1.1, 0); Hap.hit('LIGHT', 0); burst(pp.x, pp.y - u * .3, 8, 'spark');
+        if (RUN.clean.length === RUN.G.length) setTimeout(() => { if (RUN === R0) finishRound(); }, 500); } }); }, i * 380)); }, 700); },
+  hint() { const P = this.lay(), H = RUN.hang; if (H.stage !== 'hang') return null; if (RUN.hbin.length) return [P.bin.x, P.bin.y - P.bin.s * .2]; for (const g of H.on) { const pp = H.pins[g.k] || [], pts = this.pinPts(g, P.slots[RUN.H.indexOf(g)], P); for (let j = 0; j < 2; j++) if (!pp[j]) return pts[j]; } return null; },
+  needTool() { const H = RUN.hang; return H.stage === 'hang' && !RUN.hbin.length && H.on.length ? 0 : -1; } };
+
+/* ===================== 완성 ===================== */
+function finishRound() { const P = PH.hang.lay(), b = P.basket; play('ding', .55, 1.05, 0); play('ting', .5, 1.1, 0); Hap.hit('HEAVY', 0); setTimeout(() => Hap.hit('LIGHT', 0), 160);
+  for (let i = 0; i < 5; i++) setTimeout(() => burst(b.x + rnd(-.4, .4) * b.s, b.y + rnd(-.4, .1) * b.s, 8, 'spark'), i * 120);
+  setTimeout(() => { RUN.shots.after = shot(b.x, b.y - b.s * .04, b.s * 1.02); saved.done[RUN.li] = (saved.done[RUN.li] || 0) + 1; saved.last = (RUN.li + 1) % ROUNDS.length; persist(); phase = 'done'; setProg(); setTray();
+    const tw = setInterval(() => { if (phase !== 'done') return clearInterval(tw); const q = PH.hang.lay().basket; burst(q.x + rnd(-.4, .4) * q.s, q.y + rnd(-.35, .1) * q.s, 2, Math.random() < .5 ? 'spark' : 'spark'); }, 900); }, 700); }
+PH.done = { draw() { PH.hang.draw(); }, lay() { return PH.hang.lay(); } };
+function goNext() { if (phase !== 'done') return; try { parent !== window && parent.slimeAdBreak && parent.slimeAdBreak('next'); } catch (e) {} if (/[?&]from=clean/.test(location.search)) return void location.replace('clean.html?relay' + (/[?&]mute/.test(location.search) || (window.SlimeSound && !SlimeSound.on()) ? '&mute' : '')); /* 12/07 랜덤 릴레이: 청소에서 왔으면 다 끝낸 뒤 '다음'은 청소의 다음 랜덤 판으로 */ /* 한 판 다 끝내고 '다음'을 누를 때만 광고 자리 */ startRound(RUN.li + 1); }
+
+/* ---- 그리기 ---- */
+function draw() { const { W, H, dpr } = V; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; drawBg(); if (!RUN || !AR) return;
+  const P = PH[phase]; if (P && P.draw) P.draw(); drawFx();
+  if (trans) { const t = (now() - trans.t0) / 520; if (t > 0) { ctx.fillStyle = `rgba(246,211,220,${Math.sin(clamp(t, 0, 1) * Math.PI)})`; ctx.fillRect(0, 0, W, H); } } }
+
+/* ---- 움직임 ---- */
+let raf = 0, lastT = 0;
+function kick() { if (!raf) { lastT = now(); raf = requestAnimationFrame(tick); } }
+function tick(t) { raf = 0; const dt = Math.min(.05, (t - lastT) / 1000); lastT = t; let busy = false;
+  if (AR) { const k = 1 - Math.exp(-dt * 10); let d = 0; for (const q of ['x', 'y', 'w', 'h']) { d += Math.abs(AT[q] - AR[q]); AR[q] += (AT[q] - AR[q]) * k; } if (d > .5) busy = true; else Object.assign(AR, AT); }
+  busy = stepPos(dt) || busy; busy = stepFx(dt) || busy; busy = stepFlies() || busy; busy = stepTrans() || busy;
+  const P = PH[phase]; if (RUN && P) { if (P.hold && ptrs.size) P.hold(dt); if (P.update) busy = P.update(dt) || busy; if (ptrs.size || drag) busy = true; }
+  draw(); if (busy && !raf) raf = requestAnimationFrame(tick); }
+
+/* ---- 손가락(여러 개: 짜기는 두 손가락) ---- */
+const evp = e => ({ id: e.pointerId, x: e.clientX, y: e.clientY, type: e.pointerType });
+cv.addEventListener('pointerdown', e => { if (!RUN || trans || phase === 'load') return; try { cv.setPointerCapture(e.pointerId); } catch (_) {} ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); lastAct = now(); clearHint();
+  const P = PH[phase]; if (P && P.down) P.down(evp(e)); kick(); });
+cv.addEventListener('pointermove', e => { const p = ptrs.get(e.pointerId); if (!p) return; p.x = e.clientX; p.y = e.clientY; lastAct = now(); const P = PH[phase]; if (P && P.move) P.move(evp(e)); kick(); });
+function up(e, cancel) { if (!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId); const P = PH[phase]; if (P && P.up) P.up(evp(e), cancel); kick(); }
+cv.addEventListener('pointerup', e => up(e, false)); cv.addEventListener('pointercancel', e => up(e, true)); cv.addEventListener('lostpointercapture', e => up(e, true));
+
+/* ---- 힌트: 가만히 있으면 할 곳 반짝 + 쓸 도구 통통(글 안내 X) ---- */
+setInterval(() => { if (!RUN || trans || ptrs.size || phase === 'done' || phase === 'load') return; const idle = now() - lastAct; if (idle < 2200) return; const P = PH[phase];
+  const need = P.needTool ? P.needTool() : -1; document.querySelectorAll('.tools button').forEach((b, i) => b.classList.toggle('nudge', i === need && i !== tool));
+  if (now() - hintT > 1300) { hintT = now(); const p = P.hint && P.hint(); if (p) { burst(p[0], p[1], 5, 'spark', { v: 35, life: .8 }); kick(); } } }, 400);
+
+/* ---- 판 고르기 ---- */
+function roundIcon(li) { const c = mkc(120, 120), x = c.getContext('2d'); const R = ROUNDS[li], h = R.find(d => IT[d[0]].bin === 'hand'), m = R.filter(d => IT[d[0]].bin !== 'hand').slice(-2);
+  const draw1 = (id, cx, cy, s, r) => { load(A + id + '.webp').then(im => { if (!im) return; x.save(); x.translate(cx, cy); x.rotate(r); x.drawImage(im, -s / 2, -s / 2, s, s); x.restore(); }); };
+  m.forEach((d, i) => draw1(d[0], 38 + i * 44, 50, 80, (i ? .2 : -.2))); if (h) draw1(h[0], 60, 78, 78, 0); return c; }
+function openMenu() { const G = $('lvgrid'); G.innerHTML = '';
+  ROUNDS.forEach((R, i) => { const b = document.createElement('button'); b.className = 'lv' + (RUN && RUN.li === i ? ' cur' : ''); b.setAttribute('aria-label', '판 ' + (i + 1)); const n = document.createElement('b'); n.textContent = i + 1; b.append(n, roundIcon(i));
+    if (saved.done[i]) b.append(Object.assign(icon(STAR_ON), { className: 'ok' })); b.onclick = () => { play('tick', .4, 1, 0); startRound(i); }; G.append(b); });
+  $('menu').hidden = false; }
+
+/* ---- 도트 아이콘 ---- */
+const pix = (rows, pal) => { const c = mkc(rows[0].length, rows.length), x = c.getContext('2d'); rows.forEach((r, y) => [...r].forEach((ch, X) => { if (pal[ch]) { x.fillStyle = pal[ch]; x.fillRect(X, y, 1, 1); } })); return c.toDataURL(); };
+const STAR_ROWS = ['.....k.....', '....kyk....', '....kyk....', 'kkkkyyykkkk', 'kyyyyyyyyyk', '.kyyyyyyyk.', '..kyyyyyk..', '..kyykyyk..', '.kyyk.kyyk.', '.kyk...kyk.', '.kk.....kk.'];
+const STAR_ON = pix(STAR_ROWS, { k: '#85255f', y: '#ffcf4a' });
+const NEXT_ICON = pix(['k.......', 'kk......', 'kpk.....', 'kppk....', 'kpppk...', 'kppppk..', 'kpppk...', 'kppk....', 'kpk.....', 'kk......', 'k.......'], { k: '#85255f', p: '#fff' });
+
+/* ---- 단추 ---- */
+$('home').onclick = () => { try { const P = parent; if (P !== window && typeof P.closeBall === 'function') { P.closeBall('home'); try { if (P.__toyGalOpen && P.__toyGalOpen()) P.__toyBack && P.__toyBack(); } catch (e) {} return; } } catch (e) {} history.back(); };
+$('back').onclick = () => { if (!$('menu').hidden) { $('menu').hidden = true; return; } openMenu(); };
+$('menu').onclick = e => { if (e.target === $('menu')) $('menu').hidden = true; };
+
+/* ---- 앱 뒤로가기·청소 게임에서 왔을 때·터치 안전망 (clothes.html·books.html 과 같음) ---- */
+window.slimeBackSoft = () => { if (!$('menu').hidden) { $('menu').hidden = true; return true; } if (RUN && RUN.lint && !RUN.lint.gone) { RUN.lint.closeT = now(); setTimeout(() => { RUN.lint = null; }, 360); return true; } if (drag) { const P = PH[phase]; P && P.up && P.up({ id: drag.id, x: drag.x || 0, y: drag.y || 0 }, true); drag = null; kick(); return true; } return false; };
+if (QS.get('from') === 'clean') { const pb = $('pickBack'); pb.hidden = false; if (window.PixelIcons) PixelIcons.apply(pb, 'back');
+  pb.onclick = () => { location.replace('clean.html?pick' + (muted || (window.SlimeSound && !SlimeSound.on()) ? '&mute' : '')); };
+  window.slimeBack = () => { if (window.slimeBackSoft && window.slimeBackSoft()) return true; pb.onclick(); return true; }; /* 12/07 점검: 앱 뒤로가기도 청소 판 고르기로(없으면 청소 게임이 통째로 닫혔음) */ }
+// location으로 넘어온 문서엔 index의 안전망이 안 붙어서 여기서 직접: 길게 누르기 메뉴·글자 선택·확대 몸짓·스크롤 막기
+cv.addEventListener('touchstart', e => { e.preventDefault(); }, { passive: false });
+['contextmenu', 'selectstart', 'gesturestart'].forEach(n => document.addEventListener(n, e => { if (!e.target.closest?.('input,textarea')) e.preventDefault(); }));
+
+(async () => {
+  { const I = window.PixelIcons; if (I) { I.apply($('home'), 'home'); I.apply($('back'), 'back'); } if (window.SlimeSound) SlimeSound.button($('snd')); }
+  addEventListener('resize', () => requestAnimationFrame(layout));
+  layout();
+  const q = parseInt(QS.get('lv'), 10); const li = Number.isInteger(q) ? q - 1 : (saved.last || 0);
+  await startRound(li);
+  window.__laundry = { get phase() { return phase; }, get sub() { return sub; }, get RUN() { return RUN; }, get tool() { return tool; }, PH, ROUNDS, startRound, enter, layout, mach, get drag() { return drag; }, get flies() { return flies.length; }, get trans() { return !!trans; } };
+})();
+</script>
+</body>
+</html>

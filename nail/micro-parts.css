@@ -1,0 +1,20 @@
+.micro-jar,.micro-charm{display:block;aspect-ratio:1;width:100%;background:url(art/micro/jars.webp) no-repeat;background-size:700% 200%;pointer-events:none}
+.micro-charm{background-image:url(art/micro/parts.webp);background-size:1600% 1400%}
+.category .micro-jar{width:83%}
+.micro-pot{width:clamp(58px,17vw,100px);aspect-ratio:1;padding:4px 2px 8px}
+.micro-pot.on{background:radial-gradient(ellipse at 50% 64%,#fffb 42%,transparent 70%)}
+#tools .micro-jars{align-items:center}
+.micro-tools i{font-style:normal}
+.micro-trail,.micro-lift{width:32px;height:32px;display:block;position:relative}
+.micro-trail i,.micro-lift i{position:absolute;width:11px;height:11px}
+.micro-trail i:nth-child(1){left:2px;top:20px}
+.micro-trail i:nth-child(2){left:11px;top:12px}
+.micro-trail i:nth-child(3){left:21px;top:4px}
+.micro-trail.scattered i:nth-child(2){left:7px;top:2px}
+.micro-trail.scattered i:nth-child(3){left:21px;top:17px}
+.micro-lift i{bottom:1px;left:6px;width:15px;height:15px}
+.micro-lift b{position:absolute;right:2px;top:-4px;font:22px system-ui}
+.micro-tools .mini>img{transform:rotate(22deg) scale(1.15)}
+.micro-tools .on{border-color:#a65a76}
+#cue.micro-wet:not([hidden]){display:block!important;position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:max-content;max-width:90%;padding:6px 12px;border-radius:18px;background:#fff2f7ed;color:#733950;text-align:center;pointer-events:none}
+@media(orientation:landscape){#tools .micro-pot{width:min(100%,94px)}}

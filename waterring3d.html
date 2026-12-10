@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
+<title>SLIME LAB</title>
+<!-- 12/6 사용자 "2(물 속 링 던지기)도 재밌겠다": 옛날 문방구 물 속 링 던지기(3D).
+     투명 통에 물이 차 있고, 아래 단추를 누르면 그쪽 바닥에서 물줄기가 뿅 솟아 링이 둥둥 떠올랐다 천천히 가라앉아요. 막대 위로 가라앉으면 쏙 끼워져요.
+     렉 없는 게 먼저: 픽셀비율 1.5까지·느리면 해상도 낮춤·가만히 있으면 그리기 멈춤·셰이더 미리 만들기·실시간 그림자/굴절 없음(가짜 유리).
+     배경 그림은 아스트라(waterring3d/), 반짝 그림은 clean/ 재사용. 통·링·막대는 3D 모양, 물·빛·기포만 셰이더 효과. -->
+<style>
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;background:#f4cfe6;font-family:ui-monospace,"Noto Sans KR",monospace;color:#85255f}
+#bg{position:fixed;inset:0;background:#f4cfe6 linear-gradient(#f8d3e4,#e4cdf6) center/cover no-repeat}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;font-weight:700;color:#85255f;border:3px solid #ae387e;background:#fff3f8;box-shadow:inset 3px 3px #fff,inset -3px -3px #f6c7dc,0 4px 0 #c795cb;border-radius:0;min-width:48px;min-height:48px;padding:4px;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation;cursor:pointer}
+button:active{transform:translateY(2px);box-shadow:inset 3px 3px #fff,inset -3px -3px #f6c7dc,0 2px 0 #c795cb}
+[hidden]{display:none!important}
+.bar{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));pointer-events:none;z-index:3}
+.bar>*,.bar button{pointer-events:auto} /* 12/07 점검: 앱이 소리 단추를 자랑하기 칸(span)으로 감싸면 그 안 단추가 안 눌리던 것 */
+.bar .pixel-icon{width:22px;height:22px}
+#again{position:fixed;left:50%;top:0;transform:translate(-50%,-50%);z-index:3;width:76px;height:76px;border-radius:50%;background:#ff8fc4;border-color:#ae387e;box-shadow:inset 4px 4px #ffc4e2,inset -4px -4px #e0609f,0 5px 0 #c795cb;animation:pop .45s cubic-bezier(.3,1.6,.5,1) both,nudge 1.4s ease-in-out .5s infinite}
+#again:active{transform:translate(-50%,calc(-50% + 2px))}
+#again svg{width:40px;height:40px;display:block}
+@keyframes pop{0%{transform:translate(-50%,-50%) scale(.2);opacity:0}100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
+@keyframes nudge{0%,100%{transform:translate(-50%,-50%)}50%{transform:translate(-50%,calc(-50% - 5px))}}
+#veil{position:fixed;inset:0;background:#f4cfe6;z-index:2;transition:opacity .3s;pointer-events:none}
+#veil.off{opacity:0}
+</style>
+<script src="sound-setting.js"></script><script src="audio-unmute.js"></script>
+</head>
+<body>
+<div id="bg"></div>
+<canvas id="c"></canvas>
+<div id="veil"></div>
+<div class="bar"><button id="home" aria-label="홈으로"></button><button id="snd" aria-label="소리">♫</button></div>
+<button id="again" aria-label="다시 하기" hidden><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#fff" d="M6 2h5v1h1v1h1v1h-2v-1h-1v-1h-4v1h-1v1h-1v4h1v1h1v1h4v-1h1v-1h1v-1h2v1h-1v1h-1v1h-1v1h-5v-1h-2v-1h-1v-2h-1v-4h1v-2h1v-1h2z M11 4h3v-2h1v5h-5v-1h2v-1h-1z"/></svg></button>
+<script src="pixel-icons.js"></script>
+<script type="module">
+import * as THREE from './three.module.min.js';
+const P0 = window.parent !== window ? window.parent : null;
+const $ = id => document.getElementById(id), QS = new URLSearchParams(location.search), MUTE = QS.has('mute');
+const OWN = 'waterring3d/';
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, sst = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, rnd = (a, b) => a + Math.random() * (b - a), now = () => performance.now(), TAU = Math.PI * 2;
+const load = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
+function toyFail(msg) { if (toyFail.done) return; toyFail.done = 1; try { if (P0 && P0.slimeToyFail) return P0.slimeToyFail(msg); } catch (e) {} try { if (P0 && P0.closeBall) return P0.closeBall(); } catch (e) {} try { location.replace('index.html'); } catch (e) {} }
+
+/* ---- 소리·진동 (squishwash3d 와 같은 방식: 처음 누를 때 읽어요) ---- */
+const R2 = n => String(n).padStart(2, '0');
+const SND = { slosh: [1, 2, 3, 4].map(n => `sfx/real/slosh_${R2(n)}.m4a`), fizz: ['sfx/real/fizz_01.m4a', 'sfx/real/fizz_02.m4a'], plop: ['sfx/real/plop_01.m4a', 'sfx/real/plop_02.m4a'],
+  click: [1, 2, 3, 4, 5, 6].map(n => `fidget/sfx/charm-click-${n}.wav`), clink: [1, 2, 3, 4].map(n => `sfx/foods/marble_${R2(n)}.wav`), bub: [1, 2, 3, 4, 5].map(n => `sfx/bubblewrap/pop_${R2(n)}.wav`),
+  ting: ['sfx/real/star_ting_01.m4a', 'sfx/real/star_ting_02.m4a'], big: ['sfx/foods/lift_ding.wav'] };
+let ac = null, out = null, muted = MUTE; const bufs = {}, got = {};
+function audio() { if (ac) return ac; try { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = .9; out.connect(ac.destination); } catch (e) { ac = null; } return ac; }
+function want(k) { if (got[k] || !ac || !SND[k]) return; got[k] = 1; bufs[k] = []; for (const f of SND[k]) fetch(f).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(x => bufs[k].push(x)).catch(() => {}); }
+const sndOn = () => !muted && !(window.SlimeSound && !SlimeSound.on()) && !(window.slimeAudioActive && !slimeAudioActive());
+addEventListener('click', e => { if (e.target && e.target.closest && e.target.closest('#snd')) muted = false; }, true);
+addEventListener('pointerdown', () => { if (sndOn() && audio()) for (const k in SND) want(k); }, { capture: true, passive: true });
+let voices = 0; const lastPlay = {};
+function play(k, vol = 1, rate = 1, gap = 35) { if (!sndOn() || !audio()) return; want(k); const L = bufs[k]; if (!L || !L.length) return;
+  const t = now(); if (voices > 7 || t - (lastPlay[k] || 0) < gap) return; lastPlay[k] = t;
+  try { if (ac.state !== 'running') ac.resume(); const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = L[(Math.random() * L.length) | 0]; s.playbackRate.value = rate * (.94 + Math.random() * .12); g.gain.value = vol; s.connect(g).connect(out);
+    voices++; setTimeout(() => voices--, s.buffer.duration / s.playbackRate.value * 1000 + 30); s.start(); } catch (e) {} }
+const Hap = (() => { let H = null, lt = -1e9; try { H = parent.Capacitor?.isNativePlatform?.() ? parent.Capacitor.Plugins?.Haptics : null; } catch (e) {}
+  return { hit(style = 'LIGHT', gap = 45) { const n = now(); if (!H || n - lt < gap) return; lt = n; try { H.impact({ style }).catch(() => {}); } catch (e) {} } }; })();
+
+/* ---- 3D 무대 ---- */
+const cv = $('c');
+let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' }); } catch (e) { toyFail('장난감을 열지 못했어요'); throw e; }
+renderer.setClearColor(0, 0); renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.04;
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(26, 1, .1, 80);
+// 반사용 방(밝은 창문 판들) → 플라스틱·링에 창문 빛이 또렷하게 맺혀요
+{ const env = new THREE.Scene(); env.add(new THREE.Mesh(new THREE.BoxGeometry(20, 12, 20), new THREE.MeshBasicMaterial({ color: 0x8a7078, side: THREE.BackSide })));
+  const panel = (w, h, x, y, z, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(k, k, k), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m); };
+  panel(7, 4, -4, 5.5, 5, 9); panel(2.6, 6, 8, 1, 4, 5); panel(5, 2, 0, 5.9, -6, 4); panel(10, 1.2, 0, -5.5, 0, .7); panel(2.2, 2.2, -9, 1.5, -2, 3); panel(3, 3, 2, 3, 9, 6);
+  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(env, .02).texture; pm.dispose(); }
+scene.add(new THREE.HemisphereLight(0xffffff, 0xf0c8d8, .8));
+const sun = new THREE.DirectionalLight(0xffffff, 1.45); sun.position.set(-2.5, 5, 4); scene.add(sun);
+const toy = new THREE.Group(); scene.add(toy);
+
+/* ---- 치수 ---- */
+const TW = 1.5, ZD = .36, SURF = 1.7, TOPIN = 1.92, FB = -1.8, JX = 1.12, F0 = -1.62, R = .175, RT = .057, RS = .118, PEGR = .042, CAPT = .15, GRAV = 1.15, DRAG = 2.1, JET = 19, TAU_J = .28;
+const BASE_H = .95, BASE_Y = FB - BASE_H / 2 + .05, BASE_D = 1.15, BTN_X = 1.02, BTN_R = .34, CAP_Y = TOPIN + .18, TOY_TOP = CAP_Y + .16, TOY_BOT = BASE_Y - BASE_H / 2, TOY_W = 3.7;
+const floorY = x => { const a = Math.sqrt(x * x + .012); return a <= JX ? F0 + .46 * Math.pow(1 - a / JX, 1.5) : F0 + .2 * sst(0, 1, (a - JX) / (TW - JX)); }; // 가운데 볼록 → 양쪽 물구멍으로 미끄러져요
+const floorSlope = x => (floorY(x + .01) - floorY(x - .01)) / .02;
+
+// 둥근 상자(모서리 둥글게): 상자 격자의 점을 모서리 구에 붙여요
+function roundBox(w, h, d, r, seg = 4) { const S = seg * 2 + 1, g = new THREE.BoxGeometry(1, 1, 1, S, S, S), P = g.attributes.position, N = g.attributes.normal, hs = .5 / S, bx = w / 2 - r, by = h / 2 - r, bz = d / 2 - r, v = new THREE.Vector3(), n = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); n.copy(v); n.x -= Math.sign(n.x) * hs; n.y -= Math.sign(n.y) * hs; n.z -= Math.sign(n.z) * hs; n.normalize(); P.setXYZ(i, bx * Math.sign(v.x) + n.x * r, by * Math.sign(v.y) + n.y * r, bz * Math.sign(v.z) + n.z * r); N.setXYZ(i, n.x, n.y, n.z); }
+  return g; }
+const plastic = (c, o = {}) => new THREE.MeshPhysicalMaterial({ color: c, roughness: .38, clearcoat: .7, clearcoatRoughness: .14, sheen: .25, sheenColor: new THREE.Color(0xffffff), ...o });
+
+/* 물 높이(물결·기울기). 유리·물면 셰이더와 똑같은 식 */
+const WU = { uT: { value: 0 }, uSurf: { value: SURF }, uAmp: { value: 0 }, uSlope: { value: 0 } };
+const WAVE_GLSL = `uniform float uT; uniform float uSurf; uniform float uAmp; uniform float uSlope;
+  float surfH(vec2 p){ return uSurf + uSlope * p.x + uAmp * (.6 * sin(p.x * 3.1 + uT * 2.4) + .4 * sin(p.x * 5.7 - uT * 3.3 + p.y * 3.)); }\n`;
+const surfAt = x => WU.uSurf.value + WU.uSlope.value * x + WU.uAmp.value * (.6 * Math.sin(x * 3.1 + WU.uT.value * 2.4) + .4 * Math.sin(x * 5.7 - WU.uT.value * 3.3));
+
+/* ---- 받침·뚜껑·단추 ---- */
+const base = new THREE.Mesh(roundBox(TOY_W, BASE_H, BASE_D, .24, 5), plastic('#ffbcd6')); base.position.y = BASE_Y; toy.add(base);
+const cap = new THREE.Mesh(roundBox(TOY_W - .14, .32, BASE_D - .12, .14, 4), plastic('#d9c8ff')); cap.position.y = CAP_Y; toy.add(cap);
+const capKnobs = new THREE.InstancedMesh(new THREE.SphereGeometry(.085, 16, 10), plastic('#fff4fa'), 5); // 뚜껑 위 동글 장식
+for (let i = 0; i < 5; i++) { const m = new THREE.Matrix4().makeTranslation(-1.2 + i * .6, CAP_Y + .15, 0); m.scale(new THREE.Vector3(1, .7, 1)); capKnobs.setMatrixAt(i, m); } toy.add(capKnobs);
+const BTN = [-1, 1].map((sg, i) => { const g = new THREE.Group(), col = i ? '#ffd56e' : '#7fdcc6';
+  const cyl = new THREE.Mesh(new THREE.CylinderGeometry(BTN_R, BTN_R * 1.04, .16, 40), plastic(col, { roughness: .3 })); cyl.rotation.x = Math.PI / 2; g.add(cyl);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(BTN_R, 40, 14, 0, TAU, 0, Math.PI / 2), plastic(col, { roughness: .28, clearcoat: 1 })); dome.rotation.x = Math.PI / 2; dome.scale.set(1, .32, 1); dome.position.z = .08; g.add(dome);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(BTN_R + .045, .05, 12, 44), plastic('#fff6fb')); rim.position.z = -.05; g.add(rim);
+  g.position.set(sg * BTN_X, BASE_Y - .02, BASE_D / 2 + .02); toy.add(g); return { g, rim, push: 0 }; });
+// 단추 테두리는 받침에 붙어 있고 단추만 쏙 들어가요
+BTN.forEach(b => { b.g.remove(b.rim); b.rim.position.copy(b.g.position); b.rim.position.z -= .05; toy.add(b.rim); });
+
+/* ---- 통 바닥(가운데 볼록, 양쪽 물구멍으로 기울어요)·물구멍 ---- */
+{ const sh = new THREE.Shape(); sh.moveTo(-TW, FB); for (let i = 0; i <= 64; i++) { const x = -TW + i / 64 * 2 * TW; sh.lineTo(x, floorY(x)); } sh.lineTo(TW, FB); sh.lineTo(-TW, FB);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 2 * ZD, bevelEnabled: false, curveSegments: 1 }); g.translate(0, 0, -ZD);
+  toy.add(new THREE.Mesh(g, plastic('#f6eeff', { roughness: .5, clearcoat: .3 }))); }
+const NOZ = [-1, 1].map(sg => { const x = sg * JX, y = floorY(x);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.11, .035, 10, 28), plastic('#ffffff', { roughness: .25 })); ring.rotation.x = Math.PI / 2; ring.position.set(x, y + .012, 0); toy.add(ring);
+  const hole = new THREE.Mesh(new THREE.CircleGeometry(.1, 24), new THREE.MeshBasicMaterial({ color: '#b98fc9' })); hole.rotation.x = -Math.PI / 2; hole.position.set(x, y + .006, 0); toy.add(hole);
+  return { x, y, sg }; });
+
+/* ---- 막대(판마다 2~4개): 기둥·끝 구슬·발 ---- */
+const MAXP = 4;
+const pegShaft = new THREE.InstancedMesh(new THREE.CylinderGeometry(PEGR, PEGR * 1.12, 1, 14, 1).translate(0, .5, 0), plastic('#fff2f8', { roughness: .3 }), MAXP);
+const pegTip = new THREE.InstancedMesh(new THREE.SphereGeometry(PEGR * 1.35, 16, 10), plastic('#ff9cc8', { roughness: .25, clearcoat: 1 }), MAXP);
+// 막대는 뒷벽에서 나온 작은 받침 위에 서 있어요 → 바닥의 링은 받침 아래로 지나 물구멍까지 미끄러져요
+const PR = .12, PT = .045;
+const pegFoot = new THREE.InstancedMesh(new THREE.CylinderGeometry(PR, PR * .92, 2 * PT, 32, 1), plastic('#e3d3ff', { roughness: .3 }), MAXP);
+const pegArm = new THREE.InstancedMesh(new THREE.CylinderGeometry(.05, .05, ZD, 14, 1).rotateX(Math.PI / 2), plastic('#e3d3ff', { roughness: .3 }), MAXP);
+toy.add(pegShaft, pegTip, pegFoot, pegArm);
+let pegs = [];
+
+/* ---- 링 ---- */
+const MAXR = 12, RING_COLS = ['#ff7eb6', '#ffb26b', '#ffe066', '#86df8a', '#56d3c2', '#6cc4ff', '#a98bff', '#ff8f8f', '#f3a1ff', '#7fe3ff', '#c8ee6a', '#ffa3c7'];
+const ringMesh = new THREE.InstancedMesh(new THREE.TorusGeometry(R, RT, 16, 40).rotateX(Math.PI / 2), new THREE.MeshPhysicalMaterial({ roughness: .3, clearcoat: 1, clearcoatRoughness: .06, sheen: .3, sheenColor: new THREE.Color(0xffffff) }), MAXR);
+ringMesh.frustumCulled = false; toy.add(ringMesh);
+let rings = [];
+
+/* ---- 가짜 유리 통(굴절 없음): 뒷면은 물빛, 앞면은 아주 옅은 물빛 + 테두리 빛 + 반사 줄 ---- */
+const GLASS_VS = `varying vec3 vW; varying vec3 vN; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`;
+const glassMat = back => new THREE.ShaderMaterial({ uniforms: { ...WU, uA: { value: back ? .2 : .055 }, uBack: { value: back ? 1 : 0 }, uTint: { value: new THREE.Color(back ? '#b9e6ff' : '#c9f0ff') }, uY0: { value: 0 } }, transparent: true, depthWrite: false, side: back ? THREE.BackSide : THREE.FrontSide,
+  vertexShader: GLASS_VS, fragmentShader: WAVE_GLSL + `float g2(float d){ return exp(-d * d); } uniform float uA; uniform float uBack; uniform vec3 uTint; uniform float uY0; varying vec3 vW; varying vec3 vN;
+  void main(){ vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N; vec3 V = normalize(cameraPosition - vW); float ndv = abs(dot(N, V)); float fr = pow(max(1. - ndv, 0.), 3.);
+    float ly = vW.y - uY0, sh = surfH(vec2(vW.x, vW.z)); float wet = smoothstep(sh + .012, sh - .012, ly);
+    float a = uA * (.3 + .7 * wet);
+    float line = g2((ly - sh) / .016) * (.55 - .35 * uBack) * step(.5, abs(N.z));
+    float face = smoothstep(.6, .9, N.z) * (1. - uBack), yy = smoothstep(-1.75, -1.1, ly) * smoothstep(2.0, 1.3, ly);
+    float st = face * yy * (g2((vW.x + 1.12) / .075) * .2 + g2((vW.x + .86) / .028) * .16 + g2((vW.x - 1.25) / .05) * .07) + uBack * .05 * g2((vW.x - 1.1) / .14);
+    float h = fr * (.5 - .25 * uBack) + line + st; float A = a + h; vec3 col = (uTint * a + vec3(1.) * h) / max(A, 1e-3);
+    gl_FragColor = vec4(col, clamp(A, 0., .85)); }` });
+const glassGeo = roundBox(2 * TW + .1, TOPIN - FB + .08, 2 * ZD + .1, .09, 4);
+const glassBack = new THREE.Mesh(glassGeo, glassMat(true)), glassFront = new THREE.Mesh(glassGeo, glassMat(false));
+glassBack.position.y = glassFront.position.y = (TOPIN + FB) / 2; glassBack.renderOrder = 1; glassFront.renderOrder = 20; toy.add(glassBack, glassFront);
+// 물 윗면
+const waterTop = new THREE.Mesh(new THREE.PlaneGeometry(2 * TW - .01, 2 * ZD - .01, 32, 4).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: { ...WU, uY0: { value: 0 } }, transparent: true, depthWrite: false,
+  vertexShader: WAVE_GLSL + `uniform float uY0; varying vec3 vW; void main(){ vec3 p = position; p.y = surfH(p.xz); vec4 w = modelMatrix * vec4(p, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: `varying vec3 vW; void main(){ float k = .5 + .5 * sin(vW.x * 9. + vW.z * 4.); gl_FragColor = vec4(mix(vec3(.82, .95, 1.), vec3(1.), k * .5), .34 + .12 * k); }` }));
+waterTop.renderOrder = 15; toy.add(waterTop);
+
+/* ---- 물줄기(누른 쪽 바닥에서 솟는 밝은 줄기, 더하기 빛) ---- */
+const ADD = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }; // 더하기 빛(캔버스 투명도는 그대로 → 배경 위에서도 밝게)
+const jetMat = new THREE.ShaderMaterial({ uniforms: { uS: { value: 0 }, uT: WU.uT }, transparent: true, depthWrite: false, ...ADD,
+  vertexShader: `varying vec2 vUv; varying float vF; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.); vec3 n = normalize(normalMatrix * normal); vF = pow(abs(dot(n, normalize(-mv.xyz))), 1.5); gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: `uniform float uS; uniform float uT; varying vec2 vUv; varying float vF; void main(){ float n = .5 + .5 * sin(vUv.x * 18.85 + vUv.y * 9. - uT * 10.); float n2 = .5 + .5 * sin(vUv.x * 31.4 - vUv.y * 14. - uT * 13.);
+    float a = uS * pow(1. - vUv.y, 1.3) * (.3 + .7 * n * n2) * vF * smoothstep(0., .08, vUv.y) * .42; gl_FragColor = vec4(vec3(.86, .97, 1.) * a, 1.); }` });
+const jetGeo = new THREE.CylinderGeometry(.3, .07, 1, 18, 1, true).translate(0, .5, 0);
+const JETS = NOZ.map(n => { const m = new THREE.Mesh(jetGeo, jetMat.clone()); m.material.uniforms.uT = WU.uT; m.position.set(n.x, n.y, 0); m.rotation.z = n.sg * TAU_J; m.renderOrder = 12; m.visible = false; toy.add(m);
+  return { x0: n.x, y0: n.y, dx: -n.sg * Math.sin(TAU_J), sg: n.sg, mesh: m, held: 0, t0: 0, s: 0, until: 0, bubAcc: 0, sndT: 0 }; });
+
+/* ---- 기포(드문드문), 반짝이 가루, 반짝 ---- */
+const MAXB = 36;
+const bubMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10), new THREE.ShaderMaterial({ transparent: true, depthWrite: false,
+  vertexShader: `varying vec3 vN; varying vec3 vV; void main(){ vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: `varying vec3 vN; varying vec3 vV; void main(){ vec3 N = normalize(vN); float ndv = max(dot(N, normalize(vV)), 0.); float rim = pow(max(1. - ndv, 0.), 2.2); float sp = pow(max(dot(N, normalize(vec3(-.45, .62, .64))), 0.), 30.);
+    float A = .05 + rim * .7 + sp * .95; gl_FragColor = vec4(mix(vec3(.86, .97, 1.), vec3(1.), sp), min(A, 1.)); }` }), MAXB);
+bubMesh.frustumCulled = false; bubMesh.count = 0; bubMesh.renderOrder = 14; toy.add(bubMesh);
+const bubs = Array.from({ length: MAXB }, () => ({ on: false, x: 0, y: 0, z: 0, s: .03, vy: 1, ph: 0, dx: 0 }));
+// 반짝이 가루(아주 옅게): 셰이더에서만 천천히 떠다녀요
+const GN = 64;
+const glitter = (() => { const g = new THREE.BufferGeometry(), a = new Float32Array(GN * 4); for (let i = 0; i < GN; i++) { a[i * 4] = rnd(-TW + .08, TW - .08); a[i * 4 + 1] = rnd(0, 1); a[i * 4 + 2] = rnd(-ZD + .06, ZD - .06); a[i * 4 + 3] = Math.random(); }
+  g.setAttribute('position', new THREE.BufferAttribute(a, 4)); g.setAttribute('aP', g.attributes.position); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 9);
+  const m = new THREE.ShaderMaterial({ uniforms: { uG: { value: 0 }, uPx: { value: 300 } }, transparent: true, depthWrite: false, ...ADD,
+    vertexShader: `attribute vec4 aP; uniform float uG; uniform float uPx; varying float vA; varying vec3 vC; void main(){ float ph = aP.w; vec3 p = aP.xyz; float span = ${(SURF - F0 - .1).toFixed(3)};
+      float u = fract(aP.y - uG * (.012 + fract(ph * 7.) * .02)); p.y = ${(F0 + .05).toFixed(3)} + u * span; p.x += sin(uG * .5 + ph * 31.) * .14; p.z += cos(uG * .4 + ph * 17.) * .07;
+      vec4 mv = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv; float tw = pow(.5 + .5 * sin(uG * 2.6 + ph * 40.), 10.);
+      vA = (.07 + .55 * tw) * smoothstep(0., .08, u) * smoothstep(1., .9, u); gl_PointSize = uPx * (.012 + .03 * tw) / -mv.z; vC = .78 + .22 * cos(6.2832 * (ph + vec3(0., .33, .67))); }`,
+    fragmentShader: `varying float vA; varying vec3 vC; void main(){ float d = length(gl_PointCoord - .5); float a = smoothstep(.5, .05, d) * vA; gl_FragColor = vec4(vC * a, 1.); }` });
+  const p = new THREE.Points(g, m); p.renderOrder = 13; p.frustumCulled = false; toy.add(p); return p; })();
+const MAXS = 48;
+const spark = (() => { const g = new THREE.BufferGeometry(), pa = new Float32Array(MAXS * 3), sa = new Float32Array(MAXS * 2); g.setAttribute('position', new THREE.BufferAttribute(pa, 3)); g.setAttribute('aS', new THREE.BufferAttribute(sa, 2)); g.setDrawRange(0, 0);
+  const m = new THREE.ShaderMaterial({ uniforms: { uMap: { value: null }, uPx: { value: 300 } }, transparent: true, depthWrite: false, depthTest: false,
+    vertexShader: `attribute vec2 aS; uniform float uPx; varying float vA; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mv; gl_PointSize = uPx * aS.x / -mv.z; vA = aS.y; }`,
+    fragmentShader: `uniform sampler2D uMap; varying float vA; void main(){ vec4 c = texture2D(uMap, vec2(gl_PointCoord.x, 1. - gl_PointCoord.y)); gl_FragColor = vec4(c.rgb, c.a * vA); }` });
+  const p = new THREE.Points(g, m); p.renderOrder = 30; p.frustumCulled = false; toy.add(p); return { p, pa, sa, list: [] }; })();
+
+/* 받침 아래 가짜 그림자(번짐 한 장) */
+const shadow = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(150,60,110,.42)'); g.addColorStop(.6, 'rgba(150,60,110,.16)'); g.addColorStop(1, 'rgba(150,60,110,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.position.y = TOY_BOT + .004; m.scale.set(TOY_W * 1.3, BASE_D * 1.9, 1); m.renderOrder = -1; toy.add(m); return m; })();
+
+/* ---- 판 만들기 ---- */
+const tM = new THREE.Matrix4(), tV = new THREE.Vector3(), tV2 = new THREE.Vector3(), tQ = new THREE.Quaternion(), tQ2 = new THREE.Quaternion(), UPV = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1), tS = new THREE.Vector3(), tC = new THREE.Color();
+let round = 0, lastPegN = 0, step = 'play', capOff = 0, roundT0 = 0;
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function newRing(i, col) { return { i, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, q: new THREE.Quaternion(), w: new THREE.Vector3(), a: new THREE.Vector3(0, 1, 0), state: 'free', kick: 0, ckX: 0, ckY: 0, ckT: 0, jmax: 0, tipT: 0, ph1: Math.random() * TAU, ph2: Math.random() * TAU, sleep: false, still: 0, slow: 0, peg: -1, slot: 0, ty: 0, sv: 0, bob: 0, bobV: 0, col }; }
+function setupRound(np) {
+  const nPeg = np || [2, 3, 4].filter(n => n !== lastPegN)[(Math.random() * 2) | 0]; lastPegN = nPeg;
+  const nRing = clamp(nPeg * 3 + ((Math.random() * 3) | 0) - 1 + (nPeg === 2 ? 2 : 0), 8, 12);
+  const X = { 2: [-.5, .5], 3: [-.78, 0, .78], 4: [-.84, -.28, .28, .84] }[nPeg], need = Math.ceil(nRing / nPeg) + 1;
+  pegs = X.map((x0, k) => { const x = x0 + rnd(-.05, .05); let by = rnd(-.85, -.4); if (nPeg >= 3 && k % 2 === 1) by = Math.min(by, rnd(-.85, -.65)); else if (nPeg >= 3) by = Math.max(by, rnd(-.55, -.4)); /* 이웃 막대와 높이가 달라야 재밌어요 */
+    const tip = by + .1 + need * RS + rnd(0, .08); return { x, by, tip, n: 0, cap: Math.floor((tip - by - .1) / RS) }; });
+  pegs.forEach((p, k) => { tM.makeScale(1, p.tip - p.by, 1).setPosition(p.x, p.by, 0); pegShaft.setMatrixAt(k, tM); tM.makeTranslation(p.x, p.tip, 0); pegTip.setMatrixAt(k, tM); tM.makeTranslation(p.x, p.by - PT, 0); pegFoot.setMatrixAt(k, tM); tM.makeTranslation(p.x, p.by - PT, -ZD / 2); pegArm.setMatrixAt(k, tM); });
+  pegShaft.count = pegTip.count = pegFoot.count = pegArm.count = nPeg; pegShaft.instanceMatrix.needsUpdate = pegTip.instanceMatrix.needsUpdate = pegFoot.instanceMatrix.needsUpdate = pegArm.instanceMatrix.needsUpdate = true;
+  const cols = shuffle(RING_COLS.slice()); rings = [];
+  for (let i = 0; i < nRing; i++) { const r = newRing(i, cols[i]); let x = 0, tries = 0; do { x = rnd(-TW + .3, TW - .3); tries++; } while (tries < 30 && pegs.some(p => Math.abs(p.x - x) < .32));
+    r.x = x; r.y = rnd(-.6, 1.2); r.z = rnd(-.12, .12); r.q.setFromEuler(new THREE.Euler(rnd(-.5, .5), rnd(0, TAU), rnd(-.5, .5))); rings.push(r); ringMesh.setColorAt(i, tC.set(cols[i])); }
+  ringMesh.count = nRing; ringMesh.instanceColor.needsUpdate = true;
+  const js = JETS.map(j => j.s); JETS.forEach(j => j.s = 0); stir = 0; vort[0] = vort[1] = 0; capOff = 1e9; for (let k = 0; k < 900 && rings.some(r => !r.sleep); k++) simulate(1 / 60); capOff = 0; JETS.forEach((j, i) => j.s = js[i]); stir = 0; // 바닥에 자연스럽게 쌓인 모습으로 시작
+  rings.forEach(r => { r.vx = r.vy = r.vz = 0; r.w.set(0, 0, 0); });
+  for (const b of bubs) b.on = false; spark.list.length = 0; lastCapT = simT; WU.uAmp.value = 0; step = 'play'; roundT0 = now(); round++;
+  syncRings(); syncBubbles(); }
+
+/* ---- 물속 물리(감쇠 큰 간단 물리) ---- */
+const vort = [0, 0]; // 물줄기가 남긴 소용돌이(왼쪽·오른쪽)
+let tilt = { x: 0, wake: 0 }, simT = 0, stir = 0; // stir: 물줄기 뒤에 남는 물속 흔들림(링이 이리저리 퍼져요)
+const supp = (a, nx, ny, nz) => { const d = a.x * nx + a.y * ny + a.z * nz; return R * Math.sqrt(Math.max(0, 1 - d * d)) + RT; };
+function wakeAll() { for (const r of rings) if (r.state === 'free') { r.sleep = false; r.still = 0; r.kick = rnd(-.8, 2.2) + assist * .8; } } // 링마다 튀는 방향이 조금씩 달라요
+let lastCapT = 0, assist = 0;
+function simulate(h) { simT += h; { let nf = 0; for (const r of rings) if (r.state === 'free') nf++; assist = Math.min(1.3, Math.max(0, (simT - lastCapT - 15) / 30) + (nf <= 2 ? .4 : 0)); } /* 오래 못 걸면 몰래 조금 도와줘요 */ stir = Math.min(1, stir * Math.exp(-h * .6) + (JETS[0].s + JETS[1].s) * h * .9);
+  for (let k = 0; k < 2; k++) vort[k] = vort[k] * Math.exp(-h * .55) + JETS[k].s * h * .7 * JETS[k].sg; vort[0] = clamp(vort[0], -1.2, 1.2); vort[1] = clamp(vort[1], -1.2, 1.2);
+  for (const j of JETS) if (j.s > .05) for (const r of rings) if (r.sleep && Math.abs(r.x - j.x0) < 1.1) { r.sleep = false; r.still = 0; } /* 물줄기 근처 링은 계속 깨어 있어요 */
+  for (const r of rings) { r.a.copy(UPV).applyQuaternion(r.q);
+    if (r.state === 'slide') { const p = pegs[r.peg], kx = 1 - Math.exp(-h * 18); r.x += (p.x - r.x) * kx; r.z += (0 - r.z) * kx; r.sv = Math.min(1.9, r.sv + h * 5); r.y -= r.sv * h; flatten(r, 1 - Math.exp(-h * 12));
+      if (r.y <= r.ty) { r.y = r.ty; r.state = 'on'; r.bobV = -.9; land(r); } continue; }
+    if (r.state === 'on') { let f = 0; for (const j of JETS) if (j.s > .01) { const hh = r.y - j.y0, cx = j.x0 + j.dx * hh, w = .2 + .16 * hh, e = (r.x - cx) / w; f += j.s * Math.exp(-e * e) * Math.exp(-hh * .42); }
+      if (f > .02) { r.bobV += f * h * 9; tQ.setFromAxisAngle(UPV, f * h * 3 * (r.i % 2 ? 1 : -1)); r.q.premultiply(tQ); } r.bobV += (-r.bob * 60 - r.bobV * 7) * h; r.bob = clamp(r.bob + r.bobV * h, -.03, .07); continue; }
+    if (r.sleep) continue;
+    let ax = 0, ay = -GRAV, az = 0, spin = 0;
+    for (const j of JETS) { if (j.s < .01) continue; { const dxj = r.x - j.x0, fl = r.y - floorY(r.x); if (fl < .5 && Math.abs(dxj) < 1.1) { const k = j.s * (1 - fl / .5); ax += -Math.sign(dxj) * k * 6 * Math.exp(-Math.abs(dxj) / .6); ay += k * JET * .35 * Math.exp(-dxj * dxj / .3); } } // 바닥의 링은 물구멍 쪽으로 빨려가요
+      const hh = r.y - j.y0; if (hh < -.05) continue; const cx = j.x0 + j.dx * Math.max(0, hh), w = .4 + .12 * Math.max(0, hh), e = (r.x - cx) / w, g = Math.exp(-e * e) * Math.exp(-Math.max(0, hh) * .3); if (g < .003) continue;
+      const F = JET * j.s * g; ay += F; ax += F * (j.dx * (1.2 + r.kick) + e * .2); spin += F; r.w.z += -e * F * h * 1.6; r.w.x += (Math.random() - .5) * F * h * 3.5; r.w.y += (Math.random() - .5) * F * h * 2; }
+    // 물 흐름(소용돌이 두 개) 따라 끌려가요
+    let ux = 0, uy = 0; for (let k = 0; k < 2; k++) { if (Math.abs(vort[k]) < .01) continue; const cx = (k ? .35 : -.35), cy = .3, dx = r.x - cx, dy = r.y - cy, q = vort[k] / (dx * dx + dy * dy + .45); ux += -dy * q; uy += dx * q; }
+    ax += tilt.x * 1.25 + stir * 2.6 * (Math.sin(simT * 1.7 + r.ph1) + .6 * Math.sin(simT * 2.9 + r.ph2));
+    // 막대 끝 근처에서 평평하면 살짝 가운데로 모여요(쏙 들어가기 쉽게)
+    for (const p of pegs) { const dx = r.x - p.x, dy = r.y - p.tip; const MR = .32 + .16 * assist; if (p.n < p.cap && dy > 0 && dy < .8 && Math.abs(dx) < MR && r.vy < .15 && Math.abs(r.a.y) > .25) { const m = (1 - dy / .8) * (1 - Math.abs(dx) / MR) * (1 + .5 * assist); ax += -dx * 9 * m - r.vx * 2 * m; az += -r.z * 4 * m; flatten(r, h * 3 * m); } }
+    const kd = Math.exp(-DRAG * h); r.vx = ux + (r.vx - ux) * kd + ax * h; r.vy = uy + (r.vy - uy) * kd + ay * h; r.vz = r.vz * kd + az * h;
+    r.vy = clamp(r.vy, -1.5, 3.6); r.vx = clamp(r.vx, -2.5, 2.5);
+    const py = r.y; r.x += r.vx * h; r.y += r.vy * h; r.z += r.vz * h;
+    // 빙글: 물속이라 천천히 멈추고, 평평한 쪽으로 살짝 돌아와요
+    r.w.multiplyScalar(Math.exp(-h * 1.3)); if (r.w.lengthSq() > 64) r.w.setLength(8); flatten(r, h * (r.vy < 0 ? 1.4 : .3)); /* 가라앉을 땐 납작하게 눕는 쪽으로(물속 원반처럼) */ const wl = r.w.length(); if (wl > 1e-4) { tQ.setFromAxisAngle(tV.copy(r.w).divideScalar(wl), wl * h); r.q.premultiply(tQ).normalize(); }
+    r.a.copy(UPV).applyQuaternion(r.q);
+    // 막대에 쏙
+    if (now() > capOff) for (let k = 0; k < pegs.length; k++) { const p = pegs[k]; if (p.n >= p.cap) continue; const dx = r.x - p.x; if (r.vy < .3 && Math.abs(dx) < CAPT * (1 + .25 * assist) && Math.abs(r.z) < .24 && py >= p.tip - .02 && r.y < p.tip + .05 && Math.abs(r.a.y) > .2) { capture(r, k); break; } }
+    if (r.state !== 'free') continue;
+    const ex = supp(r.a, 1, 0, 0), ey = supp(r.a, 0, 1, 0), ez = supp(r.a, 0, 0, 1);
+    // 막대 기둥에 부딪히면 옆으로 미끄러져요
+    for (const p of pegs) { // 받침(납작한 원반)에 부딪히면 미끄러져 내려가요
+      let dx = r.x - p.x, dy = r.y - (p.by - PT), dz = r.z; const d2 = dx * dx + dy * dy + dz * dz; if (d2 > .36) continue; const d = Math.sqrt(d2) || 1e-4, nx = dx / d, ny = dy / d, nz = dz / d, need = supp(r.a, nx, ny, nz) + PR * Math.sqrt(Math.max(0, 1 - ny * ny)) + PT;
+      if (d < need) { const o = need - d; r.x += nx * o; r.y += ny * o; r.z += nz * o; const vn = r.vx * nx + r.vy * ny + r.vz * nz; if (vn < 0) { r.vx -= vn * nx * 1.2; r.vy -= vn * ny * 1.2; r.vz -= vn * nz * 1.2; } if (ny > .3) { r.vx += (nx || .01) * 2.5 * h; r.w.z += -nx * 3 * h; } } }
+    for (const p of pegs) { if (r.y > p.tip + .02 || r.y < p.by) continue; let dx = r.x - p.x, dz = r.z, d = Math.hypot(dx, dz); if (d < 1e-4) { dx = Math.random() < .5 ? -1 : 1; dz = 0; d = 1; } const nx = dx / d, nz = dz / d, need = supp(r.a, nx, 0, nz) + PEGR;
+      if (d < need) { const o = need - d; if (p.tip - r.y < .25) { r.vx += nx * 9 * h; r.vz += nz * 6 * h; r.vy = Math.max(r.vy, -.15); r.w.z += -nx * 4 * h; r.x += nx * Math.min(o, 1.2 * h); r.z += nz * Math.min(o, 1.2 * h); } else { r.x += nx * o; r.z += nz * o; const vn = r.vx * nx + r.vz * nz; if (vn < 0) { r.vx -= vn * nx * 1.3; r.vz -= vn * nz * 1.3; } } } }
+    // 벽·바닥·물 위
+    if (r.x - ex < -TW) { r.x = -TW + ex; if (r.vx < 0) { if (r.vx < -.25) r.w.y += clamp(r.vy, -1, 1); r.vx *= -.3; } } if (r.x + ex > TW) { r.x = TW - ex; if (r.vx > 0) { if (r.vx > .25) r.w.y -= clamp(r.vy, -1, 1); r.vx *= -.3; } } /* 벽에 세게 부딪힐 때만 빙글 */
+    if (r.z - ez < -ZD) { r.z = -ZD + ez; if (r.vz < 0) r.vz *= -.3; } if (r.z + ez > ZD) { r.z = ZD - ez; if (r.vz > 0) r.vz *= -.3; }
+    const top = surfAt(r.x) - .03; if (r.y + ey > top) { r.y = top - ey; if (r.vy > 0) { r.vy *= -.2; WU.uAmp.value = Math.min(.06, WU.uAmp.value + .004); } }
+    // 바닥: 링 둘레 8곳을 재서 기울어진 바닥에도 파묻히지 않아요
+    let lift = -1; tV.set(1, 0, 0).applyQuaternion(r.q); tV2.set(0, 0, 1).applyQuaternion(r.q); for (let i = 0; i < 8; i++) { const c = RC8[i], sn = RS8[i], px = r.x + R * (c * tV.x + sn * tV2.x), py = r.y + R * (c * tV.y + sn * tV2.y); const L = floorY(px) - (py - RT); if (L > lift) lift = L; }
+    let ground = false;
+    if (lift > 0) { r.y += lift; ground = true; if (r.vy < 0) r.vy *= -.12; const fr = Math.exp(-h * 3), sl = floorSlope(r.x); r.vx *= fr; r.vz *= fr; r.vx += -sl * 2.4 * h; flatten(r, h * 4, sl); r.w.multiplyScalar(Math.exp(-h * 4)); }
+    // 쉬기(바닥에 가만히 있으면 계산을 멈춰요)
+    const sp = Math.abs(r.vx) + Math.abs(r.vy) + Math.abs(r.vz) + r.w.length() * .3;
+    // 받침·막대 사이에 걸려 멈추면 옆으로 세워져 틈으로 빠져나가요(진짜 장난감처럼)
+    r.ckT += h; r.jmax = Math.max(r.jmax, spin); if (r.ckT > .6) { const mv = Math.hypot(r.x - r.ckX, r.y - r.ckY); const calm = r.jmax < .1 && stir < .05 && r.tipT <= 0 && (ground || r.y - floorY(r.x) < .7); r.slow = calm && mv < .07 ? r.slow + 1 : 0; if (calm && (mv < .025 || r.slow >= 3)) { r.slow = 0; r.sleep = true; r.vx = r.vy = r.vz = 0; r.w.set(0, 0, 0); } /* 0.6초 동안 거의 안 움직였으면 쉬어요 */ if (!ground && r.jmax < .5 && Math.hypot(r.x - r.ckX, r.y - r.ckY) < .08 && r.y - floorY(r.x) > .45) { if (r.tipT > 0) { r.vx += (Math.random() < .5 ? -1 : 1) * .7; r.vy += .35; r.w.z += rnd(-3, 3); } r.tipT = 1.3; } /* 그래도 끼어 있으면 물이 톡 밀어 줘요 */ r.ckT = 0; r.ckY = r.y; r.ckX = r.x; r.jmax = 0; } if (r.tipT > 0) { r.tipT -= h; tV2.set(r.a.x >= 0 ? 1 : -1, 0, 0); tQ.setFromUnitVectors(r.a, tV2); tQ2.identity().slerp(tQ, Math.min(1, h * 5)); r.q.premultiply(tQ2).normalize(); r.vy -= h * .6; }
+    if (sp < .08 && (ground || r.y - floorY(r.x) < .7)) { r.still += h; if (r.still > .45) { r.sleep = true; r.vx = r.vy = r.vz = 0; r.w.set(0, 0, 0); } } else r.still = 0; }
+  // 링끼리 살짝 부딪혀요(물속이라 통통 약하게)
+  for (let i = 0; i < rings.length; i++) { const A = rings[i]; for (let j = i + 1; j < rings.length; j++) { const B = rings[j]; if (A.state !== 'free' && B.state !== 'free') continue; if (A.sleep && B.sleep) continue;
+    let dx = B.x - A.x, dy = B.y - A.y, dz = B.z - A.z; const d2 = dx * dx + dy * dy + dz * dz; if (d2 > .3) continue; let d = Math.sqrt(d2); if (d < 1e-4) { dx = .01; dy = 0; dz = 0; d = .01; } const nx = dx / d, ny = dy / d, nz = dz / d, need = (supp(A.a, nx, ny, nz) + supp(B.a, nx, ny, nz)) * .94;
+    if (d >= need) continue; const o = need - d, vr0 = (B.vx - A.vx) * nx + (B.vy - A.vy) * ny + (B.vz - A.vz) * nz;
+    if (vr0 < -.12 || o > .012) { if (A.state === 'free' && A.sleep) { A.sleep = false; A.still = 0; } if (B.state === 'free' && B.sleep) { B.sleep = false; B.still = 0; } } /* 살짝 닿은 건 깨우지 않아요(가만히 있으면 그리기 멈춤) */
+    const ma = A.state === 'free' && !A.sleep, mb = B.state === 'free' && !B.sleep; if (!ma && !mb) continue; const fa = ma ? (mb ? .5 : 1) : 0, fb = mb ? (ma ? .5 : 1) : 0; /* 잠든 링은 안 움직이는 받침처럼 */
+    A.x -= nx * o * fa; A.y -= ny * o * fa; A.z -= nz * o * fa; B.x += nx * o * fb; B.y += ny * o * fb; B.z += nz * o * fb;
+    const vr = (B.vx - A.vx) * nx + (B.vy - A.vy) * ny + (B.vz - A.vz) * nz; if (vr < 0) { const im = 1.1 * vr / (fa + fb); A.vx += nx * im * fa; A.vy += ny * im * fa; A.vz += nz * im * fa; B.vx -= nx * im * fb; B.vy -= ny * im * fb; B.vz -= nz * im * fb; if (vr < -.5 && capOff < 1e8) play('clink', .1, 1.5, 140); }
+    { const top = ny > 0 ? B : A, ft = ny > 0 ? fb : fa; if (ft && Math.abs(ny) > .45) { flatten(top, .06); top.vx += (Math.abs(nx) > .05 ? Math.sign(nx) * (ny > 0 ? 1 : -1) : (top.i % 2 ? 1 : -1)) * .04; } } // 위에 얹힌 링은 눕고 옆으로 미끄러져요(높이 쌓이지 않게)
+  } }
+  // 아래 링이 움직이면 그 위에 얹혀 자던 링도 깨워요
+  for (const A of rings) { if (A.state !== 'free' || A.sleep || Math.abs(A.vx) + Math.abs(A.vy) < .1) continue; for (const B of rings) if (B.sleep && B.state === 'free' && Math.abs(B.x - A.x) < .5 && B.y > A.y && B.y - A.y < .6) { B.sleep = false; B.still = 0; } } }
+const RC8 = [...Array(8)].map((_, i) => Math.cos(i * TAU / 8)), RS8 = [...Array(8)].map((_, i) => Math.sin(i * TAU / 8));
+function flatten(r, k, sl = 0) { if (k <= 0 || (r.tipT > 0 && r.state === 'free')) return; r.a.copy(UPV).applyQuaternion(r.q); const sg = r.a.y >= 0 ? 1 : -1; tV2.set(-sl * sg, sg, 0).normalize(); /* 바닥 기울기에 맞춰 눕기 */ tQ.setFromUnitVectors(r.a, tV2); tQ2.identity().slerp(tQ, Math.min(1, k)); r.q.premultiply(tQ2).normalize(); }
+function capture(r, k) { const p = pegs[k]; lastCapT = simT; r.state = 'slide'; r.peg = k; r.slot = p.n++; r.ty = p.by + RT + .008 + r.slot * RS; r.sv = Math.max(.3, -r.vy); r.vx = r.vy = r.vz = 0; r.w.set(0, 0, 0); play('plop', .22, 1.35, 60); }
+function land(r) { play('click', .62, 1, 40); play('ting', .16, 1.5, 120); Hap.hit('MEDIUM', 0); burst(r.x, r.y + .02, 0, 7, .8, .2);
+  if (rings.every(q => q.state === 'on')) win(); }
+
+/* ---- 그리기 맞추기 ---- */
+function syncRings() { for (const r of rings) { tV.set(r.x, r.y + r.bob, r.z); ringMesh.setMatrixAt(r.i, tM.compose(tV, r.q, ONE)); } ringMesh.instanceMatrix.needsUpdate = true; }
+function syncBubbles() { let n = 0; for (const b of bubs) { if (!b.on) continue; tV.set(b.x, b.y, b.z); tS.setScalar(b.s); tM.compose(tV, tQ.identity(), tS); bubMesh.setMatrixAt(n++, tM); } bubMesh.count = n; if (n) bubMesh.instanceMatrix.needsUpdate = true; }
+function spawnBub(j, n, big = 1) { for (let i = 0; i < n; i++) { const b = bubs.find(q => !q.on); if (!b) return; b.on = true; b.x = j.x0 + rnd(-.05, .05); b.y = j.y0 + .05; b.z = rnd(-.14, .14); b.s = rnd(.02, .045) * (Math.random() < .25 ? 1.5 : 1) * big; b.vy = rnd(1.1, 1.8) * (.7 + .5 * j.s); b.ph = rnd(0, TAU); b.dx = j.dx * rnd(.2, .5); } }
+function stepBubbles(h) { let any = false; for (const b of bubs) { if (!b.on) continue; any = true; b.y += b.vy * h; b.x += (b.dx + Math.sin(simT * 7 + b.ph) * .14) * h; b.x = clamp(b.x, -TW + b.s, TW - b.s); if (b.y + b.s > surfAt(b.x) - .01) { b.on = false; if (Math.random() < .3) play('bub', .07, 1.3, 140); } } return any; }
+function burst(x, y, z, n, sp, sz) { for (let i = 0; i < n && spark.list.length < MAXS; i++) { const a = Math.random() * TAU; spark.list.push({ x, y, z: z + .3, vx: Math.cos(a) * sp * rnd(.4, 1), vy: Math.sin(a) * sp * rnd(.4, 1), t: 0, life: rnd(.45, .8), s: sz * rnd(.7, 1.2) }); } }
+function stepSparks(h) { const L = spark.list; for (const s of L) { s.t += h; s.x += s.vx * h; s.y += s.vy * h; s.vx *= Math.exp(-h * 3); s.vy *= Math.exp(-h * 3); } for (let i = L.length - 1; i >= 0; i--) if (L[i].t >= L[i].life) L.splice(i, 1);
+  for (let i = 0; i < L.length; i++) { const s = L[i], u = s.t / s.life; spark.pa[i * 3] = s.x; spark.pa[i * 3 + 1] = s.y; spark.pa[i * 3 + 2] = s.z; spark.sa[i * 2] = s.s * (u < .25 ? u / .25 : 1 - (u - .25) * .5); spark.sa[i * 2 + 1] = u < .6 ? 1 : 1 - (u - .6) / .4; }
+  spark.p.geometry.setDrawRange(0, L.length); if (L.length) { spark.p.geometry.attributes.position.needsUpdate = true; spark.p.geometry.attributes.aS.needsUpdate = true; } return L.length > 0; }
+
+/* ---- 단추(물줄기) ---- */
+function pressJet(k) { const j = JETS[k]; j.held++; if (j.held > 1) return; j.t0 = now(); j.until = j.t0 + 150; j.s = Math.max(j.s, .45); spawnBub(j, 3); WU.uAmp.value = Math.min(.07, WU.uAmp.value + .025);
+  play('slosh', .42, 1.05, 60); play('plop', .3, .9, 60); Hap.hit('LIGHT', 0); wakeAll(); kick(); }
+function releaseJet(k) { const j = JETS[k]; j.held = Math.max(0, j.held - 1); }
+function stepJets(h) { let any = false; for (const j of JETS) { const t = now();
+    if (j.held) { j.s = Math.min(1, .45 + .55 * (t - j.t0) / 650); if (t - j.sndT > 520) { j.sndT = t; play('fizz', .2, 1, 200); if (Math.random() < .35) play('slosh', .18, 1.15, 300); Hap.hit('LIGHT', 160); } WU.uAmp.value = Math.min(.07, WU.uAmp.value + h * .03); }
+    else if (t > j.until) j.s *= Math.exp(-h * 11); if (j.s < .01) j.s = 0;
+    if (j.s > 0) { any = true; j.bubAcc += h * 6 * j.s; while (j.bubAcc > 1) { j.bubAcc -= 1; spawnBub(j, 1); } }
+    j.mesh.visible = j.s > .02; j.mesh.material.uniforms.uS.value = j.s; j.mesh.scale.set(.75 + .45 * j.s, .5 + 2.9 * j.s, .75 + .45 * j.s); }
+  for (let k = 0; k < 2; k++) { const b = BTN[k], tgt = JETS[k].held ? 1 : 0; b.push += (tgt - b.push) * Math.min(1, h * 26); if (Math.abs(tgt - b.push) < .002) b.push = tgt; b.g.position.z = BASE_D / 2 + .02 - .12 * b.push; b.g.scale.set(1 - .06 * b.push, 1 - .06 * b.push, 1 - .45 * b.push); if (b.push !== tgt) any = true; }
+  return any; }
+
+/* ---- 다 걸면 축하 ---- */
+let anim = null;
+function win() { if (step !== 'play' || !alive) return; step = 'done'; play('ting', .55, 1.1, 0); setTimeout(() => play('big', .55, 1.05, 0), 120); Hap.hit('HEAVY', 0); setTimeout(() => Hap.hit('LIGHT', 0), 180);
+  anim = { t0: now(), dur: 1500 }; for (let i = 0; i < 5; i++) setTimeout(() => { burst(rnd(-1.1, 1.1), rnd(-.6, 1.4), 0, 5, .7, .2); JETS.forEach(j => spawnBub(j, 2, 1.2)); kick(); }, i * 160);
+  setTimeout(showAgain, 1500); kick(); }
+function stepAnim() { if (!anim) return false; const t = clamp((now() - anim.t0) / anim.dur, 0, 1), hop = Math.abs(Math.sin(t * Math.PI * 3)) * (1 - t), land = Math.max(0, 1 - Math.abs(Math.sin(t * Math.PI * 3)) * 6) * (1 - t);
+  toy.position.y = hop * .28; glassBack.material.uniforms.uY0.value = glassFront.material.uniforms.uY0.value = toy.position.y; toy.scale.set(1 + land * .06, 1 - land * .08, 1 + land * .06); if (t >= 1) { anim = null; toy.position.y = 0; glassBack.material.uniforms.uY0.value = glassFront.material.uniforms.uY0.value = 0; toy.scale.set(1, 1, 1); } return true; }
+function showAgain() { const b = $('again'); placeAgain(); b.hidden = false; }
+function placeAgain() { const b = $('again'); tV.set(0, BASE_Y + .02, BASE_D / 2 + .1).project(camera); b.style.left = ((tV.x + 1) / 2 * V.W) + 'px'; b.style.top = ((1 - tV.y) / 2 * V.H) + 'px'; }
+$('again').onclick = () => { if (step !== 'done') return; try { P0 && P0.slimeAdBreak && P0.slimeAdBreak('retry'); } catch (e) {} $('again').hidden = true; newRound(); };
+function newRound() { $('veil').classList.remove('off'); setTimeout(() => { if (!alive) return; setupRound(); layout(); kick(); setTimeout(() => $('veil').classList.add('off'), 40); }, 260); }
+window.slimeBackSoft = () => false; // 게임 안에 닫을 창이 없어요
+
+/* ---- 화면 배치 ---- */
+let V = { W: 1, H: 1, dpr: 1, cx: 0, cy: 0, px: 100 }, resScale = 1; const IM = {};
+const ANCH = { p: .86, l: .86 }; // 배경 그림 속 탁자 윗면(받침 바닥이 놓일 높이, 그림 비율)
+function layout() { const W = innerWidth, H = innerHeight, land = W > H, bar = document.querySelector('.bar').getBoundingClientRect(), top = bar.bottom + 4, bot = H - 6;
+  const im = land ? IM.bg_l || IM.bg_p : IM.bg_p || IM.bg_l; if (im) $('bg').style.backgroundImage = `url(${im.src})`;
+  const toyH = TOY_TOP - TOY_BOT, availH = bot - top, hpx = Math.min(availH * .97, W * .94 * toyH / TOY_W, 900);
+  let by = H * ANCH[land ? 'l' : 'p']; if (im) { const k = Math.max(W / im.naturalWidth, H / im.naturalHeight), ih = im.naturalHeight * k; by = (H - ih) / 2 + ANCH[land ? 'l' : 'p'] * ih; }
+  const cy = clamp(by - hpx / 2, top + hpx / 2, bot - hpx / 2);
+  V = { W, H, land, cx: W / 2, cy, px: hpx / toyH, dpr: Math.min(devicePixelRatio || 1, 1.5) * resScale };
+  renderer.setPixelRatio(V.dpr); renderer.setSize(W, H, false);
+  const tv = Math.tan(camera.fov * Math.PI / 360), D = (H / V.px) / 2 / tv, el = .2, yc = (TOY_TOP + TOY_BOT) / 2;
+  camera.aspect = W / H; camera.position.set(0, yc + D * Math.sin(el), D * Math.cos(el)); camera.lookAt(0, yc, 0); camera.near = D * .5; camera.far = D * 1.6; camera.setViewOffset(W, H, W / 2 - V.cx, H / 2 - V.cy, W, H); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  const ps = H * V.dpr / (2 * tv); glitter.material.uniforms.uPx.value = ps; spark.p.material.uniforms.uPx.value = ps;
+  BTN.forEach((b, k) => { tV.set((k ? 1 : -1) * BTN_X, BASE_Y, BASE_D / 2).project(camera); b.sx = (tV.x + 1) / 2 * W; b.sy = (1 - tV.y) / 2 * H; b.sr = BTN_R * V.px; });
+  tV.set(0, FB, ZD).project(camera); V.floorY = (1 - tV.y) / 2 * H; tV.set(-TOY_W / 2, 0, 0).project(camera); V.left = (tV.x + 1) / 2 * W; V.right = W - V.left;
+  if (!$('again').hidden) placeAgain(); kick(); }
+// 어느 단추? 단추 가까이·받침 쪽·장난감 바깥 옆 → 그쪽 물줄기
+function sideAt(x, y) { for (let k = 0; k < 2; k++) { const b = BTN[k]; if (Math.hypot(x - b.sx, y - b.sy) < b.sr * 1.7) return k; }
+  if (y > V.floorY - 10 || x < V.left - 4 || x > V.right + 4) return x < V.cx ? 0 : 1; return -1; }
+
+/* ---- 누르기 ---- */
+const held = new Map();
+cv.addEventListener('pointerdown', e => { e.preventDefault(); const k = sideAt(e.clientX, e.clientY); if (k < 0) return; held.set(e.pointerId, k); try { cv.setPointerCapture(e.pointerId); } catch (er) {} pressJet(k); });
+const up = e => { if (!held.has(e.pointerId)) return; const k = held.get(e.pointerId); held.delete(e.pointerId); releaseJet(k); kick(); };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
+const letGo = () => { for (const k of held.values()) releaseJet(k); held.clear(); kick(); }; addEventListener('blur', letGo); document.addEventListener('visibilitychange', letGo);
+['touchstart', 'touchmove'].forEach(t => cv.addEventListener(t, e => e.preventDefault(), { passive: false })); ['contextmenu', 'selectstart', 'gesturestart', 'dblclick'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+
+/* ---- 폰 기울이기: 링이 살짝 쏠리고 물면도 기울어요(없거나 거부하면 조용히 그냥) ---- */
+let tiltSeen = false;
+function onOrient(e) { if (e.gamma == null || e.beta == null) return; tiltSeen = true; const b = e.beta * Math.PI / 180, g = e.gamma * Math.PI / 180, gx = Math.cos(b) * Math.sin(g), gy = -Math.sin(b);
+  let ang = 0; try { ang = (screen.orientation && screen.orientation.angle) || window.orientation || 0; } catch (er) {} const a = ang * Math.PI / 180, sx = clamp(gx * Math.cos(a) - gy * Math.sin(a), -.6, .6);
+  tilt.x = sx; const sl = -Math.tan(Math.asin(clamp(sx, -.5, .5))) * .5; if (Math.abs(sl - WU.uSlope.value) > .005) { WU.uSlope.value = sl; kick(); } if (Math.abs(sx - tilt.wake) > .07) { tilt.wake = sx; wakeAll(); kick(); } }
+const tiltWins = [window]; try { if (P0 && P0.addEventListener) tiltWins.push(P0); } catch (e) {} tiltWins.forEach(w => { try { w.addEventListener('deviceorientation', onOrient); } catch (e) {} });
+let askedMotion = false; const askMotion = () => { if (askedMotion || tiltSeen) return; askedMotion = true; let denied = false; try { denied = localStorage.getItem('slime-motion') === 'denied'; } catch (e) {} const DO = window.DeviceOrientationEvent; if (denied || !DO || typeof DO.requestPermission !== 'function') return; DO.requestPermission().then(r => { if (r !== 'granted') { try { localStorage.setItem('slime-motion', 'denied'); } catch (e) {} } }).catch(() => { askedMotion = false; }); };
+cv.addEventListener('touchend', askMotion, { passive: true }); cv.addEventListener('pointerup', askMotion);
+
+/* ---- 한 줄 rAF ---- */
+let raf = 0, lastT = now(), ema = 16, emaW = 2, slowN = 0, frames = 0, alive = true;
+function kick() { if (!raf && alive) raf = requestAnimationFrame(frame); }
+function frame(t) { raf = 0; if (!alive) return; const w0 = now(); const dt = Math.min(.05, Math.max(.001, (t - lastT) / 1000)); lastT = t; frames++;
+  let busy = stepJets(dt); const n = Math.max(1, Math.ceil(dt / (1 / 60) - .01)); for (let i = 0; i < n; i++) simulate(dt / n);
+  for (let i = 0; i < rings.length && !busy; i++) { const r = rings[i]; if ((r.state === 'free' && !r.sleep) || r.state === 'slide' || Math.abs(r.bob) > .001 || Math.abs(r.bobV) > .01) busy = true; }
+  busy = stepBubbles(dt) || busy; busy = stepSparks(dt) || busy; busy = stepAnim() || busy;
+  const stir = JETS[0].s + JETS[1].s + Math.abs(vort[0]) + Math.abs(vort[1]); WU.uT.value += dt; glitter.material.uniforms.uG.value += dt * (1 + stir * 5);
+  WU.uAmp.value *= Math.exp(-dt * 1.1); if (WU.uAmp.value > .002 || stir > .06) busy = true;
+  syncRings(); syncBubbles(); renderer.render(scene, camera);
+  // 느린 폰이면 해상도를 한 단계 낮춰요(움직이는 동안만 재요)
+  // 30Hz로 묶인 절전 모드는 느린 게 아니에요: 25fps 아래이거나, 33ms 근처에서 실제 일도 많을 때만
+  if (busy && dt < .08) { ema += (dt * 1000 - ema) * .08; emaW += (now() - w0 - emaW) * .08; if ((ema > 40 || (ema > 26 && emaW > 8)) && ++slowN > 40 && resScale > .6) { resScale = resScale > .8 ? .75 : .6; slowN = 0; ema = 16; layout(); } } else slowN = 0;
+  if (busy || held.size) kick(); }
+
+let lostTimer = 0; cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!alive) return; clearTimeout(lostTimer); lostTimer = setTimeout(() => { if (!alive) return; alive = false; cancelAnimationFrame(raf); toyFail('화면이 멈춰서 닫았어요'); }, 3000); });
+cv.addEventListener('webglcontextrestored', () => { clearTimeout(lostTimer); if (alive) location.reload(); });
+window.slimeDispose = () => { alive = false; clearTimeout(lostTimer); cancelAnimationFrame(raf); raf = 0; letGo(); tiltWins.forEach(w => { try { w.removeEventListener('deviceorientation', onOrient); } catch (e) {} });
+  scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); try { scene.environment && scene.environment.dispose(); } catch (e) {} renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) {} try { ac && ac.close(); } catch (e) {} };
+$('home').onclick = () => { try { const P = parent; if (P !== window && typeof P.closeBall === 'function') { P.closeBall('home'); try { if (P.__toyGalOpen && P.__toyGalOpen()) P.__toyBack && P.__toyBack(); } catch (e) {} return; } } catch (e) {} history.back(); };
+
+(async () => {
+  { const I = window.PixelIcons; if (I) I.apply($('home'), 'home'); if (window.SlimeSound) SlimeSound.button($('snd')); }
+  const [bp, bl, sp] = await Promise.all([load(OWN + 'bg_p.webp'), load(OWN + 'bg_l.webp'), load('clean/j_sparkle.webp')]); if (bp) IM.bg_p = bp; if (bl) IM.bg_l = bl;
+  if (sp) { const tx = new THREE.Texture(sp); tx.colorSpace = THREE.SRGBColorSpace; tx.needsUpdate = true; spark.p.material.uniforms.uMap.value = tx; } else spark.p.visible = false;
+  addEventListener('resize', () => requestAnimationFrame(layout));
+  const qp = +QS.get('pegs'); setupRound(qp >= 2 && qp <= 4 ? qp : 0); layout();
+  // 셰이더를 미리 만들어 첫 물줄기·기포·반짝 때 멈칫하지 않게
+  { JETS.forEach(j => j.mesh.visible = true); bubMesh.count = 1; spark.p.geometry.setDrawRange(0, 1); try { renderer.compile(scene, camera); } catch (e) {} JETS.forEach(j => j.mesh.visible = false); bubMesh.count = 0; spark.p.geometry.setDrawRange(0, 0); }
+  kick(); setTimeout(() => $('veil').classList.add('off'), 60);
+  window.__wr = { get step() { return step; }, get V() { return V; }, get res() { return resScale; }, get frames() { return frames; }, get raf() { return raf; },
+    info: () => ({ step, round, pegs: pegs.map(p => ({ x: +p.x.toFixed(2), tip: +p.tip.toFixed(2), n: p.n, cap: p.cap })), rings: rings.map(r => ({ s: r.state, sl: r.sleep, x: +r.x.toFixed(2), y: +r.y.toFixed(2), z: +r.z.toFixed(2), ay: +r.a.y.toFixed(2) })), on: rings.filter(r => r.state === 'on').length, n: rings.length, bubs: bubs.filter(b => b.on).length, jets: JETS.map(j => +j.s.toFixed(2)), btn: BTN.map(b => [Math.round(b.sx), Math.round(b.sy), Math.round(b.sr)]), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, res: resScale, dpr: V.dpr }),
+    // 시험용: 남은 링을 막대 위로 옮겨 놓아요(진짜 쏙 과정을 거쳐요)
+    dropOn: (cnt = 1) => { let m = 0; for (const r of rings) { if (m >= cnt) break; if (r.state !== 'free') continue; const open = pegs.filter(p => p.n < p.cap); if (!open.length) break; const p = open[m % open.length]; r.x = p.x + .03; r.z = 0; r.y = p.tip + .4 + Math.floor(m / open.length) * .45; r.vx = r.vz = 0; r.vy = -.4; r.q.identity(); r.w.set(0, 0, 0); r.sleep = false; r.tipT = 0; r.ckT = 0; r.ckY = r.y; r.ckX = r.x; m++; } kick(); return m; },
+    setupRound, newRound, kickDraw: () => { syncRings(); kick(); },
+    awake: () => ({ rings: rings.filter(r => r.state !== 'on' && (!r.sleep || r.state === 'slide')).map(r => [r.state, r.x, r.y, r.vx, r.vy, r.w.length(), r.still, r.tipT].map(v => typeof v === 'number' ? +v.toFixed(3) : v)), on: rings.filter(r => r.state === 'on' && (Math.abs(r.bob) > .001 || Math.abs(r.bobV) > .01)).length, amp: WU.uAmp.value, stir, vort: [...vort], bubs: bubs.filter(b => b.on).length, sparks: spark.list.length, anim: !!anim, jets: JETS.map(j => j.s), btn: BTN.map(b => b.push) }),
+    trace: (pred, steps = 120) => { const r = rings.find(pred); if (!r) return null; const L = []; for (let k = 0; k < steps; k++) { JETS[0].s = JETS[1].s = 0; simulate(1 / 60); if (k % (steps > 60 ? 15 : 1) === 0) L.push([r.x, r.y, r.z, r.vx, r.vy, r.a.x, r.a.y, r.a.z, r.tipT, r.sleep ? 1 : 0, r.still, r.vz, r.w.length()].map(v => +(+v).toFixed(2)).join(',')); } return L; },
+    pressSim: (side, hold, total = 6) => { wakeAll(); const j = JETS[side], st = rings.map(r => ({ x0: +r.x.toFixed(2), y0: +r.y.toFixed(2), my: r.y, mx: r.x })); let t = 0; const h = 1 / 60;
+      while (t < total) { t += h; if (t < Math.max(hold, .15)) j.s = t < hold ? Math.min(1, .45 + .55 * t / .65) : j.s; else j.s *= Math.exp(-h * 11); if (j.s < .01) j.s = 0; simulate(h); rings.forEach((r, i) => { if (r.y > st[i].my) { st[i].my = r.y; st[i].mx = r.x; } }); }
+      return st.map((q, i) => [q.x0, q.y0, +q.my.toFixed(2), +q.mx.toFixed(2), +rings[i].x.toFixed(2), +rings[i].y.toFixed(2), rings[i].state[0]]); },
+    // 시험용: 화면 없이 빨리 놀아 보기(무작위로 톡/꾹). 몇 초에 몇 개 걸리는지
+    fast: (sec = 120, cb = null, smart0 = false) => { const smart = smart0 || cb === 'smart'; const log = []; let t = 0, next = .5, side = 0, hold = 0, presses = 0; const st = ms => { for (const j of JETS) { j.held = 0; } };
+      while (t < sec && rings.some(r => r.state !== 'on')) { const h = 1 / 60; t += h;
+        if (t >= next && !hold && (smart ? !rings.some(r => r.state === 'free' && r.y > -.6) || t - next > 4 : true)) { side = smart ? (rings.filter(r => r.state === 'free' && r.x < 0).length >= rings.filter(r => r.state === 'free' && r.x > 0).length ? 0 : 1) : Math.random() < .5 ? 0 : 1; hold = smart ? rnd(.35, 1.1) : rnd(.12, 1.1); presses++; JETS[side].s = .45; wakeAll(); next = t + hold + (smart ? 1.2 : rnd(1.2, 3.5)); }
+        for (let k = 0; k < 2; k++) { const j = JETS[k]; if (k === side && hold > 0) { j.s = Math.min(1, j.s + h * .85); } else j.s *= Math.exp(-h * 11); if (j.s < .01) j.s = 0; }
+        if (hold > 0) { hold -= h; if (hold <= 0) hold = 0; }
+        simulate(h); if (typeof cb === 'function') cb(rings, JETS); const on = rings.filter(r => r.state === 'on').length; if (!log.length || log[log.length - 1][1] !== on) log.push([+t.toFixed(1), on]); }
+      return { t: +t.toFixed(1), presses, on: rings.filter(r => r.state === 'on').length, n: rings.length, log }; } };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>SLIME LAB</title>
+  <style>
+    *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+    html,body{margin:0;height:100%;overflow:hidden;background:#f1e6ee;touch-action:none;font-family:ui-monospace,Consolas,"Noto Sans KR",monospace;color:#85255f}
+    canvas{display:block;width:100%;height:100%;touch-action:none}
+    .bar{position:fixed;left:0;right:0;top:max(14px,env(safe-area-inset-top));display:flex;justify-content:space-between;padding:0 16px;pointer-events:none;z-index:5}
+    .bar button{pointer-events:auto;font:inherit;font-weight:800;border:3px solid #ae387e;background:#ff9fd0;color:#fff;box-shadow:inset 3px 3px #ffd1ea,inset -3px -3px #e86fb0,0 4px 0 #c795cb;border-radius:0;padding:8px 12px;min-width:46px;min-height:46px;display:grid;place-items:center}
+    .bar .pixel-icon{width:22px;height:22px}
+    .chips{position:fixed;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:2px;z-index:5;pointer-events:none}
+    .chips button{pointer-events:auto;appearance:none;-webkit-appearance:none;border:0;background:none;padding:0;width:44px;height:44px;display:grid;place-items:center;touch-action:manipulation}
+    .chips i{display:block;width:26px;height:26px;border-radius:50%;box-shadow:inset -2px -3px 4px rgba(60,30,50,.22),inset 2px 2px 3px rgba(255,255,255,.55),0 1px 2px rgba(70,40,60,.35);transition:transform .15s}
+    .chips button.on i{transform:scale(1.12);outline:2px solid #85255f;outline-offset:3px}
+  </style>
+  <script src="i18n-strings.js"></script><script src="i18n.js"></script><script src="sound-setting.js"></script><script src="audio-unmute.js"></script><script src="feel-audio.js"></script><script src="sound-debug.js"></script>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="bar"><button id="back" aria-label="홈으로">⌂</button><button id="snd" aria-label="소리">♫</button></div>
+  <div class="chips" id="chips"></div>
+<script src="pixel-icons.js"></script>
+<script>
+{ const I = window.PixelIcons; if (I) I.apply(document.getElementById('back'), 'home'); SlimeSound.button(document.getElementById('snd'));
+  document.getElementById('back').onclick = () => { try { if (parent !== window && parent.closeBall) return parent.closeBall('home'); } catch (e) {} history.back(); }; }
+</script>
+<script type="module">
+// 피젯 스피너(3D): 세 날개 몸통 + 가운데 베어링·캡 + 날개 끝 크롬 무게추.
+// 날개를 휙 밀면 그 빠르기로 돌고 베어링 마찰과 바람에 천천히 느려져요. 가운데 캡을 꾹 누르면 멈춰요.
+// 빨리 돌 때는 사진처럼 날개가 번져 보이게(지난 1/45초 동안 지나간 자리를 평균) 그려요. 그림자도 같은 방식으로 번져요.
+import * as THREE from './three.module.min.js';
+const P0 = window.parent !== window ? window.parent : null;
+const cv = document.getElementById('c');
+let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: false, powerPreference: 'high-performance' }); } catch (e) { exitAfterContextLoss(); throw e; }
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(24, 1, .5, 200);
+const TILT = 33 * Math.PI / 180; // 탁자 위 스피너를 살짝 비스듬히 내려다봐요
+
+// ---- 모양(단위: 대략 1 = 1.5cm) ----
+const R0 = .98, RL = .8, DL = 1.62, KS = .62, RH = .64, RW = .5, BS = .075, BT = .075, YB = .09, YT = .43, RCAP = .52;
+const LOBE = [-90, 30, 150].map(d => d * Math.PI / 180), LC = LOBE.map(a => new THREE.Vector2(Math.cos(a) * DL, Math.sin(a) * DL));
+const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; };
+const sdOut = (x, z) => { let d = Math.hypot(x, z) - R0; for (const c of LC) d = smin(d, Math.hypot(x - c.x, z - c.y) - RL, KS); return d; };
+let RB = 0; for (let i = 0; i < 360; i++) { const a = i / 360 * Math.PI * 2; let lo = .5, hi = 4; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (sdOut(Math.cos(a) * m, Math.sin(a) * m) < 0) lo = m; else hi = m; } RB = Math.max(RB, lo); }
+
+// ---- 화면에 맞추기(popit과 같은 방식: 위 단추와 아래 칩 사이 가운데) ----
+const elBar = document.querySelector('.bar'), elChips = document.getElementById('chips');
+const corners = []; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; for (const y of [0, YT + .1]) corners.push(new THREE.Vector3(Math.cos(a) * (RB + .05), y, Math.sin(a) * (RB + .05))); }
+function place(d) { camera.position.set(0, Math.cos(TILT) * d, Math.sin(TILT) * d); camera.lookAt(0, .2, 0); camera.updateMatrixWorld(true); }
+function bbox(w, h) { let a = 1e9, b = -1e9, c = 1e9, e = -1e9; const v = new THREE.Vector3();
+  for (const p of corners) { v.copy(p).project(camera); const x = (v.x + 1) / 2 * w, y = (1 - v.y) / 2 * h; a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); e = Math.max(e, y); }
+  return { w: b - a, h: e - c, cx: (a + b) / 2, cy: (c + e) / 2 }; }
+const prTop = () => Math.min(devicePixelRatio || 1, 3, Math.sqrt(2.6e6 / (innerWidth * innerHeight)));
+let prCap = 3, paceT = 0, goodRuns = 0, slowHits = 0, raiseAt = 0; const paceGaps = [];
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setPixelRatio(Math.min(prTop(), prCap)); renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.clearViewOffset(); camera.updateProjectionMatrix();
+  const top = elBar.getBoundingClientRect().bottom + 14, bot = elChips.getBoundingClientRect().top - 12;
+  const tablet = Math.min(w, h) >= 600;
+  const maxW = tablet ? Math.min(w * .6, 540) : w - 2 * Math.max(22, w * .07), maxH = Math.max(120, bot - top) * (tablet ? .8 : .94);
+  let lo = 4, hi = 200; for (let i = 0; i < 26; i++) { const d = (lo + hi) / 2; place(d); const b = bbox(w, h); if (b.w > maxW || b.h > maxH) lo = d; else hi = d; }
+  place(hi); const b = bbox(w, h);
+  camera.setViewOffset(w, h, b.cx - w / 2, b.cy - (top + bot) / 2, w, h); camera.updateProjectionMatrix();
+  dirty = true;
+}
+
+// ---- 빛: 왼쪽 위 큰 창(주조명) + 앞 보조광 + 밝은 스튜디오 반사(keycap과 같은 방식) ----
+const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function makeEnv() { const es = new THREE.Scene(), sg = new THREE.SphereGeometry(30, 48, 24), a = new THREE.Color('#fbf6f8'), b = new THREE.Color('#cdb2c0'), hz = new THREE.Color('#5e4a58'), P = sg.attributes.position, K = new Float32Array(P.count * 3);
+  for (let i = 0; i < P.count; i++) { const y = P.getY(i), t = sstep(-10, 24, y), c = b.clone().lerp(a, t); c.lerp(hz, .78 * Math.exp(-Math.pow((y - 2.5) / 4.2, 2))); /* 지평선 근처 어두운 띠: 크롬엔 어두운 반사가 꼭 있어야 해요 */ K[i * 3] = c.r; K[i * 3 + 1] = c.g; K[i * 3 + 2] = c.b; } sg.setAttribute('color', new THREE.BufferAttribute(K, 3));
+  es.add(new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, toneMapped: false })));
+  // 소프트박스들: 위 큰 판, 왼쪽 창, 오른쪽 가는 띠, 뒤·앞 가로 띠, 분홍·하늘 반사판(크롬에 Y2K 색이 은은하게 비쳐요)
+  const boxes = [[0, 18, 2, 15, 10, '#ffffff', 4.2, 1], [-14, 10, -6, 5, 14, '#fff6ec', 7, 1], [13, 9, 5, 2.4, 13, '#fff4f8', 4.5, 1], [0, 7, -15, 22, 1.6, '#ffffff', 6, 0], [-3, 8, 16, 13, 1.2, '#ffffff', 4, 0], [12, 3, -10, 9, 6, '#ffb6d9', 1.6, 1], [-12, 3, 10, 9, 6, '#b9d8ff', 1.3, 1], [7, 15, -13, 12, 7, '#8c7282', .9, 1], [-9, 4, -14, 8, 3, '#ffffff', 5, 1]];
+  for (const [x, y, z, w, h, cl, i, soft] of boxes) { const pg = new THREE.PlaneGeometry(w, h, 1, soft ? 16 : 1), col = new THREE.Color(cl).multiplyScalar(i);
+    if (soft) { const P = pg.attributes.position, K = new Float32Array(P.count * 3); for (let q = 0; q < P.count; q++) { const f = 1 - sstep(.3, 1, Math.abs(P.getY(q)) / (h / 2)); K[q * 3] = col.r * f; K[q * 3 + 1] = col.g * f; K[q * 3 + 2] = col.b * f; } pg.setAttribute('color', new THREE.BufferAttribute(K, 3)); }
+    const m = new THREE.Mesh(pg, new THREE.MeshBasicMaterial(soft ? { vertexColors: true, side: THREE.DoubleSide, toneMapped: false } : { color: col, side: THREE.DoubleSide, toneMapped: false })); m.position.set(x, y, z); m.lookAt(0, 0, 0); es.add(m); }
+  const pm = new THREE.PMREMGenerator(renderer), rt = pm.fromScene(es, .004, .1, 80); pm.dispose(); es.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); return rt; }
+const envRT = makeEnv(); scene.environment = envRT.texture; scene.environmentIntensity = .9;
+const KEY_DIR = new THREE.Vector3(-4.6, 6.8, -3.4);
+const hemi = new THREE.HemisphereLight('#fff6f4', '#f0d6e2', .22), sun = new THREE.DirectionalLight('#fffaf2', 1.55), fill = new THREE.DirectionalLight('#fff0f6', .45);
+sun.position.copy(KEY_DIR); fill.position.set(2.5, 3, 6); scene.add(hemi, sun, fill);
+const LDIR = KEY_DIR.clone().normalize();
+
+// ---- 고운 결(무광 플라스틱·캡 표면) ----
+const grain = (() => { const S = 128, d = new Uint8Array(S * S * 4); let s = 77; for (let i = 0; i < d.length; i += 4) { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; const v = 200 + (s >>> 27); d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; }
+  const t = new THREE.DataTexture(d, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; })();
+
+// ---- 몸통: 둥근 날개 셋을 부드럽게 이은 윤곽을 모서리 둥글게 뽑아내요 ----
+function smoothGeo(g) { // 뽑아낸 모양은 면마다 꼭짓점이 따로라 각져 보여요 → 같은 자리 꼭짓점을 합쳐 매끈한 법선으로
+  const P = g.attributes.position, U = g.attributes.uv, map = new Map(), pos = [], uv = [], idx = [];
+  for (let i = 0; i < P.count; i++) { const k = Math.round(P.getX(i) * 2e4) + ',' + Math.round(P.getY(i) * 2e4) + ',' + Math.round(P.getZ(i) * 2e4); let j = map.get(k);
+    if (j === undefined) { j = pos.length / 3; map.set(k, j); pos.push(P.getX(i), P.getY(i), P.getZ(i)); uv.push(U ? U.getX(i) : 0, U ? U.getY(i) : 0); } idx.push(j); }
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); o.setIndex(idx); o.computeVertexNormals(); g.dispose(); return o; }
+function bodyGeo() {
+  const N = 300, pts = [];
+  for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2; let lo = .3, hi = 4; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (sdOut(Math.cos(a) * m, Math.sin(a) * m) < -BS) lo = m; else hi = m; } pts.push(new THREE.Vector2(Math.cos(a) * lo, Math.sin(a) * lo)); }
+  const sh = new THREE.Shape(pts);
+  const hole = (x, y, r) => { const q = []; for (let i = 0; i < 120; i++) { const a = -(i + .5) / 120 * Math.PI * 2; q.push(new THREE.Vector2(x + Math.cos(a) * r, y + Math.sin(a) * r)); } sh.holes.push(new THREE.Path(q)); }; // 끝점이 겹치지 않게 점으로 둘러요(이음매 틈 방지)
+  hole(0, 0, RH + BS); for (const c of LC) hole(c.x, c.y, RW + BS);
+  const T = YT - YB, g = new THREE.ExtrudeGeometry(sh, { depth: T - 2 * BT, bevelEnabled: true, bevelThickness: BT, bevelSize: BS, bevelSegments: 7, curveSegments: 72, steps: 1 });
+  g.rotateX(Math.PI / 2); g.computeBoundingBox(); g.translate(0, YB - g.boundingBox.min.y, 0); // 모양의 (x,y)가 탁자 위 (x,z)가 돼요
+  return smoothGeo(g); }
+const lathe = (pr, seg = 96) => { const g = new THREE.LatheGeometry(pr.map(([r, y]) => new THREE.Vector2(r, y)), seg); return g; };
+// 무게추: 날개 구멍에 박힌 크롬 원판(가운데 살짝 오목, 가장자리 둥근 턱)
+function weightGeo() { const y = YT - .012, m = (YB + YT) / 2, pr = [];
+  pr.push([0, y - .035], [.2, y - .035], [.26, y - .03], [.3, y - .012], [.33, y], [.43, y + .004], [.47, y - .004], [RW - .006, y - .03], [RW, y - .06], [RW, m]);
+  const top = pr.slice(); for (let i = top.length - 1; i >= 0; i--) pr.push([top[i][0], 2 * m - top[i][1] - .0001 * (i + 1)]);
+  return lathe(pr.reverse(), 72); }
+// 베어링: 바깥 링(크롬) + 가림판(차분한 강철)
+function bearingGeo() { const y = YT - .02, m = (YB + YT) / 2, pr = [[RCAP - .03, y - .05], [.56, y - .045], [.585, y - .03], [.6, y - .012], [.62, y - .006], [RH - .004, y - .01], [RH, y - .03], [RH, m]];
+  const top = pr.slice(); for (let i = top.length - 1; i >= 0; i--) pr.push([top[i][0], 2 * m - top[i][1]]); return lathe(pr.reverse(), 96); }
+// 캡: 손가락이 닿는 단추(가운데 살짝 오목, 둥근 테). 아래 캡은 위 캡을 뒤집은 모양이라 탁자에 닿아요
+function capGeo(up) { const y0 = YT - .05, pr = [[0, y0 + .055], [.1, y0 + .057], [.2, y0 + .066], [.29, y0 + .084], [.355, y0 + .104], [.375, y0 + .108], [.39, y0 + .104], [.4, y0 + .1], [.415, y0 + .112], [.45, y0 + .132], [.48, y0 + .133], [.505, y0 + .12], [.518, y0 + .095], [RCAP, y0 + .06], [RCAP, y0 + .02], [RCAP - .01, y0], [.3, y0 - .005], [0, y0 - .005]]; // 오목한 손끝 자리 + 가는 홈 + 둥근 테
+  const m = (YB + YT) / 2; return lathe(up ? pr.slice().reverse() : pr.map(([r, y]) => [r, 2 * m - y]), 128); } // 회전체는 아래→위 순서여야 겉면이 바깥을 봐요
+
+// ---- 재질: 색은 칩으로 바꿔요(광택 메탈·홀로그램·무광 파스텔) ----
+const COLORS = [
+  { n: '핑크 크롬', chip: 'radial-gradient(circle at 35% 30%,#fff 0 12%,#f8b9d4 30%,#e77fae 75%,#f8c6dc)', body: { color: 0xf7a9cb, metalness: 1, roughness: .17, clearcoat: .5, clearcoatRoughness: .06 }, cap: { color: 0xf0d2df, roughness: .26, clearcoat: .7 } },
+  { n: '라벤더 메탈', chip: 'radial-gradient(circle at 35% 30%,#fff 0 12%,#cdbaf5 30%,#9d86df 75%,#d8c9fa)', body: { color: 0xc7b2f4, metalness: 1, roughness: .24, clearcoat: .4, clearcoatRoughness: .1 }, cap: { color: 0xe6def2, roughness: .3, clearcoat: .6 } },
+  { n: '홀로그램', chip: 'conic-gradient(#ffd0ec,#c8b6ff,#b4e6ff,#c9ffe0,#fff1b8,#ffd0ec)', body: { color: 0xf4eefa, metalness: 1, roughness: .14, iridescence: 1, iridescenceIOR: 1.6, iridescenceThicknessRange: [180, 980], holo: 1, clearcoat: .3 }, cap: { color: 0xece6ef, roughness: .28, clearcoat: .7 } },
+  { n: '딸기우유', chip: '#f6bcd0', body: { color: 0xf5b7cd, metalness: 0, roughness: .5, clearcoat: .22, clearcoatRoughness: .35, grain: 1 }, cap: { color: 0xf0e2e7, roughness: .4, clearcoat: .3, grain: 1 } },
+  { n: '민트', chip: '#a9e2cf', body: { color: 0xa6e0cc, metalness: 0, roughness: .5, clearcoat: .22, clearcoatRoughness: .35, grain: 1 }, cap: { color: 0xe4efeb, roughness: .4, clearcoat: .3, grain: 1 } },
+  { n: '하늘', chip: '#abcff3', body: { color: 0xa9cdf2, metalness: 0, roughness: .5, clearcoat: .22, clearcoatRoughness: .35, grain: 1 }, cap: { color: 0xe4e9f0, roughness: .4, clearcoat: .3, grain: 1 } },
+];
+const chromeMat = new THREE.MeshPhysicalMaterial({ color: 0xe9eaee, metalness: 1, roughness: .1, transparent: true });
+const raceMat = new THREE.MeshPhysicalMaterial({ color: 0xdfe1e6, metalness: 1, roughness: .16 });
+const shieldMat = new THREE.MeshPhysicalMaterial({ color: 0xbfc3cb, metalness: 1, roughness: .36 });
+// 홀로그램 막 두께 무늬: 부드럽게 일렁이는 큰 물결이라 자리마다 무지개 색이 달라요
+const holoTex = (() => { const S = 128, d = new Uint8Array(S * S * 4); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const u = x / S * Math.PI * 2, v = y / S * Math.PI * 2, f = .5 + .22 * Math.sin(u + 1.3 * Math.sin(v)) + .18 * Math.sin(2 * v - u + .7) + .1 * Math.sin(3 * u + 2 * v), i = (x + y * S) * 4; d[i] = d[i + 1] = d[i + 2] = Math.max(0, Math.min(255, f * 255)); d[i + 3] = 255; }
+  const t = new THREE.DataTexture(d, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(.2, .2); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; })();
+const mkMat = (o, extra = {}) => { const { grain: gr, holo, ...p } = o; const m = new THREE.MeshPhysicalMaterial({ ...p, ...extra }); if (gr) { m.roughnessMap = grain; m.bumpMap = grain; m.bumpScale = .25; } if (holo) m.iridescenceThicknessMap = holoTex; return m; };
+
+// ---- 모션 블러: 지난 셔터 시간 동안 날개가 지나간 자리를 평균해서 그 비율만큼 덮어요 ----
+const blurU = { uC: { value: LC.map(c => c.clone()) }, uPhi: { value: 0 }, uSweep: { value: 0 }, uFade: { value: 0 } };
+const f4 = v => v.toFixed(4);
+const SDF_GLSL = `
+  uniform vec2 uC[3]; uniform float uPhi,uSweep,uFade;
+  float sminK(float a,float b){ float h=max(${f4(KS)}-abs(a-b),0.)/${f4(KS)}; return min(a,b)-h*h*${f4(KS * .25)}; }
+  float sdOut(vec2 p){ float d=length(p)-${f4(R0)}; for(int i=0;i<3;i++) d=sminK(d,length(p-uC[i])-${f4(RL)}); return d; }
+  float sdBody(vec2 p){ float d=max(sdOut(p),${f4(RH + BS * .5)}-length(p)); for(int i=0;i<3;i++) d=max(d,${f4(RW + BS * .3)}-length(p-uC[i])); return d; }
+  float sdWt(vec2 p){ float d=1e3; for(int i=0;i<3;i++) d=min(d,length(p-uC[i])-${f4(RW)}); return d; }
+  vec2 toLoc(vec2 w,float a){ float c=cos(a),s=sin(a); return vec2(c*w.x-s*w.y,s*w.x+c*w.y); }
+  float hash12(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+`;
+function blurMat(base, kind) { const m = base.clone(); m.transparent = true; m.depthWrite = false; m.opacity = 1; m.side = THREE.FrontSide;
+  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, blurU);
+    sh.vertexShader = 'varying vec2 vLoc;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLoc=position.xz;');
+    sh.fragmentShader = 'varying vec2 vLoc;\n' + SDF_GLSL + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      { float r=length(vLoc),j=hash12(gl_FragCoord.xy),s=0.,ws=0.,w=max(.012,.6*r*abs(uSweep)/24.);
+        // 눈에 남는 잔상처럼: 지금 자리에 가까울수록 진하게, 지난 자리는 옅게
+        for(int i=0;i<24;i++){ float u=(float(i)+j)/24.,k=exp(-1.6*u); vec2 q=toLoc(vLoc,uPhi-uSweep*u); s+=k*smoothstep(w,-w,${kind === 'w' ? 'sdWt(q)' : 'sdBody(q)'}); ws+=k; }
+        diffuseColor.a*=pow(s/ws,.85)*uFade; if(diffuseColor.a<.002) discard; }`); };
+  m.customProgramCacheKey = () => 'spinblur-' + kind; return m; }
+
+// ---- 탁자: 무광 파스텔 + 번지는 그림자(빛 방향으로 비친 날개, 돌면 그림자도 번져요) ----
+const tableMat = new THREE.MeshStandardMaterial({ color: 0xf3e4ec, roughness: .92, metalness: 0 });
+tableMat.onBeforeCompile = sh => { Object.assign(sh.uniforms, blurU, { uL: { value: new THREE.Vector3(LDIR.x / LDIR.y, 0, LDIR.z / LDIR.y) }, uTint: tableTint });
+  sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWP=(modelMatrix*vec4(transformed,1.)).xyz;');
+  sh.fragmentShader = 'varying vec3 vWP; uniform vec3 uL,uTint;\n' + SDF_GLSL + `
+    float covS(vec2 p,float w){ float j=hash12(gl_FragCoord.xy),s=0.; float sw=uSweep; for(int i=0;i<12;i++){ vec2 q=toLoc(p,uPhi-sw*(float(i)+j)/12.); s+=smoothstep(w,-w,sdOut(q)); } return s/12.; }
+  ` + sh.fragmentShader.replace('#include <opaque_fragment>', `
+    { vec2 p=vWP.xz; float r=length(p),lit=1.,ao=1.;
+      if(r<${f4(RB + 1.6)}){ float ws=abs(uSweep)*r/12.*.6;
+        lit=1.-.62*covS(p+uL.xz*${f4((YB + YT) * .5)},.07+ws);
+        ao=1.-.3*covS(p,.32+ws);
+        float cr=length(p); ao*=1.-.42*smoothstep(.75,.3,cr); }
+      vec2 lq=p-vec2(-3.,-4.); float fall=mix(.9,1.05,clamp(1.-dot(lq,lq)/60.,0.,1.));
+      outgoingLight*=mix(lit,1.,.12)*ao*fall; outgoingLight=mix(outgoingLight,outgoingLight*(uTint*1.2+.4),(1.-lit*ao)*.35); }
+    #include <opaque_fragment>`); };
+const tableTint = { value: new THREE.Vector3(1, .8, .9) };
+const table = new THREE.Mesh(new THREE.PlaneGeometry(120, 120).rotateX(-Math.PI / 2), tableMat); table.frustumCulled = false; scene.add(table);
+scene.background = new THREE.Color(0xf1e6ee);
+
+// ---- 장면 조립 ----
+const spin = new THREE.Group(); scene.add(spin); // 몸통·무게추·베어링 바깥 링은 같이 돌아요
+const still = new THREE.Group(); scene.add(still); // 캡은 손가락(탁자)에 붙어 가만히 있어요
+const bGeo = bodyGeo(), wGeo = weightGeo(), brGeo = bearingGeo(), capUpGeo = capGeo(true), capDnGeo = capGeo(false);
+const ringGeo = (r0, r1, y) => new THREE.RingGeometry(r0, r1, 160, 1).rotateX(-Math.PI / 2).translate(0, y, 0);
+const blurBodyGeo = ringGeo(RH + .02, RB + .01, YT + .0015), blurWtGeo = ringGeo(DL - RW - .01, DL + RW + .01, YT - .006);
+let bodyMat = null, capMat = null, blurBody = null, blurWt = null;
+const body = new THREE.Mesh(bGeo, new THREE.MeshBasicMaterial()); spin.add(body);
+const weights = LC.map(c => { const m = new THREE.Mesh(wGeo, chromeMat); m.position.set(c.x, 0, c.y); spin.add(m); return m; });
+const bearing = new THREE.Mesh(brGeo, raceMat); spin.add(bearing);
+const shield = new THREE.Mesh(new THREE.RingGeometry(RCAP - .04, .575, 96, 1).rotateX(-Math.PI / 2).translate(0, YT - .062, 0), shieldMat); spin.add(shield);
+const capUp = new THREE.Mesh(capUpGeo, new THREE.MeshBasicMaterial()), capDn = new THREE.Mesh(capDnGeo, new THREE.MeshBasicMaterial()); still.add(capUp, capDn);
+// 번진 크롬은 은빛으로 밝게(평평한 판이 어두운 반사만 받아 회색 얼룩이 되지 않게)
+const bBody = new THREE.Mesh(blurBodyGeo, new THREE.MeshBasicMaterial()), bWt = new THREE.Mesh(blurWtGeo, blurMat(new THREE.MeshPhysicalMaterial({ color: 0xdedde3, metalness: .85, roughness: .26, clearcoat: .5, clearcoatRoughness: .1 }), 'w')); bBody.renderOrder = 2; bWt.renderOrder = 1; bBody.frustumCulled = bWt.frustumCulled = false; scene.add(bWt, bBody);
+
+const elChipsList = [];
+let colorIdx = 0; try { const v = +localStorage.getItem('slime-lab-spinner-color'); if (v >= 0 && v < COLORS.length) colorIdx = v | 0; } catch (e) {}
+function setColor(i) { colorIdx = i; const k = COLORS[i];
+  for (const m of [bodyMat, capMat, blurBody]) if (m) m.dispose();
+  bodyMat = mkMat(k.body, { transparent: true }); capMat = mkMat(k.cap); blurBody = blurMat(bodyMat, 'b');
+  body.material = bodyMat; capUp.material = capDn.material = capMat; bBody.material = blurBody;
+  const c = new THREE.Color(k.body.color); tableTint.value.set(c.r, c.g, c.b);
+  elChipsList.forEach((b, j) => b.classList.toggle('on', j === i)); try { localStorage.setItem('slime-lab-spinner-color', String(i)); } catch (e) {} dirty = true; wake(); }
+COLORS.forEach((k, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', k.n); const d = document.createElement('i'); d.style.background = k.chip; b.append(d); b.onclick = () => setColor(i); elChips.append(b); elChipsList.push(b); });
+
+// ---- 소리: 베어링 윙~(빠를수록 높게) + 날개가 바람을 가르는 휙휙 + 볼 베어링 쉬익. 손끝 '톡'은 실제 녹음(sfx/real/key) ----
+let soundOn = SlimeSound.on(), ac = null, master = null, sharedAc = false, stateListener = null, voice = null, primed = false; const soundLog = [], keyBufs = [], keyRaw = [];
+const sErr = (k, e) => { const why = String(e && (e.name || e.message) || e || ''); try { console.warn('[spinner 소리]', k, why); } catch (er) {} soundLog.push({ err: k, why }); if (soundLog.length > 60) soundLog.shift(); };
+function newCtx() { const C = window.AudioContext || window.webkitAudioContext; if (!C) { sErr('no WebAudio', ''); return; } let c, dest = null, isShared = false;
+  try { if (window.FeelAudio && FeelAudio.shared) { const s = FeelAudio.shared(); c = s.context; dest = s.destination; isShared = !!c; } } catch (e) { sErr('shared context', e); }
+  if (!c) { try { try { c = new C({ latencyHint: 'interactive' }); } catch (e) { c = new C(); } } catch (e) { sErr('context', e); return; } }
+  ac = c; sharedAc = isShared; master = c.createGain(); master.gain.value = .9; master.connect(dest || c.destination);
+  stateListener = () => { soundLog.push({ state: c.state }); if (soundLog.length > 60) soundLog.shift(); }; if (isShared) c.addEventListener('statechange', stateListener); else c.onstatechange = stateListener; }
+newCtx();
+// 손끝 '톡'(기계식 키 녹음 3개)
+(async () => { for (const n of [1, 4, 7]) { try { const r = await fetch(`sfx/real/key_0${n}.m4a`); if (!(r.ok || r.status === 0)) throw new Error('HTTP ' + r.status); const b = await r.arrayBuffer(); keyRaw.push(b);
+  if (ac) { const buf = await new Promise((ok, no) => { const p = ac.decodeAudioData(b.slice(0), ok, no); if (p && p.catch) p.catch(() => {}); }); keyBufs.push(buf); } } catch (e) { sErr('load key ' + n, e); } } soundLog.push({ loaded: keyBufs.length }); })();
+const resumeAc = () => { if (ac && ac.state !== 'running') { try { const p = ac.resume(); if (p && p.catch) p.catch(e => sErr('resume', e)); } catch (e) { sErr('resume', e); } } };
+function unlock() { if (!ac) return; const run = ac.state === 'running'; if (run && primed) return; resumeAc(); try { const s = ac.createBufferSource(); s.buffer = ac.createBuffer(1, 1, 22050); s.connect(ac.destination); s.start(0); primed = run; } catch (e) { sErr('silent', e); } }
+['pointerdown', 'touchstart'].forEach(t => document.addEventListener(t, resumeAc, { capture: true, passive: true }));
+['touchend', 'pointerup', 'click', 'keydown'].forEach(t => document.addEventListener(t, unlock, { capture: true, passive: true }));
+const live = () => soundOn && ac && ac.state === 'running';
+function tick(gain, rate) { if (!live() || !keyBufs.length) return; try { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = keyBufs[Math.random() * keyBufs.length | 0]; s.playbackRate.value = rate * (.96 + Math.random() * .08); g.gain.value = gain; s.connect(g).connect(master); s.start(); } catch (e) { sErr('tick', e); } }
+let noiseBuf = null;
+function makeVoice() { const c = ac, t = c.currentTime; if (!noiseBuf) { const n = c.sampleRate * 2, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); let p = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; p = p * .55 + w * .45; d[i] = w * .6 + p * .5; } noiseBuf = b; }
+  const out = c.createGain(); out.gain.value = 0; out.connect(master);
+  const src = c.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+  // 바람: 낮게 거른 바람 소리를 날개가 지나가는 빠르기(초당 회전×3)로 출렁이게
+  const wLP = c.createBiquadFilter(); wLP.type = 'lowpass'; wLP.Q.value = .7; const wBP = c.createBiquadFilter(); wBP.type = 'highpass'; wBP.frequency.value = 120; const wG = c.createGain(); wG.gain.value = 0;
+  const lfo = c.createOscillator(); lfo.type = 'sine'; const lfoG = c.createGain(); lfoG.gain.value = 0; lfo.connect(lfoG).connect(wG.gain);
+  src.connect(wBP).connect(wLP).connect(wG).connect(out);
+  // 볼 베어링 쉬익: 높은 대역 잡음, 빠를수록 밝게
+  const hBP = c.createBiquadFilter(); hBP.type = 'bandpass'; hBP.Q.value = .9; const hG = c.createGain(); hG.gain.value = 0; src.connect(hBP).connect(hG).connect(out);
+  // 손끝 브레이크 슥: 캡을 누를 때만
+  const kBP = c.createBiquadFilter(); kBP.type = 'bandpass'; kBP.frequency.value = 1900; kBP.Q.value = .8; const kG = c.createGain(); kG.gain.value = 0; src.connect(kBP).connect(kG).connect(out);
+  // 윙~: 날개 지나가는 소리의 배음(낮은 음은 폰 스피커가 못 내서 배음이 음 높이를 들려줘요) + 베어링 맑은 울림
+  const hum = c.createOscillator(); hum.setPeriodicWave(c.createPeriodicWave(new Float32Array([0, 0, 0, 0, 0, 0, 0]), new Float32Array([0, 1, .7, .55, .32, .2, .12])));
+  const humLP = c.createBiquadFilter(); humLP.type = 'lowpass'; humLP.Q.value = .5; const humG = c.createGain(); humG.gain.value = 0; hum.connect(humLP).connect(humG).connect(out);
+  const wh = c.createOscillator(); wh.type = 'sine'; const whG = c.createGain(); whG.gain.value = 0; wh.connect(whG).connect(out);
+  src.start(t); lfo.start(t); hum.start(t); wh.start(t);
+  return { out, src, wLP, wG, lfo, lfoG, hBP, hG, kG, hum, humLP, humG, wh, whG, quietSince: 0 }; }
+function killVoice() { if (!voice) return; const v = voice; voice = null; try { v.out.gain.setTargetAtTime(0, ac.currentTime, .03); } catch (e) {} setTimeout(() => { for (const n of [v.src, v.lfo, v.hum, v.wh]) { try { n.stop(); } catch (e) {} } try { v.out.disconnect(); } catch (e) {} }, 200); }
+function updateSound(rps, braking) {
+  const want = live() && (rps > .25 || braking && rps > .05);
+  if (!want) { if (voice) { if (!voice.quietSince) { voice.quietSince = performance.now(); try { voice.out.gain.setTargetAtTime(0, ac.currentTime, .06); } catch (e) {} } else if (performance.now() - voice.quietSince > 600) killVoice(); } return; }
+  if (!voice) { try { voice = makeVoice(); } catch (e) { sErr('voice', e); return; } }
+  const v = voice, t = ac.currentTime, T = .045, L = Math.pow(Math.min(1, rps / 24), .85), lo = sstep(.25, 2.5, rps);
+  v.quietSince = 0; v.out.gain.setTargetAtTime(lo, t, .04);
+  const bp = Math.max(1, rps * 3); // 날개 셋이라 초당 회전×3번 바람을 갈라요
+  v.lfo.frequency.setTargetAtTime(bp, t, T); v.lfoG.gain.setTargetAtTime(.1 * L * (1 - .55 * sstep(12, 30, rps)) + .03 * lo, t, T); v.wG.gain.setTargetAtTime(.11 * L + .03 * lo, t, T); v.wLP.frequency.setTargetAtTime(320 + rps * 55, t, T);
+  v.hBP.frequency.setTargetAtTime(2400 + rps * 150, t, T); v.hG.gain.setTargetAtTime(.05 * Math.pow(L, 1.2), t, T);
+  v.hum.frequency.setTargetAtTime(bp, t, T); v.humLP.frequency.setTargetAtTime(300 + rps * 40, t, T); v.humG.gain.setTargetAtTime(.075 * sstep(5, 20, rps), t, T);
+  v.wh.frequency.setTargetAtTime(240 + rps * 34, t, T); v.whG.gain.setTargetAtTime(.012 * sstep(4, 18, rps), t, T);
+  v.kG.gain.setTargetAtTime(braking ? .14 * Math.min(1, rps / 8) : 0, t, .02); }
+SlimeSound.onChange(v => { soundOn = v; resumeAc(); if (!v) killVoice(); });
+const Hap = (() => { let H = null; try { H = parent.Capacitor?.isNativePlatform?.() ? parent.Capacitor.Plugins?.Haptics : null; } catch (e) {} let lt = -1e9, sel = false;
+  return { hit(style = 'LIGHT', gap = 50) { const n = performance.now(); if (!H || n - lt < gap) return; lt = n; try { H.impact({ style }).catch(() => {}); } catch (e) {} },
+    soft() { if (!H) return; try { if (!sel) { sel = true; H.selectionStart?.()?.catch?.(() => {}); } H.selectionChanged?.()?.catch?.(() => {}); } catch (e) {} } }; })();
+
+// ---- 움직임: 손가락 ↔ 날개, 마찰 ----
+let phi = Math.PI / 3 * 0, omega = 0, capPress = 0, capV = 0, simT = 0, hapAcc = 0, drawn = 0; const W_MAX = 2 * Math.PI * 28, SHUTTER = 1 / 30;
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hitV = new THREE.Vector3(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -YT), touches = new Map();
+function hit(e) { const r = cv.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); return ray.ray.intersectPlane(plane, hitV) ? { x: hitV.x, z: hitV.z } : null; }
+const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
+cv.addEventListener('pointerdown', e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (er) {} resumeAc(); const p = hit(e); if (!p) return; const r = Math.hypot(p.x, p.z), now = performance.now();
+  if (r < RCAP + .2) { touches.set(e.pointerId, { mode: 'hub' }); Hap.hit('LIGHT'); tick(.45, .82); }
+  else if (r < RB + 1) { touches.set(e.pointerId, { mode: 'grab', psi: Math.atan2(p.z, p.x), lt: now, lm: now, fw: 0, r });
+    if (Math.abs(omega) > 4) { tick(Math.min(.5, .15 + Math.abs(omega) / 120), 1.5); Hap.hit('LIGHT'); } } // 도는 날개에 손끝이 탁
+  wake(); });
+function moveTouch(t, ev) { const p = hit(ev); if (!p) return; const now = ev.timeStamp || performance.now(), dt = Math.max(.004, (now - t.lt) / 1000), r = Math.hypot(p.x, p.z), psi = Math.atan2(p.z, p.x);
+  if (r > .45) { const inst = -wrap(psi - t.psi) / dt; t.fw += (Math.max(-W_MAX, Math.min(W_MAX, inst)) - t.fw) * Math.min(1, dt / .03); t.lm = performance.now(); }
+  t.psi = psi; t.lt = now; t.r = r; }
+cv.addEventListener('pointermove', e => { const t = touches.get(e.pointerId); if (!t) return; e.preventDefault(); if (t.mode !== 'grab') return; const list = e.getCoalescedEvents ? e.getCoalescedEvents() : null; if (list && list.length) for (const ev of list) moveTouch(t, ev); else moveTouch(t, e); wake(); });
+const up = e => { const t = touches.get(e.pointerId); if (!t) return; touches.delete(e.pointerId); if (t.mode === 'grab' && Math.abs(omega) > 8) Hap.hit('LIGHT'); wake(); };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
+const letGo = () => { touches.clear(); wake(); };
+addEventListener('blur', letGo); document.addEventListener('visibilitychange', () => { letGo(); if (!document.hidden) { dirty = true; wake(); } if (!ac) return; if (document.hidden) { killVoice(); if (!sharedAc) try { ac.suspend(); } catch (e) {} } else resumeAc(); });
+cv.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); cv.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+document.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('selectstart', e => e.preventDefault());
+
+const STEP = 1 / 240;
+function advance(dt) { simT += dt; const now = performance.now(); let hub = false, g = null;
+  for (const t of touches.values()) { if (t.mode === 'hub') hub = true; else if (!g || t.lm > g.lm) g = t; }
+  if (g) { const idle = (now - g.lm) / 1000; if (idle > .04) g.fw *= Math.exp(-dt / .05); }
+  let n = Math.min(40, Math.ceil(dt / STEP)); const h = dt / n;
+  while (n--) {
+    if (g) { const f = g.fw, a = Math.abs(f); let tgt = f * (1 + 2.8 * sstep(3, 20, a)); // 빠르게 튕길수록 손끝이 날개를 세게 쳐요
+      if (a > 8 && Math.sign(f) === Math.sign(omega)) tgt = Math.sign(f) * Math.max(Math.abs(tgt), Math.abs(omega) + a * .9); // 돌고 있을 때 같은 쪽으로 또 튕기면 더 빨라져요
+      let k = 26; if (Math.sign(tgt) === Math.sign(omega) && Math.abs(tgt) < Math.abs(omega)) k = a < 1.2 ? 7 : 1.2; // 같은 쪽으로 덜 빠르게 밀면 거의 안 막고, 손끝을 대고 있으면 서서히 멈춰요
+      omega += (tgt - omega) * (1 - Math.exp(-k * h)); }
+    // 마찰: 베어링(일정) + 기름(속도에 비례) + 바람(속도 제곱)
+    const w = Math.abs(omega), dec = (.6 + .018 * w + .00022 * w * w) * h; omega = w <= dec ? 0 : omega - Math.sign(omega) * dec;
+    if (hub) { omega *= Math.exp(-11 * h); if (Math.abs(omega) < .08) omega = 0; }
+    omega = Math.max(-W_MAX, Math.min(W_MAX, omega)); phi += omega * h;
+    capV += ((hub ? 1 : 0) - capPress) * 900 * h - capV * 40 * h; capPress += capV * h; }
+  phi = ((phi % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+  const rps = Math.abs(omega) / (2 * Math.PI);
+  updateSound(rps, hub);
+  if (rps > 2.5 && !touches.size) { hapAcc += dt; if (hapAcc > .16 + .14 * (1 - Math.min(1, rps / 20))) { hapAcc = 0; Hap.soft(); } } else hapAcc = 0;
+  const moving = omega !== 0 || Math.abs(capV) > 1e-3 || Math.abs(capPress - (hub ? 1 : 0)) > 1e-3 || touches.size > 0;
+  if (moving) dirty = true; return moving; }
+function upload() { spin.rotation.y = phi; still.position.y = -.022 * capPress;
+  const sw = Math.sign(omega) * Math.min(Math.abs(omega) * SHUTTER, Math.PI * 2 / 3), fade = sstep(.12, .6, Math.abs(omega) * SHUTTER);
+  blurU.uPhi.value = phi; blurU.uSweep.value = sw; blurU.uFade.value = fade;
+  const keep = 1 - sstep(.5, .97, fade); bodyMat.opacity = chromeMat.opacity = keep; body.visible = keep > .005; for (const m of weights) m.visible = keep > .005; // 번진 자국이 충분히 덮을 때까지 몸통은 단단하게(반투명 젤리처럼 안 보이게)
+  bBody.visible = bWt.visible = fade > .005; }
+function draw() { upload(); renderer.render(scene, camera); drawn++; dirty = false; }
+
+// ---- 그리기: 움직일 때만(가만히 있으면 폰이 안 뜨거워요) ----
+let dirty = true, rafId = 0, last = 0, running = true, awake = false;
+function frame(now) { rafId = 0; if (!running) return; const dt = Math.min(.1, Math.max(.001, (now - last) / 1000)); last = now; const m = advance(dt); if (dirty) { draw(); pace(now); } else paceT = 0; if (m || touches.size) rafId = requestAnimationFrame(frame); else { awake = false; paceT = 0; updateSound(0, false); } }
+function pace(now) { const gap = paceT ? now - paceT : 0; paceT = now; if (!gap || gap > 200) return; paceGaps.push(gap); if (paceGaps.length < 24) return; const avg = paceGaps.sort((a, b) => a - b)[12]; paceGaps.length = 0;
+  const cur = renderer.getPixelRatio(), top = prTop(), floor = Math.min(top, Math.max(1.25, top * .62));
+  if (avg > 38) { goodRuns = 0; if (cur > floor + .01) { prCap = Math.max(floor, cur * .8); raiseAt = now + 30000 * ++slowHits; resize(); draw(); } return; }
+  if (avg < 21 && cur < top - .01 && now >= raiseAt) { if (++goodRuns >= 5) { goodRuns = 0; prCap = Math.min(top, cur * 1.2); resize(); draw(); } } else goodRuns = 0; }
+function wake() { if (!running) return; if (awake && rafId) return; awake = true; last = performance.now(); if (!rafId) rafId = requestAnimationFrame(frame); }
+addEventListener('resize', () => { resize(); wake(); });
+setColor(colorIdx); resize();
+renderer.compileAsync(scene, camera).catch(() => {}).then(() => { if (!running) return; dirty = true; draw(); wake(); });
+
+// ---- 닫기·GPU 끊김 ----
+window.slimeDispose = () => { running = false; cancelAnimationFrame(rafId); try { killVoice(); if (ac && sharedAc && stateListener) ac.removeEventListener('statechange', stateListener); if (master) master.disconnect(); if (ac && !sharedAc) ac.close(); } catch (e) {}
+  for (const g of [bGeo, wGeo, brGeo, capUpGeo, capDnGeo, blurBodyGeo, blurWtGeo, shield.geometry, table.geometry]) g.dispose();
+  for (const m of [bodyMat, capMat, blurBody, bWt.material, chromeMat, raceMat, shieldMat, tableMat]) m && m.dispose(); grain.dispose(); holoTex.dispose(); envRT.dispose(); renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) {} };
+if (window.SoundDebug) SoundDebug.register('spinner', () => ({ state: ac ? ac.state : 'none', shared: sharedAc, loaded: keyBufs.length + '/3', voice: !!voice, last: soundLog.length ? soundLog[soundLog.length - 1] : '', error: [...soundLog].reverse().find(x => x.err) || '' }));
+let lostTimer = 0;
+cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!running) return; clearTimeout(lostTimer); lostTimer = setTimeout(() => { if (!running) return; exitAfterContextLoss(); }, 1500); });
+cv.addEventListener('webglcontextrestored', () => { clearTimeout(lostTimer); dirty = true; wake(); });
+function exitAfterContextLoss() { try { if (P0 && typeof P0.closeBall === 'function') { P0.closeBall('home'); return; } } catch (e) {} try { (P0 || window).location.replace('index.html'); } catch (e) { try { location.replace('index.html'); } catch (e2) {} } }
+
+// ---- 시험용 ----
+window.__toy = {
+  state() { return { phi, omega, rps: Math.abs(omega) / (2 * Math.PI), capPress, touches: touches.size, draws: drawn, soundOn, audio: ac && ac.state, voice: !!voice, keys: keyBufs.length, awake, simT, color: colorIdx }; },
+  step(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) advance(dt); draw(); return this.state(); },
+  set(o) { if (o.omega !== undefined) omega = o.omega; if (o.phi !== undefined) phi = o.phi; dirty = true; wake(); },
+  screen(x, z, y = YT) { const v = new THREE.Vector3(x, y, z).project(camera), r = cv.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; },
+  setColor, sounds: soundLog, renderer, camera, RB, pr: () => renderer.getPixelRatio(), draw, scene,
+};
+</script>
+<script src="emoji-art.js"></script>
+</body>
+</html>

@@ -1,0 +1,1125 @@
+{
+ "size": [
+  700,
+  860
+ ],
+ "place": "orchard-g",
+ "base": {
+  "src": "art/places/objects/orchard-g/base.webp",
+  "x": 30,
+  "y": 202,
+  "w": 640,
+  "h": 658
+ },
+ "objects": [
+  {
+   "id": "edge-0",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/orchard-g/edge-0-old.webp",
+    "x": 35,
+    "y": 202,
+    "w": 635,
+    "h": 644
+   },
+   "new": {
+    "src": "art/places/objects/orchard-g/edge-0-new.webp",
+    "x": 35,
+    "y": 202,
+    "w": 635,
+    "h": 644
+   },
+   "ground": 846,
+   "clean": false,
+   "front": false,
+   "layer": "ground",
+   "carrier": true,
+   "note": "soft edge pixels of the stage 0/1 picture that later sit under the new fence; swap silently"
+  },
+  {
+   "id": "ground-rim",
+   "task": 1,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard-g/ground-rim-new.webp",
+    "x": 30,
+    "y": 202,
+    "w": 640,
+    "h": 644
+   },
+   "ground": 846,
+   "clean": false,
+   "front": false,
+   "layer": "ground",
+   "carrier": true,
+   "note": "soft rim pixels of the ground layer that only exist from stage 2; swap silently"
+  },
+  {
+   "id": "mark-01",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/orchard-g/mark-01-old.webp",
+    "x": 104,
+    "y": 264,
+    "w": 94,
+    "h": 93
+   },
+   "new": null,
+   "ground": 357,
+   "clean": true,
+   "front": false,
+   "layer": "ground",
+   "carrier": false
+  },
+  {
+   "id": "mark-02",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/orchard-g/mark-02-old.webp",
+    "x": 193,
+    "y": 268,
+    "w": 106,
+    "h": 84
+   },
+   "new": null,
+   "ground": 352,
+   "clean": true,
+   "front": false,
+   "layer": "ground",
+   "carrier": false
+  },
+  {
+   "id": "mark-03",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/orchard-g/mark-03-old.webp",
+    "x": 402,
+    "y": 274,
+    "w": 97,
+    "h": 73
+   },
+   "new": null,
+   "ground": 347,
+   "clean": true,
+   "front": false,
+   "layer": "ground",
+   "carrier": false
+  },
+  {
+   "id": "mark-04",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/orchard-g/mark-04-old.webp",
+    "x": 502,
+    "y": 256,
+    "w": 97,
+    "h": 96
+   },
+   "new": null,
+   "ground": 352,
+   "clean": true,
+   "front": false,
+   "layer": "ground",
+   "carrier": false
+  },
+  {
+   "id": "mark-05",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/orchard-g/mark-05-old.webp",
+    "x": 102,
+    "y": 364,
+    "w": 97,
+    "h": 92
+   },
+   "new": null,
+   "ground": 456,
+   "clean": true,
+   "front": false,
+   "layer": "ground",
+   "carrier": false
+  },
+  {
+   "id": "mark-06",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/orchard-g/mark-06-old.webp",
+    "x": 203,
+    "y": 366,
+    "w": 96,
+    "h": 88
+   },
+   "new": null,
+   "ground": 454,
+   "clean": true,
+   "front": false,
+   "layer": "ground",
+   "carrier": false
+  },
+  {
+   "id": "mark-07",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/orchard-g/mark-07-old.webp",
+    "x": 403,
+    "y": 366,
+    "w": 105,
+    "h": 88
+   },
+   "new": null,
+   "ground": 454,
+   "clean": true,
+   "front": false,
+   "layer": "ground",
+   "carrier": false
+  },
+  {
+   "id": "mark-08",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/orchard-g/mark-08-old.webp",
+    "x": 502,
+    "y": 366,
+    "w": 92,
+    "h": 88
+   },
+   "new": null,
+   "ground": 454,
+   "clean": true,
+   "front": false,
+   "layer": "ground",
+   "carrier": false
+  },
+  {
+   "id": "mark-09",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/orchard-g/mark-09-old.webp",
+    "x": 102,
+    "y": 566,
+    "w": 97,
+    "h": 89
+   },
+   "new": null,
+   "ground": 655,
+   "clean": true,
+   "front": false,
+   "layer": "ground",
+   "carrier": false
+  },
+  {
+   "id": "mark-10",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/orchard-g/mark-10-old.webp",
+    "x": 201,
+    "y": 564,
+    "w": 98,
+    "h": 91
+   },
+   "new": null,
+   "ground": 655,
+   "clean": true,
+   "front": false,
+   "layer": "ground",
+   "carrier": false
+  },
+  {
+   "id": "mark-11",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/orchard-g/mark-11-old.webp",
+    "x": 402,
+    "y": 568,
+    "w": 96,
+    "h": 85
+   },
+   "new": null,
+   "ground": 653,
+   "clean": true,
+   "front": false,
+   "layer": "ground",
+   "carrier": false
+  },
+  {
+   "id": "mark-12",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/orchard-g/mark-12-old.webp",
+    "x": 485,
+    "y": 566,
+    "w": 114,
+    "h": 87
+   },
+   "new": null,
+   "ground": 653,
+   "clean": true,
+   "front": false,
+   "layer": "ground",
+   "carrier": false
+  },
+  {
+   "id": "mark-13",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/orchard-g/mark-13-old.webp",
+    "x": 96,
+    "y": 664,
+    "w": 103,
+    "h": 92
+   },
+   "new": null,
+   "ground": 756,
+   "clean": true,
+   "front": false,
+   "layer": "ground",
+   "carrier": false
+  },
+  {
+   "id": "mark-14",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/orchard-g/mark-14-old.webp",
+    "x": 202,
+    "y": 670,
+    "w": 97,
+    "h": 81
+   },
+   "new": null,
+   "ground": 751,
+   "clean": true,
+   "front": false,
+   "layer": "ground",
+   "carrier": false
+  },
+  {
+   "id": "mark-15",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/orchard-g/mark-15-old.webp",
+    "x": 402,
+    "y": 666,
+    "w": 97,
+    "h": 88
+   },
+   "new": null,
+   "ground": 754,
+   "clean": true,
+   "front": false,
+   "layer": "ground",
+   "carrier": false
+  },
+  {
+   "id": "mark-16",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/orchard-g/mark-16-old.webp",
+    "x": 491,
+    "y": 669,
+    "w": 104,
+    "h": 83
+   },
+   "new": null,
+   "ground": 752,
+   "clean": true,
+   "front": false,
+   "layer": "ground",
+   "carrier": false
+  },
+  {
+   "id": "mark-bits",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/orchard-g/mark-bits-old.webp",
+    "x": 247,
+    "y": 488,
+    "w": 337,
+    "h": 327
+   },
+   "new": null,
+   "ground": 815,
+   "clean": false,
+   "front": false,
+   "layer": "ground",
+   "carrier": false,
+   "note": "stray crumbs/specks of the old field marks far from any mark"
+  },
+  {
+   "id": "ground-noise",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/orchard-g/ground-noise-old.webp",
+    "x": 30,
+    "y": 202,
+    "w": 640,
+    "h": 658
+   },
+   "new": {
+    "src": "art/places/objects/orchard-g/ground-noise-new.webp",
+    "x": 30,
+    "y": 202,
+    "w": 640,
+    "h": 644
+   },
+   "ground": 846,
+   "clean": false,
+   "front": false,
+   "layer": "ground",
+   "carrier": true,
+   "note": "ground-broken vs ground re-encode noise outside the marks; no visible change, swap silently"
+  },
+  {
+   "id": "fence-back-left",
+   "task": 1,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard-g/fence-back-left-new.webp",
+    "x": 34,
+    "y": 205,
+    "w": 32,
+    "h": 606
+   },
+   "ground": 811,
+   "clean": true,
+   "front": false,
+   "layer": "back",
+   "carrier": false
+  },
+  {
+   "id": "fence-back-right",
+   "task": 1,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard-g/fence-back-right-new.webp",
+    "x": 634,
+    "y": 205,
+    "w": 32,
+    "h": 606
+   },
+   "ground": 811,
+   "clean": true,
+   "front": false,
+   "layer": "back",
+   "carrier": false
+  },
+  {
+   "id": "back-deco",
+   "task": 5,
+   "old": {
+    "src": "art/places/objects/orchard-g/back-deco-old.webp",
+    "x": 63,
+    "y": 204,
+    "w": 579,
+    "h": 45
+   },
+   "new": {
+    "src": "art/places/objects/orchard-g/back-deco-new.webp",
+    "x": 63,
+    "y": 204,
+    "w": 579,
+    "h": 45
+   },
+   "ground": 249,
+   "clean": false,
+   "front": false,
+   "layer": "back",
+   "carrier": true,
+   "note": "rocks/tufts of the back row: never change visibly (bare vs leaf layer differ only by re-encode noise); swap silently"
+  },
+  {
+   "id": "tree-1",
+   "task": 5,
+   "old": {
+    "src": "art/places/objects/orchard-g/tree-1-old.webp",
+    "x": 49,
+    "y": 23,
+    "w": 202,
+    "h": 216
+   },
+   "new": {
+    "src": "art/places/objects/orchard-g/tree-1-new.webp",
+    "x": 49,
+    "y": 7,
+    "w": 206,
+    "h": 232
+   },
+   "ground": 239,
+   "clean": true,
+   "front": false,
+   "layer": "back",
+   "carrier": false
+  },
+  {
+   "id": "tree-2",
+   "task": 5,
+   "old": {
+    "src": "art/places/objects/orchard-g/tree-2-old.webp",
+    "x": 249,
+    "y": 23,
+    "w": 202,
+    "h": 216
+   },
+   "new": {
+    "src": "art/places/objects/orchard-g/tree-2-new.webp",
+    "x": 248,
+    "y": 8,
+    "w": 202,
+    "h": 231
+   },
+   "ground": 239,
+   "clean": true,
+   "front": false,
+   "layer": "back",
+   "carrier": false
+  },
+  {
+   "id": "tree-3",
+   "task": 5,
+   "old": {
+    "src": "art/places/objects/orchard-g/tree-3-old.webp",
+    "x": 449,
+    "y": 23,
+    "w": 202,
+    "h": 216
+   },
+   "new": {
+    "src": "art/places/objects/orchard-g/tree-3-new.webp",
+    "x": 447,
+    "y": 7,
+    "w": 205,
+    "h": 232
+   },
+   "ground": 239,
+   "clean": true,
+   "front": false,
+   "layer": "back",
+   "carrier": false
+  },
+  {
+   "id": "back-noise",
+   "task": 5,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard-g/back-noise-new.webp",
+    "x": 35,
+    "y": 205,
+    "w": 630,
+    "h": 606
+   },
+   "ground": 811,
+   "clean": false,
+   "front": false,
+   "layer": "back",
+   "carrier": true,
+   "note": "leaf-layer copy of the side fence pixels (re-encode noise only); no visible change, swap silently"
+  },
+  {
+   "id": "scarecrow",
+   "task": 3,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard-g/scarecrow-new.webp",
+    "x": 197,
+    "y": 122,
+    "w": 100,
+    "h": 131
+   },
+   "ground": 253,
+   "clean": true,
+   "front": false,
+   "layer": "back",
+   "carrier": false
+  },
+  {
+   "id": "bucket",
+   "task": 4,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard-g/bucket-new.webp",
+    "x": 405,
+    "y": 201,
+    "w": 100,
+    "h": 52
+   },
+   "ground": 253,
+   "clean": true,
+   "front": false,
+   "layer": "back",
+   "carrier": false
+  },
+  {
+   "id": "fence-front-left",
+   "task": 1,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard-g/fence-front-left-new.webp",
+    "x": 27,
+    "y": 760,
+    "w": 268,
+    "h": 91
+   },
+   "ground": 851,
+   "clean": true,
+   "front": true,
+   "layer": "front",
+   "carrier": false
+  },
+  {
+   "id": "arch",
+   "task": 1,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard-g/arch-new.webp",
+    "x": 295,
+    "y": 700,
+    "w": 110,
+    "h": 151
+   },
+   "ground": 851,
+   "clean": true,
+   "front": true,
+   "layer": "front",
+   "carrier": false
+  },
+  {
+   "id": "fence-front-right",
+   "task": 1,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard-g/fence-front-right-new.webp",
+    "x": 405,
+    "y": 760,
+    "w": 268,
+    "h": 91
+   },
+   "ground": 851,
+   "clean": true,
+   "front": true,
+   "layer": "front",
+   "carrier": false
+  },
+  {
+   "id": "broken-01",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/orchard-g/broken-01-old.webp",
+    "x": 24,
+    "y": 201,
+    "w": 54,
+    "h": 70
+   },
+   "new": null,
+   "ground": 271,
+   "clean": true,
+   "front": true,
+   "layer": "cover",
+   "carrier": false
+  },
+  {
+   "id": "broken-02",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/orchard-g/broken-02-old.webp",
+    "x": 617,
+    "y": 208,
+    "w": 59,
+    "h": 80
+   },
+   "new": null,
+   "ground": 288,
+   "clean": true,
+   "front": true,
+   "layer": "cover",
+   "carrier": false
+  },
+  {
+   "id": "broken-03",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/orchard-g/broken-03-old.webp",
+    "x": 22,
+    "y": 334,
+    "w": 88,
+    "h": 70
+   },
+   "new": null,
+   "ground": 404,
+   "clean": true,
+   "front": true,
+   "layer": "cover",
+   "carrier": false
+  },
+  {
+   "id": "broken-04",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/orchard-g/broken-04-old.webp",
+    "x": 575,
+    "y": 374,
+    "w": 99,
+    "h": 71
+   },
+   "new": null,
+   "ground": 445,
+   "clean": true,
+   "front": true,
+   "layer": "cover",
+   "carrier": false
+  },
+  {
+   "id": "broken-05",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/orchard-g/broken-05-old.webp",
+    "x": 29,
+    "y": 460,
+    "w": 45,
+    "h": 58
+   },
+   "new": null,
+   "ground": 518,
+   "clean": true,
+   "front": true,
+   "layer": "cover",
+   "carrier": false
+  },
+  {
+   "id": "broken-06",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/orchard-g/broken-06-old.webp",
+    "x": 17,
+    "y": 599,
+    "w": 95,
+    "h": 75
+   },
+   "new": null,
+   "ground": 674,
+   "clean": true,
+   "front": true,
+   "layer": "cover",
+   "carrier": false
+  },
+  {
+   "id": "broken-07",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/orchard-g/broken-07-old.webp",
+    "x": 632,
+    "y": 583,
+    "w": 44,
+    "h": 55
+   },
+   "new": null,
+   "ground": 638,
+   "clean": true,
+   "front": true,
+   "layer": "cover",
+   "carrier": false
+  },
+  {
+   "id": "broken-08",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/orchard-g/broken-08-old.webp",
+    "x": 583,
+    "y": 674,
+    "w": 87,
+    "h": 73
+   },
+   "new": null,
+   "ground": 747,
+   "clean": true,
+   "front": true,
+   "layer": "cover",
+   "carrier": false
+  },
+  {
+   "id": "broken-09",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/orchard-g/broken-09-old.webp",
+    "x": 23,
+    "y": 754,
+    "w": 162,
+    "h": 90
+   },
+   "new": null,
+   "ground": 844,
+   "clean": true,
+   "front": true,
+   "layer": "cover",
+   "carrier": false
+  },
+  {
+   "id": "broken-10",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/orchard-g/broken-10-old.webp",
+    "x": 186,
+    "y": 780,
+    "w": 110,
+    "h": 66
+   },
+   "new": null,
+   "ground": 846,
+   "clean": true,
+   "front": true,
+   "layer": "cover",
+   "carrier": false
+  },
+  {
+   "id": "broken-11",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/orchard-g/broken-11-old.webp",
+    "x": 416,
+    "y": 764,
+    "w": 158,
+    "h": 81
+   },
+   "new": null,
+   "ground": 845,
+   "clean": true,
+   "front": true,
+   "layer": "cover",
+   "carrier": false
+  },
+  {
+   "id": "broken-12",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/orchard-g/broken-12-old.webp",
+    "x": 587,
+    "y": 773,
+    "w": 79,
+    "h": 65
+   },
+   "new": null,
+   "ground": 838,
+   "clean": true,
+   "front": true,
+   "layer": "cover",
+   "carrier": false
+  },
+  {
+   "id": "repaint-1",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/orchard-g/repaint-1-old.webp",
+    "x": 23,
+    "y": 23,
+    "w": 651,
+    "h": 837
+   },
+   "new": null,
+   "ground": 860,
+   "clean": false,
+   "front": true,
+   "layer": "cover",
+   "carrier": true,
+   "note": "orchard-g-1 re-encode noise over the whole picture (same look as the layers underneath); swap silently"
+  },
+  {
+   "id": "dry-grass-1",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/orchard-g/dry-grass-1-old.webp",
+    "x": 39,
+    "y": 218,
+    "w": 323,
+    "h": 310
+   },
+   "new": null,
+   "ground": 528,
+   "clean": false,
+   "front": true,
+   "layer": "cover",
+   "carrier": false
+  },
+  {
+   "id": "dry-grass-2",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/orchard-g/dry-grass-2-old.webp",
+    "x": 317,
+    "y": 210,
+    "w": 348,
+    "h": 327
+   },
+   "new": null,
+   "ground": 537,
+   "clean": false,
+   "front": true,
+   "layer": "cover",
+   "carrier": false
+  },
+  {
+   "id": "dry-grass-3",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/orchard-g/dry-grass-3-old.webp",
+    "x": 38,
+    "y": 491,
+    "w": 323,
+    "h": 369
+   },
+   "new": null,
+   "ground": 860,
+   "clean": false,
+   "front": true,
+   "layer": "cover",
+   "carrier": false
+  },
+  {
+   "id": "dry-grass-4",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/orchard-g/dry-grass-4-old.webp",
+    "x": 315,
+    "y": 470,
+    "w": 351,
+    "h": 390
+   },
+   "new": null,
+   "ground": 860,
+   "clean": false,
+   "front": true,
+   "layer": "cover",
+   "carrier": false
+  },
+  {
+   "id": "repaint-0",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/orchard-g/repaint-0-old.webp",
+    "x": 18,
+    "y": 23,
+    "w": 657,
+    "h": 822
+   },
+   "new": null,
+   "ground": 845,
+   "clean": false,
+   "front": true,
+   "layer": "cover",
+   "carrier": true,
+   "note": "orchard-g-0 re-encode noise on trees/soil/broken fence + the soft outline; swap silently"
+  },
+  {
+   "id": "fix-end-1-0",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/orchard-g/fix-end-1-0-old.webp",
+    "x": 34,
+    "y": 25,
+    "w": 632,
+    "h": 821
+   },
+   "new": {
+    "src": "art/places/objects/orchard-g/fix-end-1-0-new.webp",
+    "x": 34,
+    "y": 25,
+    "w": 632,
+    "h": 821
+   },
+   "ground": 845,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-1-1",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/orchard-g/fix-end-1-1-old.webp",
+    "x": 30,
+    "y": 205,
+    "w": 640,
+    "h": 641
+   },
+   "new": {
+    "src": "art/places/objects/orchard-g/fix-end-1-1-new.webp",
+    "x": 30,
+    "y": 205,
+    "w": 640,
+    "h": 641
+   },
+   "ground": 845,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-1-2",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/orchard-g/fix-end-1-2-old.webp",
+    "x": 635,
+    "y": 215,
+    "w": 1,
+    "h": 1
+   },
+   "new": {
+    "src": "art/places/objects/orchard-g/fix-end-1-2-new.webp",
+    "x": 635,
+    "y": 215,
+    "w": 1,
+    "h": 1
+   },
+   "ground": 215,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-1-5",
+   "task": 5,
+   "old": {
+    "src": "art/places/objects/orchard-g/fix-end-1-5-old.webp",
+    "x": 34,
+    "y": 203,
+    "w": 632,
+    "h": 536
+   },
+   "new": {
+    "src": "art/places/objects/orchard-g/fix-end-1-5-new.webp",
+    "x": 34,
+    "y": 203,
+    "w": 632,
+    "h": 536
+   },
+   "ground": 738,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-2-0",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/orchard-g/fix-end-2-0-old.webp",
+    "x": 34,
+    "y": 208,
+    "w": 632,
+    "h": 507
+   },
+   "new": null,
+   "ground": 714,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-2-1",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/orchard-g/fix-end-2-1-old.webp",
+    "x": 34,
+    "y": 205,
+    "w": 632,
+    "h": 534
+   },
+   "new": {
+    "src": "art/places/objects/orchard-g/fix-end-2-1-new.webp",
+    "x": 34,
+    "y": 211,
+    "w": 632,
+    "h": 635
+   },
+   "ground": 845,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-2-2",
+   "task": 2,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard-g/fix-end-2-2-new.webp",
+    "x": 63,
+    "y": 215,
+    "w": 602,
+    "h": 505
+   },
+   "ground": 719,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-2-3",
+   "task": 3,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard-g/fix-end-2-3-new.webp",
+    "x": 222,
+    "y": 208,
+    "w": 29,
+    "h": 5
+   },
+   "ground": 212,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-2-4",
+   "task": 4,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard-g/fix-end-2-4-new.webp",
+    "x": 441,
+    "y": 209,
+    "w": 9,
+    "h": 7
+   },
+   "ground": 215,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  },
+  {
+   "id": "fix-end-2-5",
+   "task": 5,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/orchard-g/fix-end-2-5-new.webp",
+    "x": 34,
+    "y": 25,
+    "w": 632,
+    "h": 786
+   },
+   "ground": 810,
+   "clean": false,
+   "front": true,
+   "fix": true,
+   "helper": true,
+   "note": "end fix: makes stage 0 and the final stage exact; swap silently, draw last"
+  }
+ ],
+ "notes": [
+  "draw order = list order; old sprite while stage <= task, new sprite after",
+  "layer: ground -> back -> (field cells, characters) -> front -> cover (cover = stage 0/1 only, old-only)",
+  "carrier:true = no visible change (re-encode noise or soft edge pixels); swap without any effect"
+ ]
+}

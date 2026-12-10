@@ -1,0 +1,51 @@
+/* Keep the original six room keys together; small phones get a second line. */
+.room-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+.room-bar h1 {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex: 1 1 auto;
+  font-size: 17px;
+  white-space: nowrap;
+}
+.room-bar h1::before { content: "♥"; font-size: 14px; }
+.room-keys { display: flex; gap: 3px; align-items: center; margin-left: auto; }
+body .room-bar .room-key {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 1px 0;
+  color: inherit;
+}
+.room-key svg { display: block; width: 17px; height: 17px; fill: currentColor; }
+.room-key svg use { pointer-events: none; }
+.room-bar button[aria-pressed="true"] svg { outline: 1px dotted currentColor; outline-offset: 3px; }
+.room-secondary {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.room-secondary button { padding-inline: 9px; font-size: 13px; }
+.room-secondary #actions:not([hidden]) { display: inline-flex; gap: 5px; }
+#map[data-compact="true"] { width: 75%; max-width: 288px; }
+#room-bag-title { scroll-margin-block: 12px; }
+@media (max-width: 369px) {
+  .room-keys { flex-basis: 100%; justify-content: flex-end; }
+}
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 590px) {
+  .room-bar { grid-column: 1 / -1; }
+  .room-secondary { grid-row: 2; grid-column: 1; }
+  #map { grid-row: 3; }
+  #map[data-compact="true"] { width: min(75%,calc(75dvh - 87px),288px); }
+}

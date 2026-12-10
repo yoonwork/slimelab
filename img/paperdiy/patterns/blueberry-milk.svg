@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400" data-name="블루베리우유팩">
+  <path id="cut" d="M72 98 L162 98 L162 62 Q162 52 169 45 L197.6 17.6 A26 26 0 0 1 234.4 54.4 L214 74.8 L214 98 L228 98 Q264 98 264 134 L264 350 Q264 394 220 394 L80 394 Q36 394 36 350 L36 134 Q36 98 72 98 Z"/>
+  <path id="outline" d="M72 108 L172 108 L172 64 Q172 56 178 50 L204.7 24.7 A16 16 0 0 1 227.3 47.3 L204 70.6 L204 108 L228 108 Q254 108 254 134 L254 350 Q254 384 220 384 L80 384 Q46 384 46 350 L46 134 Q46 108 72 108 Z"/>
+  <g id="front">
+    <g class="fill">
+      <path data-region="body" data-sample="#eef0ff" d="M46 150 L254 150 L254 350 Q254 384 220 384 L80 384 Q46 384 46 350 Z"/>
+      <path data-region="straw" data-sample="#ffb3d1" d="M172 108 L172 64 Q172 56 178 50 L204.7 24.7 A16 16 0 0 1 227.3 47.3 L204 70.6 L204 108 Z"/>
+      <path data-region="lid" data-sample="#a9b4ff" d="M46 134 Q46 108 72 108 L228 108 Q254 108 254 134 L254 152 L46 152 Z"/>
+      <path data-region="band" data-sample="#8c95f0" d="M46 344 L254 344 L254 350 Q254 384 220 384 L80 384 Q46 384 46 350 Z"/>
+      <path data-region="label" data-sample="#ffffff" d="M70 256 a80 80 0 1 0 160 0 a80 80 0 1 0 -160 0Z"/>
+      <path data-region="berry1" data-sample="#6f74d8" data-line="3" d="M56 192 a22 22 0 1 0 44 0 a22 22 0 1 0 -44 0Z"/>
+      <path data-region="berry2" data-sample="#8c8fe6" data-line="3" d="M104 174 a16 16 0 1 0 32 0 a16 16 0 1 0 -32 0Z"/>
+      <path data-region="blushL" data-sample="#ffc2dc" data-line="3" d="M82 276 a17 11 0 1 0 34 0 a17 11 0 1 0 -34 0Z"/>
+      <path data-region="blushR" data-sample="#ffc2dc" data-line="3" d="M184 276 a17 11 0 1 0 34 0 a17 11 0 1 0 -34 0Z"/>
+    </g>
+    <g class="line">
+      <path stroke-width="4" d="M47 152 L253 152"/>
+      <path stroke-width="3" d="M174 80 L202 80 M174 88 L202 88 M174 96 L202 96"/>
+    </g>
+    <g class="deco">
+      <path fill="#3d3a78" d="M69.6 175.2 L73.8 182.2 L78 173.8 L82.2 182.2 L86.4 175.2 L83.6 185 L72.4 185 Z"/>
+      <path fill="#3d3a78" d="M113.4 160.8 L116.7 166.3 L120 159.7 L123.3 166.3 L126.6 160.8 L124.4 168.5 L115.6 168.5 Z"/>
+      <path fill="#ffffff" d="M65 199 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0Z M110 180 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0Z"/>
+      <path fill="none" stroke="#2b2228" stroke-width="3" stroke-linecap="round" d="M220 182 l0 12 M214 188 l12 0 M232 204 l0 7 M228.5 207.5 l7 0"/>
+    </g>
+    <g class="face">
+      <path fill="#2b2228" d="M102 244 a16 19 0 1 0 32 0 a16 19 0 1 0 -32 0Z M166 244 a16 19 0 1 0 32 0 a16 19 0 1 0 -32 0Z"/>
+      <path fill="#ffffff" d="M107 237 a6.5 6.5 0 1 0 13 0 a6.5 6.5 0 1 0 -13 0Z M123 251 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0Z M171 237 a6.5 6.5 0 1 0 13 0 a6.5 6.5 0 1 0 -13 0Z M187 251 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0Z"/>
+      <path fill="none" stroke="#2b2228" stroke-width="4" stroke-linecap="round" d="M141 266 Q150 276 159 266"/>
+    </g>
+  </g>
+  <g id="back">
+    <g class="fill">
+      <path data-region="body" data-sample="#eef0ff" d="M46 150 L254 150 L254 350 Q254 384 220 384 L80 384 Q46 384 46 350 Z"/>
+      <path data-region="straw" data-sample="#ffb3d1" d="M172 108 L172 64 Q172 56 178 50 L204.7 24.7 A16 16 0 0 1 227.3 47.3 L204 70.6 L204 108 Z"/>
+      <path data-region="lid" data-sample="#a9b4ff" d="M46 134 Q46 108 72 108 L228 108 Q254 108 254 134 L254 152 L46 152 Z"/>
+      <path data-region="band" data-sample="#8c95f0" d="M46 344 L254 344 L254 350 Q254 384 220 384 L80 384 Q46 384 46 350 Z"/>
+      <path data-region="bigBerry" data-sample="#7a7fe0" d="M96 240 a54 54 0 1 0 108 0 a54 54 0 1 0 -108 0Z"/>
+      <path data-region="drop1" data-sample="#cfd5ff" data-line="3" d="M84 186 C84 186 70 204 70 212 A14 14 0 0 0 98 212 C98 204 84 186 84 186 Z"/>
+      <path data-region="drop2" data-sample="#cfd5ff" data-line="3" d="M216 270 C216 270 202 288 202 296 A14 14 0 0 0 230 296 C230 288 216 270 216 270 Z"/>
+      <path data-region="heart" data-sample="#ffb3d1" data-line="3" d="M86 310.7 C72 301.3 66.7 292.7 70.7 285.3 C74 279.3 82 280 86 286.7 C90 280 98 279.3 101.3 285.3 C105.3 292.7 100 301.3 86 310.7 Z"/>
+    </g>
+    <g class="line">
+      <path stroke-width="4" d="M47 152 L253 152"/>
+      <path stroke-width="3" d="M174 80 L202 80 M174 88 L202 88 M174 96 L202 96"/>
+    </g>
+    <g class="deco">
+      <path fill="#3d3a78" d="M135.6 199.2 L142.8 211.2 L150 196.8 L157.2 211.2 L164.4 199.2 L159.6 216 L140.4 216 Z"/>
+      <path fill="#ffffff" opacity=".9" d="M118 236 Q120 214 138 206 Q128 222 128 240 Z"/>
+      <path fill="none" stroke="#2b2228" stroke-width="3" stroke-linecap="round" d="M214 186 l0 14 M207 193 l14 0"/>
+    </g>
+    <g class="face"></g>
+  </g>
+</svg>

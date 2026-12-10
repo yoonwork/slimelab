@@ -1,0 +1,532 @@
+{
+ "size": [
+  520,
+  557
+ ],
+ "base": {
+  "src": "art/places/objects/bakery/base.webp",
+  "x": 0,
+  "y": 0,
+  "w": 520,
+  "h": 557
+ },
+ "notes": "bakery-0..6.webp are lossy webp files that were re-encoded for every stage: besides the real change of a job, 30-75% of all pixels move by a few levels from one stage to the next (zero-mean compression noise, std about 2, no shift, alpha channel itself noise-free). REAL OBJECTS (no 'retouch' key): old = cut from stage <task>, new = cut from stage <task>+1 - give these the ta-da effect. blades: 'pivot' = hub centre of the new rotor, 'pivotOld' = hub centre of the old rotor (the old rotor sat lower; measured centres 386.5,214.25 and 388.75,220.75 in frame coordinates) - rotate each sprite about its own pivot. ENTRIES WITH \"retouch\": true ARE NOT OBJECTS - show/hide them silently (no effect) together with their job, but they MUST be drawn: 'retouch-k' (new) = every opaque pixel of stage k+1 that still differs after job k's real objects are applied (noise everywhere; retouch-0 also carries the repainted roof corner under the vine, retouch-1 the chimney rim under the smoke, retouch-2 the roof re-rendered around the windmill incl. the new blades' shadow on the roof); 'retouch-k' (old) = a few pixels of stage k that are not part of the object (e.g. retouch-2: dark specks next to the old blades); 'oldfix-k' (old, front) = how the not-yet-repaired parts of later jobs looked in stage k (oldfix-0..3 include the awning's torn lower edge, which job 3 repainted; oldfix-2 also undoes thin ghost lines that job 2's re-render drew on the awning); 'fringe-new-k' / 'fringe-old-k' (also \"fringe\": true) = per-stage variants of the semi-transparent anti-alias fringe (about 1.3% of the pixels). DRAW ORDER = list order (front entries are already last). COMPOSITING: with the rule of docs/장소물건_합치기_1210.py (a sprite pixel with alpha>0 REPLACES the canvas pixel) draw everything: all 7 stages are exact (diff 0). With normal alpha blending (canvas drawImage / <img>) skip every entry with \"fringe\": true (a semi-transparent pixel cannot be corrected by blending another one over it; drawing them makes the fringe too opaque): then alpha is exact in all stages, all opaque pixels are exact, stage 6 is exact, and in stages 0-5 only the RGB of fringe pixels is off (up to 73 levels at stage 0). The retouch / oldfix entries can NOT be skipped: without every retouch/oldfix/fringe entry 2326-4754 pixels per stage are off by more than 24 levels (2332 at stage 6) - visible: notches and dark lines along the roof ridge (x 80-210, y 136-181), ghost lines and the blades' roof shadow around the windmill (x 245-460, y 95-320), the chimney rim under the smoke (x 330-364, y 59-67).",
+ "objects": [
+  {
+   "id": "leaf-left",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/bakery/leaf-left-old.webp",
+    "x": 7,
+    "y": 447,
+    "w": 20,
+    "h": 23
+   },
+   "new": null,
+   "ground": 470,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "retouch-0",
+   "task": 0,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/bakery/retouch-0-new.webp",
+    "x": 1,
+    "y": 63,
+    "w": 508,
+    "h": 493
+   },
+   "ground": 557,
+   "clean": false,
+   "front": false,
+   "retouch": true
+  },
+  {
+   "id": "roof-hole",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/bakery/roof-hole-old.webp",
+    "x": 78,
+    "y": 156,
+    "w": 188,
+    "h": 121
+   },
+   "new": {
+    "src": "art/places/objects/bakery/roof-hole-new.webp",
+    "x": 78,
+    "y": 156,
+    "w": 188,
+    "h": 121
+   },
+   "ground": 277,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "smoke",
+   "task": 1,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/bakery/smoke-new.webp",
+    "x": 307,
+    "y": 0,
+    "w": 63,
+    "h": 66
+   },
+   "ground": 66,
+   "clean": true,
+   "front": false
+  },
+  {
+   "id": "retouch-1",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/bakery/retouch-1-old.webp",
+    "x": 295,
+    "y": 61,
+    "w": 67,
+    "h": 5
+   },
+   "new": {
+    "src": "art/places/objects/bakery/retouch-1-new.webp",
+    "x": 1,
+    "y": 61,
+    "w": 508,
+    "h": 495
+   },
+   "ground": 557,
+   "clean": false,
+   "front": false,
+   "retouch": true
+  },
+  {
+   "id": "fringe-new-1",
+   "task": 1,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/bakery/fringe-new-1-new.webp",
+    "x": 79,
+    "y": 0,
+    "w": 291,
+    "h": 186
+   },
+   "ground": 557,
+   "clean": false,
+   "front": false,
+   "retouch": true,
+   "fringe": true
+  },
+  {
+   "id": "blades",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/bakery/blades-old.webp",
+    "x": 255,
+    "y": 103,
+    "w": 257,
+    "h": 242
+   },
+   "new": {
+    "src": "art/places/objects/bakery/blades-new.webp",
+    "x": 248,
+    "y": 85,
+    "w": 272,
+    "h": 256
+   },
+   "ground": 341,
+   "clean": true,
+   "front": false,
+   "pivot": [
+    387,
+    214
+   ],
+   "pivotOld": [
+    389,
+    221
+   ]
+  },
+  {
+   "id": "retouch-2",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/bakery/retouch-2-old.webp",
+    "x": 292,
+    "y": 99,
+    "w": 177,
+    "h": 138
+   },
+   "new": {
+    "src": "art/places/objects/bakery/retouch-2-new.webp",
+    "x": 2,
+    "y": 95,
+    "w": 486,
+    "h": 461
+   },
+   "ground": 557,
+   "clean": false,
+   "front": false,
+   "retouch": true
+  },
+  {
+   "id": "fringe-new-2",
+   "task": 2,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/bakery/fringe-new-2-new.webp",
+    "x": 271,
+    "y": 85,
+    "w": 249,
+    "h": 252
+   },
+   "ground": 557,
+   "clean": false,
+   "front": false,
+   "retouch": true,
+   "fringe": true
+  },
+  {
+   "id": "window",
+   "task": 3,
+   "old": {
+    "src": "art/places/objects/bakery/window-old.webp",
+    "x": 65,
+    "y": 339,
+    "w": 213,
+    "h": 141
+   },
+   "new": {
+    "src": "art/places/objects/bakery/window-new.webp",
+    "x": 65,
+    "y": 339,
+    "w": 213,
+    "h": 141
+   },
+   "ground": 480,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "retouch-3",
+   "task": 3,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/bakery/retouch-3-new.webp",
+    "x": 1,
+    "y": 1,
+    "w": 518,
+    "h": 555
+   },
+   "ground": 557,
+   "clean": false,
+   "front": false,
+   "retouch": true
+  },
+  {
+   "id": "fringe-new-3",
+   "task": 3,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/bakery/fringe-new-3-new.webp",
+    "x": 79,
+    "y": 0,
+    "w": 441,
+    "h": 337
+   },
+   "ground": 557,
+   "clean": false,
+   "front": false,
+   "retouch": true,
+   "fringe": true
+  },
+  {
+   "id": "door",
+   "task": 4,
+   "old": {
+    "src": "art/places/objects/bakery/door-old.webp",
+    "x": 295,
+    "y": 337,
+    "w": 124,
+    "h": 178
+   },
+   "new": {
+    "src": "art/places/objects/bakery/door-new.webp",
+    "x": 295,
+    "y": 337,
+    "w": 124,
+    "h": 178
+   },
+   "ground": 515,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "retouch-4",
+   "task": 4,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/bakery/retouch-4-new.webp",
+    "x": 2,
+    "y": 189,
+    "w": 517,
+    "h": 367
+   },
+   "ground": 557,
+   "clean": false,
+   "front": false,
+   "retouch": true
+  },
+  {
+   "id": "fringe-new-4",
+   "task": 4,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/bakery/fringe-new-4-new.webp",
+    "x": 462,
+    "y": 239,
+    "w": 58,
+    "h": 97
+   },
+   "ground": 557,
+   "clean": false,
+   "front": false,
+   "retouch": true,
+   "fringe": true
+  },
+  {
+   "id": "awning",
+   "task": 5,
+   "old": {
+    "src": "art/places/objects/bakery/awning-old.webp",
+    "x": 32,
+    "y": 298,
+    "w": 271,
+    "h": 83
+   },
+   "new": {
+    "src": "art/places/objects/bakery/awning-new.webp",
+    "x": 32,
+    "y": 298,
+    "w": 271,
+    "h": 83
+   },
+   "ground": 381,
+   "clean": false,
+   "front": false
+  },
+  {
+   "id": "retouch-5",
+   "task": 5,
+   "old": null,
+   "new": {
+    "src": "art/places/objects/bakery/retouch-5-new.webp",
+    "x": 4,
+    "y": 283,
+    "w": 484,
+    "h": 273
+   },
+   "ground": 557,
+   "clean": false,
+   "front": false,
+   "retouch": true
+  },
+  {
+   "id": "roof-vine",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/bakery/roof-vine-old.webp",
+    "x": 81,
+    "y": 101,
+    "w": 149,
+    "h": 81
+   },
+   "new": null,
+   "ground": 182,
+   "clean": true,
+   "front": true
+  },
+  {
+   "id": "oldfix-4",
+   "task": 4,
+   "old": {
+    "src": "art/places/objects/bakery/oldfix-4-old.webp",
+    "x": 32,
+    "y": 298,
+    "w": 271,
+    "h": 83
+   },
+   "new": null,
+   "ground": 557,
+   "clean": false,
+   "front": true,
+   "retouch": true
+  },
+  {
+   "id": "oldfix-3",
+   "task": 3,
+   "old": {
+    "src": "art/places/objects/bakery/oldfix-3-old.webp",
+    "x": 32,
+    "y": 298,
+    "w": 387,
+    "h": 217
+   },
+   "new": null,
+   "ground": 557,
+   "clean": false,
+   "front": true,
+   "retouch": true
+  },
+  {
+   "id": "oldfix-2",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/bakery/oldfix-2-old.webp",
+    "x": 32,
+    "y": 298,
+    "w": 387,
+    "h": 217
+   },
+   "new": null,
+   "ground": 557,
+   "clean": false,
+   "front": true,
+   "retouch": true
+  },
+  {
+   "id": "oldfix-1",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/bakery/oldfix-1-old.webp",
+    "x": 32,
+    "y": 103,
+    "w": 480,
+    "h": 412
+   },
+   "new": null,
+   "ground": 557,
+   "clean": false,
+   "front": true,
+   "retouch": true
+  },
+  {
+   "id": "oldfix-0",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/bakery/oldfix-0-old.webp",
+    "x": 32,
+    "y": 103,
+    "w": 480,
+    "h": 412
+   },
+   "new": null,
+   "ground": 557,
+   "clean": false,
+   "front": true,
+   "retouch": true
+  },
+  {
+   "id": "fringe-old-5",
+   "task": 5,
+   "old": {
+    "src": "art/places/objects/bakery/fringe-old-5-old.webp",
+    "x": 4,
+    "y": 330,
+    "w": 486,
+    "h": 227
+   },
+   "new": null,
+   "ground": 557,
+   "clean": false,
+   "front": true,
+   "retouch": true,
+   "fringe": true
+  },
+  {
+   "id": "fringe-old-4",
+   "task": 4,
+   "old": {
+    "src": "art/places/objects/bakery/fringe-old-4-old.webp",
+    "x": 0,
+    "y": 276,
+    "w": 490,
+    "h": 281
+   },
+   "new": null,
+   "ground": 557,
+   "clean": false,
+   "front": true,
+   "retouch": true,
+   "fringe": true
+  },
+  {
+   "id": "fringe-old-3",
+   "task": 3,
+   "old": {
+    "src": "art/places/objects/bakery/fringe-old-3-old.webp",
+    "x": 0,
+    "y": 65,
+    "w": 490,
+    "h": 492
+   },
+   "new": null,
+   "ground": 557,
+   "clean": false,
+   "front": true,
+   "retouch": true,
+   "fringe": true
+  },
+  {
+   "id": "fringe-old-2",
+   "task": 2,
+   "old": {
+    "src": "art/places/objects/bakery/fringe-old-2-old.webp",
+    "x": 0,
+    "y": 93,
+    "w": 490,
+    "h": 464
+   },
+   "new": null,
+   "ground": 557,
+   "clean": false,
+   "front": true,
+   "retouch": true,
+   "fringe": true
+  },
+  {
+   "id": "fringe-old-1",
+   "task": 1,
+   "old": {
+    "src": "art/places/objects/bakery/fringe-old-1-old.webp",
+    "x": 0,
+    "y": 65,
+    "w": 514,
+    "h": 492
+   },
+   "new": null,
+   "ground": 557,
+   "clean": false,
+   "front": true,
+   "retouch": true,
+   "fringe": true
+  },
+  {
+   "id": "fringe-old-0",
+   "task": 0,
+   "old": {
+    "src": "art/places/objects/bakery/fringe-old-0-old.webp",
+    "x": 0,
+    "y": 61,
+    "w": 514,
+    "h": 496
+   },
+   "new": null,
+   "ground": 557,
+   "clean": false,
+   "front": true,
+   "retouch": true,
+   "fringe": true
+  }
+ ]
+}

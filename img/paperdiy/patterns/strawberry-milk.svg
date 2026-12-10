@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400" data-name="딸기우유팩">
+  <!-- 종이 스퀴시 도안 규칙(모든 도안 같음)
+       #cut     : 가위로 오리는 점선(앞·뒤 같은 모양, 뒷면은 엔진이 좌우를 뒤집어 맞춰요)
+       #outline : 굵은 검은 외곽선
+       #front / #back 안에
+         .fill  : 색칠 영역(data-region=이름, data-sample=예시 색, data-line=선 굵기)
+         .line  : 검은 선(색칠 안 되는 접는 선 등)
+         .face  : 눈·입(색 고정)
+         .deco  : 장식(색 고정) -->
+  <path id="cut" d="M108 22 Q108 4 126 4 L174 4 Q192 4 192 22 L192 36 L246 98 Q262 112 262 138 L262 352 Q262 396 218 396 L82 396 Q38 396 38 352 L38 138 Q38 112 54 98 L108 36 Z"/>
+  <path id="outline" d="M118 22 Q118 14 126 14 L174 14 Q182 14 182 22 L182 40 L236 104 Q252 116 252 138 L252 352 Q252 386 218 386 L82 386 Q48 386 48 352 L48 138 Q48 116 64 104 L118 40 Z"/>
+  <g id="front">
+    <g class="fill">
+      <path data-region="body" data-sample="#fff4f7" d="M48 128 L252 128 L252 352 Q252 386 218 386 L82 386 Q48 386 48 352 Z"/>
+      <path data-region="roof" data-sample="#ff9fbd" d="M118 40 L182 40 L236 104 Q249 114 251 128 L49 128 Q51 114 64 104 Z"/>
+      <path data-region="fin" data-sample="#ffd3e0" d="M118 40 L118 22 Q118 14 126 14 L174 14 Q182 14 182 22 L182 40 Z"/>
+      <path data-region="band" data-sample="#ff8db0" d="M48 306 Q73 290 98 306 Q123 322 148 306 Q173 290 198 306 Q223 322 252 304 L252 352 Q252 386 218 386 L82 386 Q48 386 48 352 Z"/>
+      <path data-region="berry" data-sample="#ff5c7f" d="M150 116 C126 106 122 84 133 78 C139 74 145 76 150 81 C155 76 161 74 167 78 C178 84 174 106 150 116 Z"/>
+      <path data-region="leaf" data-sample="#7fd48d" d="M134 78 Q139 64 150 72 Q161 64 166 78 Q158 74 150 82 Q142 74 134 78 Z"/>
+      <path data-region="heart1" data-sample="#ff8db0" data-line="3" d="M78 158 C70 150 72 140 80 140 C84 140 86 143 87 145 C88 143 90 140 94 140 C102 140 104 150 96 158 L87 166 Z"/>
+      <path data-region="blushL" data-sample="#ffb3c8" data-line="3" d="M82 238 a17 11 0 1 0 34 0 a17 11 0 1 0 -34 0 Z"/>
+      <path data-region="blushR" data-sample="#ffb3c8" data-line="3" d="M184 238 a17 11 0 1 0 34 0 a17 11 0 1 0 -34 0 Z"/>
+    </g>
+    <g class="line">
+      <path stroke-width="4" d="M118 40 L182 40"/>
+      <path stroke-width="4" d="M49 128 L251 128"/>
+    </g>
+    <g class="deco">
+      <path fill="#2b2228" d="M141 92 a2.2 3 0 1 0 4.4 0 a2.2 3 0 1 0 -4.4 0Z M155 92 a2.2 3 0 1 0 4.4 0 a2.2 3 0 1 0 -4.4 0Z M148 102 a2.2 3 0 1 0 4.4 0 a2.2 3 0 1 0 -4.4 0Z M136 100 a2 2.6 0 1 0 4 0 a2 2.6 0 1 0 -4 0Z M160 100 a2 2.6 0 1 0 4 0 a2 2.6 0 1 0 -4 0Z"/>
+      <path fill="none" stroke="#2b2228" stroke-width="3" stroke-linecap="round" d="M210 150 l0 14 M203 157 l14 0 M222 172 l0 8 M218 176 l8 0"/>
+    </g>
+    <g class="face">
+      <path fill="#2b2228" d="M102 206 a16 19 0 1 0 32 0 a16 19 0 1 0 -32 0Z M166 206 a16 19 0 1 0 32 0 a16 19 0 1 0 -32 0Z"/>
+      <path fill="#ffffff" d="M107 199 a6.5 6.5 0 1 0 13 0 a6.5 6.5 0 1 0 -13 0Z M171 199 a6.5 6.5 0 1 0 13 0 a6.5 6.5 0 1 0 -13 0Z M123 213 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0Z M187 213 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0Z"/>
+      <path fill="none" stroke="#2b2228" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M140 228 Q145 236 150 229 Q155 236 160 228"/>
+    </g>
+  </g>
+  <g id="back">
+    <g class="fill">
+      <path data-region="body" data-sample="#fff4f7" d="M48 128 L252 128 L252 352 Q252 386 218 386 L82 386 Q48 386 48 352 Z"/>
+      <path data-region="roof" data-sample="#ff9fbd" d="M118 40 L182 40 L236 104 Q249 114 251 128 L49 128 Q51 114 64 104 Z"/>
+      <path data-region="fin" data-sample="#ffd3e0" d="M118 40 L118 22 Q118 14 126 14 L174 14 Q182 14 182 22 L182 40 Z"/>
+      <path data-region="band" data-sample="#ff8db0" d="M48 306 Q73 290 98 306 Q123 322 148 306 Q173 290 198 306 Q223 322 252 304 L252 352 Q252 386 218 386 L82 386 Q48 386 48 352 Z"/>
+      <path data-region="heart" data-sample="#ff6f97" d="M150 268 C108 240 92 214 104 192 C114 174 138 176 150 196 C162 176 186 174 196 192 C208 214 192 240 150 268 Z"/>
+      <path data-region="label" data-sample="#ffffff" data-line="3" d="M118 336 Q118 326 128 326 L172 326 Q182 326 182 336 L182 358 Q182 368 172 368 L128 368 Q118 368 118 358 Z"/>
+      <path data-region="dot1" data-sample="#ffd3e0" data-line="3" d="M140 84 a10 10 0 1 0 20 0 a10 10 0 1 0 -20 0Z"/>
+      <path data-region="star" data-sample="#ffe27a" data-line="3" d="M84 150 L89 161 L101 162 L92 170 L95 182 L84 176 L73 182 L76 170 L67 162 L79 161 Z"/>
+    </g>
+    <g class="line">
+      <path stroke-width="4" d="M118 40 L182 40"/>
+      <path stroke-width="4" d="M49 128 L251 128"/>
+      <path stroke-width="3" stroke-linecap="round" d="M128 338 L172 338 M128 347 L166 347 M128 356 L158 356"/>
+    </g>
+    <g class="deco">
+      <path fill="#ffffff" opacity=".9" d="M118 200 Q124 188 136 190 Q126 196 124 206 Z"/>
+      <path fill="none" stroke="#2b2228" stroke-width="3" stroke-linecap="round" d="M214 156 l0 14 M207 163 l14 0"/>
+    </g>
+    <g class="face"></g>
+  </g>
+</svg>

@@ -1,0 +1,856 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>SLIME LAB</title>
+<script src="sound-setting.js"></script><script src="i18n-strings.js"></script>
+<script>/* 그림판 말(이 화면에서만) — 영어·일본어·중국어(간체·번체)·스페인어·프랑스어·독일어·포르투갈어·인도네시아어·베트남어 */
+{const L=['en','ja','zh-Hans','zh-Hant','es','fr','de','pt','id','vi'],R={
+'그림판':['Paint','お絵かき','画板','畫板','Dibujo','Dessin','Zeichnen','Desenho','Gambar','Vẽ'],
+'펜':['Pen','ペン','画笔','畫筆','Lápiz','Stylo','Stift','Caneta','Pena','Bút'],
+'지우개':['Eraser','けしゴム','橡皮','橡皮擦','Borrador','Gomme','Radierer','Borracha','Penghapus','Cục tẩy'],
+'칠하기':['Fill','ぬりつぶし','填色','填色','Rellenar','Remplir','Füllen','Preencher','Isi warna','Tô màu'],
+'되돌리기':['Undo','もどす','撤销','復原','Deshacer','Annuler','Zurück','Desfazer','Urungkan','Hoàn tác'],
+'사진 깔기':['Photo under','写真をしく','垫照片','墊照片','Foto de fondo','Photo en fond','Foto unterlegen','Foto de fundo','Foto latar','Ảnh nền'],
+'사진 빼기':['Remove photo','写真をはずす','移除照片','移除照片','Quitar foto','Retirer la photo','Foto entfernen','Remover foto','Hapus foto','Bỏ ảnh'],
+'다시 그리기':['Start over','かきなおす','重新画','重新畫','Empezar de nuevo','Recommencer','Neu beginnen','Recomeçar','Mulai lagi','Vẽ lại'],
+'스퀴시로 만들기':['Make a squishy','スクイーズにする','做成捏捏乐','做成捏捏樂','Hacer un squishy','En faire un squishy','Squishy daraus machen','Fazer um squishy','Jadikan squishy','Làm thành squishy'],
+'뭘로 만들까요?':['Make it into…?','なににする？','做成什么？','做成什麼？','¿En qué lo convertimos?','On en fait quoi ?','Woraus soll’s werden?','Em que vamos transformar?','Mau dijadikan apa?','Làm thành gì nào?'],
+'종이 스퀴시':['Paper squishy','ペーパースクイーズ','纸捏捏乐','紙捏捏樂','Squishy de papel','Squishy en papier','Papier-Squishy','Squishy de papel','Squishy kertas','Squishy giấy'],
+'커스텀 스퀴시':['Custom squishy','カスタムスクイーズ','自制捏捏乐','自製捏捏樂','Squishy personalizado','Squishy perso','Eigener Squishy','Squishy personalizado','Squishy kustom','Squishy tùy chỉnh'],
+'왁뿌볼(왁스)':['Wax ball','ワックスボール','蜡球','蠟球','Bola de cera','Boule de cire','Wachsball','Bola de cera','Bola lilin','Bóng sáp'],
+'먼저 그림을 그려 주세요':['Draw something first','まずは絵をかいてね','先画点什么吧','先畫點什麼吧','Primero dibuja algo','Dessine d’abord quelque chose','Zeichne zuerst etwas','Desenhe algo primeiro','Gambar sesuatu dulu','Hãy vẽ gì đó trước nhé'],
+'선이 이어진 칸을 눌러 주세요':['Tap inside a closed shape','つながった線の中をタップ','点按封闭线条的里面','點按封閉線條的裡面','Toca dentro de una forma cerrada','Touche l’intérieur d’une forme fermée','Tippe in eine geschlossene Form','Toque dentro de uma forma fechada','Ketuk di dalam bentuk tertutup','Chạm vào trong hình kín'],
+'칸이 덜 닫혔어요. 선을 이어 주세요':['The shape isn’t closed. Join the lines','すきまがあるよ。線をつないでね','还有缺口，请把线连起来','還有缺口，請把線連起來','La forma no está cerrada. Une las líneas','La forme n’est pas fermée. Relie les traits','Die Form ist nicht geschlossen. Linien verbinden','A forma não está fechada. Una as linhas','Bentuk belum tertutup. Sambungkan garisnya','Hình chưa kín. Hãy nối các nét lại'],
+'사진 진하기':['Photo opacity','写真のこさ','照片浓度','照片濃度','Opacidad de la foto','Opacité de la photo','Foto-Deckkraft','Opacidade da foto','Kepekatan foto','Độ đậm ảnh'],
+'굵기':['Size','ふとさ','粗细','粗細','Grosor','Épaisseur','Stärke','Espessura','Ketebalan','Độ dày'],
+'닫기':['Close','とじる','关闭','關閉','Cerrar','Fermer','Schließen','Fechar','Tutup','Đóng'],
+'한 번 더 누르면 모두 지워요':['Tap again to clear everything','もう一度おすと全部消えるよ','再点一次将全部清除','再點一次將全部清除','Toca otra vez para borrar todo','Touche encore pour tout effacer','Nochmal tippen, um alles zu löschen','Toque de novo para apagar tudo','Ketuk lagi untuk hapus semua','Chạm lần nữa để xóa hết'],
+'사진을 불러오지 못했어요':['Could not open the photo','写真をひらけなかったよ','无法打开照片','無法打開照片','No se pudo abrir la foto','Impossible d’ouvrir la photo','Foto konnte nicht geöffnet werden','Não foi possível abrir a foto','Foto tidak bisa dibuka','Không mở được ảnh'],
+'내 색 고르기':['Pick my color','じぶんの色をえらぶ','选我的颜色','選我的顏色','Elegir mi color','Choisir ma couleur','Eigene Farbe wählen','Escolher minha cor','Pilih warnaku','Chọn màu của tôi'],
+'이 색으로':['Use this color','この色にする','用这个颜色','用這個顏色','Usar este color','Utiliser cette couleur','Diese Farbe nehmen','Usar esta cor','Pakai warna ini','Dùng màu này'],
+'저장하지 못했어요':['Couldn’t save','ほぞんできなかったよ','无法保存','無法儲存','No se pudo guardar','Impossible d’enregistrer','Speichern fehlgeschlagen','Não foi possível salvar','Gagal menyimpan','Không lưu được']
+};window.SLIME_STRINGS=window.SLIME_STRINGS||{};for(const[k,v]of Object.entries(R))L.forEach((l,i)=>{const d=window.SLIME_STRINGS[l]=window.SLIME_STRINGS[l]||{};if(v[i])d[k]=v[i];});}</script>
+<script>/* 11/15 옛날 그림판 창 말(메뉴·도구 이름·안내). 같은 10개 언어. 다른 언어는 영어로 보여요 */
+{const L=['en','ja','zh-Hans','zh-Hant','es','fr','de','pt','id','vi'],R={
+'제목 없음':['untitled','無題','无标题','未命名','sin título','sans titre','Unbenannt','sem título','tanpa judul','không tên'],
+'파일':['File','ファイル','文件','檔案','Archivo','Fichier','Datei','Arquivo','File','Tệp'],
+'편집':['Edit','編集','编辑','編輯','Editar','Édition','Bearbeiten','Editar','Edit','Sửa'],
+'보기':['View','表示','查看','檢視','Ver','Affichage','Ansicht','Exibir','Tampilan','Xem'],
+'이미지':['Image','イメージ','图像','影像','Imagen','Image','Bild','Imagem','Gambar','Hình'],
+'색':['Colors','色','颜色','色彩','Colores','Couleurs','Farben','Cores','Warna','Màu'],
+'도움말':['Help','ヘルプ','帮助','說明','Ayuda','Aide','Hilfe','Ajuda','Bantuan','Trợ giúp'],
+'새로 그리기':['New','新規','新建','開新檔案','Nuevo','Nouveau','Neu','Novo','Baru','Mới'],
+'그림 저장·공유':['Save / Share','保存・共有','保存/分享','儲存/分享','Guardar / Compartir','Enregistrer / Partager','Speichern / Teilen','Salvar / Compartilhar','Simpan / Bagikan','Lưu / Chia sẻ'],
+'끝내기':['Exit','終了','退出','結束','Salir','Quitter','Beenden','Sair','Keluar','Thoát'],
+'다시 하기':['Redo','やり直し','重做','取消復原','Rehacer','Rétablir','Wiederholen','Refazer','Ulangi','Làm lại'],
+'복사해서 붙이기':['Duplicate','複製','复制一份','複製一份','Duplicar','Dupliquer','Duplizieren','Duplicar','Duplikat','Nhân bản'],
+'선택 지우기':['Clear Selection','選択範囲を消す','删除选区','清除選取範圍','Borrar selección','Effacer la sélection','Auswahl löschen','Apagar seleção','Hapus pilihan','Xóa vùng chọn'],
+'모두 선택':['Select All','すべて選択','全选','全選','Seleccionar todo','Tout sélectionner','Alles auswählen','Selecionar tudo','Pilih semua','Chọn tất cả'],
+'확대':['Zoom In','拡大','放大','放大','Acercar','Zoom avant','Vergrößern','Ampliar','Perbesar','Phóng to'],
+'축소':['Zoom Out','縮小','缩小','縮小','Alejar','Zoom arrière','Verkleinern','Reduzir','Perkecil','Thu nhỏ'],
+'화면에 맞추기':['Fit to Window','画面に合わせる','适合窗口','符合視窗','Ajustar a la ventana','Ajuster à la fenêtre','An Fenster anpassen','Ajustar à janela','Sesuaikan layar','Vừa cửa sổ'],
+'격자':['Grid','グリッド','网格','格線','Cuadrícula','Grille','Raster','Grade','Kisi','Lưới'],
+'도구 상자':['Tool Box','ツールボックス','工具箱','工具箱','Caja de herramientas','Boîte à outils','Werkzeugkasten','Caixa de ferramentas','Kotak alat','Hộp công cụ'],
+'좌우 뒤집기':['Flip Horizontal','左右反転','水平翻转','水平翻轉','Voltear horizontal','Retourner horizontalement','Horizontal spiegeln','Inverter horizontal','Balik horizontal','Lật ngang'],
+'상하 뒤집기':['Flip Vertical','上下反転','垂直翻转','垂直翻轉','Voltear vertical','Retourner verticalement','Vertikal spiegeln','Inverter vertical','Balik vertikal','Lật dọc'],
+'90도 돌리기':['Rotate 90°','90°回転','旋转 90°','旋轉 90°','Girar 90°','Pivoter de 90°','Um 90° drehen','Girar 90°','Putar 90°','Xoay 90°'],
+'색 반전':['Invert Colors','色の反転','反色','反轉色彩','Invertir colores','Inverser les couleurs','Farben umkehren','Inverter cores','Balik warna','Đảo màu'],
+'그림 지우기':['Clear Image','画像を消去','清除图像','清除影像','Borrar imagen','Effacer l’image','Bild löschen','Limpar imagem','Hapus gambar','Xóa hình'],
+'색 편집':['Edit Colors','色の編集','编辑颜色','編輯色彩','Editar colores','Modifier les couleurs','Farben bearbeiten','Editar cores','Edit warna','Sửa màu'],
+'앞뒤 색 바꾸기':['Swap Colors','色を入れ替え','交换颜色','交換色彩','Intercambiar colores','Échanger les couleurs','Farben tauschen','Trocar cores','Tukar warna','Đổi màu'],
+'도움말 항목':['Help Topics','ヘルプ トピック','帮助主题','說明主題','Temas de ayuda','Rubriques d’aide','Hilfethemen','Tópicos da Ajuda','Topik bantuan','Chủ đề trợ giúp'],
+'그림판 정보':['About SLIME Paint','バージョン情報','关于画板','關於畫板','Acerca de Dibujo','À propos de Dessin','Über Zeichnen','Sobre o Desenho','Tentang Gambar','Giới thiệu'],
+'도움말을 보려면 [도움말] 메뉴에서 [도움말 항목]을 누르세요':['For Help, click Help Topics on the Help Menu','ヘルプは [ヘルプ] メニューの [ヘルプ トピック] へ','如需帮助，请点“帮助”菜单中的“帮助主题”','如需說明，請按[說明]功能表中的[說明主題]','Para ayuda, pulsa Temas de ayuda en el menú Ayuda','Pour l’aide, touchez Rubriques d’aide dans le menu Aide','Hilfe: im Menü Hilfe auf Hilfethemen tippen','Para ajuda, toque em Tópicos da Ajuda no menu Ajuda','Untuk bantuan, ketuk Topik bantuan di menu Bantuan','Để được trợ giúp, chạm Chủ đề trợ giúp trong menu Trợ giúp'],
+'자유형 선택':['Free-Form Select','自由選択','任意形状选择','任意形狀選取','Selección libre','Sélection libre','Freihandauswahl','Seleção livre','Pilih bebas','Chọn tự do'],
+'선택':['Select','選択','选择','選取','Seleccionar','Sélection','Auswahl','Selecionar','Pilih','Chọn'],
+'색 채우기':['Fill With Color','塗りつぶし','用颜色填充','填入色彩','Relleno de color','Remplissage','Füllen','Preencher com cor','Isi warna','Tô màu'],
+'색 고르기':['Pick Color','色の選択','取色','挑選顏色','Selector de color','Pipette','Farbauswahl','Selecionar cor','Ambil warna','Chọn màu'],
+'돋보기':['Magnifier','拡大鏡','放大镜','放大鏡','Lupa','Loupe','Lupe','Lupa','Kaca pembesar','Kính lúp'],
+'연필':['Pencil','鉛筆','铅笔','鉛筆','Lápiz','Crayon','Bleistift','Lápis','Pensil','Bút chì'],
+'브러시':['Brush','ブラシ','刷子','筆刷','Pincel','Pinceau','Pinsel','Pincel','Kuas','Cọ'],
+'에어브러시':['Airbrush','エアブラシ','喷枪','噴槍','Aerógrafo','Aérographe','Sprühdose','Spray','Semprot','Bình xịt'],
+'텍스트':['Text','テキスト','文字','文字','Texto','Texte','Text','Texto','Teks','Chữ'],
+'직선':['Line','直線','直线','直線','Línea','Ligne','Linie','Linha','Garis','Đường thẳng'],
+'곡선':['Curve','曲線','曲线','曲線','Curva','Courbe','Kurve','Curva','Kurva','Đường cong'],
+'사각형':['Rectangle','四角形','矩形','矩形','Rectángulo','Rectangle','Rechteck','Retângulo','Persegi','Hình chữ nhật'],
+'도장':['Stamp','スタンプ','印章','印章','Sello','Tampon','Stempel','Carimbo','Stempel','Con dấu'],
+'종이를 콕 누르면 찍혀요':['Tap the paper to stamp','紙をタップするとおせます','点一下纸就能盖章','點一下紙就能蓋章','Toca el papel para sellar','Touchez le papier pour tamponner','Tippe aufs Papier zum Stempeln','Toque no papel para carimbar','Ketuk kertas untuk mengecap','Chạm vào giấy để đóng dấu'],
+'예시 그림':['Example','おてほん','示例图','範例圖','Ejemplo','Exemple','Beispiel','Exemplo','Contoh','Tranh mẫu'],
+'도장으로 콕 찍어 보거나, 파일 → 예시 그림':['Tap a stamp, or File → Example','スタンプをおすか、ファイル → おてほん','盖个印章，或 文件 → 示例图','蓋個印章，或 檔案 → 範例圖','Pon un sello, o Archivo → Ejemplo','Tamponnez, ou Fichier → Exemple','Stempeln oder Datei → Beispiel','Carimbe, ou Arquivo → Exemplo','Cap stempel, atau File → Contoh','Đóng dấu, hoặc Tệp → Tranh mẫu'],
+'다각형':['Polygon','多角形','多边形','多邊形','Polígono','Polygone','Vieleck','Polígono','Poligon','Đa giác'],
+'타원':['Ellipse','楕円','椭圆','橢圓','Elipse','Ellipse','Ellipse','Elipse','Elips','Hình elip'],
+'둥근 사각형':['Rounded Rectangle','角丸四角形','圆角矩形','圓角矩形','Rectángulo redondeado','Rectangle arrondi','Abgerundetes Rechteck','Retângulo arredondado','Persegi bulat','Chữ nhật bo góc'],
+'한 번 더 끌어서 휘게 하세요':['Drag again to bend it','もう一度ドラッグして曲げてね','再拖一次来弯曲','再拖一次來彎曲','Arrastra otra vez para curvarla','Glisse encore pour la courber','Nochmal ziehen zum Biegen','Arraste de novo para curvar','Seret lagi untuk melengkungkan','Kéo lần nữa để uốn cong'],
+'점을 눌러 잇고, 첫 점을 누르면 닫혀요':['Tap to add points, tap the first point to close','タップで点を足し、最初の点で閉じるよ','点按添加点，点第一个点闭合','點按新增點，點第一個點閉合','Toca para añadir puntos; toca el primero para cerrar','Touche pour ajouter des points, le premier pour fermer','Tippen fügt Punkte hinzu, erster Punkt schließt','Toque para adicionar pontos; o primeiro fecha','Ketuk untuk tambah titik, titik pertama menutup','Chạm để thêm điểm, chạm điểm đầu để đóng'],
+'글자를 넣을 곳을 누르세요':['Tap where the text goes','文字を入れる場所をタップ','点按要放文字的位置','點按要放文字的位置','Toca donde va el texto','Touche l’endroit du texte','Tippe, wo der Text hin soll','Toque onde vai o texto','Ketuk tempat teks','Chạm vào chỗ đặt chữ'],
+'글자 넣기':['Insert Text','文字を入れる','插入文字','插入文字','Insertar texto','Insérer du texte','Text einfügen','Inserir texto','Sisipkan teks','Chèn chữ'],
+'확인':['OK','OK','确定','確定','Aceptar','OK','OK','OK','OK','OK'],
+'취소':['Cancel','キャンセル','取消','取消','Cancelar','Annuler','Abbrechen','Cancelar','Batal','Hủy'],
+'모두 지울까요?':['Clear everything?','全部消す？','全部清除吗？','全部清除嗎？','¿Borrar todo?','Tout effacer ?','Alles löschen?','Apagar tudo?','Hapus semua?','Xóa tất cả?'],
+'예':['Yes','はい','是','是','Sí','Oui','Ja','Sim','Ya','Có'],
+'아니요':['No','いいえ','否','否','No','Non','Nein','Não','Tidak','Không'],
+'끌어서 고르고, 안을 끌어 옮기세요':['Drag to select, drag inside to move','ドラッグで選んで、中をドラッグで移動','拖动选择，拖动里面移动','拖曳選取，拖曳內部移動','Arrastra para elegir y arrastra dentro para mover','Glisse pour choisir, glisse dedans pour déplacer','Ziehen wählt aus, innen ziehen verschiebt','Arraste para selecionar e por dentro para mover','Seret untuk memilih, seret di dalam untuk memindah','Kéo để chọn, kéo bên trong để di chuyển'],
+'누르면 확대, 한 번 더 누르면 원래대로':['Tap to zoom, tap again to go back','タップで拡大、もう一度で元に戻る','点按放大，再点还原','點按放大，再點還原','Toca para ampliar; otra vez para volver','Touche pour zoomer, encore pour revenir','Tippen zoomt, nochmal zurück','Toque para ampliar; de novo para voltar','Ketuk untuk perbesar, lagi untuk kembali','Chạm để phóng to, chạm lần nữa để trở lại'],
+'왼쪽 도구를 고르고 하얀 종이에 그려요':['Pick a tool on the left and draw on the white paper','左の道具をえらんで白い紙にかこう','选左边的工具，在白纸上画','選左邊的工具，在白紙上畫','Elige una herramienta a la izquierda y dibuja en el papel blanco','Choisis un outil à gauche et dessine sur le papier blanc','Wähle links ein Werkzeug und male auf das weiße Papier','Escolha uma ferramenta à esquerda e desenhe no papel branco','Pilih alat di kiri dan gambar di kertas putih','Chọn công cụ bên trái và vẽ lên giấy trắng'],
+'아래 색을 누르면 그리는 색, 꾹 누르면 바탕색이에요':['Tap a color below to draw with it, hold it for the background color','下の色をタップで描く色、長押しで背景色','点下面的颜色来画，长按设为背景色','點下面的顏色來畫，長按設為背景色','Toca un color para dibujar; mantenlo pulsado para el color de fondo','Touche une couleur pour dessiner, maintiens pour la couleur de fond','Farbe antippen zum Malen, gedrückt halten für Hintergrundfarbe','Toque numa cor para desenhar; segure para a cor de fundo','Ketuk warna untuk menggambar, tahan untuk warna latar','Chạm màu để vẽ, giữ để chọn màu nền'],
+'두 손가락으로 벌리면 확대, 끌면 옮겨져요':['Spread two fingers to zoom, drag with two to move','二本指で広げて拡大、ドラッグで移動','双指张开放大，拖动移动','雙指張開放大，拖曳移動','Separa dos dedos para ampliar y arrastra para mover','Écarte deux doigts pour zoomer, glisse pour déplacer','Mit zwei Fingern spreizen zum Zoomen, ziehen zum Verschieben','Afaste dois dedos para ampliar, arraste para mover','Rentangkan dua jari untuk perbesar, seret untuk geser','Mở hai ngón để phóng to, kéo để di chuyển'],
+'다 그리면 [스퀴시로 만들기]를 눌러요':['When you’re done, tap “Make a squishy”','かけたら「スクイーズにする」をタップ','画好后点“做成捏捏乐”','畫好後點「做成捏捏樂」','Cuando termines, toca «Hacer un squishy»','Une fois fini, touche « En faire un squishy »','Wenn du fertig bist, tippe auf „Squishy daraus machen“','Quando terminar, toque em “Fazer um squishy”','Kalau sudah, ketuk “Jadikan squishy”','Vẽ xong, chạm “Làm thành squishy”'],
+'두 번 누르면 이 칸 색을 바꿔요':['Double-tap a color to change it','色を2回タップでその色を変更','双击颜色可修改','點兩下顏色可修改','Toca dos veces un color para cambiarlo','Touche deux fois une couleur pour la changer','Doppelt tippen ändert die Farbe','Toque duas vezes numa cor para mudá-la','Ketuk dua kali warna untuk mengubahnya','Chạm hai lần vào màu để đổi'],
+'준비 중':['Coming soon','準備中','准备中','準備中','Próximamente','Bientôt','Bald verfügbar','Em breve','Segera','Sắp có'],
+'스퀴시로 만들기...':['Make a squishy…','スクイーズにする…','做成捏捏乐…','做成捏捏樂…','Hacer un squishy…','En faire un squishy…','Squishy daraus machen…','Fazer um squishy…','Jadikan squishy…','Làm thành squishy…'],
+'사진 깔기...':['Photo under…','写真をしく…','垫照片…','墊照片…','Foto de fondo…','Photo en fond…','Foto unterlegen…','Foto de fundo…','Foto latar…','Ảnh nền…'],
+'사진 진하기...':['Photo opacity…','写真のこさ…','照片浓度…','照片濃度…','Opacidad de la foto…','Opacité de la photo…','Foto-Deckkraft…','Opacidade da foto…','Kepekatan foto…','Độ đậm ảnh…'],
+'색 편집...':['Edit Colors…','色の編集…','编辑颜色…','編輯色彩…','Editar colores…','Modifier les couleurs…','Farben bearbeiten…','Editar cores…','Edit warna…','Sửa màu…'],
+'버전':['Version','バージョン','版本','版本','Versión','Version','Version','Versão','Versi','Phiên bản']
+};window.PAINT_STR=R;window.SLIME_STRINGS=window.SLIME_STRINGS||{};for(const[k,v]of Object.entries(R))L.forEach((l,i)=>{const d=window.SLIME_STRINGS[l]=window.SLIME_STRINGS[l]||{};if(v[i])d[k]=v[i];});}</script>
+<script src="i18n.js"></script>
+<script src="make-strings.js"></script>
+<script src="color-pick.js"></script><script src="img/paperdiy/core.js"></script>
+<style>
+@font-face{font-family:Galmuri11;font-weight:700;font-display:swap;src:url('fonts/Galmuri11-Bold.woff2') format('woff2')}
+:root{
+  --face:#f4e4ee;--hi:#ffffff;--lt:#fdf3f9;--sh:#c29ab6;--dk:#5e3a55;--ink:#3d2238;
+  --sel:#c4508a;--work:#efe5ec;--desk:#f2c3dc;
+  --out:inset -1px -1px var(--dk),inset 1px 1px var(--lt),inset -2px -2px var(--sh),inset 2px 2px var(--hi);
+  --in:inset 1px 1px var(--sh),inset -1px -1px var(--hi),inset 2px 2px var(--dk),inset -2px -2px var(--lt);
+  --tin:inset 1px 1px var(--sh),inset -1px -1px var(--hi);
+  --tb:28px;--btn:38px;--sw:24px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--desk);color:var(--ink);font:700 12px "Galmuri11",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;border:0;border-radius:0;background:var(--face);padding:0;margin:0;touch-action:manipulation;cursor:pointer}
+img.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block;pointer-events:none}
+.out{box-shadow:var(--out)}.in{box-shadow:var(--in)}.tin{box-shadow:var(--tin)}
+/* 바탕화면 + 창 */
+#desk{position:fixed;inset:0;display:flex;flex-direction:column;direction:ltr;
+  background:var(--desk) radial-gradient(circle at 1px 1px,#f8d7e8 1px,transparent 1.5px) 0 0/8px 8px;
+  padding:calc(env(safe-area-inset-top) + 6px) calc(env(safe-area-inset-right) + 6px) 0 calc(env(safe-area-inset-left) + 6px)}
+#win{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--face);padding:3px;box-shadow:var(--out),2px 2px 0 #b97ea3}
+#title{flex:none;height:var(--tb);display:flex;align-items:center;gap:5px;padding:0 3px 0 5px;color:#4a2443;
+  background:linear-gradient(90deg,#e397c8 0%,#efbde0 45%,#f8dff0 100%)}
+#title .ico{width:18px;height:18px}
+#ttl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;letter-spacing:.2px;text-shadow:0 1px 0 #fbe6f3}
+.tbtns{display:flex;gap:2px;flex:none}
+.tb{width:calc(var(--tb) - 6px);height:calc(var(--tb) - 8px);display:grid;place-items:center;box-shadow:var(--out)}
+.tb:active,.btn:active,.tool:active,.qb:active{box-shadow:var(--in)}
+.tb img{width:9px;height:8px}
+.tb.x{background:linear-gradient(#f39ab0,#d9577c);margin-left:2px}
+/* 11/15 폰(손가락): 닫기(=홈으로) 버튼을 크게, 누르는 자리는 32px 넘게 */
+@media (pointer:coarse){.tb.x{position:relative;width:36px;height:calc(var(--tb) - 4px);margin-left:4px}.tb.x img{width:12px;height:11px}.tb.x::after{content:'';position:absolute;inset:-7px -4px -7px -4px}}
+#title .tb.x{z-index:2}
+/* 메뉴 */
+#menubar{flex:none;display:flex;gap:0;padding:1px 0;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--sh);box-shadow:0 1px 0 var(--hi)}
+#menubar::-webkit-scrollbar{display:none}
+.mb{padding:5px 7px 4px;white-space:nowrap;font-size:12.5px;background:transparent}
+.mb u{text-decoration:underline;text-underline-offset:2px}
+.mb.on{background:var(--sel);color:#fff}
+#shade{position:fixed;inset:0;z-index:80}
+#drop{position:fixed;z-index:81;min-width:170px;background:var(--face);box-shadow:var(--out),3px 3px 0 rgba(94,58,85,.35);padding:3px}
+.mi{display:flex;align-items:center;min-height:34px;padding:0 10px 0 4px;gap:4px;white-space:nowrap}
+.mi .ck{width:16px;text-align:center}.mi .lb{flex:1}.mi .sc{color:#8a6a80;font-size:11px;padding-left:18px}
+.mi:active,.mi.hl{background:var(--sel);color:#fff}.mi:active .sc{color:#fff}
+.mi.dis{color:#b79bb0;text-shadow:1px 1px 0 #fff;pointer-events:none}
+.sep{height:2px;margin:3px 2px;border-top:1px solid var(--sh);border-bottom:1px solid var(--hi)}
+/* 가운데: 도구 상자 + 작업판 */
+#main{flex:1;min-height:0;display:flex;gap:2px;padding-top:2px}
+#toolbox{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 3px;border-right:1px solid var(--sh);box-shadow:1px 0 0 var(--hi)}
+#toolbox.hide{display:none}
+#tools{display:grid;grid-template-columns:repeat(2,var(--btn));gap:1px}
+.tool{width:var(--btn);height:var(--btn);display:grid;place-items:center;box-shadow:var(--out)}
+.tool img{width:26px;height:26px}
+.tool.on{box-shadow:var(--in);background:repeating-conic-gradient(#ffffff 0 25%,#f1d8e8 0 50%) 0 0/2px 2px}
+.tool.on img{transform:translate(1px,1px)}
+#well{width:calc(var(--btn) * 2 - 6px);min-height:84px;padding:4px 3px;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:2px;background:var(--face)}
+.op{min-height:16px;display:grid;place-items:center;padding:2px 0;background:transparent}
+.op.on{background:var(--sel)}
+.op i{display:block;background:var(--ink)}.op.on i{background:#fff}
+.op .sq{border-radius:0}.op .dot{border-radius:50%}
+.op .bar{width:80%}
+.op .fm{width:30px;height:12px;border:2px solid var(--ink);background:transparent}
+.op.on .fm{border-color:#fff}
+.op .fm.f1{background:#c9bcc6}.op .fm.f2{background:#8a7486;border-color:#8a7486}
+.op.on .fm.f1{background:#f5c9de}.op.on .fm.f2{background:#fff;border-color:#fff}
+.op b{font-size:11px;line-height:1}.op.on b{color:#fff}
+.op img{width:18px;height:18px}.op.on img{filter:invert(1) brightness(2)}
+#work{flex:1;min-width:0;position:relative;overflow:hidden;background:var(--work);touch-action:none}
+#wrap{position:absolute;left:5px;top:5px;background:#fff;box-shadow:1px 1px 0 rgba(94,58,85,.25)}
+#cv{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#wrap.px #cv{image-rendering:pixelated}
+#grid{position:absolute;inset:0;pointer-events:none;display:none;
+  background-image:linear-gradient(to right,rgba(150,110,140,.35) 1px,transparent 1px),linear-gradient(to bottom,rgba(150,110,140,.35) 1px,transparent 1px)}
+#wrap.grid #grid{display:block}
+.hd{position:absolute;width:5px;height:5px;background:var(--sel);pointer-events:none}
+/* 색 상자 */
+#colorbox{flex:none;display:flex;align-items:center;gap:4px;padding:4px 3px 3px;border-top:1px solid var(--sh);box-shadow:inset 0 1px 0 var(--hi)}
+#cur{flex:none;position:relative;width:calc(var(--sw) * 2 + 4px);height:calc(var(--sw) * 2 + 4px);background:var(--face)}
+#cur b{position:absolute;width:calc(var(--sw) + 3px);height:calc(var(--sw) + 3px);cursor:pointer}
+#bgSw{right:5px;bottom:5px}#fgSw{left:5px;top:5px;z-index:1}
+#pal{flex:1;min-width:0;display:grid;grid-template-columns:repeat(14,1fr);grid-auto-rows:var(--sw);gap:2px}
+.sw{box-shadow:var(--in);min-width:0}
+/* 상태 표시줄 */
+#status{flex:none;display:flex;gap:2px;padding-top:2px}
+#status span{height:20px;line-height:20px;padding:0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}
+#stMsg{flex:1;min-width:0}#stPos{flex:none;width:76px;text-align:left}
+/* 작업 표시줄 */
+#taskbar{flex:none;display:flex;align-items:center;gap:4px;margin:6px calc(-6px - env(safe-area-inset-right)) 0 calc(-6px - env(safe-area-inset-left));
+  padding:4px calc(env(safe-area-inset-right) + 4px) calc(env(safe-area-inset-bottom) + 4px) calc(env(safe-area-inset-left) + 4px);
+  background:var(--face);box-shadow:inset 0 1px 0 var(--lt),inset 0 2px 0 var(--hi)}
+#patSide{flex:none;height:32px;padding:0 9px;font-size:12px;font-weight:700;color:#a3245f;background:#ffe3f1;box-shadow:var(--out),0 0 0 2px #ff9fc9}#patSide b{color:#ff4f9a}
+#go{flex:none;height:32px;display:flex;align-items:center;gap:5px;padding:0 10px 0 7px;font-size:13px;font-weight:700;color:#fff;text-shadow:1px 1px 0 #9b2f63;box-shadow:var(--out),0 0 0 2px #ff5fa8;background:linear-gradient(#ff8fc8,#ff4f9a);animation:goGlow 1.6s ease-in-out infinite}
+@keyframes goGlow{50%{box-shadow:var(--out),0 0 0 2px #ff5fa8,0 0 12px 3px rgba(255,95,168,.7)}}
+@media (prefers-reduced-motion:reduce){#go{animation:none}}
+#go:active{background:linear-gradient(#ff4f9a,#ff8fc8)}
+#go img{width:18px;height:18px}
+.qb{flex:none;width:32px;height:32px;display:grid;place-items:center;background:transparent}
+.qb img{width:20px;height:20px}
+.qb:disabled{opacity:.35}
+#task{flex:1;min-width:0;height:32px;display:flex;align-items:center;gap:5px;padding:0 6px;background:repeating-conic-gradient(#ffffff 0 25%,#f5e2ee 0 50%) 0 0/2px 2px}
+#task img{width:16px;height:16px;flex:none}#task span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tray{flex:none;height:32px;line-height:32px;padding:0 8px;font-size:11px}
+/* 안내 풍선 */
+#hint{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 70px);transform:translateX(-50%);max-width:86vw;background:#fffbe6;color:var(--ink);border:1px solid var(--dk);box-shadow:2px 2px 0 rgba(94,58,85,.3);padding:6px 10px;font-size:12px;z-index:200;opacity:0;pointer-events:none;transition:opacity .15s;text-align:center}
+#hint.show{opacity:1}
+/* 대화 상자 */
+.dim{position:fixed;inset:0;z-index:90;background:rgba(94,58,85,.18);display:flex;align-items:center;justify-content:center;padding:16px}
+.dlg{width:min(330px,100%);background:var(--face);padding:3px;box-shadow:var(--out),4px 4px 0 rgba(94,58,85,.35)}
+.dlg .ttl{height:26px;display:flex;align-items:center;gap:5px;padding:0 3px 0 6px;color:#4a2443;background:linear-gradient(90deg,#e397c8,#f8dff0)}
+.dlg .ttl span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dbody{padding:12px 10px 6px;line-height:1.6}
+.dbody p{margin:0 0 6px}
+.dbtns{display:flex;justify-content:flex-end;gap:6px;padding:6px 8px 8px}
+.btn{min-width:76px;min-height:32px;padding:0 10px;box-shadow:var(--out)}
+.btn.def{outline:1px solid var(--dk);outline-offset:-1px}
+.field{width:100%;height:34px;padding:0 8px;border:0;background:#fff;font:inherit;font-size:15px;color:var(--ink);box-shadow:var(--in);outline:0;user-select:text;-webkit-user-select:text}
+input[type=range]{width:100%;accent-color:var(--sel)}
+#pick{position:fixed;inset:0;z-index:30;background:rgba(94,58,85,.18);display:none;align-items:center;justify-content:center;padding:16px}
+#pick.show{display:flex}
+#pick .pv{width:132px;height:132px;margin:2px auto 12px;padding:3px;background:#fff;box-shadow:var(--in)}
+#pick .pv img{width:100%;height:100%;object-fit:contain;display:block}
+#pick .mk{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;margin:0 0 6px;padding:0 10px;font-size:13px;box-shadow:var(--out);text-align:left}
+#pick .mk i{width:14px;height:14px;flex:none;box-shadow:var(--in)}
+.about{display:flex;gap:12px;align-items:center}
+.about img{width:48px;height:48px}
+/* 11/15 세로 폰: 도구 상자를 위 가로 줄(8칸×2줄)로 옮겨서 그림판(정사각형)이 화면 폭만큼 크게 */
+@media (orientation:portrait) and (max-width:520px){
+  :root{--btn:36px}
+  #main{flex-direction:column;gap:0}
+  #toolbox{flex-direction:row;align-items:stretch;justify-content:center;gap:4px;padding:3px 2px 4px;border-right:0;box-shadow:0 1px 0 var(--hi);border-bottom:1px solid var(--sh)}
+  #tools{grid-template-columns:repeat(8,var(--btn))}
+  .tool img{width:24px;height:24px}
+  #well{width:auto;flex:1 1 auto;max-width:96px;min-width:44px;min-height:0}
+  #work{margin-top:2px}
+}
+/* 가로 화면: 도구 4줄, 낮게 */
+@media (orientation:landscape) and (max-height:540px){
+  :root{--tb:24px;--btn:30px;--sw:16px}
+  #desk{padding-top:calc(env(safe-area-inset-top) + 4px)}
+  #tools{grid-template-columns:repeat(4,var(--btn))}
+  .tool img{width:22px;height:22px}
+  #well{width:calc(var(--btn) * 4 - 4px);min-height:0;flex-direction:row;flex-wrap:wrap;gap:2px}
+  #well .op{flex:1 1 22%;min-height:22px}
+  .mb{padding:3px 7px 2px}
+  #status span{height:17px;line-height:17px}
+  #taskbar{margin-top:4px;padding-top:3px;padding-bottom:calc(env(safe-area-inset-bottom) + 3px)}
+  #go,.qb,#task,#tray{height:26px;line-height:26px}
+  .mi{min-height:30px}
+  #pick .dlg{width:min(460px,100%)}#pick .dbody{display:grid;grid-template-columns:auto 1fr;gap:0 12px;align-items:start;padding-bottom:0}#pick .pv{grid-row:span 3;width:120px;height:120px;margin:0}
+}
+#well.st{display:grid;grid-template-columns:repeat(2,1fr);align-content:center}
+#well.st .op{min-height:24px;padding:1px}
+#well.st .op.on{background:#ffd6ea;box-shadow:inset 0 0 0 2px #e0468f}#well.st .op.on img{filter:none}
+@media (orientation:portrait),(max-width:700px){#well.st{grid-template-columns:repeat(3,1fr)}}
+
+/* 12/09 마감 점검: 갤럭시 좁은 폭 */
+@media (orientation:portrait) and (max-width:340px){:root{--btn:29px}.tool img{width:20px;height:20px}#well{min-width:34px}}
+/* 세로 좁은 폰: 도장 6개가 3칸이라 칸 밖(옆 도구·화면 밖)으로 삐져나오던 것 → 2칸×3줄 */
+@media (orientation:portrait) and (max-width:400px){#well.st{grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;padding:2px}#well.st .op{min-height:18px;padding:0}#well.st .op img{width:15px;height:15px}}
+</style>
+</head>
+<body>
+<div id="desk">
+  <div id="win">
+    <div id="title"><img class="px ico" id="appIco" alt=""><span id="ttl"></span>
+      <div class="tbtns"><button class="tb" id="wMin" aria-label="minimize"><img class="px" id="iMin" alt=""></button><button class="tb" id="wMax" aria-label="fit"><img class="px" id="iMax" alt=""></button><button class="tb x" id="wClose" aria-label="close"><img class="px" id="iX" alt=""></button></div></div>
+    <div id="menubar" role="menubar"></div>
+    <div id="main">
+      <div id="toolbox"><div id="tools"></div><div id="well" class="in"></div></div>
+      <div id="work" class="in"><div id="wrap"><canvas id="cv"></canvas><div id="grid"></div><i class="hd" id="hR"></i><i class="hd" id="hB"></i><i class="hd" id="hC"></i></div></div>
+    </div>
+    <div id="colorbox"><div id="cur" class="in"><b id="bgSw" class="in"></b><b id="fgSw" class="in"></b></div><div id="pal"></div></div>
+    <div id="status"><span id="stMsg" class="tin"></span><span id="stPos" class="tin"></span></div>
+  </div>
+  <div id="taskbar">
+    <button id="patSide" hidden></button><button id="go"><img class="px" id="goIco" alt=""><span data-t="스퀴시로 만들기"></span></button>
+    <button class="qb" id="bUndo" aria-label="undo"><img class="px" id="iUndo" alt=""></button><button class="qb" id="bRedo" aria-label="redo"><img class="px" id="iRedo" alt=""></button>
+    <div id="task" class="in"><img class="px" id="taskIco" alt=""><span id="taskT"></span></div>
+    <div id="tray" class="tin"><span id="clock"></span></div>
+  </div>
+</div>
+<div id="hint"></div>
+<div id="pick" role="dialog" aria-modal="true"><div class="dlg"><div class="ttl"><span data-t="뭘로 만들까요?"></span><button class="tb x" id="pkX" aria-label="close"><img class="px" alt=""></button></div>
+  <div class="dbody"><div class="pv"><img id="pvImg" alt=""></div>
+  <button class="mk" id="mkPaper"><i style="background:#8fcdf0"></i><span data-t="종이 스퀴시"></span></button>
+  <button class="mk" id="mkCustom"><i style="background:#b9a3f0"></i><span data-t="커스텀 스퀴시"></span></button>
+  <button class="mk" id="mkWax"><i style="background:#f5c56a"></i><span data-t="왁뿌볼(왁스)"></span></button></div>
+  <div class="dbtns"><button class="btn" id="pkClose" data-t="닫기"></button></div></div></div>
+<input id="file" type="file" accept="image/*" hidden>
+<script>
+(function () {
+'use strict';
+const $ = id => document.getElementById(id), T = s => { try { const r = window.I18N && I18N.t ? I18N.t(s) : s, lang = window.I18N && I18N.lang, mk = lang && (window.MAKE_STRINGS || {})[lang]; if (r !== s) return r; if (mk && mk[s]) return mk[s]; if (lang && lang !== 'ko' && window.PAINT_STR && PAINT_STR[s]) return PAINT_STR[s][0]; return r; } catch (e) { return s; } }; // 그림판 말이 언어 파일에 없으면 make-strings.js, 그래도 없으면 영어
+document.querySelectorAll('[data-t]').forEach(e => { e.textContent = T(e.dataset.t); });
+const N = 512, P0 = window.parent !== window ? window.parent : null, DRAFT = 'slime-paint-draft', HAND = 'slime-paint-handoff', PREF = 'slime-paint-prefs';
+const cv = $('cv'), g = cv.getContext('2d', { willReadFrequently: true }); cv.width = cv.height = N;
+const mk = () => { const c = document.createElement('canvas'); c.width = c.height = N; return c; };
+const ink = mk(), fil = mk(), ig = ink.getContext('2d', { willReadFrequently: true }), fg = fil.getContext('2d', { willReadFrequently: true });
+/* 11/27 도안 색칠(?pat=): 종이 스퀴시 공방 도안의 선을 맨 위에 얹고(지워지지 않아요), 선과 도안 바깥은 채우기 벽이 돼요. 앞면·뒷면 따로 칠해요 */
+const PATQ = new URLSearchParams(location.search).get('pat'); let PM = null;
+const guide = mk(), gg = guide.getContext('2d'), wallc = mk(), wg = wallc.getContext('2d', { willReadFrequently: true });
+const PKEY = () => 'paperdiy.paint.' + PATQ;
+function patGuide() { const pt = PM.pat, b = PaperDIY.paintBox(pt), back = PM.side === 'back';
+  const out = c => { c.save(); c.translate(b.x, b.y); c.scale(b.s, b.s); if (back) { c.translate(pt.W, 0); c.scale(-1, 1); } c.fill(pt.outline, 'evenodd'); c.restore(); };
+  gg.clearRect(0, 0, N, N); gg.fillStyle = '#f6dbe7'; gg.fillRect(0, 0, N, N); gg.globalCompositeOperation = 'destination-out'; out(gg); gg.globalCompositeOperation = 'source-over';
+  PaperDIY.renderSide(gg, pt, PM.side, null, { s: b.s, x: b.x, y: b.y, linesOnly: true });
+  wg.clearRect(0, 0, N, N); wg.fillStyle = '#000'; wg.fillRect(0, 0, N, N); wg.globalCompositeOperation = 'destination-out'; out(wg); wg.globalCompositeOperation = 'source-over';
+  PaperDIY.renderSide(wg, pt, PM.side, null, { s: b.s, x: b.x, y: b.y, linesOnly: true, foldSolid: true }); // 11/28 상자 접는 선도 채우기 벽(면마다 따로 칠해요)
+  $('patSide').innerHTML = PM.side === 'front' ? '<b>앞면</b> · 뒷면' : '앞면 · <b>뒷면</b>'; }
+function patStash() { PM.data[PM.side] = { i: ink.toDataURL('image/png'), f: fil.toDataURL('image/png') }; try { localStorage.setItem(PKEY(), JSON.stringify(PM.data)); } catch (e) {} }
+function patLoad(done) { ig.clearRect(0, 0, N, N); fg.clearRect(0, 0, N, N); const d = PM.data[PM.side]; if (!d) { redraw(); done && done(); return; } let n = 0; const fin = () => { if (++n === 2) { redraw(); done && done(); } };
+  const a = new Image(), c = new Image(); a.onload = () => { ig.drawImage(a, 0, 0); fin(); }; c.onload = () => { fg.drawImage(c, 0, 0); fin(); }; a.onerror = c.onerror = fin; a.src = d.i; c.src = d.f; }
+function patSwap() { finishPending(); patStash(); PM.side = PM.side === 'front' ? 'back' : 'front'; undo.length = 0; redo.length = 0; patGuide(); patLoad(); updUR(); try { SND.tap(); } catch (e) {} }
+function patExport() { finishPending(); patStash(); const pt = PM.pat, b = PaperDIY.paintBox(pt), out = {};
+  return Promise.all(['front', 'back'].map(sd => new Promise(res => { const d = PM.data[sd]; if (!d) { res(); return; }
+    const c = document.createElement('canvas'); c.width = pt.W * 2; c.height = pt.H * 2; const x = c.getContext('2d'); let n = 0;
+    const a = new Image(), f = new Image(), go = () => { if (++n < 2) return; x.drawImage(f, b.x, b.y, pt.W * b.s, pt.H * b.s, 0, 0, c.width, c.height); x.drawImage(a, b.x, b.y, pt.W * b.s, pt.H * b.s, 0, 0, c.width, c.height); out[sd] = c.toDataURL('image/png'); res(); };
+    a.onload = f.onload = a.onerror = f.onerror = go; a.src = d.i; f.src = d.f; }))).then(() => out); }
+function patGo() { patExport().then(o => { try { localStorage.setItem('paperdiy.handoff', JSON.stringify({ pat: PATQ, front: o.front || null, back: o.back || null, t: Date.now() })); } catch (e) { hint('저장하지 못했어요'); return; }
+  const url = 'paperdiy.html?pat=' + encodeURIComponent(PATQ) + '&from=paint'; try { if (P0 && P0.openBall) { P0.openBall(url); return; } } catch (e) {} location.href = url; }); }
+const work = $('work'), wrap = $('wrap');
+let photo = null, photoA = 38, tool = 'pencil', lastDraw = 'pencil', color = '#2b1d2e', bgc = '#ffffff', act = null, undo = [], redo = [], sel = null, curve = null, poly = null, gridOn = false;
+const hint = (s) => { const h = $('hint'); h.textContent = T(s); h.classList.add('show'); clearTimeout(hint.t); hint.t = setTimeout(() => h.classList.remove('show'), 1800); };
+const HELP = '도구를 고르고 그려 보세요 · 막히면 ? 메뉴';
+let stickyMsg = '';
+function status(s, ms) { $('stMsg').textContent = s ? T(s) : T(stickyMsg || HELP); clearTimeout(status.t); if (s && ms) status.t = setTimeout(() => status(''), ms); }
+
+/* 작은 도트 그림(16칸) — 도구 단추·창 단추 */
+const PC = { k: '#2b1d2e', w: '#ffffff', g: '#b9aab6', d: '#6a5468', p: '#ff9ccf', r: '#e0468f', y: '#fff3b8', o: '#f2c14e', n: '#f2cf9a', b: '#6f8fe6', c: '#dff1ff', l: '#cdb8f0', s: '#d3c6cf', t: '#4fb0a5', m: '#9b2f63' };
+function pix(w, h, fn) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); let dash = 0;
+  const P = (X, Y, col) => { if (X < 0 || Y < 0 || X >= w || Y >= h) return; x.fillStyle = PC[col] || col; x.fillRect(X | 0, Y | 0, 1, 1); };
+  const L = (x0, y0, x1, y1, col, ds) => { x0 |= 0; y0 |= 0; x1 |= 0; y1 |= 0; const dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1, dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1; let e = dx + dy; for (;;) { if (!ds || (dash++ % 3) < 2) P(x0, y0, col); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } } };
+  const S = (pred, fill, line) => { for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) { const a = X + .5, b = Y + .5; if (!pred(a, b)) continue; const edge = !pred(a + 1, b) || !pred(a - 1, b) || !pred(a, b + 1) || !pred(a, b - 1); P(X, Y, edge ? line : fill); } };
+  fn({ P, L, S }); return c.toDataURL();
+}
+const grid = rows => pix(rows[0].length, rows.length, ({ P }) => rows.forEach((r, y) => [...r].forEach((ch, X) => { if (ch !== '.') P(X, y, ch); })));
+const inPoly = (pts, x, y) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+const UNDO = ['................', '................', '....k...........', '...kk...........', '..kkkkkkkk......', '.kkkkkkkkkk.....', '..kkkkkkkkkk....', '...kk.....kkk...', '....k......kk...', '...........kk...', '...........kk...', '..........kk....', '........kkk.....', '................', '................', '................'];
+const ICON = {
+  fsel: pix(16, 16, ({ L }) => { const p = [[3, 2], [8, 5], [12, 2], [13, 8], [10, 13], [5, 12], [2, 8], [3, 2]]; for (let i = 0; i < p.length - 1; i++) L(p[i][0], p[i][1], p[i + 1][0], p[i + 1][1], 'k', 1); }),
+  rsel: pix(16, 16, ({ L }) => { L(2, 3, 13, 3, 'k', 1); L(13, 3, 13, 12, 'k', 1); L(13, 12, 2, 12, 'k', 1); L(2, 12, 2, 3, 'k', 1); }),
+  eraser: grid(['................', '................', '................', '.........kkkkkk.', '........kyyyyykk', '.......kyyyyykpk', '......kyyyyykppk', '.....kyyyyykppk.', '....kkkkkkkppk..', '....kpppppkpk...', '....kpppppkk....', '....kkkkkkk.....', '................', '................', '................', '................']),
+  fill: grid(['................', '.....kk.........', '....k..k........', '....k...k.......', '...kkkkkkk......', '..klllllllk.....', '.kllllllllwk....', 'klllllllllllk...', '.klllllllllkrr..', '..klllllllkrrrr.', '...klllllkrrrrr.', '....klllkr.rrr..', '.....klk...rr...', '......k....r....', '................', '................']),
+  pick: grid(['................', '............kk..', '...........kddk.', '..........kdddk.', '.........kkddk..', '........kckkk...', '.......kcck.....', '......kcck......', '.....kcck.......', '....kcck........', '...krrk.........', '..krrk..........', '..krk...........', '.kk.............', '.r..............', '................']),
+  mag: grid(['................', '....kkkk........', '...kcccck.......', '..kcwcccck......', '..kwccccck......', '..kcccccck......', '..kcccccck......', '...kcccck.......', '....kkkkkk......', '.........kdk....', '..........kdk...', '...........kdk..', '............kk..', '................', '................', '................']),
+  pencil: grid(['................', '............kk..', '...........kppk.', '..........kgkkk.', '.........kookk..', '........kook....', '.......kook.....', '......kook......', '.....kook.......', '....kook........', '...knnk.........', '...knk..........', '..kkk...........', '..k.............', '................', '................']),
+  brush: grid(['.......kk.......', '......kook......', '......kook......', '......kook......', '......kook......', '......kook......', '.....kssssk.....', '.....kssssk.....', '.....kkkkkk.....', '.....kmmmmk.....', '....kmmmmmmk....', '....kmmmmmmk....', '....kmmmmmk.....', '.....kmmmk......', '......kmk.......', '.......k........']),
+  spray: grid(['................', '.r.r............', '..r..kkk........', '.r.r.kgk........', 'r.r.kkkkk.......', '.r..kbbbkk......', '..r.kbwbbkk.....', '....kbwbbbbk....', '.....kbbbbbbk...', '......kbbbbbbk..', '.......kbbbbbk..', '........kbbbk...', '.........kkk....', '................', '................', '................']),
+  text: grid(['................', '................', '.......kk.......', '......kkk.......', '......k.kk......', '.....kk.kk......', '.....k...kk.....', '....kk...kk.....', '....kkkkkkkk....', '...kk.....kk....', '...k......kkk...', '..kk.......kk...', '.kkkk....kkkkk..', '................', '................', '................']),
+  line: pix(16, 16, ({ L }) => { L(2, 3, 13, 13, 'k'); L(3, 3, 14, 13, 'k'); }),
+  curve: pix(16, 16, ({ L }) => { let px = null; for (let i = 0; i <= 24; i++) { const y = 2 + i * 11 / 24, x = 8 + 3.6 * Math.sin(i / 24 * Math.PI * 2); if (px) { L(px[0], px[1], x, y, 'k'); L(px[0] + 1, px[1], x + 1, y, 'k'); } px = [x, y]; } }),
+  rect: pix(16, 16, ({ S }) => S((x, y) => x > 2 && x < 14 && y > 4 && y < 12, 's', 'k')),
+  poly: pix(16, 16, ({ S }) => S((x, y) => inPoly([[2, 13], [5.5, 3], [14, 3], [10, 8], [14.5, 13]], x, y), 's', 'k')),
+  ellipse: pix(16, 16, ({ S }) => S((x, y) => ((x - 8) / 6.6) ** 2 + ((y - 8) / 4.4) ** 2 <= 1, 's', 'k')),
+  rrect: pix(16, 16, ({ S }) => S((x, y) => { if (!(x > 2 && x < 14 && y > 4 && y < 13)) return false; const cx = Math.min(Math.max(x, 5), 11), cy = Math.min(Math.max(y, 7.5), 9.5); return (x - cx) ** 2 + (y - cy) ** 2 <= 9.2; }, 's', 'k')),
+  undo: grid(UNDO),
+  redo: grid(UNDO.map(r => [...r].reverse().join(''))),  min: grid(['.........', '.........', '.........', '.........', '.........', '.........', '.kkkkkk..', '.kkkkkk..']),
+  max: grid(['kkkkkkkkk', 'kkkkkkkkk', 'k.......k', 'k.......k', 'k.......k', 'k.......k', 'k.......k', 'kkkkkkkkk']),
+  x: grid(['ww.....ww', '.ww...ww.', '..ww.ww..', '...www...', '..ww.ww..', '.ww...ww.', 'ww.....ww', '.........']),
+  app: pix(16, 16, ({ S, P, L }) => { S((x, y) => ((x - 7.5) / 7.2) ** 2 + ((y - 8.5) / 6) ** 2 <= 1 && !(((x - 10.5) ** 2 + (y - 11) ** 2) < 2.6), 'n', 'k'); P(4, 6, 'r'); P(5, 6, 'r'); P(4, 7, 'r'); P(5, 7, 'r'); P(8, 4, 'b'); P(9, 4, 'b'); P(8, 5, 'b'); P(9, 5, 'b'); P(11, 6, 't'); P(12, 6, 't'); P(11, 7, 't'); P(12, 7, 't'); P(4, 10, 'o'); P(5, 10, 'o'); P(4, 11, 'o'); P(5, 11, 'o'); L(9, 15, 15, 9, 'm'); L(10, 15, 15, 10, 'd'); }),
+  heart: pix(16, 16, ({ P }) => { [[2, 1, 4, 1], [10, 1, 4, 1], [1, 2, 6, 1], [9, 2, 6, 1], [0, 3, 16, 5], [1, 8, 14, 2], [3, 10, 10, 2], [5, 12, 6, 2], [7, 14, 2, 1]].forEach(([a, b, w, h]) => { for (let y = b; y < b + h; y++) for (let x = a; x < a + w; x++) P(x, y, 'r'); }); P(3, 3, 'w'); P(4, 3, 'w'); P(3, 4, 'w'); P(2, 4, 'p'); P(4, 4, 'p'); }),
+  dup: grid(['................', '................', '..kkkkkkkk......', '..k......k......', '..k......k......', '..k...kkkkkkkk..', '..k...k......k..', '..k...k......k..', '..kkkkk......k..', '......k......k..', '......k......k..', '......kkkkkkkk..', '................', '................', '................', '................']),
+  del: grid(['................', '................', '..kk.......kk...', '...kk.....kk....', '....kk...kk.....', '.....kk.kk......', '......kkk.......', '.....kk.kk......', '....kk...kk.....', '...kk.....kk....', '..kk.......kk...', '................', '................', '................', '................', '................'])
+};
+/* 11/15 도장: 처음 그림판이 휑하지 않게, 콕 누르면 찍히는 도트 도장 */
+const STAMP = [
+  grid(['..kk.....kk.....', '.kwpk...kwpk....', '.kwpk...kwpk....', '.kwpk...kwpk....', '.kwwk...kwwk....', 'kkwwkkkkkwwkk...', 'kwwwwwwwwwwwwk..', 'kwwwwwwwwwwwwk..', 'kwwkwwwwwwkwwk..', 'kwwkwwwwwwkwwk..', 'kpwwwwkkwwwwpk..', 'kwwwwwwwwwwwwk..', '.kwwwwwwwwwwk...', '..kkkkkkkkkk....', '................', '................'].map(r => '.' + r.slice(0, 15))),
+  grid(['................', '.kk.........kk..', '.kpk.......kpk..', '.kppk.....kppk..', '.kwwwkkkkkwwwk..', 'kwwwwwwwwwwwwwk.', 'kwwwwwwwwwwwwwk.', 'kwwkwwwwwwwkwwk.', 'kwwkwwwwwwwkwwk.', 'kpwwwwwrwwwwwpk.', 'kwwwwwkwkwwwwwk.', '.kwwwwwwwwwwwk..', '..kkkkkkkkkkk...', '................', '................', '................']),
+  null,
+  pix(16, 16, ({ S }) => { const P = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 3.2 : 7.4; P.push([8 + r * Math.cos(a), 8.6 + r * Math.sin(a)]); } S((x, y) => inPoly(P, x, y), 'y', 'o'); }),
+  pix(16, 16, ({ S }) => { const pet = (x, y) => [0, 1, 2, 3, 4].some(i => { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; return (x - 8 - 4 * Math.cos(a)) ** 2 + (y - 8 - 4 * Math.sin(a)) ** 2 <= 9.5; }); S(pet, 'p', 'r'); S((x, y) => (x - 8) ** 2 + (y - 8) ** 2 <= 5, 'y', 'o'); }),
+  pix(16, 16, ({ S }) => S((x, y) => (x - 5) ** 2 + (y - 9) ** 2 <= 12 || (x - 9) ** 2 + (y - 7) ** 2 <= 16 || (x - 12) ** 2 + (y - 10) ** 2 <= 9 || (y > 9 && y < 12.5 && x > 3 && x < 14), 'w', 'l')),
+];
+STAMP[2] = ICON.heart; ICON.stamp = STAMP[0];
+const stampImg = STAMP.map(u => { const im = new Image(); im.src = u; return im; });
+[['appIco', 'app'], ['taskIco', 'app'], ['goIco', 'heart'], ['iMin', 'min'], ['iMax', 'max'], ['iX', 'x'], ['iUndo', 'undo'], ['iRedo', 'redo']].forEach(([id, k]) => { $(id).src = ICON[k]; });
+document.querySelectorAll('#pkX img').forEach(i => { i.src = ICON.x; });
+const TITLE = 'SLIME ' + T('그림판'); /* 11/15 심사 검토: 다른 회사 프로그램 제목을 그대로 쓰지 않아요 */ $('ttl').textContent = TITLE; $('taskT').textContent = T('그림판');
+
+/* 저장해 둔 고른 것들(도구·굵기·색·칸 색) */
+const PAL0 = ['#2b1d2e', '#8c7a88', '#9b2f63', '#c98a3a', '#5e9e6e', '#4b9a9e', '#4a5fa8', '#7b4fa0', '#b8577f', '#a0603e', '#e0468f', '#ff5f7e', '#ff9a3d', '#6e1f3f',
+  '#ffffff', '#d8cdd6', '#f2a7c4', '#ffe27a', '#a8e0b0', '#a6e3e3', '#a9c4f5', '#cdb6f0', '#f7c6dc', '#f3d1a2', '#ff8fc8', '#ffc2cf', '#ffd2a8', '#fde7f1'];
+const VALS = { stamp: [0, 1, 2, 3, 4, 5], pencil: [2, 4, 7], brush: [5, 9, 14, 22], eraser: [8, 14, 24, 40], spray: [12, 22, 34], line: [2, 4, 6, 9, 13], fill: [0, 1, 2], zoom: [1, 2, 4, 6], font: [18, 28, 40, 56] };
+let optI = { stamp: 0, pencil: 1, brush: 1, eraser: 1, spray: 1, line: 1, fill: 0, zoom: 1, font: 1 }, PAL = PAL0.slice();
+try { const p = JSON.parse(localStorage.getItem(PREF) || 'null'); if (p) { if (p.o) for (const k in optI) if (p.o[k] >= 0 && p.o[k] < VALS[k].length) optI[k] = p.o[k]; if (Array.isArray(p.pal) && p.pal.length === 28) PAL = p.pal; if (p.fg) color = p.fg; if (p.bg) bgc = p.bg; if (typeof p.grid === 'boolean') gridOn = p.grid; if (p.pa) photoA = p.pa; } } catch (e) {}
+function savePrefs() { try { localStorage.setItem(PREF, JSON.stringify({ o: optI, pal: PAL, fg: color, bg: bgc, grid: gridOn, pa: photoA })); } catch (e) {} }
+const val = k => VALS[k][optI[k]];
+
+/* 도구 상자 */
+const TOOLS = [['fsel', '자유형 선택'], ['rsel', '선택'], ['eraser', '지우개'], ['fill', '색 채우기'], ['pick', '색 고르기'], ['mag', '돋보기'], ['pencil', '연필'], ['brush', '브러시'],
+  ['spray', '에어브러시'], ['text', '텍스트'], ['line', '직선'], ['curve', '곡선'], ['rect', '사각형'], ['stamp', '도장'], ['ellipse', '타원'], ['rrect', '둥근 사각형']];
+const TIP = { stamp: '종이를 콕 누르면 찍혀요', fsel: '끌어서 고르고, 안을 끌어 옮기세요', rsel: '끌어서 고르고, 안을 끌어 옮기세요', fill: '선이 이어진 칸을 눌러 주세요', mag: '누르면 확대, 한 번 더 누르면 원래대로', text: '글자를 넣을 곳을 누르세요', poly: '점을 눌러 잇고, 첫 점을 누르면 닫혀요' };
+const WELL = { stamp: 'stamp', pencil: 'pencil', brush: 'brush', eraser: 'eraser', spray: 'spray', line: 'line', curve: 'line', rect: 'fill', ellipse: 'fill', rrect: 'fill', poly: 'fill', mag: 'zoom', text: 'font', fsel: 'sel', rsel: 'sel' };
+TOOLS.forEach(([k, name]) => { const b = document.createElement('button'); b.className = 'tool'; b.id = 't_' + k; b.title = T(name); b.setAttribute('aria-label', T(name)); b.innerHTML = '<img class="px" alt="">'; b.firstChild.src = ICON[k]; b.onclick = () => setTool(k); $('tools').appendChild(b); });
+function setTool(t) {
+  if (t !== tool) finishPending();
+  if (tool !== 'pick' && tool !== t) lastDraw = tool;
+  tool = t; document.querySelectorAll('.tool').forEach(b => b.classList.toggle('on', b.id === 't_' + t));
+  cv.style.cursor = t === 'fill' ? 'cell' : t === 'mag' ? 'zoom-in' : t === 'text' ? 'text' : 'crosshair';
+  const nm = (TOOLS.find(x => x[0] === t) || [])[1]; stickyMsg = ''; status(TIP[t] ? T(nm) + ' — ' + T(TIP[t]) : nm, 5000);
+  drawWell(); redraw();
+}
+function drawWell() {
+  const el = $('well'), k = WELL[tool]; el.innerHTML = ''; el.classList.toggle('st', k === 'stamp'); if (!k) return;
+  if (k === 'sel') { [['dup', '복사해서 붙이기', dupSel], ['del', '선택 지우기', delSel]].forEach(([ic, nm, fn]) => { const b = document.createElement('button'); b.className = 'op'; b.title = T(nm); b.setAttribute('aria-label', T(nm)); b.innerHTML = '<img class="px" alt="">'; b.firstChild.src = ICON[ic]; b.onclick = fn; el.appendChild(b); }); return; }
+  VALS[k].forEach((v, i) => {
+    const b = document.createElement('button'); b.className = 'op' + (i === optI[k] ? ' on' : ''); let h = '';
+    if (k === 'pencil' || k === 'eraser') { const s = Math.max(2, Math.round(v * (k === 'eraser' ? .3 : 1.2))); h = `<i class="sq" style="width:${s}px;height:${s}px"></i>`; }
+    else if (k === 'brush') { const s = Math.max(3, Math.round(v * .55)); h = `<i class="dot" style="width:${s}px;height:${s}px"></i>`; }
+    else if (k === 'line') h = `<i class="bar" style="height:${Math.max(1, Math.round(v / 2.2))}px"></i>`;
+    else if (k === 'spray') { const s = [10, 14, 18][i]; h = `<i class="dot" style="width:${s}px;height:${s}px;background:radial-gradient(circle,currentColor 1px,transparent 1.4px) 0 0/3px 3px;-webkit-mask:radial-gradient(circle,#000 60%,transparent 62%);mask:radial-gradient(circle,#000 60%,transparent 62%);color:${i === optI[k] ? '#fff' : 'var(--ink)'};background-color:transparent"></i>`; }
+    else if (k === 'fill') h = `<span class="fm f${v}"></span>`;
+    else if (k === 'zoom') h = `<b>${v}x</b>`;
+    else if (k === 'stamp') h = `<img class="px" src="${STAMP[v]}" style="width:20px;height:20px" alt="">`;
+    else if (k === 'font') h = `<b style="font-size:${[10, 12, 15, 18][i]}px">${window.I18N && I18N.lang !== 'ko' ? 'A' : '가'}</b>`;
+    b.innerHTML = h; b.onclick = () => { optI[k] = i; savePrefs(); drawWell(); if (k === 'zoom' && view.z > 1) setZoom(v); }; el.appendChild(b);
+  });
+}
+
+/* 색 상자: 누르면 그리는 색, 꾹 누르면 바탕색, 두 번 누르면 그 칸 색 바꾸기 */
+function updCur() { $('fgSw').style.background = color; $('bgSw').style.background = bgc; }
+function pickFg(h) { color = h; if (tool === 'eraser' || tool === 'pick') setTool(lastDraw === 'eraser' || lastDraw === 'pick' ? 'pencil' : lastDraw); updCur(); savePrefs(); }
+function drawPal() {
+  const el = $('pal'); el.innerHTML = '';
+  PAL.forEach((h, i) => {
+    const b = document.createElement('button'); b.className = 'sw'; b.style.background = h; b.setAttribute('aria-label', h);
+    let lt = 0, long = false;
+    b.addEventListener('pointerdown', e => { long = false; clearTimeout(lt); lt = setTimeout(() => { long = true; bgc = h; updCur(); savePrefs(); status('', 0); }, 450); });
+    const stop = () => clearTimeout(lt); b.addEventListener('pointerleave', stop); b.addEventListener('pointercancel', stop);
+    b.addEventListener('pointerup', () => { stop(); if (long) return; const now = performance.now(); if (drawPal.last && drawPal.last.i === i && now - drawPal.last.t < 330) { drawPal.last = null; editSwatch(i); return; } drawPal.last = { i, t: now }; pickFg(h); });
+    b.addEventListener('contextmenu', e => e.preventDefault());
+    el.appendChild(b);
+  });
+}
+function editSwatch(i) { try { SlimeColorPick.open({ hex: PAL[i], onPick: h => { PAL[i] = h; drawPal(); pickFg(h); } }); } catch (e) {} }
+$('fgSw').onclick = () => { try { SlimeColorPick.open({ hex: color, onPick: h => pickFg(h) }); } catch (e) {} };
+$('bgSw').onclick = () => { try { SlimeColorPick.open({ hex: bgc, onPick: h => { bgc = h; updCur(); savePrefs(); } }); } catch (e) {} };
+function swapColors() { const t = color; color = bgc; bgc = t; updCur(); savePrefs(); }
+
+/* 작업판 보기(확대·이동) */
+const view = { z: 1, x: 5, y: 5 }; let base = 300;
+function layoutView() { const W = work.clientWidth, H = work.clientHeight; base = Math.max(80, Math.floor(Math.min(W, H) - 10)); applyView(); }
+function applyView() {
+  const W = work.clientWidth, H = work.clientHeight, s = base * view.z, M = 5;
+  if (s + 2 * M <= W) view.x = view.z === 1 && W - s > 60 ? Math.round((W - s) / 2) : M; else view.x = Math.min(M, Math.max(W - s - M, view.x));
+  if (s + 2 * M <= H) view.y = view.z === 1 && H - s > 60 ? Math.round((H - s) / 2) : M; else view.y = Math.min(M, Math.max(H - s - M, view.y));
+  wrap.style.left = Math.round(view.x) + 'px'; wrap.style.top = Math.round(view.y) + 'px'; wrap.style.width = wrap.style.height = Math.round(s) + 'px';
+  wrap.classList.toggle('px', view.z >= 2); wrap.classList.toggle('grid', gridOn);
+  $('grid').style.backgroundSize = (s / N * 16) + 'px ' + (s / N * 16) + 'px';
+  const hs = 5; [['hR', s, s / 2 - hs / 2], ['hB', s / 2 - hs / 2, s], ['hC', s, s]].forEach(([id, l, t]) => { const e = $(id); e.style.left = (l) + 'px'; e.style.top = (t) + 'px'; });
+}
+function setZoom(z, at) {
+  const W = work.clientWidth, H = work.clientHeight, s0 = base * view.z; at = at || [((W / 2 - view.x) / s0) * N, ((H / 2 - view.y) / s0) * N];
+  view.z = Math.max(1, Math.min(8, z)); const s = base * view.z; view.x = W / 2 - at[0] / N * s; view.y = H / 2 - at[1] / N * s; applyView();
+  status((Math.round(view.z * 100)) + '%', 1500);
+}
+new ResizeObserver(layoutView).observe(work); addEventListener('resize', layoutView);
+
+/* 그리기 판: 흰 바탕 위에 사진(옅게) → 칠 → 선 → 떠 있는 선택 → 미리보기 */
+function redraw() {
+  g.clearRect(0, 0, N, N); g.fillStyle = '#fff'; g.fillRect(0, 0, N, N);
+  if (photo) { const k = Math.min(N / photo.width, N / photo.height), w = photo.width * k, h = photo.height * k; g.globalAlpha = photoA / 100; g.drawImage(photo, (N - w) / 2, (N - h) / 2, w, h); g.globalAlpha = 1; }
+  g.drawImage(fil, 0, 0); g.drawImage(ink, 0, 0); if (PM) g.drawImage(guide, 0, 0);
+  if (sel && sel.lifted) { g.drawImage(sel.cf, sel.x + sel.dx, sel.y + sel.dy); g.drawImage(sel.ci, sel.x + sel.dx, sel.y + sel.dy); }
+  drawPreview(g);
+}
+const snapNow = () => ({ i: ig.getImageData(0, 0, N, N), f: fg.getImageData(0, 0, N, N) });
+const restore = s => { ig.putImageData(s.i, 0, 0); fg.putImageData(s.f, 0, 0); };
+function updUR() { $('bUndo').disabled = !undo.length && !curve && !poly && !sel; $('bRedo').disabled = !redo.length; }
+function pushUndo() { undo.push(snapNow()); if (undo.length > 14) undo.shift(); redo.length = 0; updUR(); }
+function doUndo() {
+  if (act) return;
+  if (curve || poly) { curve = poly = null; stickyMsg = ''; status(''); redraw(); updUR(); return; }
+  if (sel && !sel.lifted) { sel = null; redraw(); updUR(); return; }
+  sel = null; const s = undo.pop(); if (!s) { redraw(); updUR(); return; } redo.push(snapNow()); restore(s); redraw(); updUR(); saveDraftSoon();
+}
+function doRedo() { if (act) return; finishPending(); const s = redo.pop(); if (!s) return; undo.push(snapNow()); restore(s); redraw(); updUR(); saveDraftSoon(); }
+$('bUndo').onclick = doUndo; $('bRedo').onclick = doRedo;
+
+/* 붓질 */
+function pxLine(c, a, b, w, col, erase) {
+  c.globalCompositeOperation = erase ? 'destination-out' : 'source-over'; c.fillStyle = col; const h = Math.floor(w / 2);
+  let x0 = Math.round(a[0]), y0 = Math.round(a[1]); const x1 = Math.round(b[0]), y1 = Math.round(b[1]), dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1, dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1; let e = dx + dy;
+  for (let n = 0; n < 4000; n++) { c.fillRect(x0 - h, y0 - h, w, w); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } }
+  c.globalCompositeOperation = 'source-over';
+}
+function strokeTo(c, a, b, w, col) { c.strokeStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }
+function sprayAt(p) { const r = val('spray'), n = Math.max(4, Math.round(r * .35)); ig.fillStyle = color; for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * r; ig.fillRect(Math.round(p[0] + Math.cos(a) * d), Math.round(p[1] + Math.sin(a) * d), 2, 2); } }
+function sprayLoop() { if (!act || act.t !== 'spray') return; sprayAt(act.p); redraw(); requestAnimationFrame(sprayLoop); }
+
+/* 도형 */
+function shapePath(c, t, a, b, pts) {
+  c.beginPath();
+  if (t === 'poly') { pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); return; }
+  const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]), w = Math.abs(b[0] - a[0]), h = Math.abs(b[1] - a[1]);
+  if (t === 'rect') c.rect(x, y, w, h);
+  else if (t === 'ellipse') c.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+  else { const r = Math.min(w, h, 160) * .2; c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+}
+function drawShape(c, t, a, b, pts) {
+  const m = val('fill'); c.save(); c.lineWidth = val('line'); c.strokeStyle = color; c.lineJoin = t === 'rect' ? 'miter' : 'round';
+  shapePath(c, t, a, b, pts); if (m === 1) { c.fillStyle = bgc; c.fill(); } if (m === 2) { c.fillStyle = color; c.fill(); } else c.stroke(); c.restore();
+}
+const quadCtl = (a, b, c) => [2 * c[0] - (a[0] + b[0]) / 2, 2 * c[1] - (a[1] + b[1]) / 2];
+function drawLine(c, a, b, ctl) { c.save(); c.lineWidth = val('line'); c.strokeStyle = color; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(a[0], a[1]); if (ctl) c.quadraticCurveTo(ctl[0], ctl[1], b[0], b[1]); else c.lineTo(b[0], b[1]); c.stroke(); c.restore(); }
+function ants(c, fn) { c.save(); c.lineWidth = Math.max(1.2, N / (base * view.z) * 1.2); c.setLineDash([6, 4]); c.strokeStyle = '#2b1d2e'; fn(); c.stroke(); c.lineDashOffset = 5; c.strokeStyle = '#fff'; fn(); c.stroke(); c.restore(); }
+function drawPreview(c) {
+  if (act) {
+    const t = act.t;
+    if (t === 'line') drawLine(c, act.a, act.b);
+    else if (t === 'rect' || t === 'ellipse' || t === 'rrect') drawShape(c, t, act.a, act.b);
+    else if (t === 'curve1' || t === 'poly1') drawLine(c, act.a, act.b);
+    else if (t === 'bend') drawLine(c, curve.a, curve.b, quadCtl(curve.a, curve.b, act.c));
+    else if (t === 'polyN') { polyPreview(c); drawLine(c, poly.pts[poly.pts.length - 1], act.b); }
+    else if (t === 'selnew') ants(c, () => { c.beginPath(); if (tool === 'fsel') act.pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); else c.rect(Math.min(act.a[0], act.b[0]), Math.min(act.a[1], act.b[1]), Math.abs(act.b[0] - act.a[0]), Math.abs(act.b[1] - act.a[1])); });
+  }
+  if (curve && !(act && act.t === 'bend')) drawLine(c, curve.a, curve.b);
+  if (poly && !(act && act.t === 'polyN')) polyPreview(c);
+  if (sel) ants(c, () => { c.beginPath(); const ox = sel.dx, oy = sel.dy; if (sel.path) sel.path.forEach((p, i) => i ? c.lineTo(p[0] + ox, p[1] + oy) : c.moveTo(p[0] + ox, p[1] + oy)), c.closePath(); else c.rect(sel.x + ox + .5, sel.y + oy + .5, sel.w - 1, sel.h - 1); });
+}
+function polyPreview(c) { c.save(); c.lineWidth = val('line'); c.strokeStyle = color; c.lineCap = c.lineJoin = 'round'; c.beginPath(); poly.pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); c.fillStyle = '#c4508a'; const r = 7 * N / (base * view.z); c.fillRect(poly.pts[0][0] - r / 2, poly.pts[0][1] - r / 2, r, r); c.restore(); }
+function closePoly() { if (!poly) return; const pts = poly.pts; poly = null; stickyMsg = ''; status(''); if (pts.length >= 3) { pushUndo(); drawShape(ig, 'poly', null, null, pts); } else if (pts.length === 2) { pushUndo(); drawLine(ig, pts[0], pts[1]); } saveDraftSoon(); redraw(); updUR(); }
+
+/* 선택: 끌어서 고르고, 안을 끌면 떼어서 옮겨요 */
+function grab(s, cut) {
+  const ci = document.createElement('canvas'), cf = document.createElement('canvas'); ci.width = cf.width = s.w; ci.height = cf.height = s.h;
+  const clip = (c, ox, oy) => { if (!s.path) return; c.beginPath(); s.path.forEach((p, i) => i ? c.lineTo(p[0] - ox, p[1] - oy) : c.moveTo(p[0] - ox, p[1] - oy)); c.closePath(); c.clip(); };
+  [[ci, ink], [cf, fil]].forEach(([d, src]) => { const x = d.getContext('2d'); x.save(); clip(x, s.x, s.y); x.drawImage(src, s.x, s.y, s.w, s.h, 0, 0, s.w, s.h); x.restore(); });
+  if (cut) [ig, fg].forEach(x => { x.save(); clip(x, 0, 0); x.clearRect(s.x, s.y, s.w, s.h); x.restore(); });
+  s.ci = ci; s.cf = cf; s.lifted = true;
+}
+function stamp(s) { ig.drawImage(s.ci, s.x + s.dx, s.y + s.dy); fg.drawImage(s.cf, s.x + s.dx, s.y + s.dy); }
+function commitSel() { if (!sel) return; if (sel.lifted) { stamp(sel); saveDraftSoon(); } sel = null; redraw(); updUR(); }
+const inSel = p => sel && (sel.path ? inPoly(sel.path.map(q => [q[0] + sel.dx, q[1] + sel.dy]), p[0], p[1]) || inBox(p) && sel.w * sel.h < 900 : inBox(p));
+const inBox = p => p[0] >= sel.x + sel.dx && p[0] <= sel.x + sel.dx + sel.w && p[1] >= sel.y + sel.dy && p[1] <= sel.y + sel.dy + sel.h;
+function dupSel() { if (!sel) { hint('끌어서 고르고, 안을 끌어 옮기세요'); return; } pushUndo(); if (!sel.lifted) grab(sel, false); stamp(sel); sel.dx += 16; sel.dy += 16; saveDraftSoon(); redraw(); updUR(); }
+function delSel() { if (!sel) { hint('끌어서 고르고, 안을 끌어 옮기세요'); return; } if (!sel.lifted) { pushUndo(); grab(sel, true); } sel = null; saveDraftSoon(); redraw(); updUR(); }
+function selectAll() { finishPending(); if (tool !== 'rsel') setTool('rsel'); sel = { x: 0, y: 0, w: N, h: N, dx: 0, dy: 0, lifted: false }; redraw(); updUR(); }
+function finishPending() {
+  if (act) act = null;
+  if (curve) { const c = curve; curve = null; pushUndo(); drawLine(ig, c.a, c.b); saveDraftSoon(); }
+  if (poly) closePoly();
+  commitSel(); stickyMsg = '';
+}
+
+/* 칠하기 통: 선(잉크)을 벽으로 보고, 눌린 칸을 색으로 채워요. 2칸쯤 벌어진 틈은 막아 주고, 칠한 색은 선 밑으로 살짝 들어가서 하얀 테두리가 안 남아요 */
+/* 11/28 검토: 아이 손가락으로도 작은 칸(스프링클·볼)을 칠할 수 있게 — 누른 곳 가까이(손가락 반지름 안)에 더 작은 칸이 있으면 그 칸을 칠해요 */
+const patInfo = new Map();
+function patRegions(pt, side) {
+  const key = pt.id + ':' + side; if (patInfo.has(key)) return patInfo.get(key);
+  const out = {}, H = PaperDIY.hitRegion, st = 2;
+  for (let y = 0; y < pt.H; y += st) for (let x = 0; x < pt.W; x += st) { const r = H(pt, side, x, y); if (!r) continue; const o = out[r] || (out[r] = { n: 0, best: null, k: -1 }); o.n++;
+    let k = 0; for (const [dx, dy] of [[-4, 0], [4, 0], [0, -4], [0, 4], [-3, -3], [3, 3], [3, -3], [-3, 3]]) if (H(pt, side, x + dx, y + dy) === r) k++;
+    if (k > o.k) { o.k = k; o.best = [x, y]; } }
+  patInfo.set(key, out); return out;
+}
+function patSnap(p) {
+  try {
+    const pt = PM.pat, b = PaperDIY.paintBox(pt), back = PM.side === 'back', rect = cv.getBoundingClientRect();
+    const toU = q => { const ux = (q[0] - b.x) / b.s, uy = (q[1] - b.y) / b.s; return [back ? pt.W - ux : ux, uy]; }, toC = u => [b.x + (back ? pt.W - u[0] : u[0]) * b.s, b.y + u[1] * b.s];
+    const info = patRegions(pt, PM.side), u = toU(p), r0 = PaperDIY.hitRegion(pt, PM.side, u[0], u[1]), a0 = r0 && info[r0] ? info[r0].n : 1e9;
+    const R = 14 * (N / Math.max(1, rect.width)) / b.s; let best = null, bn = a0 * .5;
+    for (const f of [.5, 1]) for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2, x = u[0] + Math.cos(a) * R * f, y = u[1] + Math.sin(a) * R * f, r = PaperDIY.hitRegion(pt, PM.side, x, y); if (r && r !== r0 && info[r] && info[r].n < bn) { bn = info[r].n; best = r; } }
+    if (best && info[best].best) return toC(info[best].best);
+  } catch (e) {}
+  return p;
+}
+function floodFill(p) {
+  let x = Math.round(p[0]), y = Math.round(p[1]); if (x < 0 || y < 0 || x >= N || y >= N) return;
+  const id = ig.getImageData(0, 0, N, N).data, wall = new Uint8Array(N * N);
+  const wd = PM ? wg.getImageData(0, 0, N, N).data : null; for (let i = 0; i < N * N; i++) wall[i] = id[i * 4 + 3] >= 56 || (wd && wd[i * 4 + 3] >= 56) ? 1 : 0;
+  const dil = (src, r) => { let a = src; for (let k = 0; k < r; k++) { const b = a.slice(); for (let yy = 0; yy < N; yy++) for (let xx = 0; xx < N; xx++) { const i = yy * N + xx; if (a[i]) continue; if ((xx > 0 && a[i - 1]) || (xx < N - 1 && a[i + 1]) || (yy > 0 && a[i - N]) || (yy < N - 1 && a[i + N])) b[i] = 1; } a = b; } return a; };
+  const W = dil(wall, 2);
+  if (W[y * N + x]) { /* 선 위를 눌렀으면 가까운 빈 곳으로 */ let f = false; for (let r = 1; r <= 8 && !f; r++) for (let dy = -r; dy <= r && !f; dy++) for (let dx = -r; dx <= r; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < N && yy < N && !W[yy * N + xx]) { x = xx; y = yy; f = true; break; } } if (!f) { hint('선이 이어진 칸을 눌러 주세요'); return; } }
+  const R = new Uint8Array(N * N), st = [y * N + x]; R[y * N + x] = 1; let touch = false, cnt = 0;
+  while (st.length) { const i = st.pop(); cnt++; const xx = i % N, yy = (i / N) | 0; if (xx === 0 || yy === 0 || xx === N - 1 || yy === N - 1) touch = true;
+    if (xx > 0 && !R[i - 1] && !W[i - 1]) { R[i - 1] = 1; st.push(i - 1); } if (xx < N - 1 && !R[i + 1] && !W[i + 1]) { R[i + 1] = 1; st.push(i + 1); }
+    if (yy > 0 && !R[i - N] && !W[i - N]) { R[i - N] = 1; st.push(i - N); } if (yy < N - 1 && !R[i + N] && !W[i + N]) { R[i + N] = 1; st.push(i + N); } }
+  if (touch) { hint('칸이 덜 닫혔어요. 선을 이어 주세요'); return; }
+  pushUndo(); const RR = dil(R, 3), fd = fg.getImageData(0, 0, N, N), d = fd.data, c = hexRgb(color);
+  for (let i = 0; i < N * N; i++) if (RR[i]) { d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255; }
+  fg.putImageData(fd, 0, 0); redraw(); saveDraftSoon();
+}
+const hexRgb = h => { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); const n = parseInt(h, 16) || 0; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+
+/* 큰 사진(48MP 등)을 통째로 풀면 아이폰 웹뷰가 메모리 때문에 꺼질 수 있어서, 커스텀 스퀴시와 같은 방법으로 처음부터 줄여서 풀어요 */
+let bmpRsz = null;
+function canBmpResize() { if (!bmpRsz) bmpRsz = new Promise(res => { try { if (typeof createImageBitmap !== 'function') { res(false); return; } const c = document.createElement('canvas'); c.width = c.height = 8; createImageBitmap(c, { resizeWidth: 2, resizeHeight: 2, resizeQuality: 'high' }).then(b => { const ok = b.width === 2 && b.height === 2; try { b.close(); } catch (e) {} res(ok); }, () => res(false)); } catch (e) { res(false); } }); return bmpRsz; }
+function imgDims(f){return f.slice(0,262144).arrayBuffer().then(b=>{const u=new Uint8Array(b),n=u.length,be16=i=>u[i]<<8|u[i+1],be32=i=>(u[i]<<24|u[i+1]<<16|u[i+2]<<8|u[i+3])>>>0,le16=i=>u[i]|u[i+1]<<8,le24=i=>u[i]|u[i+1]<<8|u[i+2]<<16;
+ if(n>24&&u[0]===0x89&&u[1]===0x50)return[be32(16),be32(20)];
+ if(n>10&&u[0]===0x47&&u[1]===0x49)return[le16(6),le16(8)];
+ if(n>30&&u[0]===0x52&&u[8]===0x57){const t=String.fromCharCode(u[12],u[13],u[14],u[15]);if(t==='VP8X')return[le24(24)+1,le24(27)+1];if(t==='VP8 ')return[le16(26)&0x3fff,le16(28)&0x3fff];if(t==='VP8L')return[1+((u[22]<<8|u[21])&0x3fff),1+(((u[24]&0xf)<<10)|u[23]<<2|(u[22]&0xc0)>>6)];}
+ if(n>4&&u[0]===0xff&&u[1]===0xd8){let i=2;while(i+9<n){if(u[i]!==0xff){i++;continue;}const m=u[i+1];if(m>=0xc0&&m<=0xcf&&m!==0xc4&&m!==0xc8&&m!==0xcc)return[be16(i+7),be16(i+5)];if(m===0xd8||m===0x01||(m>=0xd0&&m<=0xd7)){i+=2;continue;}i+=2+be16(i+2);}}
+ return null;}).catch(()=>null);}
+function loadPhotoSmall(f,max,ok,bad){ /* 큰 사진도 메모리를 넘지 않게: 먼저 머리말에서 가로·세로를 읽고, 줄여서 풀 수 있으면 가로·세로를 둘 다 정해 줄여서 풀어요. 못 줄이는 폰(iOS 15)은 1600만 화소가 넘으면 안내만 해요 */
+ const viaImg=(w,h)=>{if(w&&h?w*h>16e6:f.size>8*1024*1024){bad();return;}let url;try{url=URL.createObjectURL(f);}catch(e){bad();return;}const im=new Image();im.onload=()=>{try{URL.revokeObjectURL(url);}catch(e){}try{ok(im,im.naturalWidth,im.naturalHeight);}catch(e){bad();}im.onload=im.onerror=null;im.src='';};im.onerror=()=>{try{URL.revokeObjectURL(url);}catch(e){}bad();};im.src=url;};
+ imgDims(f).then(d=>{const w=d&&d[0],h=d&&d[1];if(!(w>0&&h>0)){viaImg(0,0);return;}
+  canBmpResize().then(can=>{if(!can){viaImg(w,h);return;}const k=Math.min(1,max/Math.max(w,h)),rw=Math.max(1,Math.round(w*k)),rh=Math.max(1,Math.round(h*k));
+   createImageBitmap(f,{resizeWidth:rw,resizeHeight:rh,resizeQuality:'high'}).then(b=>{try{ok(b,b.width,b.height);}catch(e){bad();}try{b.close();}catch(e){}},()=>viaImg(w,h));},()=>viaImg(w,h));});}
+
+const fileIn = $('file');
+function openPhoto() { fileIn.value = ''; try { fileIn.click(); } catch (e) {} }
+fileIn.addEventListener('change', () => {
+  const f = fileIn.files && fileIn.files[0]; if (!f) return;
+  loadPhotoSmall(f, 1024, (im, w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); photo = c; redraw(); }, () => hint('사진을 불러오지 못했어요'));
+});
+function clearAll(keepPhoto) { finishPending(); pushUndo(); ig.clearRect(0, 0, N, N); fg.clearRect(0, 0, N, N); if (!keepPhoto) photo = null; redraw(); saveDraftSoon(); }
+
+/* 옛날 창 모양 대화 상자 */
+function dialog(o) {
+  const dim = document.createElement('div'); dim.className = 'dim'; const box = document.createElement('div'); box.className = 'dlg'; box.setAttribute('role', 'dialog');
+  box.innerHTML = '<div class="ttl"><span></span><button class="tb x" aria-label="close"><img class="px" alt=""></button></div><div class="dbody"></div><div class="dbtns"></div>';
+  box.querySelector('.ttl span').textContent = o.title; box.querySelector('.ttl img').src = ICON.x;
+  const body = box.querySelector('.dbody'); if (typeof o.body === 'string') body.innerHTML = o.body; else if (o.body) body.appendChild(o.body);
+  const close = () => { dim.remove(); if (o.onClose) o.onClose(); };
+  box.querySelector('.ttl .x').onclick = close;
+  (o.buttons || []).forEach(bt => { const b = document.createElement('button'); b.className = 'btn' + (bt.def ? ' def' : ''); b.textContent = bt.t; b.onclick = () => { dim.remove(); if (bt.fn) bt.fn(); }; box.querySelector('.dbtns').appendChild(b); });
+  dim.addEventListener('pointerdown', e => { if (e.target === dim) close(); });
+  dim.appendChild(box); document.body.appendChild(dim); return { close, box };
+}
+/* 예시 그림: 큰 하트 위에 토끼·별·꽃 도장 — 이대로 스퀴시로 만들어 봐도 돼요 */
+function exampleArt() { pushUndo(); ig.imageSmoothingEnabled = false; const D = (i, x, y, z) => ig.drawImage(stampImg[i], x - z / 2, y - z / 2, z, z);
+  D(2, 256, 262, 384); D(0, 256, 250, 176); D(3, 104, 96, 80); D(4, 412, 100, 88); D(5, 400, 430, 96); D(3, 120, 420, 64); saveDraftSoon(); redraw(); updUR(); status('다 그리면 [스퀴시로 만들기]를 눌러요', 4000); }
+function askNew() { clearAll(false); } /* 11/19 사용자: 묻지 않고 한 번에(되돌리기로 살릴 수 있어요) */
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function photoDlg() {
+  const w = document.createElement('div'); w.innerHTML = '<p>' + esc(T('사진 진하기')) + '</p><input type="range" min="10" max="90">'; const r = w.querySelector('input'); r.value = photoA;
+  r.addEventListener('input', () => { photoA = +r.value; redraw(); }); dialog({ title: T('사진 진하기'), body: w, buttons: [{ t: T('확인'), def: 1, fn: savePrefs }], onClose: savePrefs });
+}
+function textAt(p) {
+  const w = document.createElement('div'); w.innerHTML = '<input class="field" maxlength="40" enterkeyhint="done">'; const inp = w.querySelector('input');
+  const go = () => { const s = inp.value.trim(); d.close(); if (!s) return; const fs = val('font'), f = `700 ${fs}px Galmuri11, system-ui, sans-serif`;
+    const put = () => { pushUndo(); ig.save(); ig.font = f; ig.fillStyle = color; ig.textBaseline = 'top'; ig.fillText(s, p[0], p[1]); ig.restore(); redraw(); saveDraftSoon(); };
+    try { document.fonts.load(f, s).then(put, put); } catch (e) { put(); } };
+  const d = dialog({ title: T('글자 넣기'), body: w, buttons: [{ t: T('확인'), def: 1, fn: () => {} }, { t: T('취소') }] });
+  const ok = d.box.querySelector('.btn.def'); ok.onclick = go; inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+  setTimeout(() => { try { inp.focus(); } catch (e) {} }, 60);
+}
+function helpDlg() {
+  dialog({ title: T('도움말 항목'), body: ['왼쪽 도구를 고르고 하얀 종이에 그려요', '아래 색을 누르면 그리는 색, 꾹 누르면 바탕색이에요', '두 번 누르면 이 칸 색을 바꿔요', '두 손가락으로 벌리면 확대, 끌면 옮겨져요', '다 그리면 [스퀴시로 만들기]를 눌러요'].map(s => '<p>• ' + esc(T(s)) + '</p>').join(''), buttons: [{ t: T('확인'), def: 1 }] });
+}
+function aboutDlg() { const d = dialog({ title: T('그림판 정보'), body: '<div class="about"><img class="px" alt=""><div><p>SLIME LAB ' + esc(T('그림판')) + '</p><p>' + esc(T('버전')) + ' 2.0</p></div></div>', buttons: [{ t: T('확인'), def: 1 }] }); d.box.querySelector('.about img').src = ICON.app; }
+
+/* 그림 저장·공유: 보이는 그대로(흰 바탕+사진+그림) 한 장 */
+async function saveShare() {
+  finishPending(); redraw(); const url = cv.toDataURL('image/png'), b64 = url.split(',')[1], name = 'slime-paint-' + Date.now() + '.png';
+  try { const C = window.Capacitor || (P0 && P0.Capacitor), Pl = C && C.Plugins; if (C && C.isNativePlatform && C.isNativePlatform() && Pl && Pl.Filesystem && Pl.Share) { const f = await Pl.Filesystem.writeFile({ path: name, data: b64, directory: 'CACHE' }); try { await Pl.Share.share({ title: 'SLIME LAB', files: [f.uri] }); } catch (e) {} return; } } catch (e) { hint('저장하지 못했어요'); return; }
+  try { const blob = await (await fetch(url)).blob(), file = new File([blob], name, { type: 'image/png' }); if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'SLIME LAB' }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { const a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); } catch (e) { hint('저장하지 못했어요'); }
+}
+
+/* 이미지: 뒤집기·돌리기·색 반전 */
+function xform(fn) { finishPending(); pushUndo(); [ig, fg].forEach(x => { const t = mk(); t.getContext('2d').drawImage(x.canvas, 0, 0); x.clearRect(0, 0, N, N); x.save(); fn(x); x.drawImage(t, 0, 0); x.restore(); }); redraw(); saveDraftSoon(); }
+const flipH = () => xform(x => { x.translate(N, 0); x.scale(-1, 1); }), flipV = () => xform(x => { x.translate(0, N); x.scale(1, -1); }), rot90 = () => xform(x => { x.translate(N, 0); x.rotate(Math.PI / 2); });
+function invert() { finishPending(); pushUndo(); [ig, fg].forEach(x => { const d = x.getImageData(0, 0, N, N), a = d.data; for (let i = 0; i < a.length; i += 4) if (a[i + 3]) { a[i] = 255 - a[i]; a[i + 1] = 255 - a[i + 1]; a[i + 2] = 255 - a[i + 2]; } x.putImageData(d, 0, 0); }); redraw(); saveDraftSoon(); }
+
+/* 메뉴 */
+const MENUS = [
+  ['파일', 'F', () => [{ t: '새로 그리기', k: 'Ctrl+N', fn: askNew }, { t: '예시 그림', fn: exampleArt }, '-', { t: '사진 깔기...', fn: openPhoto }, { t: '사진 빼기', dis: !photo, fn: () => { photo = null; redraw(); } }, { t: '사진 진하기...', dis: !photo, fn: photoDlg }, '-', { t: '그림 저장·공유', k: 'Ctrl+S', fn: saveShare }, { t: '스퀴시로 만들기...', fn: goMake }, '-', { t: '끝내기', fn: goBack }]],
+  ['편집', 'E', () => [{ t: '되돌리기', k: 'Ctrl+Z', dis: $('bUndo').disabled, fn: doUndo }, { t: '다시 하기', k: 'Ctrl+Y', dis: !redo.length, fn: doRedo }, '-', { t: '복사해서 붙이기', k: 'Ctrl+D', dis: !sel, fn: dupSel }, { t: '선택 지우기', k: 'Del', dis: !sel, fn: delSel }, { t: '모두 선택', k: 'Ctrl+A', fn: selectAll }]],
+  ['보기', 'V', () => [{ t: '도구 상자', k: 'Ctrl+T', ck: !$('toolbox').classList.contains('hide'), fn: toggleBox }, { t: '격자', k: 'Ctrl+G', ck: gridOn, fn: () => { gridOn = !gridOn; savePrefs(); applyView(); } }, '-', { t: '확대', k: 'Ctrl+PgUp', dis: view.z >= 8, fn: () => setZoom(view.z * 2) }, { t: '축소', k: 'Ctrl+PgDn', dis: view.z <= 1, fn: () => setZoom(view.z / 2) }, { t: '화면에 맞추기', fn: () => setZoom(1) }]],
+  ['이미지', 'I', () => [{ t: '좌우 뒤집기', fn: flipH }, { t: '상하 뒤집기', fn: flipV }, { t: '90도 돌리기', k: 'Ctrl+R', fn: rot90 }, { t: '색 반전', k: 'Ctrl+I', fn: invert }, '-', { t: '그림 지우기', k: 'Ctrl+Shift+N', fn: () => clearAll(true) }]],
+  ['색', 'C', () => [{ t: '색 편집...', fn: () => $('fgSw').click() }, { t: '앞뒤 색 바꾸기', k: 'X', fn: swapColors }]],
+  ['도움말', 'H', () => [{ t: '도움말 항목', k: 'F1', fn: helpDlg }, '-', { t: '그림판 정보', fn: aboutDlg }]]
+];
+let menuOpen = -1; const TOUCH = (() => { try { return matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0; } catch (e) { return false; } })();
+MENUS.forEach(([name, key], i) => {
+  const b = document.createElement('button'); b.className = 'mb'; b.setAttribute('role', 'menuitem'); const lb = T(name), ko = !(window.I18N && I18N.lang !== 'ko');
+  if (TOUCH) b.textContent = lb; /* 손가락 기기엔 (F)·(E) 같은 키보드 글자는 빼요 */ else if (ko) b.innerHTML = esc(lb) + '(<u>' + key + '</u>)'; else b.innerHTML = '<u>' + esc(lb.slice(0, 1)) + '</u>' + esc(lb.slice(1));
+  b.addEventListener('pointerdown', e => { e.preventDefault(); if (menuOpen === i) closeMenu(); else openMenu(i); });
+  b.addEventListener('pointerenter', e => { if (menuOpen >= 0 && menuOpen !== i && e.pointerType === 'mouse') openMenu(i); });
+  $('menubar').appendChild(b);
+});
+function openMenu(i) {
+  closeMenu(); menuOpen = i; const mb = $('menubar').children[i]; mb.classList.add('on');
+  const sh = document.createElement('div'); sh.id = 'shade'; sh.addEventListener('pointerdown', e => { e.preventDefault(); closeMenu(); }); document.body.appendChild(sh);
+  const d = document.createElement('div'); d.id = 'drop'; d.setAttribute('role', 'menu');
+  MENUS[i][2]().forEach(it => {
+    if (it === '-') { const s = document.createElement('div'); s.className = 'sep'; d.appendChild(s); return; }
+    const m = document.createElement('div'); m.className = 'mi' + (it.dis ? ' dis' : ''); m.setAttribute('role', 'menuitem');
+    m.innerHTML = '<span class="ck">' + (it.ck ? '✓' : '') + '</span><span class="lb"></span><span class="sc"></span>'; m.querySelector('.lb').textContent = T(it.t); m.querySelector('.sc').textContent = TOUCH ? '' : (it.k || '');
+    m.addEventListener('click', () => { closeMenu(); setTimeout(it.fn, 0); }); d.appendChild(m);
+  });
+  document.body.appendChild(d); const r = mb.getBoundingClientRect(); d.style.top = (r.bottom) + 'px'; d.style.left = Math.max(4, Math.min(r.left, innerWidth - d.offsetWidth - 4)) + 'px';
+  if (d.getBoundingClientRect().bottom > innerHeight - 4) d.style.maxHeight = (innerHeight - r.bottom - 8) + 'px', d.style.overflowY = 'auto';
+}
+function closeMenu() { menuOpen = -1; document.querySelectorAll('#shade,#drop').forEach(e => e.remove()); document.querySelectorAll('.mb.on').forEach(e => e.classList.remove('on')); }
+function toggleBox() { $('toolbox').classList.toggle('hide'); }
+
+/* 창 단추 */
+$('wMin').onclick = toggleBox; $('wMax').onclick = () => setZoom(1); $('wClose').onclick = () => goBack();
+$('task').onclick = () => { $('toolbox').classList.remove('hide'); setZoom(1); };
+function tick() { try { $('clock').textContent = new Date().toLocaleTimeString((window.I18N && I18N.locale) || 'ko-KR', { hour: 'numeric', minute: '2-digit' }); } catch (e) {} }
+tick(); setInterval(tick, 20000);
+
+/* 손가락·마우스: 한 손가락은 그리기, 두 손가락은 확대·이동 */
+const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * N, (e.clientY - r.top) / r.height * N]; };
+const tol = () => 20 * N / (base * view.z);
+const inside = p => p[0] >= 0 && p[1] >= 0 && p[0] < N && p[1] < N;
+const ptrs = new Map(); let gest = null, gestLock = false;
+function showPos(p) { $('stPos').textContent = inside(p) ? (p[0] | 0) + ',' + (p[1] | 0) + 'px' : ''; }
+function begin(e) {
+  const p = pos(e), id = e.pointerId, t = tool; showPos(p);
+  if (t === 'pencil' || t === 'brush' || t === 'eraser') { pushUndo(); act = { id, t, last: p }; paintSeg(p, p); redraw(); return; }
+  if (t === 'spray') { pushUndo(); act = { id, t, p }; sprayLoop(); return; }
+  if (t === 'fill') { if (!inside(p)) return; if (PM) { act = { id, t: 'pfill', p, b: p }; return; } floodFill(p); return; } // 11/28 도안 색칠: 손을 뗄 때 칠해요(두 손가락이면 취소)
+  if (t === 'pick') { if (!inside(p)) return; redraw(); const d = g.getImageData(p[0] | 0, p[1] | 0, 1, 1).data; const h = '#' + [d[0], d[1], d[2]].map(v => ('0' + v.toString(16)).slice(-2)).join(''); color = h; updCur(); savePrefs(); setTool(lastDraw === 'pick' ? 'pencil' : lastDraw); return; }
+  if (t === 'mag') { if (view.z > 1) setZoom(1); else setZoom(val('zoom') > 1 ? val('zoom') : 2, p); return; }
+  if (t === 'text') { if (inside(p)) textAt(p); return; }
+  if (t === 'stamp') { if (!inside(p)) return; const im = stampImg[val('stamp')], z = 72; pushUndo(); ig.imageSmoothingEnabled = false; ig.drawImage(im, Math.round(p[0] - z / 2), Math.round(p[1] - z / 2), z, z); saveDraftSoon(); redraw(); return; }
+  if (t === 'line' || t === 'rect' || t === 'ellipse' || t === 'rrect') { act = { id, t, a: p, b: p }; return; }
+  if (t === 'curve') { act = curve ? { id, t: 'bend', c: p } : { id, t: 'curve1', a: p, b: p }; redraw(); return; }
+  if (t === 'poly') { act = poly ? { id, t: 'polyN', b: p } : { id, t: 'poly1', a: p, b: p }; redraw(); return; }
+  if (t === 'rsel' || t === 'fsel') { if (sel && inSel(p)) { act = { id, t: 'selmove', last: p }; return; } commitSel(); act = { id, t: 'selnew', a: p, b: p, pts: [p] }; return; }
+}
+function paintSeg(a, b) {
+  if (act.t === 'pencil') pxLine(ig, a, b, val('pencil'), color);
+  else if (act.t === 'brush') strokeTo(ig, a, b, val('brush'), color);
+  else { const w = val('eraser'); pxLine(ig, a, b, w, '#000', true); pxLine(fg, a, b, w, '#000', true); }
+}
+function move(p) {
+  const t = act.t;
+  if (t === 'pencil' || t === 'brush' || t === 'eraser') { paintSeg(act.last, p); act.last = p; }
+  else if (t === 'spray') act.p = p;
+  else if (t === 'bend') act.c = p;
+  else if (t === 'selnew') { act.b = p; act.pts.push(p); }
+  else if (t === 'selmove') { if (!sel.lifted) { pushUndo(); grab(sel, true); } sel.dx += p[0] - act.last[0]; sel.dy += p[1] - act.last[1]; act.last = p; }
+  else act.b = p;
+}
+function end(p) {
+  const t = act.t, a = act; act = null; const far = (u, v) => Math.hypot(u[0] - v[0], u[1] - v[1]) > 2;
+  if (t === 'pencil' || t === 'brush' || t === 'eraser' || t === 'spray') saveDraftSoon();
+  else if (t === 'line') { pushUndo(); drawLine(ig, a.a, a.b); saveDraftSoon(); }
+  else if (t === 'rect' || t === 'ellipse' || t === 'rrect') { if (Math.abs(a.a[0] - a.b[0]) > 2 && Math.abs(a.a[1] - a.b[1]) > 2) { pushUndo(); drawShape(ig, t, a.a, a.b); saveDraftSoon(); } }
+  else if (t === 'curve1') { if (far(a.a, a.b)) { curve = { a: a.a, b: a.b }; stickyMsg = '한 번 더 끌어서 휘게 하세요'; status(''); } }
+  else if (t === 'bend') { const c = curve; curve = null; stickyMsg = ''; status(''); pushUndo(); drawLine(ig, c.a, c.b, quadCtl(c.a, c.b, a.c)); saveDraftSoon(); }
+  else if (t === 'poly1') { if (far(a.a, a.b)) { poly = { pts: [a.a, a.b], t: performance.now() }; stickyMsg = '점을 눌러 잇고, 첫 점을 누르면 닫혀요'; status(''); } }
+  else if (t === 'polyN') { const q = poly.pts, now = performance.now(), last = q[q.length - 1]; if (Math.hypot(p[0] - q[0][0], p[1] - q[0][1]) < tol()) closePoly(); else if (now - poly.t < 380 && Math.hypot(p[0] - last[0], p[1] - last[1]) < tol()) closePoly(); else { q.push(p); poly.t = now; } }
+  else if (t === 'selnew') { const xs = a.pts.map(q => q[0]).concat(a.b[0]), ys = a.pts.map(q => q[1]).concat(a.b[1]); let x0, y0, x1, y1; if (tool === 'fsel') { x0 = Math.min(...xs); y0 = Math.min(...ys); x1 = Math.max(...xs); y1 = Math.max(...ys); } else { x0 = Math.min(a.a[0], a.b[0]); y0 = Math.min(a.a[1], a.b[1]); x1 = Math.max(a.a[0], a.b[0]); y1 = Math.max(a.a[1], a.b[1]); }
+    x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(N, Math.ceil(x1)); y1 = Math.min(N, Math.ceil(y1));
+    sel = x1 - x0 > 3 && y1 - y0 > 3 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0, dx: 0, dy: 0, lifted: false, path: tool === 'fsel' && a.pts.length > 3 ? a.pts : null } : null; }
+  else if (t === 'selmove') saveDraftSoon();
+  else if (t === 'pfill') floodFill(patSnap(a.p));
+  redraw(); updUR();
+}
+function cancelAct() {
+  if (!act) return; const t = act.t; act = null;
+  if (t === 'pencil' || t === 'brush' || t === 'eraser' || t === 'spray') { const s = undo.pop(); if (s) restore(s); }
+  redraw(); updUR();
+}
+const two = () => { const [a, b] = [...ptrs.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+work.addEventListener('pointerdown', e => {
+  if (e.button > 0) return; e.preventDefault(); closeMenu();
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { work.setPointerCapture(e.pointerId); } catch (er) {}
+  if (ptrs.size >= 2) { cancelAct(); if (ptrs.size === 2) { const m = two(), r = work.getBoundingClientRect(); gest = { d0: m.d, m0: m, z0: view.z, x0: view.x, y0: view.y, r }; } return; }
+  if (gestLock || !ready) return;
+  begin(e);
+});
+work.addEventListener('pointermove', e => {
+  const q = ptrs.get(e.pointerId); if (q) { q.x = e.clientX; q.y = e.clientY; }
+  if (gest) { if (ptrs.size < 2) return; const m = two(), z = Math.max(1, Math.min(8, gest.z0 * m.d / gest.d0)), s0 = base * gest.z0, s = base * z;
+    const cx = (gest.m0.x - gest.r.left - gest.x0) / s0, cy = (gest.m0.y - gest.r.top - gest.y0) / s0; view.z = z; view.x = m.x - gest.r.left - cx * s; view.y = m.y - gest.r.top - cy * s; applyView(); return; }
+  if (act && act.id === e.pointerId) { e.preventDefault(); const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const ev of (evs.length ? evs : [e])) move(pos(ev)); showPos(pos(e)); redraw(); }
+  else if (!ptrs.size) showPos(pos(e));
+});
+const lift = (e, cancel) => {
+  if (!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId);
+  if (gest) { if (ptrs.size < 2) { gest = null; gestLock = ptrs.size > 0; } return; }
+  if (gestLock) { if (!ptrs.size) gestLock = false; return; }
+  if (act && act.id === e.pointerId) { if (cancel) cancelAct(); else end(pos(e)); }
+};
+work.addEventListener('pointerup', e => lift(e, false)); work.addEventListener('pointercancel', e => lift(e, true));
+work.addEventListener('wheel', e => { e.preventDefault(); const p = pos(e); if (e.ctrlKey || e.metaKey) setZoom(view.z * (e.deltaY < 0 ? 1.25 : .8), p); else { view.x -= e.deltaX; view.y -= e.deltaY; applyView(); } }, { passive: false });
+work.addEventListener('pointerleave', () => { if (!act) $('stPos').textContent = ''; });
+
+/* 자판(컴퓨터에서) */
+addEventListener('keydown', e => {
+  if (e.target && e.target.tagName === 'INPUT') return; const c = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+  if (k === 'escape') { if (document.querySelector('#drop')) closeMenu(); else if (act) cancelAct(); else if (sel) commitSel(); return; }
+  if (c && k === 'z') { e.preventDefault(); e.shiftKey ? doRedo() : doUndo(); } else if (c && k === 'y') { e.preventDefault(); doRedo(); }
+  else if (c && k === 'a') { e.preventDefault(); selectAll(); } else if (c && k === 'd') { e.preventDefault(); dupSel(); }
+  else if (c && k === 's') { e.preventDefault(); saveShare(); } else if (c && k === 'g') { e.preventDefault(); gridOn = !gridOn; savePrefs(); applyView(); }
+  else if (c && k === 't') { e.preventDefault(); toggleBox(); } else if (c && k === 'r') { e.preventDefault(); rot90(); } else if (c && k === 'i') { e.preventDefault(); invert(); }
+  else if (k === 'delete' || k === 'backspace') { if (sel) delSel(); } else if (k === 'f1') { e.preventDefault(); helpDlg(); } else if (!c && k === 'x') swapColors();
+});
+
+/* 쓰던 그림 이어 그리기(이 기기 안에만 저장) */
+let dt = 0; function saveDraftSoon() { clearTimeout(dt); dt = setTimeout(saveDraft, 600); }
+function saveDraft() { if (PATQ) { if (PM) patStash(); return; } try { let I = ink, F = fil; if (sel && sel.lifted) { I = mk(); F = mk(); const a = I.getContext('2d'), b = F.getContext('2d'); a.drawImage(ink, 0, 0); a.drawImage(sel.ci, sel.x + sel.dx, sel.y + sel.dy); b.drawImage(fil, 0, 0); b.drawImage(sel.cf, sel.x + sel.dx, sel.y + sel.dy); } localStorage.setItem(DRAFT, JSON.stringify({ i: I.toDataURL('image/png'), f: F.toDataURL('image/png') })); } catch (e) {} } /* 떠 있는 선택도 같이(선택은 그대로 둬요) */
+let ready = true;
+function loadDraft() { try { const d = JSON.parse(localStorage.getItem(DRAFT) || 'null'); if (!d) return; ready = false; setTimeout(() => { ready = true; }, 1500); const a = new Image(), b = new Image(); let n = 0; const done = () => { if (++n === 2) { ready = true; redraw(); } }; a.onload = () => { ig.drawImage(a, 0, 0); done(); }; b.onload = () => { fg.drawImage(b, 0, 0); done(); }; a.onerror = b.onerror = done; a.src = d.i; b.src = d.f; } catch (e) {} }
+addEventListener('pagehide', saveDraft); document.addEventListener('visibilitychange', () => { if (document.hidden) saveDraft(); });
+
+/* 스퀴시로 만들기: 그린 곳만 잘라서(투명 바탕·흰 바탕 두 가지) 다른 장난감에 넘겨요. 사진은 빠지고 그림만 가요 */
+/* 내보내기: 그린 것(선+칠) 바깥에서 flood로 '바깥'을 찾고, 나머지(속이 빈 선 그림 포함)를 몸으로 봐요. 선이 4칸쯤 벌어져도 속이 새지 않게 먼저 살짝 부풀려요.
+   몸 속 빈 곳은 흰색으로 채워서 한 장(img: 몸 밖은 투명)으로 넘기고, 몸 밖을 칠할 '바탕색'은 그림에 안 쓴 색 중 가장 먼 색으로 골라 flat 으로 같이 줘요(하얀 털 강아지도 모양이 안 사라져요) */
+function exportArt() {
+  const a = ig.getImageData(0, 0, N, N).data, b = fg.getImageData(0, 0, N, N).data; let ink0 = new Uint8Array(N * N), cnt = 0;
+  for (let i = 0; i < N * N; i++) if (a[i * 4 + 3] > 40 || b[i * 4 + 3] > 40) { ink0[i] = 1; cnt++; }
+  if (cnt < 60) return null;
+  let d = ink0; for (let k = 0; k < 4; k++) { const n = d.slice(); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x; if (d[i]) continue; if ((x > 0 && d[i - 1]) || (x < N - 1 && d[i + 1]) || (y > 0 && d[i - N]) || (y < N - 1 && d[i + N])) n[i] = 1; } d = n; }
+  const out = new Uint8Array(N * N), st = []; const push = i => { if (!d[i] && !out[i]) { out[i] = 1; st.push(i); } };
+  for (let x = 0; x < N; x++) { push(x); push((N - 1) * N + x); } for (let y = 0; y < N; y++) { push(y * N); push(y * N + N - 1); }
+  while (st.length) { const i = st.pop(), x = i % N, y = (i / N) | 0; if (x > 0) push(i - 1); if (x < N - 1) push(i + 1); if (y > 0) push(i - N); if (y < N - 1) push(i + N); }
+  let x0 = N, y0 = N, x1 = -1, y1 = -1; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!out[y * N + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  /* 몸(바깥이 아닌 곳)을 흰색으로 깔고 그 위에 칠과 선 */
+  const A = mk(), ag = A.getContext('2d'), im = ag.createImageData(N, N); for (let i = 0; i < N * N; i++) if (!out[i]) { im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = 255; im.data[i * 4 + 3] = 255; }
+  ag.putImageData(im, 0, 0); ag.drawImage(fil, 0, 0); ag.drawImage(ink, 0, 0);
+  /* 그림에 쓴 색(거칠게 묶어서) */
+  const used = new Set(); const pd = ag.getImageData(0, 0, N, N).data; for (let i = 0; i < N * N; i += 3) if (!out[i]) used.add((pd[i * 4] >> 4) << 8 | (pd[i * 4 + 1] >> 4) << 4 | (pd[i * 4 + 2] >> 4));
+  const cand = ['#d9efe3', '#e6dcf5', '#f5e7c8', '#d6e8f7', '#f7d9e4', '#cfe9a8', '#bfe3f0', '#f0c9a9']; let bg = cand[0], best = -1;
+  for (const c of cand) { const r = hexRgb(c); let m = 1e9; for (const u of used) { const ur = ((u >> 8) & 15) * 17, ug = ((u >> 4) & 15) * 17, ub = (u & 15) * 17, dd = (ur - r[0]) ** 2 + (ug - r[1]) ** 2 + (ub - r[2]) ** 2; if (dd < m) m = dd; } if (m > best) { best = m; bg = c; } }
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, side = Math.max(w, h), pad = Math.round(side * .08), S = 384, k = S / (side + pad * 2), ox = (S - w * k) / 2, oy = (S - h * k) / 2;
+  const T = document.createElement('canvas'), F = document.createElement('canvas'); T.width = T.height = F.width = F.height = S;
+  const tg = T.getContext('2d'); tg.imageSmoothingQuality = 'high'; tg.drawImage(A, x0, y0, w, h, ox, oy, w * k, h * k);
+  const fg2 = F.getContext('2d'); fg2.fillStyle = bg; fg2.fillRect(0, 0, S, S); fg2.drawImage(T, 0, 0);
+  return { img: T.toDataURL('image/png'), flat: F.toDataURL('image/png'), bg };
+}
+
+let art = null;
+function goMake() { if (PATQ) { if (PM) patGo(); return; } finishPending(); redraw(); art = exportArt(); if (!art) { hint('먼저 그림을 그려 주세요'); return; } saveDraft(); $('pvImg').src = art.img; $('pick').classList.add('show'); }
+$('go').onclick = goMake;
+$('pkClose').onclick = $('pkX').onclick = () => $('pick').classList.remove('show');
+$('pick').addEventListener('pointerdown', e => { if (e.target === $('pick')) $('pick').classList.remove('show'); });
+function handoff(url, pic) {
+  const put = () => localStorage.setItem(HAND, JSON.stringify(art)); try { put(); } catch (e) { try { localStorage.removeItem(DRAFT); put(); } catch (e2) { hint('저장하지 못했어요'); return; } } /* 자리가 모자라면 쓰던 그림 기록을 지우고 한 번 더 */
+  try { P0 && P0.ToyCount && P0.ToyCount.flush(); } catch (e) {}
+  try { if (P0 && P0.openBall) { P0.openBall(url, pic); return; } } catch (e) {} location.href = url;
+}
+$('mkPaper').onclick = () => handoff('papersquishy.html?from=paint');
+$('mkCustom').onclick = () => handoff('customsquishy3d.html?from=paint', 'custom-squishy-3d');
+$('mkWax').onclick = () => handoff('waxdip3d.html?from=paint');
+
+function goBack() { finishPending(); saveDraft(); if (new URLSearchParams(location.search).get('from') === 'make') { location.href = 'make.html?tab=paper'; return; } try { if (P0 && P0.closeBall) return P0.closeBall('home'); } catch (e) {} history.back(); }
+window.slimeBack = () => { const cp = document.querySelector('.scp-dim'); if (cp) { cp.remove(); return true; } const dl = document.querySelectorAll('.dim'); if (dl.length) { dl[dl.length - 1].remove(); return true; } if (document.querySelector('#drop')) { closeMenu(); return true; } if ($('pick').classList.contains('show')) { $('pick').classList.remove('show'); return true; } finishPending(); saveDraft(); if (new URLSearchParams(location.search).get('from') === 'make') { location.href = 'make.html?tab=paper'; return true; } try { if (P0 && P0.closeBall) P0.closeBall('home'); } catch (e) {} return true; };
+
+/* 시작 */
+drawPal(); updCur(); layoutView(); setTool('pencil'); stickyMsg = ''; status(''); if (!PATQ) loadDraft();
+let noDraft = true; try { noDraft = !localStorage.getItem(DRAFT); } catch (e) {}
+if (PATQ) { noDraft = false; setTool('fill'); if (window.PaperDIY) PaperDIY.load(PATQ).then(pt => { let data = {}; try { data = JSON.parse(localStorage.getItem(PKEY()) || '{}') || {}; } catch (e) {} PM = { pat: pt, side: 'front', data }; patGuide(); $('patSide').hidden = pt.kind === 'box'; /* 11/28 상자 도안은 한 장(뒷면 없음) */ $('patSide').onclick = patSwap; patLoad(); }).catch(() => {}); }
+if (noDraft) { setTool('stamp'); stickyMsg = '도장으로 콕 찍어 보거나, 파일 → 예시 그림'; status(''); } redraw(); updUR();
+window.__paint = { get PM() { return PM; }, patSwap, get art() { return art; }, ink, fil, setColor: h => { color = h; updCur(); }, setTool, fillAt: (x, y) => floodFill([x, y]), N, openMenu, closeMenu, undo: doUndo, redo: doRedo, goMake, view, get sel() { return sel; }, get tool() { return tool; } };
+})();
+</script>
+<script src="emoji-art.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+Photo slimes and leftover photo-toy images (www/img/*.jpg, www/img/thumb/*-slime.jpg): ChatGPT image generation (OpenAI), generated for SLIME LAB via Codex CLI image_generation, 2026-10-30. Original prompts, no third-party app images used.
+www/img/thumb/sq-*.jpg, www/img/thumb/*-3d.jpg, www/img/poster/*.jpg: own renders of the app's 3D toys (tools/render-thumbs.mjs), 2026-11-04.
+www/img/fold-*.jpg: colour-free fold maps derived from the butter, icing and cloud photo slimes above (tools/make-fold-maps.py), 2026-11-04; slime-tint.js recolours them for user-made slimes.
+www/img/cam/cam-pink.png: ChatGPT image generation (OpenAI), generated for SLIME LAB on 2026-11-17 from original prompts (a landscape pink compact digital camera back view, no logo/brand/text, not resembling any real product); background cropped, resized, and the screen area cut out transparent only. www/img/cam/cam-aqua.png and cam-98.png: the same image recoloured by hue/saturation shift (own processing).
+
+2026-11-18  img/cook/pc/*.png — pancake game sprites (pan, plate, pancakes, jug, syrup, butter, strawberry, blueberry, cream, side views): generated with ChatGPT image generation from an original prompt (pixel art), cut and background-removed locally.
+2026-11-18  cookpancake.html pour sound now plays sfx/foods/honey_02,03,06,07,08 (CC0 honey recordings, see sfx/foods/SOURCES.md) at a lower pitch instead of the balloon-slosh clips.
+2026-11-18  sfx/pancake/* — pancake game sounds from Freesound CC0 recordings (see sfx/pancake/SOURCES.md).
+2026-11-18  bgm-cook-1.m4a, bgm-cook-2.m4a — instrumental cooking-game songs generated with Mureka (V9.5, owner's Premier account), level-matched and encoded locally.
+cookpancake front-view scene (fr_bg, fr_stove, fr_cat1-3): generated with ChatGPT image tool (2026-11-18).
+cookpancake Y2K scene (fr_bg, fr_stove, fr_orange/black/calico cats, fr_top_* toppings): generated with ChatGPT image tool (2026-11-18).
