@@ -1054,7 +1054,7 @@
     setTimeout(lvTick, 1200); setInterval(lvTick, 1500); // 12/10 레벨마다 섬에 하나씩
     document.addEventListener('visibilitychange', () => { if (document.hidden && lvAnim && !lvAnim.placed) lvStop(true); }); addEventListener('pagehide', () => { if (lvAnim && !lvAnim.placed) lvStop(true); }); // 짜라란 도중 나가면 예약 그대로(다음에 다시)
     // 12/08 처음 이야기: 토끼 말풍선이 떠 있어도(아자아자 같은 혼잣말) 다른 창·이야기만 없으면 띄워요
-    let tourTry = 0; const tourTick = setInterval(() => { if (++tourTry > 90) { clearInterval(tourTick); return; } try { if (localStorage.getItem(TOUR)) { clearInterval(tourTick); return; } } catch (e) {} if (api.busy()) return; const st = sync(state(true)); if (st && tour(st)) clearInterval(tourTick); }, 2000);
+    let tourTry = 0; const tourTick = setInterval(() => { if (++tourTry > 90) { clearInterval(tourTick); return; } try { if (localStorage.getItem(TOUR)) { clearInterval(tourTick); return; } } catch (e) {} try { if (api.busy()) return; } catch (e) { return; } /* 12/10 웹: 섬 본문이 늦게 뜨면 story 가 아직 없어서 다음 2초에 다시 봐요 */ const st = sync(state(true)); if (st && tour(st)) clearInterval(tourTick); }, 2000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(notify, 900); });
   }
   // spot·door·info: 시험(자동 확인)에서 지금 할 일 자리·카페 문 앞 칸·곳 자리를 알려 줘요
