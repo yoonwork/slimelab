@@ -107,6 +107,10 @@ ${jellyOK ? '<button class="sc-k' + (adLeft > 0 ? '' : ' p') + '" data-a="jelly"
       if (jB) { jB.querySelector('b').textContent = T('젤리 {n}개로 이어하기').replace('{n}', cost); jB.querySelector('.sc-cnt').textContent = '(' + fmt(haveJ) + ')'; if (!jellyOK) jB.disabled = true; }
       q('[data-a=no]').textContent = T('그만하기');
       document.body.appendChild(d);
+      /* 12/10 손님: 막 두드리던 손가락이 창이 뜨자마자 버튼을 누르지 않게, 뜬 뒤 0.7초 안에 시작한 터치는 무시해요 */
+      const born = performance.now(); let downAt = 0;
+      d.addEventListener('pointerdown', () => { downAt = performance.now(); }, true);
+      const early = () => downAt ? downAt - born < 700 && performance.now() - downAt < 1500 : performance.now() - born < 700; /* 검토: 키보드·VoiceOver처럼 pointerdown 없는 click은 막히지 않게 */
       /* 5초 동그라미: 화면이 가려지거나 광고 중이면 멈춰요 */
       const ring = q('.sc-ring'), num = q('.sc-ring span');
       let left = SECS * 1000, last = performance.now(), busy = false, raf = 0, fin = false;
@@ -117,7 +121,7 @@ ${jellyOK ? '<button class="sc-k' + (adLeft > 0 ? '' : ' p') + '" data-a="jelly"
       const iv = setInterval(() => { if (!fin) step(performance.now()); }, 250); /* rAF가 멈춘 화면에서도 시간이 가요 */
       paint(); raf = requestAnimationFrame(tick);
       if (adB) adB.onclick = async () => {
-        if (busy) return; busy = true; adB.disabled = true; if (jB) jB.disabled = true; let r = 'open';
+        if (busy || early()) return; busy = true; adB.disabled = true; if (jB) jB.disabled = true; let r = 'open';
         try { r = await ad(); } catch (e) { r = 'open'; }
         busy = false; last = performance.now(); adB.disabled = false; if (jB) jB.disabled = !jellyOK;
         if (r === 'open') { end('ad'); return; }
@@ -125,7 +129,7 @@ ${jellyOK ? '<button class="sc-k' + (adLeft > 0 ? '' : ' p') + '" data-a="jelly"
         else if (r === 'none' || r === 'busy') { adB.querySelector('b').textContent = T('잠시 후 다시 해 주세요'); adB.querySelector('.sc-cnt').textContent = ''; left = Math.max(left, 3000); setTimeout(adLabel, 2200); } /* 11/26 검토: 광고를 못 받으면 알려줘요 */
       };
       if (jB) jB.onclick = () => { if (busy || jB.disabled) return; let ok = false; try { ok = P.SlimeJelly.spend(cost); } catch (e) {} if (ok) end('jelly'); else jB.disabled = true; };
-      q('[data-a=no]').onclick = () => { if (!busy) end(false); };
+      q('[data-a=no]').onclick = () => { if (!busy && !early()) end(false); };
     });
     return open;
   }

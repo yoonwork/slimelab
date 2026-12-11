@@ -32,16 +32,15 @@
     const mouth = s => {
       if (s === 'o') { px(-1, my); px(1, my); px(0, my + 1); px(0, my - 1); }
       else if (s === 'O') { for (const [x, y] of [[0, my + 2], [-1, my + 1], [1, my + 1], [-1, my], [1, my], [0, my - 1]]) px(x, y); }
-      else if (s === 'v') { px(-1, my + 1); px(0, my); px(1, my + 1); }
+      else if (s === 'v') { px(-2, my + 1); px(-1, my); px(0, my); px(1, my); px(2, my + 1); }   // 이어진 미소(점 두 개가 눈처럼 보이지 않게)
       else if (s === '.') px(0, my);
       else if (s === '~') { px(-1, my); px(0, my + 1); px(1, my); }
       else if (s === '-') { px(-1, my); px(0, my); px(1, my); }
     };
     const E = { base: 'dot', happy: 'happy', hungry: 'sad', sleepy: 'shut', dirty: 'dot', sick: 'sad', sleep: 'shut', eat: 'happy', play: 'happy' }[kind] || 'dot';
-    const M = { base: a >= 7.5 ? 'o' : 'v', happy: 'v', hungry: 'O', sleepy: '.', dirty: '~', sick: '~', sleep: '.', eat: eat ? 'O' : '-', play: 'v' }[kind] || 'o';
-    const ex2 = E === 'happy' || E === 'x' ? Math.max(2, ex - 1) : ex; eye(E, -ex2); eye(E, ex2); mouth(M);
+    const M = { base: 'v', happy: 'v', hungry: 'O', sleepy: '.', dirty: '~', sick: '~', sleep: '.', eat: eat ? 'O' : '-', play: 'v' }[kind] || 'o';
+    const ex2 = E === 'happy' || E === 'x' ? Math.max(2, ex - 1) : ex; mouth(M);   // 12/10 사용자 규칙: 슬라임엔 눈을 그리지 않아요(표정은 몸 모양·입·둘레 기호로)
     if (kind === 'hungry') { px(2, my - 2); px(2, my - 3); }                       // 침
-    if (a >= 7.5 && (kind === 'base' || kind === 'happy' || kind === 'play')) { px(-ex - 2, ey - 1); px(ex + 2, ey - 1); }   // 볼(큰 몸만)
   }
   // 둘레 장식(펫 바깥): 반짝·냄새·z·땀
   function deco(px, b, h, a, kind) {
@@ -77,7 +76,7 @@
   // 알: 굵은 도트 달걀 + 점박이
   { const c = new Set(), A = 4.6, B = 5.8;
     for (let y = 0; y <= 11; y++) for (let x = -5; x <= 5; x++) { const yy = y - 5.4, bb = yy > 0 ? B * .92 : B; if ((x * x) / (A * A) + (yy * yy) / (bb * bb) <= 1) c.add(key(x, y)); }
-    const o = grid({ on: c }); for (const [x, y] of [[-2, 6], [-1, 6], [-2, 7], [-1, 7], [2, 3], [2, 4], [1, 9]]) o.add(key(x, y));
+    const o = grid({ on: c }); for (const [x, y] of [[-2, 8], [2, 3], [1, 7]]) o.add(key(x, y));   // 점박이는 흩어진 한 칸씩(얼굴처럼 안 보이게)
     SPR.egg = toRows(o, 6); }
   // 메뉴 아이콘도 굵은 도트(큰 것 ×3, 위 알림용 작은 것 ×2)
   { const up = (rows, k) => { const o = []; for (const r of rows) { const b = r.replace(/./g, c => c.repeat(k)); for (let i = 0; i < k; i++) o.push(b); } return o; };
@@ -89,7 +88,13 @@
       med: ['..####..', '########', '#..##..#', '#.####.#', '#..##..#', '########'],
       clean: ['.......#', '......#.', '.....#..', '..###...', '.####...', '#####...', '#.#.#...'],
       heart: ['.##..##.', '########', '########', '.######.', '..####..', '...##...'],
-      light: ['..####..', '.#....#.', '.#....#.', '..#..#..', '..####..', '..####..'] };
+      light: ['..####..', '.#....#.', '.#....#.', '..#..#..', '..####..', '..####..'],
+      // 12/10 새 놀이(지피티와 상의): 추억 별·음표·젤리 방울·타이밍 막대·돌아가기
+      star: ['...##...', '...##...', '########', '.######.', '..####..', '.##..##.', '##....##'],
+      note: ['...####', '...#..#', '...#..#', '...#..#', '.###.##', '####.##', '.##....'],
+      drop: ['...#....', '...#....', '..###...', '.#####..', '.#####..', '#######.', '.#####..', '..###...'],
+      timing: ['.....#..', '########', '#....#.#', '#....#.#', '########', '.....#..'],
+      back: ['..#.....', '.##.....', '#######.', '.##....#', '..#....#', '.......#', '..#####.'] };
     for (const k in IC) { SPR['i_' + k] = up(IC[k], 3); SPR['i_' + k + '_m'] = up(IC[k], 2); }
     SPR.heart_full = up(['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'], 2);
     SPR.heart_empty = up(['.##.##.', '#..#..#', '#.....#', '.#...#.', '..#.#..', '...#...'], 2); }

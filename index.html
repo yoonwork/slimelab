@@ -486,7 +486,7 @@ apply();document.addEventListener('DOMContentLoaded',apply);try{new MutationObse
     let gameMood='day';const MOOD_SONGS={day:['bgm-game-1.m4a','bgm-game-2.m4a'],night:['bgm-game-5.m4a','bgm-game-6.m4a']}; /* 12/07 슬라임 가게: 낮 젤리 카페, 밤 너구리 땐 몽글 수족관(아스트라 합의) */
     const OWN_SONGS=new Set('merge nail parcel mystery nyamface jellymerge jellyblock jellystack waterstack jellyworm jellyfish jellybrick jellybreak jellyfall jellymole jellyjump jellymaze jellyslide jellymahjong jellymine jellypush jellyomok jellypinball jellyfly jellymatch stairbottle slimeescape keyfit sudoku sortroom keybuild'.split(' ')); /* 12/09 사용자 '뮤레카로 만들어 나머지는' → 슬라임 탈출·키캡 더미·스도쿠·방 정리 곡(노래작업/게임노래_뮤레카_1209) */ /* 12/08 사용자 '게임마다 노래 다 달랐으면' → 수노로 게임마다 한 곡(노래작업/게임노래_1208), 소리 크기는 기존 게임 노래(-40dB)에 맞춤. 곡이 끝나면 같은 곡을 다시 */
     const ISLAND_SONGS=['bgm-island-musicbox.m4a',...Array.from({length:10},(_,i)=>'bgm-island-mb-'+String(i+1).padStart(2,'0')+'.m4a')]; /* 12/10 사용자 '오르골 산책 같은 노래 좋다 10개만 더': 섬에서는 오르골 11곡이 돌아가며 나와요(수노, 노래작업/오르골_1210) */
-    const nextGameSong=()=>{const fs=document.getElementById('ballFrame'),fsrc=(fs&&fs.getAttribute('src'))||'',here=(()=>{try{return fs?fs.contentWindow.location.pathname:''}catch(e){return ''}})(),gm=(typeof GAME_PAGE!=='undefined'&&GAME_PAGE.exec(fsrc))||null,own=gm&&OWN_SONGS.has(gm[1])?['bgm-g-'+gm[1]+'.m4a']:null,L=own||(/^island\//.test(fsrc)||/\/island\//.test(here)?ISLAND_SONGS:/^cook/.test(fsrc)?COOK_SONGS:/slimeshop\//.test(fsrc)?MOOD_SONGS[gameMood]:GAME_SONGS);if(own){gameSong=0;if(!bgmGame.src.endsWith(own[0]))bgmGame.src=own[0];return;}let k;do k=Math.random()*L.length|0;while(L.length>1&&k===gameSong);gameSong=k;bgmGame.src=L[k];};
+    const nextGameSong=()=>{const fs=document.getElementById('ballFrame'),fsrc=(fs&&fs.getAttribute('src'))||'',here=(()=>{try{return fs?fs.contentWindow.location.pathname:''}catch(e){return ''}})(),gm=(typeof GAME_PAGE!=='undefined'&&GAME_PAGE.exec(fsrc))||null,own=gm&&OWN_SONGS.has(gm[1])?['bgm-g-'+gm[1]+'.m4a']:null,L=own||(/^island\//.test(fsrc)||/\/island\//.test(here)||/^coloring\//.test(fsrc)||/\/coloring\//.test(here)?ISLAND_SONGS:/^cook/.test(fsrc)?COOK_SONGS:/slimeshop\//.test(fsrc)?MOOD_SONGS[gameMood]:GAME_SONGS);if(own){gameSong=0;if(!bgmGame.src.endsWith(own[0]))bgmGame.src=own[0];return;}let k;do k=Math.random()*L.length|0;while(L.length>1&&k===gameSong);gameSong=k;bgmGame.src=L[k];};
     bgmGame.addEventListener('ended',()=>{nextGameSong();updateBgm()});
     window.slimeGameMood=m=>{if(!MOOD_SONGS[m]||m===gameMood)return;gameMood=m;const was=!bgmGame.paused;gameSong=-1;nextGameSong();if(was)bgmGame.play().catch(()=>{});updateBgm()}; /* 가게가 밤·낮을 알려 줘요 */
     const GAME_PAGE=/^(?:nail\/|parcel\/slime|mystery\/)?(merge|nail|parcel|mystery|nyamface|jellymerge|jellyblock|jellystack|waterstack|jellyworm|jellyfish|jellybrick|jellybreak|jellyfall|jellymole|jellyjump|jellymaze|jellyslide|jellymahjong|jellymine|jellypush|jellyomok|jellypinball|cooktoast|cookpancake|jellyfly|jellymatch|stairbottle|slimeescape|sortroom|sudoku|keyfit|keybuild|jellypet)\.html/; // 왁뿌 타워는 밟는 소리만(사용자 11/09)
@@ -499,7 +499,7 @@ apply();document.addEventListener('DOMContentLoaded',apply);try{new MutationObse
       const act=window.__slimeNativeActive!==false; /* 앱이 비활성(다른 앱으로 넘기는 중)일 땐 노래를 틀지 않아요(사용자 11/12 '다른 페이지로 넘길 때 피아노 소리') */ const ok=act&&state.sound&&!document.hidden&&!document.body.classList.contains('ad-showing')&&!document.body.classList.contains('ball-open')&&!toyOpen&&!window.SlimeRadio?.on; /* 라디오를 틀면 홈 노래는 쉬어요 */ // 왁뿌볼·스퀴시·장난감이 떠 있으면 노래는 멈춰요(그 화면 소리만)
       const want=ok&&!['make','decorate','play'].includes(screen)?bgm:ok&&screen==='play'&&playingSaved?bgmSoft:null;
       // 게임 화면(젤리 합치기·블록·쌓기·물풍선·꿈틀이·물고기·왁뿌 타워)에서만 Adventure Awaits가 흘러요. 슬라임·장난감은 지금처럼 그 소리만
-      const gf=document.getElementById('ballFrame');let herePath='';try{herePath=gf?gf.contentWindow.location.pathname:''}catch(e){}const inGame=!!gf&&(GAME_PAGE.test(gf.getAttribute('src')||'')||/\/island\/|\/slimeresearch\.html|\/myroom-topdown\/|\/slimeshop\//.test(herePath)); /* 11/24 사용자: 섬·연구실·슬라임 연구소·내 방에도 노래 */ /* 12/07 사용자 '노래 없어서 심심': 슬라임 가게에도 게임 노래 */
+      const gf=document.getElementById('ballFrame');let herePath='';try{herePath=gf?gf.contentWindow.location.pathname:''}catch(e){}const inGame=!!gf&&(GAME_PAGE.test(gf.getAttribute('src')||'')||/\/island\/|\/slimeresearch\.html|\/myroom-topdown\/|\/slimeshop\/|\/coloring\//.test(herePath)); /* 12/10 사용자 '컬러링에도 노래 넣어줘 끌 수 있게도': 컬러링 3종에 오르골 노래 */ /* 11/24 사용자: 섬·연구실·슬라임 연구소·내 방에도 노래 */ /* 12/07 사용자 '노래 없어서 심심': 슬라임 가게에도 게임 노래 */
       const gameOk=act&&state.sound&&!document.hidden&&!document.body.classList.contains('ad-showing')&&!toyOpen&&inGame&&!window.SlimeRadio?.on&&!(gameMusicOff&&gameMusicOff===gf); /* 라디오를 켜 두면 게임 노래는 쉬어요 */
       const isle=!!gf&&(/^island\//.test(gf.getAttribute('src')||'')||/\/island\//.test(herePath));
       /* 12/09 검토: 창을 막 붙였을 땐(about:blank) 아직 무슨 화면인지 몰라요 — 노래가 필요한 화면이 확인된 뒤에 '새 창'으로 표시해야 섬 오르골·게임 곡이 제대로 골라져요. 같은 창 안에서 섬↔집을 오가면 곡 목록을 다시 골라요 */
@@ -1831,7 +1831,7 @@ apply();document.addEventListener('DOMContentLoaded',apply);try{new MutationObse
    const lookPic=d=>d.id==='wax'?window.slimeBallPic():d.img; // 왁뿌볼 기본만 저장된 모양을 따져요(브륄레는 항상 그 모습)
    let openLock=0,cur=null;const seen=new Set(); // openLock: 여는 중(광고 포함)에는 다른 카드를 받지 않아요. 광고 신호가 끊겨도 3분 뒤엔 풀려요
    // 광고 보고 열기(갤러리 카드·'다음' 칩·내 보관함이 같이 써요). 끝까지 보면 true, 이 화면을 쓰는 동안(세션)은 다시 안 물어요
-   async function unlock(d){const slime=d.cat===S,radio=d.id==='radio'; /* 확인창 없이 바로 광고(카드의 AD 표시로 미리 알려요) */const r=await window.slimeRewardAd();if(r==='busy')return false;if(r!=='open'){say(radio?'광고를 끝까지 보면 라디오가 켜져요':d.grp==='game'?'광고를 끝까지 보면 게임이 열려요':slime?'광고를 끝까지 보면 슬라임이 열려요':'광고를 끝까지 보면 장난감이 열려요');return false}opened.add(d.id);try{localStorage.setItem('slime-done-open',JSON.stringify([...opened]))}catch(e){}window.slimeSetAllOpen&&slimeSetAllOpen();render();return true} /* 11/19: 광고 한 번이면 전부 열림 */
+   async function unlock(d){const slime=d.cat===S,radio=d.id==='radio'; /* 확인창 없이 바로 광고(카드의 AD 표시로 미리 알려요) */if(window.slimeInterAgo&&slimeInterAgo()<60000&&window.koConfirm&&!(await koConfirm('광고 보고 열까요?','광고 보기','취소')))return false; /* 12/10 손님: 전면 광고 1분 안이면 한 번 물어봐요 */const r=await window.slimeRewardAd();if(r==='busy')return false;if(r!=='open'){say(radio?'광고를 끝까지 보면 라디오가 켜져요':d.grp==='game'?'광고를 끝까지 보면 게임이 열려요':slime?'광고를 끝까지 보면 슬라임이 열려요':'광고를 끝까지 보면 장난감이 열려요');return false}opened.add(d.id);try{localStorage.setItem('slime-done-open',JSON.stringify([...opened]))}catch(e){}window.slimeSetAllOpen&&slimeSetAllOpen();render();return true} /* 11/19: 광고 한 번이면 전부 열림 */
    // 내 보관함의 사진 슬라임(놀기): 사진으로 갤러리 슬라임을 찾아 같은 잠금을 물어요. 열어도 되면 true
    window.slimeToyGate=async photo=>{const id=Object.keys(SLIME3D).find(k=>SLIME3D[k].photo===photo),d=id&&ITEMS.find(x=>x.id===id&&x.cat===S);if(!d||isOpen(d))return true;if(performance.now()<openLock)return false;openLock=performance.now()+18e4;try{return await unlock(d)}finally{openLock=0}};
    async function openItem(d){if(performance.now()<openLock||!d)return;openLock=performance.now()+18e4;try{
@@ -1911,9 +1911,9 @@ apply();document.addEventListener('DOMContentLoaded',apply);try{new MutationObse
    async function chalLoad(){try{const cd=chalToday();if(!cd)return;const id=cd.c.board;if(chalTops[id]&&chalAt[id]&&performance.now()-chalAt[id]<6e5)return;if(chalBusy[id])return await chalBusy[id];const SR=window.SlimeRank;if(!SR||!SR.configured)return;
     chalBusy[id]=(async()=>{try{const r=await SR.top(id,'all');if(r&&r.ok&&Array.isArray(r.entries)){const e=r.entries[0];chalTops[id]=e&&e.score>0?{score:e.score}:{none:1};chalAt[id]=performance.now()}}catch(err){}finally{chalBusy[id]=0}})();await chalBusy[id]}catch(err){}} /* 성공했을 때만 10분 기억해요(실패하면 다음에 다시 물어봐요). 이미 묻는 중이면 그 대답을 기다려요 */
    // 팝업(사용자 11/12): 장난감을 하고 돌아왔을 때 하루 한 번. 도전을 누른 챌린지는 쉬고, 닫기를 5번 누르면 더 안 떠요. '일주일 동안 보지 않기'를 고르면 7일 쉬어요
-   (function(){const KEY='slime-chal-pop',DAY=864e5;let st={};try{st=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){st={}}st.dn=st.dn&&typeof st.dn==='object'?st.dn:{};const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};let closes=0,open=false;
+   (function(){const KEY='slime-chal-pop',DAY=864e5;let st={};try{st=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){st={}}st.dn=st.dn&&typeof st.dn==='object'?st.dn:{};const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};let closes=0,open=false,chalLater='';
     const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
-    function show(cd){if(open||!cd)return;open=true;st.day=today();save();const keep=document.activeElement,c=cd.c,top=chalTops[c.board];
+    function show(cd){if(open||!cd)return;open=true;st.day=today();save();try{window.SlimeHomeNotices?.mark?.('challenge')}catch(e){}const keep=document.activeElement,c=cd.c,top=chalTops[c.board];
      const dim=document.createElement('div');dim.className='chal-dim';dim.innerHTML='<div class="chal-pop" role="dialog" aria-modal="true" aria-labelledby="chalH"><div class="chal-bar"><span aria-hidden="true">SLIME LAB</span><button type="button" class="chal-x" aria-label="'+TT('닫기')+'">×</button></div><div class="chal-body"><img class="chal-ic" alt=""><h2 id="chalH"></h2><p></p><div class="chal-btns"><button type="button" class="chal-no"></button><button type="button" class="chal-go"></button></div><label class="chal-week"><input type="checkbox"><span></span></label></div></div>';
      if(window.SlimeHomeNotices.active)dim.dataset.homeNotice='challenge';
      dim.querySelector('.chal-ic').src='img/thumb/'+cd.d.img+'.jpg?v=1125';dim.querySelector('h2').textContent=chalLines(TT(c.q)).join('\n');
@@ -1924,14 +1924,15 @@ apply();document.addEventListener('DOMContentLoaded',apply);try{new MutationObse
      dim.querySelector('.chal-no').onclick=later;dim.querySelector('.chal-x').onclick=later;
      dim.querySelector('.chal-go').onclick=()=>{st.dn[c.id]=1;st.n=0;save();close();chalOpen(cd)};
      dim.addEventListener('keydown',e=>{if(e.key==='Escape')later()});setTimeout(()=>{try{dim.querySelector('.chal-go').focus()}catch(e){}},50)}
+    {const g=document.getElementById('toyGallery');if(g)new MutationObserver(()=>{if(g.hidden&&chalLater){const w=chalLater;chalLater='';closes--;setTimeout(()=>{if(document.getElementById('toyGallery')?.hidden&&document.body.dataset.screen==='home'&&!document.getElementById('ballFrame'))window.slimeChalPop(w==='-'?'':w,false)},900)}}).observe(g,{attributes:true,attributeFilter:['hidden']})}
     window.slimeChalPop=(wasSrc,reviewAsked,force)=>{closes++;const cd=chalToday();if(!cd)return;
      const was=wasSrc&&cd.d.url&&String(wasSrc).split('?')[0]===cd.d.url.split('?')[0]; /* 방금 그 챌린지를 하다 나왔으면 안 띄워요 */
      const notices=window.SlimeHomeNotices;
      const blocked=()=>document.body.classList.contains('booting')||document.body.classList.contains('ad-showing');
      async function legacy(){
-      if(!force&&(document.getElementById('ballFrame')||blocked()||open))return;
+      if(!force&&(document.getElementById('ballFrame')||blocked()||open||notices.busy?.()))return;
       await chalLoad();
-      if(!force&&(document.getElementById('ballFrame')||open))return;
+      if(!force&&(document.getElementById('ballFrame')||open||window.__toyGalOpen?.()||notices.busy?.()))return; /* 12/10 손님: 다른 창(별점·출석 등)과 줄줄이 뜨지 않게 */
       if(notices.active)queueAero(0);else show(cd);
      }
      function queueAero(delay){
@@ -1944,6 +1945,8 @@ apply();document.addEventListener('DOMContentLoaded',apply);try{new MutationObse
      if(!force&&(was||reviewAsked)){if(notices.active)notices.cancel('challenge');return}
      if(!force&&closes<2)return; /* 12/07 첫 장난감을 닫자마자 끼어들지 않게, 두 번째 닫을 때부터 */
      if(!force&&(open||(st.skip&&Date.now()<st.skip)||st.day===today()))return;
+     if(!force&&window.__toyGalOpen?.()){chalLater=wasSrc||'-';return} /* 12/10 손님: 장난감·게임 목록으로 돌아갈 때는 안 띄우고(다음 카드를 누르는 손가락을 가로채요), 목록을 닫고 홈으로 나왔을 때 띄워요 */
+     if(!force&&(()=>{try{const p=JSON.parse(localStorage.getItem('slime-home-promo')||'{}');return p.day===today()&&p.n>0}catch(e){return false}})())return; /* 12/10 손님: 오늘 '해 보기' 창을 이미 봤으면 챌린지 창은 다른 날로 */
      if(notices.active)queueAero(force?0:1100);
      else if(force)legacy();
      else if(!blocked())setTimeout(legacy,1100)};

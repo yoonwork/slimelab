@@ -106,9 +106,10 @@ const DEV_Y = 0;
 // ---------- 카메라·배치 ----------
 let topPx = 96;
 function layout() {
-  const W = innerWidth, H = innerHeight, dpr = Math.min(2.5, devicePixelRatio || 1);
+  const W = innerWidth, H = innerHeight, dpr = Math.min(2, devicePixelRatio || 1);   // 12/10 느린 폰: 2.5→2배(보기엔 같고 칠할 점은 2/3)
   renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); camera.aspect = W / H;
-  const availH = H - topPx - H * .14, devW = 7.4, devH = 6.6;
+  const wide = W > H * 1.15; topPx = wide ? Math.max(10, H * .03) : 96;          // 12/10 가로 화면: 기기가 손톱만 해져 버튼을 못 눌렀어요 → 위아래 여백 줄임(위 단추는 양 끝이라 안 겹쳐요)
+  const availH = H - topPx - H * (wide ? .03 : .14), devW = 7.4, devH = 6.6;
   const vfov = camera.fov * Math.PI / 180, fitH = (devH / (availH / H)) / 2 / Math.tan(vfov / 2), fitW = (devW / Math.min(.94, 460 / W)) / 2 / Math.tan(vfov / 2) / camera.aspect;
   const dist = Math.max(fitH, fitW); camera.position.set(0, 0, dist); camera.lookAt(0, 0, 0); camera.updateProjectionMatrix();
   const visH = 2 * dist * Math.tan(vfov / 2), cyPx = topPx + availH / 2;
@@ -120,32 +121,44 @@ addEventListener('resize', layout); layout();
 // ---------- 입력 ----------
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 let drag = null, rotX = 0, rotY = 0, rvX = 0, rvY = 0;
-function down(k) { const b = BTN[k]; if (!b) return; b.held = true; b.t = .12; try { navigator.vibrate && navigator.vibrate(8); } catch (e) {} setTimeout(() => b.held = false, 110); }
+let squish = 0, squishV = 0;                   // 누르면 기기 전체가 떡처럼 살짝 눌려요
+function pushBtn(k, pid) { const b = BTN[k]; b.held = true; b.t = .14; b.since = 0; b.pid = pid; squishV -= .9; try { navigator.vibrate && navigator.vibrate(8); } catch (_) {} }
+function down(k) { if (!BTN[k]) return; pushBtn(k, null); setTimeout(() => { BTN[k].held = false; }, 110); }
 window.__jp3d = { down };
+// 버튼 가운데의 화면 위치(손가락 판정용)
+const sp = new V3();
+function btnScreen() { const r = cv.getBoundingClientRect(), o = {}; for (const k in BTN) { BTN[k].m.getWorldPosition(sp); sp.project(camera); o[k] = [r.left + (sp.x + 1) / 2 * r.width, r.top + (1 - sp.y) / 2 * r.height]; } return o; }
+window.__jp3d.btnXY = btnScreen; window.__jp3d.lcdXY = () => { const r = cv.getBoundingClientRect(); lcd.getWorldPosition(sp); sp.project(camera); return [r.left + (sp.x + 1) / 2 * r.width, r.top + (1 - sp.y) / 2 * r.height]; };   // 시험용
 cv.addEventListener('pointerdown', e => {
   e.preventDefault(); const r = cv.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndc, camera);
+  const go = k => { pushBtn(k, e.pointerId); try { cv.setPointerCapture(e.pointerId); } catch (_) {} JP.press(k); };
   const hb = ray.intersectObjects(btnMeshes, false)[0];
-  if (hb) { const k = hb.object.userData.k; BTN[k].held = true; BTN[k].t = .12; BTN[k].pid = e.pointerId; try { navigator.vibrate && navigator.vibrate(8); } catch (_) {} JP.press(k); return; }
-  // 버튼 둘레를 살짝 빗나가도 눌리게(손가락 크기)
+  if (hb) return go(hb.object.userData.k);
   const hits = ray.intersectObjects([lcd, body], false);
-  if (hits[0] && hits[0].object === lcd) { lcdPoke(lcd.worldToLocal(hits[0].point.clone())); return; }
-  if (hits[0]) { const p = dev.worldToLocal(hits[0].point.clone()); for (const k of ['L', 'M', 'R']) { const b = BTN[k].m.position; if (Math.hypot(p.x - b.x, p.y - b.y) < .62) { BTN[k].held = true; BTN[k].t = .12; BTN[k].pid = e.pointerId; JP.press(k); return; } } }
+  if (hits[0] && hits[0].object === lcd) { squishV -= .35; lcdPoke(lcd.worldToLocal(hits[0].point.clone())); return; }
+  // 12/10 손가락이 버튼을 조금 빗나가도(작은 폰·가장자리) 가장 가까운 버튼이 눌려요: 화면 위 거리로 넉넉하게
+  const bs = btnScreen(), gap = Math.hypot(bs.M[0] - bs.L[0], bs.M[1] - bs.L[1]);
+  let best = null, bd = 1e9; for (const k in bs) { const dx = e.clientX - bs[k][0], dy = e.clientY - bs[k][1]; if (Math.abs(dx) < gap * .56 && dy > -gap * .78 && dy < gap * .9) { const d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = k; } } }
+  if (best) return go(best);
   drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId);
 });
 cv.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; rotY = Math.max(-.6, Math.min(.6, rotY + dx * .006)); rotX = Math.max(-.45, Math.min(.45, rotX + dy * .006)); });
 const up = e => { for (const k in BTN) if (BTN[k].pid === e.pointerId) { BTN[k].held = false; BTN[k].pid = null; } if (drag && e.pointerId === drag.id) drag = null; };
-cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
+addEventListener('blur', () => { for (const k in BTN) { BTN[k].held = false; BTN[k].pid = null; } drag = null; });
 
 // ---------- 그리기 ----------
-let last = 0, T = 0, frames = 0;
+let last = 0, T = 0, frames = 0, lcdVer = -1;
 function frame(t) {
   const dt = Math.min(.05, last ? (t - last) / 1000 : .016); last = t; T += dt;
   if (!drag) { rvX += (-rotX * 40 - rvX * 9) * dt; rvY += (-rotY * 40 - rvY * 9) * dt; rotX += rvX * dt; rotY += rvY * dt; }
   tilt.rotation.x = rotX + Math.sin(T * .9) * .025 - .05; tilt.rotation.y = rotY + Math.sin(T * .63) * .04;
   dev.position.y = DEV_Y + Math.sin(T * 1.3) * .05;
-  for (const k in BTN) { const b = BTN[k]; b.t = Math.max(0, b.t - dt); const want = (b.held || b.t > 0) ? -.07 : 0; b.m.position.z += (b.z0 + want - b.m.position.z) * Math.min(1, dt * 40); }
-  lcdTex.needsUpdate = true;
+  for (const k in BTN) { const b = BTN[k]; b.t = Math.max(0, b.t - dt); b.since = (b.since || 0) + dt; if (b.held && b.since > 1.5) { b.held = false; b.pid = null; }   // 손을 뗀 소식을 놓쳐도 꾹 눌린 채 남지 않게
+    const want = (b.held || b.t > 0) ? -.1 : 0; b.m.position.z += (b.z0 + want - b.m.position.z) * Math.min(1, dt * 40); b.m.scale.y = .32 * (1 + (b.m.position.z - b.z0) * 2.2); }
+  squishV += (-squish * 260 - squishV * 16) * dt; squish += squishV * dt; dev.scale.set(1 - squish * .35, 1 + squish, 1);
+  if (JP.ver !== lcdVer) { lcdVer = JP.ver; lcdTex.needsUpdate = true; }   // 액정이 바뀐 때만 올려요
   renderer.render(scene, camera);
   if (THUMB && ++frames === 3) window.__thumbReady = true;
   if (!THUMB || frames < 3) requestAnimationFrame(frame);

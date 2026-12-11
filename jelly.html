@@ -650,11 +650,13 @@ window.__slime = { pause(on) { simPaused = !!on; if (SIM) SIM.pause(simPaused); 
   .bar,.bottom,.hint{transition:opacity .25s ease}
   body.menu-hidden .bar,body.menu-hidden .bottom,body.menu-hidden .hint{opacity:0}
   body.menu-hidden .bar button,body.menu-hidden .bottom button{pointer-events:none}
+  body.menu-hidden .bar #back{pointer-events:auto} /* 12/10 손님: 숨어 있어도 ⌂는 눌려요 */
 </style>
 <script>
 (()=>{const cv=document.getElementById('c');if(!cv)return;const fingers=new Set();let t=0;
  const show=()=>{clearTimeout(t);t=0;document.body.classList.remove('menu-hidden')};
- cv.addEventListener('pointerdown',e=>{if(e.isPrimary)fingers.clear();fingers.add(e.pointerId);clearTimeout(t);document.body.classList.add('menu-hidden')});
+ const bar=document.querySelector('.bar'),topZone=()=>{const r=bar&&bar.getBoundingClientRect();return r&&r.height?r.bottom+16:80};
+ cv.addEventListener('pointerdown',e=>{if(e.clientY<topZone()){show();return} /* 12/10 손님: 위쪽 버튼 줄을 누르면 메뉴가 바로 보여요 */if(e.isPrimary)fingers.clear();fingers.add(e.pointerId);clearTimeout(t);document.body.classList.add('menu-hidden')});
  const lift=e=>{if(!fingers.delete(e.pointerId)||fingers.size)return;clearTimeout(t);t=setTimeout(show,1500)};
  addEventListener('pointerup',lift);addEventListener('pointercancel',lift);
  document.addEventListener('visibilitychange',()=>{fingers.clear();show()});

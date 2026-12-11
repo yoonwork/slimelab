@@ -28,9 +28,10 @@
   document.getElementById('back').onclick = () => { try { if (parent !== window && parent.closeBall) return parent.closeBall('home'); } catch (e) {} history.back(); }; }
 </script>
 <script>
-// 젤리펫: 하트 게임기 속 회색 액정에서 젤리 강아지를 키워요.
-// ◀ ▶ 로 아이콘을 고르고 가운데 버튼으로 해요: 밥 · 놀기(어느 쪽 볼까?) · 씻기 · 불 끄기(잠) · 약 · 응가 치우기 · 상태.
-// 젤리 알 → 아기 → 어린이(2시간) → 어른(하루). 시간은 앱을 꺼도 흘러요(최대 12시간까지만 셈). 죽지 않아요 — 오래 두면 아프기만 해요.
+// 젤리펫(12/10 지피티와 상의해 스토리부터 다시 짬, docs/젤리펫설계_1210.md):
+// 슬라임 연구소에서 발견한 젤리 방울 → 톡톡 두드리면 깨어나는 아기 젤리 → 어린이(2시간) → 어른(하루). 다 자라도 친밀도·추억 별을 계속 모아요.
+// ◀ ▶ 고르기, ● 하기: 밥 · 놀이(말랑 타이밍 / 젤리 방울 받기) · 돌봄(지금 필요한 것부터) · 기록. 액정 어디를 눌러도 반응해요.
+// 돌보지 않으면 불행해지는 펫이 아니라, 함께할수록 더 행복해지는 펫 — 아프거나 사라지지 않고, 오래 비워도 혼내지 않아요.
 (() => {
 const Q = new URLSearchParams(location.search), THUMB = Q.has('thumb'); if (THUMB) document.body.classList.add('thumb');
 const SPEED = Math.max(1, +Q.get('fast') || 1);           // 시험용: ?fast=60 이면 60배 빠르게
@@ -38,47 +39,61 @@ const SPR = window.JELLYPET_SPR, KEY = 'jellypet-v1';
 if (Q.has('reset')) try { localStorage.removeItem(KEY); } catch (e) {}
 const $ = id => document.getElementById(id);
 const MIN = 60000, HOUR = 60 * MIN;
-const R = { food: 25 * MIN, fun: 30 * MIN, energy: 45 * MIN, clean: 50 * MIN, poop: 70 * MIN, sleepUp: 8 * MIN, ill: 40 * MIN, child: 2 * HOUR, adult: 24 * HOUR, hatch: 25000 };
+const R = { food: 90 * MIN, fun: 120 * MIN, clean: 150 * MIN, poop: 180 * MIN, energy: 60 * MIN, nap: 10 * MIN, poopAfter: 20 * MIN, child: 2 * HOUR, adult: 24 * HOUR, hatch: 8000 };
+const need = lv => 6 + lv * 4;                             // 친밀도 다음 레벨까지
 
 // ---------- 상태 ----------
 let st;
-function fresh() { const t = Date.now(); return { v: 1, born: t, stage: 0, hatchAt: null, food: 3, fun: 3, energy: 4, clean: 4, poops: 0, sick: false, sleep: false, sleepAt: 0, poopDue: 0, acc: { food: 0, fun: 0, energy: 0, clean: 0, poop: 0, ill: 0, sl: 0 }, gt: 0, last: t }; }
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+function fresh() { const t = Date.now(); return { v: 2, born: t, stage: 0, hatchAt: null, taps: 0, food: 3, fun: 3, energy: 4, clean: 4, poops: 0, sleep: false, poopDue: 0, acc: { food: 0, fun: 0, energy: 0, clean: 0, poop: 0, nap: 0 }, gt: 0, bond: 1, xp: 0, stars: 0, day: '', acts: [], last: t }; }
 try { st = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
-if (!st || st.v !== 1) st = fresh();
+if (st && st.v === 1) {                                    // 옛 저장: 단계·나이는 그대로, 아픔은 없애요
+  const o = st; st = fresh(); for (const k of ['born', 'stage', 'hatchAt', 'gt', 'last']) st[k] = o[k];
+  for (const k of ['food', 'fun', 'clean']) st[k] = Math.max(1, o[k] | 0); st.poops = Math.min(2, o.poops | 0); st.taps = 0; st.hatchReal = o.born;
+}
+if (!st || st.v !== 2) st = fresh();
 if (THUMB) { st = fresh(); st.stage = 1; st.hatchAt = 0; st.food = 4; st.fun = 4; st.gt = R.hatch + 120000; }
 function save() { if (THUMB) return; st.last = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
 const clamp = v => Math.max(0, Math.min(4, v));
 
-// 게임 시간(gt)으로 돌봄 숫자를 줄이고 늘려요
+// 게임 시간(gt)으로 숫자를 천천히 줄이고 늘려요
 function sim(dt) {
   st.gt += dt; const a = st.acc;
   if (st.stage === 0) { if (st.gt >= R.hatch && !st.hatchAt) hatch(); return; }
   const step = (k, rate, f) => { a[k] += dt; while (a[k] >= rate) { a[k] -= rate; f(); } };
-  if (st.sleep) {
-    step('sl', R.sleepUp, () => st.energy = clamp(st.energy + 1));
+  if (st.sleep) {                                          // 낮잠: 10분이면 기운 가득, 배는 천천히
     step('food', R.food * 2, () => st.food = clamp(st.food - 1));
-    if (st.energy >= 4 && st.gt - st.sleepAt > 20 * MIN) { st.sleep = false; ev('wake'); }
+    a.nap += dt; if (a.nap >= R.nap) { st.sleep = false; st.energy = 4; a.nap = 0; ev('wake'); }
   } else {
     step('food', R.food, () => st.food = clamp(st.food - 1));
     step('fun', R.fun, () => st.fun = clamp(st.fun - 1));
     step('energy', R.energy, () => st.energy = clamp(st.energy - 1));
     step('clean', R.clean, () => st.clean = clamp(st.clean - 1));
     step('poop', R.poop, () => addPoop());
-    if (st.energy <= 0 && !st.sleep) { st.sleep = true; st.sleepAt = st.gt; a.sl = 0; }
+    if (st.energy <= 0) { st.sleep = true; a.nap = 0; }
   }
   if (st.poopDue && st.gt >= st.poopDue) { st.poopDue = 0; addPoop(); }
-  if (!st.sick && (st.poops >= 2 || st.food === 0 || st.clean === 0)) { a.ill += dt; if (a.ill >= R.ill) { st.sick = true; a.ill = 0; } } else a.ill = Math.max(0, a.ill - dt);
   const age = st.gt - st.hatchAt;
   if (st.stage === 1 && age >= R.child) grow(2); else if (st.stage === 2 && age >= R.adult) grow(3);
 }
-function addPoop() { if (st.poops < 3) { st.poops++; st.clean = clamp(st.clean - 1); } }
-function hatch() { st.hatchAt = st.gt; st.stage = 1; st.food = 2; st.fun = 2; ev('hatch'); }
+function addPoop() { if (st.poops < 2) { st.poops++; st.clean = clamp(st.clean - 1); } }
+function hatch() { st.hatchAt = st.gt; st.hatchReal = Date.now(); st.stage = 1; st.food = 2; st.fun = 3; ev('hatch'); }
 function grow(s) { st.stage = s; ev('grow'); }
 let pending = [];
-function ev(k) { pending.push(k); }
+function ev(k) { if (!pending.includes(k)) pending.push(k); }
+function gain(n) { st.xp += n; while (st.xp >= need(st.bond)) { st.xp -= need(st.bond); st.bond++; ev('level'); } }
+function did(k) { const d = today(); if (st.day !== d) { st.day = d; st.acts = []; } if (st.acts.includes(k)) return; st.acts.push(k); if (st.acts.length === 2) { st.stars++; ev('star'); } }
 
-// 앱을 꺼 둔 동안 흐른 시간(최대 12시간)
-{ let off = Math.min(12 * HOUR, Math.max(0, (Date.now() - st.last) * SPEED)); while (off > 0) { const d = Math.min(MIN, off); sim(d); off -= d; } pending = pending.filter(k => k === 'hatch'); }
+// 꺼 둔 동안 흐른 시간: 12시간까지만 세고, 칸마다 최대 2칸만 줄고(1칸은 남김), 그동안은 잔 걸로 쳐요
+function away(ms) {
+  ms = Math.min(12 * HOUR, Math.max(0, ms * SPEED)); if (ms < 1000 || st.stage === 0) return;   // 알은 톡톡 깨워 줄 때까지 기다려요(아기 단계를 건너뛰지 않게)
+  const was = { food: st.food, fun: st.fun, clean: st.clean }, wasStage = st.stage;
+  let left = ms; while (left > 0) { const d = Math.min(MIN, left); sim(d); left -= d; }
+  if (wasStage > 0) for (const k in was) st[k] = Math.max(st[k], was[k] - 2, Math.min(was[k], 1));
+  if (ms >= 10 * MIN && st.stage > 0) { st.sleep = false; st.energy = 4; st.acc.nap = 0; if (wasStage > 0) ev('hello'); }
+  pending = pending.filter(k => k !== 'wake');
+}
+away(Date.now() - st.last);
 
 // ---------- 액정 ----------
 const LW = 116, LH = 112, CX = 58, CY = 56, PB = 77;
@@ -125,139 +140,189 @@ function beep(f = 2100, d = .06, when = 0, vol = .05) {
 }
 const tune = notes => notes.forEach(([f, w, d], i) => beep(f, d || .09, w));
 const SND = { click: () => beep(2300, .035), ok: () => tune([[1760, 0], [2350, .1]]), no: () => tune([[620, 0, .12], [460, .15, .16]]), call: () => tune([[2600, 0, .07], [2600, .12, .07], [2600, .24, .07]]),
-  hatch: () => tune([[1318, 0], [1568, .12], [2093, .24], [2637, .36, .2]]), win: () => tune([[1568, 0], [2093, .1], [2637, .2, .14]]), lose: () => tune([[880, 0, .12], [660, .14, .18]]) };
+  soft: () => tune([[1318, 0, .06], [1046, .08, .08]]), hatch: () => tune([[1318, 0], [1568, .12], [2093, .24], [2637, .36, .2]]), win: () => tune([[1568, 0], [2093, .1], [2637, .2, .14]]), lose: () => tune([[880, 0, .12], [660, .14, .18]]) };
 
 // ---------- 화면 상태 ----------
-const MENU = ['food', 'play', 'bath', 'sleep', 'med', 'clean', 'heart'];
-const ICON = { food: 'i_food', play: 'i_play', bath: 'i_bath', sleep: 'i_sleep', med: 'i_med', clean: 'i_clean', heart: 'i_heart' };
-let sel = 0, mode = st.stage === 0 ? 'egg' : 'main', anim = null, play = null, page = 0, T = 0;
-let petX = 0, petTo = 0, flip = false, moveT = 0, happyT = 0, needWas = false, callT = 0, eggKick = 0;
-function eggKnock() { if (st.stage === 0 && !st.hatchAt) { st.gt = Math.min(R.hatch, st.gt + 7000); save(); } }
+const MENU = ['food', 'play', 'care', 'record'];
+const ICON = { food: 'i_food', play: 'i_play', care: 'i_bath', record: 'i_heart', timing: 'i_timing', catch: 'i_drop', back: 'i_back' };
+const GAMES = ['timing', 'catch', 'back'];
+let sel = 0, gsel = 0, mode = st.stage === 0 ? 'egg' : 'main', anim = null, game = null, page = 0, T = 0;
+let petX = 0, petTo = 0, flip = false, moveT = 0, happyT = 0, needWas = false, eggKick = 0, petXpT = -99, noteT = 0;
+// 작은 그림(1비트 글자 줄): 방울 받기의 꼬마 젤리·방울
+const MINI = ['....####....', '..########..', '.##########.', '############', '############'].map(r => r.replace(/./g, c => c + c));
+SPR.mini = MINI.flatMap(r => [r, r]); SPR.dropS = ['..#..', '.###.', '#####', '#####', '.###.'];
 
-function needs() { if (st.stage === 0) return null; if (st.sick) return 'med'; if (st.poops) return 'clean'; if (!st.sleep && st.food <= 1) return 'food'; if (!st.sleep && st.energy <= 1) return 'sleep'; if (!st.sleep && st.fun <= 1) return 'play'; if (!st.sleep && st.clean <= 1) return 'bath'; return null; }
+function needs() { if (st.stage === 0 || st.sleep) return null; if (st.food <= 1) return 'food'; if (st.poops || st.clean <= 1) return 'care'; if (st.fun <= 1) return 'play'; return null; }
 function stageSpr() { return ['egg', 'baby', 'child', 'adult'][st.stage]; }
 function moodSpr() {
   if (st.sleep) return ['sleep', 'sleep', 'sleep_child', 'sleep_adult'][st.stage];
-  if (st.stage === 1) { if (st.sick) return 'sick'; if (st.poops >= 2 || st.clean <= 1) return 'dirty'; if (st.food <= 1) return 'hungry'; if (st.energy <= 1) return 'sleepy'; if (happyT > 0) return 'happy'; }
+  if (st.stage === 1) { if (happyT > 0) return 'happy'; if (st.food <= 1) return 'hungry'; if (st.poops >= 2 || st.clean <= 1) return 'dirty'; if (st.energy <= 1) return 'sleepy'; }
   return stageSpr();
 }
 function start(kind, dur, extra) { anim = Object.assign({ kind, t: 0, dur }, extra || {}); mode = 'anim'; }
-function refuse() { SND.no(); start('no', 1.2); }
 
 function act() {
   const k = MENU[sel];
-  if (k === 'heart') { SND.ok(); mode = 'status'; page = 0; return; }
-  if (k === 'sleep') { SND.ok(); if (st.sleep) { st.sleep = false; } else { st.sleep = true; st.sleepAt = st.gt; st.acc.sl = 0; } save(); return; }
-  if (st.sleep) return refuse();
-  if (k === 'food') { if (st.food >= 4) return refuse(); SND.ok(); st.food = clamp(st.food + 2); if (!st.poopDue) st.poopDue = st.gt + 12 * MIN; save(); return start('eat', 2.6); }
-  if (k === 'play') { if (st.sick || st.energy <= 0) return refuse(); SND.ok(); play = { round: 0, wins: 0, phase: 'wait', t: 0, dir: 0, guess: 0 }; mode = 'play'; return; }
-  if (k === 'bath') { SND.ok(); start('bath', 2.6); return; }
-  if (k === 'med') { if (!st.sick) return refuse(); SND.ok(); return start('med', 2.2); }
-  if (k === 'clean') { if (!st.poops) return refuse(); SND.ok(); return start('clean', 1.6); }
+  if (k === 'record') { SND.ok(); mode = 'status'; page = 0; return; }
+  if (st.sleep && k !== 'care') { beep(700, .06, 0, .04); return start('zz', .9); }        // 자는 중: z 말풍선(돌봄으로 깨워요)
+  if (k === 'food') {
+    if (st.food >= 4) { SND.soft(); return start('full', 1); }                               // 배불러요: 고개 젓고 작은 하트(혼내지 않게)
+    SND.ok(); gain(st.food <= 1 ? 2 : 1); st.food = clamp(st.food + 2); if (!st.poopDue && st.poops < 2) st.poopDue = st.gt + R.poopAfter; did('food'); save(); return start('eat', 1.4);
+  }
+  if (k === 'play') { SND.ok(); mode = 'pick'; gsel = 0; return; }
+  if (k === 'care') {
+    SND.ok(); if (st.sleep || st.poops || st.clean <= 2) did('care'); else did('pet');
+    if (st.sleep) { st.sleep = false; st.energy = Math.max(st.energy, 2); st.acc.nap = 0; gain(1); save(); return start('wake', 1); }
+    if (st.poops) { gain(2); return start('clean', 1.2); }
+    if (st.clean <= 2) { gain(2); return start('bath', 1.4); }
+    if (T - petXpT > 20) { petXpT = T; gain(1); } save(); return start('pet', 1.1);       // 다 괜찮으면 쓰다듬어 줘요
+  }
+}
+function startGame(kind) {
+  SND.ok();
+  if (kind === 'timing') game = { kind, round: 0, hits: [], phase: 'run', t: 0, x: 14, dir: 1, zone: 20 };
+  else game = { kind, lane: 1, drops: [], caught: 0, missed: 0, t: 0, next: .6, phase: 'run', flash: 0 };
+  mode = 'game';
+}
+function endGame() {
+  const g = game, score = g.kind === 'timing' ? g.hits.filter(Boolean).length : g.caught, good = g.kind === 'timing' ? score >= 3 : score >= 10;
+  st.fun = clamp(st.fun + (good ? 2 : 1)); st.energy = clamp(st.energy - 1); gain(1 + (g.kind === 'timing' ? (score >= 4 ? 2 : score >= 2 ? 1 : 0) : Math.min(3, score / 6 | 0)));
+  did('play'); save(); g.phase = 'end'; g.t = 0; g.score = score; g.good = good; (good ? SND.hatch : SND.ok)();
 }
 function press(b) {
   if (THUMB) return;
-  if (mode === 'egg') { SND.click(); eggKick = .5; eggKnock(); return; }   // 12/10 사용자 '아무 작동이 안 돼': 알일 때 눌러도 그대로라 고장 같았어요 → 누를 때마다 톡톡 깨어나요(네 번쯤이면 부화)
-  if (mode === 'anim') return;
+  if (mode === 'egg') { SND.click(); eggKick = .5; if (st.stage === 0 && !st.hatchAt) { st.taps = (st.taps || 0) + 1; if (st.taps >= 3) st.gt = Math.max(st.gt, R.hatch); save(); } return; }   // 세 번 톡 = 깨어나요
+  if (mode === 'anim') { SND.click(); const keep = { hatch: 1.05, grow: 1.05, level: 1.1, star: 1.1, hello: .8 }[anim.kind] || 0; if (anim.t >= keep) anim.t = Math.max(anim.t, anim.dur - .25); return; }   // 레벨·별·인사는 1초는 꼭 보여요   // 장면 중엔 톡 + 빨리 감기
   if (mode === 'main') { if (b === 'L') { SND.click(); sel = (sel + MENU.length - 1) % MENU.length; } else if (b === 'R') { SND.click(); sel = (sel + 1) % MENU.length; } else act(); return; }
-  if (mode === 'status') { SND.click(); if (b === 'M') mode = 'main'; else page = (page + (b === 'L' ? 4 : 1)) % 5; return; }
-  if (mode === 'play') {
-    if (play.phase !== 'wait') return;
-    if (b === 'M') { SND.click(); return; }
-    SND.click(); play.guess = b === 'L' ? -1 : 1; play.dir = Math.random() < .5 ? -1 : 1; play.phase = 'show'; play.t = 0;
+  if (mode === 'pick') { if (b === 'L') { SND.click(); gsel = (gsel + GAMES.length - 1) % GAMES.length; } else if (b === 'R') { SND.click(); gsel = (gsel + 1) % GAMES.length; } else if (GAMES[gsel] === 'back') { SND.click(); mode = 'main'; } else startGame(GAMES[gsel]); return; }
+  if (mode === 'status') { SND.click(); if (b === 'M') mode = 'main'; else page = (page + (b === 'L' ? 3 : 1)) % 4; return; }
+  if (mode === 'game') {
+    const g = game;
+    if (g.phase === 'end') { SND.click(); if (g.t > .9) g.t = Math.max(g.t, 1.8); return; }   // 점수는 잠깐 꼭 보여요
+    if (g.kind === 'timing') {
+      if (g.phase !== 'run' || g.t < .35) { SND.click(); return; }   // 판 시작 직후 두 번 누름은 넘겨요
+      const d = Math.abs(g.x - CX), hit = d <= g.zone / 2; g.hits.push(hit); g.phase = 'show'; g.t = 0; g.d = d;
+      if (hit) { (d <= 2 ? SND.win : SND.ok)(); jigV -= 2.6; } else { SND.lose(); jigV += 1.2; }
+    } else {
+      if (b === 'M') { SND.click(); return; }
+      const nl = Math.max(0, Math.min(2, g.lane + (b === 'L' ? -1 : 1))); if (nl !== g.lane) { g.lane = nl; beep(1900, .03); } else beep(900, .03);
+    }
   }
 }
 
 // ---------- 그리기 ----------
-const poopXY = i => [90 - i * 15, 58 + (i % 2) * 3 - (i === 2 ? 2 : 0)];
-function drawPoops(cut = -1) { const pn = (T * 2 | 0) % 2 ? 'poop@1' : 'poop'; for (let i = 0; i < st.poops; i++) { const [x, y] = poopXY(i); if (x < cut - 6 || cut < 0) spr(pn, x, y); } }
-let jig = 0, jigV = 0;                       // 출렁임(콕 찌르면 튀어요)
+const poopXY = i => [101 - i * 14, 58 + (i % 2) * 3];
+function drawPoops(cut = -1) { const pn = (T * 2 | 0) % 2 ? 'poop@1' : 'poop'; for (let i = 0; i < st.poops; i++) { const [x, y] = poopXY(i); if (cut < 0 || x < cut - 6) { const w = sw(pn), h = sh(pn); for (let j = 10; j < h + 1; j++) for (let i = -1; i <= w; i++) off(x + i, y + j); spr(pn, x, y); } } }   // 큰 몸에 가려지지 않게 응가 둘레를 비워요
+let jig = 0, jigV = 0;                       // 출렁임(톡 누르면 튀어요)
 function sprSq(n, cx0, by, fl, sy) {          // 바닥 기준으로 세로 sy배, 가로는 반대로(부피 그대로)
   const r = SPR[n], w = r[0].length, h = r.length, sx = 1 / Math.sqrt(sy), W = Math.round(w * sx), H = Math.round(h * sy), x0 = Math.round(cx0 - W / 2), y0 = by - H;
   for (let j = 0; j < H; j++) { const row = r[Math.min(h - 1, (j / sy) | 0)]; for (let i = 0; i < W; i++) { let si = Math.min(w - 1, (i / sx) | 0); if (fl) si = w - 1 - si; if (row.charCodeAt(si) === 35) px(x0 + i, y0 + j); } } }
 const FRAMES = [0, 1, 0, 2];                  // 숨쉬기: 보통→납작→보통→통통
-function frameOf(n) { if (!SPR[n + '@1']) return n; const f = st.sleep ? [0, 1][(T * .9 | 0) % 2] : FRAMES[(T * 2.6 | 0) % 4]; return f ? n + '@' + f : n; }
+function frameOf(n) {
+  if (!SPR[n + '@1']) return n;
+  const f = st.sleep ? [0, 1][(T * .9 | 0) % 2] : needs() && happyT <= 0 ? [0, 1][(T * 1.2 | 0) % 2] : FRAMES[(T * 2.6 | 0) % 4];   // 돌봐 줘야 할 땐 느릿느릿 납작
+  return f ? n + '@' + f : n;
+}
 function drawPet(n, by = PB, fl = flip, dx = 0) { n = frameOf(n); const sy = 1 + jig; if (Math.abs(jig) < .02) sprCB(n, CX + petX + dx, by, fl); else sprSq(n, CX + petX + dx, by, fl, sy); }
-function poke(u, v) {                          // u,v: 액정 0~1 좌표
-  if (THUMB || mode === 'egg') { eggKick = .6; SND.click(); if (!THUMB) eggKnock(); return; }
-  if (mode !== 'main' || st.sleep) return;
-  const x = u * LW, y = v * LH, n = moodSpr(), w = sw(n), h = sh(n), px0 = CX + petX - w / 2;
-  if (x < px0 - 4 || x > px0 + w + 4 || y < PB - h - 4 || y > PB + 3) return;
-  jigV -= 3.2; happyT = Math.max(happyT, .9); tune([[1568, 0, .05], [2093, .06, .05]]); st.fun = Math.min(4, st.fun + (Math.random() < .25 ? 1 : 0));
+const petTop = (n = moodSpr()) => PB - sh(n);
+function poke(u, v) {                          // u,v: 액정 0~1 좌표 — 어디를 눌러도 반응
+  if (THUMB) return;
+  if (mode === 'egg') return press('M');
+  if (mode === 'game') { if (game.kind === 'catch' && game.phase === 'run') return press(u < .5 ? 'L' : 'R'); return press('M'); }
+  if (mode === 'pick') return press('M');
+  if (mode === 'status') return press('R');
+  if (mode === 'anim') return press('M');
+  if (st.sleep) { jigV -= 1.1; beep(700, .05, 0, .035); return; }    // 자는 중엔 살짝 뒤척이기만
+  jigV -= 3.2; happyT = Math.max(happyT, .9); tune([[1568, 0, .05], [2093, .06, .05]]);
+  if (T - petXpT > 20) { petXpT = T; gain(1); did('pet'); }
 }
-function drawMenu() {
-  const n = ICON[MENU[sel]], blink = (T * 2 | 0) % 2;
-  sprCB(n, CX, 105);
-  tri(18, 88, -1); tri(94, 88, 1);
-}
+function drawMenu(list = MENU, i = sel) { sprCB(ICON[list[i]], CX, 105); tri(18, 88, -1); tri(94, 88, 1); }
 function drawCall() { const nd = needs(); if (!nd) return; if ((T * 2.5 | 0) % 2) sprCB('i_light_m', CX - 9, 18); sprCB(ICON[nd] + '_m', CX + 10, 17); }
+function dots(n, cur, filled) { const x0 = Math.round(CX - (n * 9 - 5) / 2); for (let i = 0; i < n; i++) { const x = x0 + i * 9; if (filled ? filled(i) : i === cur) rect(x, 94, 4, 4); else { px(x + 1, 95); px(x + 2, 96); } } }
+function crack(x, y, n) { for (let i = 0; i < n; i++) { const xx = x + [0, 1, 2, 1][(i >> 1) % 4] * 2; px(xx, y + i); px(xx + 1, y + i); } }   // 위에서 아래로 지그재그 금
 function render() {
   tgt.fill(0); dark = st.sleep && mode !== 'egg' ? 1 : 0;
   const bob = (T * 2 | 0) % 2;
   if (mode === 'egg') {
-    const left = Math.max(0, R.hatch - st.gt), fast = left < 6000 ? 6 : 1.4;
-    const w = Math.sin(T * fast * Math.PI) * (left < 6000 || eggKick > 0 ? 2 : 1);
-    sprCB('egg', CX + Math.round(w), PB);
+    const left = Math.max(0, R.hatch - st.gt), taps = st.taps || 0;
+    const w = Math.sin(T * (left < 3000 || taps ? 5 : 1.4) * Math.PI) * (left < 3000 || eggKick > 0 ? 2 : 1);
+    const ex = CX + Math.round(w), by = PB - (eggKick > .3 ? 3 : 0); sprCB('egg', ex, by);
+    if (taps >= 1) crack(ex - 8, by - 42, 18); if (taps >= 2) crack(ex + 5, by - 41, 15);   // 톡 할 때마다 금이 하나씩
     return;
   }
   if (mode === 'anim') {
-    const a = anim, p = a.t / a.dur;
+    const a = anim, p = Math.min(1, a.t / a.dur);
     if (a.kind === 'eat') {
-      if (st.stage === 1) { drawPet((a.t * 3 | 0) % 2 ? 'eat' : 'hungry', PB, false); }
-      else { drawPet(stageSpr(), PB - ((a.t * 3 | 0) % 2), false, st.stage === 3 ? 14 : 12); sprCB('i_food_m', CX - (st.stage === 3 ? 38 : 34), PB); }
+      if (st.stage === 1) drawPet((a.t * 4 | 0) % 2 ? 'eat' : 'hungry', PB, false, 16);
+      else drawPet(stageSpr(), PB - ((a.t * 4 | 0) % 2), false, st.stage === 3 ? 14 : 12);
+      { const fn = st.stage === 1 ? 'i_food' : 'i_food_m', fx = st.stage === 1 ? 18 : CX - (st.stage === 3 ? 38 : 34), fw = sw(fn), x0 = Math.round(fx - fw / 2), r = SPR[fn], y0 = PB - r.length;
+        const keep = fw - Math.round(fw * Math.min(4, Math.floor(p / .2)) / 4); /* 네 입에 나눠 먹어요: 남은 칸만 그려요(펫 몸은 안 지워요) */ for (let j = 0; j < r.length; j++) for (let i = 0; i < keep; i++) if (r[j].charCodeAt(i) === 35) px(x0 + i, y0 + j); }
       drawPoops(); return;
     }
-    if (a.kind === 'no') { drawPet(st.stage === 1 && st.sick ? 'sick' : stageSpr(), PB, (a.t * 5 | 0) % 2 === 1); return; }
+    if (a.kind === 'full') { const n = moodSpr(); drawPet(n, PB, (a.t * 6 | 0) % 2 === 1, (a.t * 10 | 0) % 2 ? 1 : -1); spr('heart_full', Math.min(LW - 22, CX + petX + sw(n) / 2 - 6), Math.max(14, petTop(n) - 14) - bob); drawMenu(); return; }
+    if (a.kind === 'zz') { drawPet(moodSpr(), PB); sprCB('i_sleep_m', CX + 26, Math.round(petTop() - 2 - p * 10)); drawMenu(); return; }
     if (a.kind === 'bath') {
       const wx = Math.round(LW * (1 - Math.min(1, p * 1.25)));
       drawPet(st.stage === 1 ? 'happy' : stageSpr(), PB - bob, flip); drawPoops(wx);
-      for (let i = 0; i < 7; i++) { const yy = 82 - ((a.t * 18 + i * 13) % 66), xx = 16 + ((i * 29) % 84) + Math.sin(a.t * 4 + i) * 3; if (xx > wx) circ(xx, yy, 2 + (i % 3)); }
+      for (let i = 0; i < 7; i++) { const yy = 82 - ((a.t * 36 + i * 13) % 66), xx = 16 + ((i * 29) % 84) + Math.sin(a.t * 6 + i) * 3; if (xx > wx) circ(xx, yy, 2 + (i % 3)); }
       for (let x = wx; x < Math.min(LW, wx + 3); x++) for (let y = 0; y < LH; y++) px(x, y);
-      for (let x = 0; x < wx - 1 && p < .8; x++) {}
-      if (a.t >= a.dur) {}
       return;
     }
-    if (a.kind === 'med') { drawPet(st.stage === 1 ? 'sick' : stageSpr(), PB, false, -12); const x = Math.round(98 - p * 26); sprCB('i_med_m', x, 56 + (p > .7 ? 3 : 0)); return; }
-    if (a.kind === 'clean') { drawPet(stageSpr(), PB, true, -16); const x = Math.round(112 - p * 58); drawPoops(x); sprCB('i_clean', x, 80); return; }
+    if (a.kind === 'clean') { drawPet(stageSpr(), PB, true, -16); const x = Math.round(112 - p * 70); drawPoops(x); sprCB('i_clean', x, 80); return; }
+    if (a.kind === 'wake') { drawPet(p < .4 ? moodSpr() : stageSpr(), PB - (p > .5 ? bob : 0), false); if (p < .4 && (a.t * 10 | 0) % 2) for (let i = 0; i < LW * LH; i++) if (mask[i]) tgt[i] ^= 1; return; }
+    if (a.kind === 'pet' || a.kind === 'hello') {
+      const hop = a.kind === 'hello' ? Math.round(Math.abs(Math.sin(a.t * 9)) * 6) : bob * 2;
+      drawPet(st.stage === 1 ? 'happy' : stageSpr(), PB - hop, false); spr('heart_full', CX + petX - 7, Math.max(12, petTop(stageSpr()) - 16 - hop) - (a.t * 6 | 0)); drawPoops(); return;
+    }
+    if (a.kind === 'level' || a.kind === 'star') {               // 친해졌어요: 큰 하트 + 레벨 / 추억 별이 내려와요
+      const on = (a.t * 6 | 0) % 2 || a.t > 1;
+      if (a.kind === 'level') { if (on) sprCB('i_heart', CX, 30); num(st.bond, CX, 35, 3); }
+      else { if (on) sprCB('i_star', CX, Math.min(31, 6 + Math.round(a.t * 50))); num(st.stars, CX, 35, 3); }
+      drawPet(st.stage === 1 ? 'happy' : stageSpr(), PB + 18 - bob, false); return;
+    }
     if (a.kind === 'hatch' || a.kind === 'grow') {
-      const fl = (a.t * 8 | 0) % 2 === 0 && a.t < 1.4;
-      drawPet(a.t < 1.4 ? (a.kind === 'hatch' ? 'egg' : a.prev) : (st.stage === 1 ? 'happy' : stageSpr()), PB - (a.t > 1.4 ? bob : 0), false);
+      const fl = (a.t * 8 | 0) % 2 === 0 && a.t < 1;
+      drawPet(a.t < 1 ? (a.kind === 'hatch' ? 'egg' : a.prev) : (st.stage === 1 ? 'happy' : stageSpr()), PB - (a.t > 1 ? bob : 0), false);
       if (fl) for (let i = 0; i < LW * LH; i++) if (mask[i]) tgt[i] ^= 1;
       return;
     }
     return;
   }
   if (mode === 'status') {
-    if (page < 4) {
-      const k = ['food', 'play', 'bath', 'sleep'][page], v = [st.food, st.fun, st.clean, st.energy][page];
-      sprCB(ICON[k], CX, 44);
-      for (let i = 0; i < 4; i++) spr(i < v ? 'heart_full' : 'heart_empty', 21 + i * 19, 54);
-    } else {
-      const days = st.hatchAt ? Math.floor((st.gt - st.hatchAt) / (24 * HOUR)) : 0;
-      sprCB(st.stage === 3 ? 'adult_m' : stageSpr(), CX, 64, false); num(days, CX, 70, 3);
-    }
-    for (let i = 0; i < 5; i++) { if (i === page) rect(39 + i * 9, 94, 4, 4); else { px(40 + i * 9, 95); px(41 + i * 9, 96); } }
-    return;
+    if (page === 0) { [['i_food_m', st.food], ['i_play_m', st.fun], ['i_bath_m', st.clean]].forEach(([ic, v], r) => { const y = 22 + r * 22; sprCB(ic, 24, y + 12); for (let i = 0; i < 4; i++) spr(i < v ? 'heart_full' : 'heart_empty', 38 + i * 16, y); }); }
+    else if (page === 1) { sprCB('i_heart', CX, 36); num(st.bond, CX, 42, 3); rect(24, 68, 68, 1); rect(24, 75, 68, 1); rect(24, 68, 1, 8); rect(91, 68, 1, 8); rect(26, 70, Math.round(64 * st.xp / need(st.bond)), 4); }
+    else if (page === 2) { sprCB('i_star', CX, 38); num(st.stars, CX, 46, 3); }
+    else { const days = Math.floor((Date.now() - (st.hatchReal || st.born)) / (24 * HOUR)) + 1; /* 함께한 날(실제 날짜, 첫날 1) */ sprCB(st.stage === 3 ? 'adult_m' : stageSpr(), CX, 64, false); num(days, CX, 70, 3); }
+    dots(4, page); return;
   }
-  if (mode === 'play') {
-    const pl = play;
-    if (pl.phase !== 'end') { num(Math.min(5, pl.round + 1), 34, 87, 2); spr('heart_full', 56, 85); num(pl.wins, 82, 87, 2); }
-    if (pl.phase === 'wait') { drawPet(stageSpr(), PB, false, 0); if ((T * 2 | 0) % 2) { tri(8, 52, -1); tri(104, 52, 1); } }
-    else if (pl.phase === 'show') {
-      const hit = pl.dir === pl.guess;
-      const pn = pl.t > .35 && hit && st.stage === 1 ? 'happy' : stageSpr();
-      drawPet(pn, PB - (hit && pl.t > .35 ? bob : 0), pl.dir > 0, pl.dir * (st.stage === 3 ? 6 : 12));
-      if (pl.t > .35) { if (hit && st.stage === 1) spr('heart_full', CX + pl.dir * 12 - 7, Math.max(24, PB - sh(pn) - 15) - bob); else { tri(pl.guess < 0 ? 8 : 104, 52, pl.guess); } }
-    } else { // 결과
-      drawPet(pl.wins >= 3 && st.stage === 1 ? 'happy' : (st.stage === 1 && pl.wins < 3 ? 'sleepy' : stageSpr()), PB - (pl.wins >= 3 ? bob : 0), false);
-      num(pl.wins, CX, 82, 3);
+  if (mode === 'pick') { sprCB('i_play_m', 16, 30); drawPet(moodSpr(), PB); drawMenu(GAMES, gsel); return; }
+  if (mode === 'game') {
+    const g = game;
+    if (g.kind === 'timing') {
+      // 막대 위를 오가는 표시가 가운데 칸에 올 때 ●
+      const y = 22; rect(10, y, 96, 1); rect(10, y + 12, 96, 1); rect(10, y, 1, 13); rect(105, y, 1, 13);
+      const z0 = Math.round(CX - g.zone / 2); rect(z0, y + 2, 1, 9); rect(z0 + g.zone, y + 2, 1, 9); for (let x = z0 + 2; x < z0 + g.zone - 1; x += 2) px(x, y + 6);
+      if (g.phase !== 'end' && (g.phase === 'run' || (g.t * 8 | 0) % 2 === 0)) rect(Math.round(g.x) - 1, y - 3, 3, 19);
+      const last = g.hits[g.hits.length - 1];
+      if (g.phase === 'end') { drawPet(g.good && st.stage === 1 ? 'happy' : stageSpr(), PB - (g.good ? bob * 2 : 0), false); num(g.score, CX, 40, 3); }
+      else drawPet(g.phase === 'show' && last && st.stage === 1 ? 'happy' : stageSpr(), PB - (g.phase === 'show' && last ? Math.round(Math.sin(Math.min(1, g.t / .5) * Math.PI) * 8) : 0), false);
+      if (g.phase === 'show' && last) spr('heart_full', CX + petX - 7, Math.max(40, petTop(stageSpr()) - 14));
+      { const x0 = Math.round(CX - 41 / 2); for (let i = 0; i < 5; i++) { const x = x0 + i * 9, h = g.hits[i]; if (h) rect(x, 94, 4, 4); else if (h === false) { px(x, 94); px(x + 3, 94); px(x + 1, 95); px(x + 2, 96); px(x, 97); px(x + 3, 97); } else { px(x + 1, 95); px(x + 2, 96); } } }   // 맞힘 ■ · 놓침 × · 아직 ·
+      return;
     }
-    return;
+    // 젤리 방울 받기: 꼬마 젤리가 세 칸을 오가요
+    const lx = [30, 58, 86];
+    rect(44, 12, Math.max(0, Math.round(54 * (1 - g.t / 20))), 2);           // 남은 시간(점수는 왼쪽 위)
+    for (const d of g.drops) spr('dropS', lx[d.lane] - 2, Math.round(d.y));
+    if (g.phase === 'end') { drawPet(g.good && st.stage === 1 ? 'happy' : stageSpr(), PB - (g.good ? bob * 2 : 0), false); num(g.score, CX, 30, 3); return; }
+    const sq = g.flash > 0 ? 1 : 0; sprCB('mini', lx[g.lane], 92 + sq); if (sq) { px(lx[g.lane] - 8, 80); px(lx[g.lane] + 8, 80); px(lx[g.lane], 78); }
+    num(g.caught, 30, 8, 2); return;
   }
   // main
   drawCall();
   const n = moodSpr();
-  drawPet(n, PB);                             // 움직임은 숨쉬기 칸(납작·통통)이 맡아요
+  drawPet(n, PB);
+  if (noteT > 0 && !st.sleep) sprCB('i_note_m', CX + petX + sw(n) / 2 + 2, Math.max(16, petTop(n) - 2 - Math.round((1.4 - noteT) * 6)));   // 기분 좋으면 음표
   drawPoops();
   drawMenu();
 }
@@ -266,40 +331,56 @@ function render() {
 function update(dt) {
   T += dt; const gd = dt * 1000 * SPEED;
   sim(gd);
-  for (const k of pending.splice(0)) {
-    if (k === 'hatch') { mode = 'anim'; SND.hatch(); anim = { kind: 'hatch', t: 0, dur: 2.6 }; save(); }
-    else if (k === 'grow') { SND.hatch(); anim = { kind: 'grow', t: 0, dur: 2.6, prev: ['egg', 'baby', 'child', 'adult'][st.stage - 1] }; mode = 'anim'; save(); }
+  if (pending.includes('hatch')) { pending = pending.filter(k => k !== 'hatch'); mode = 'anim'; SND.hatch(); anim = { kind: 'hatch', t: 0, dur: 2 }; save(); }
+  if (mode === 'main' && pending.length) {                     // 장면은 하나씩 차례로
+    const k = pending.shift();
+    if (k === 'grow') { SND.hatch(); start('grow', 2.2, { prev: ['egg', 'baby', 'child', 'adult'][st.stage - 1] }); save(); }
+    else if (k === 'level') { SND.hatch(); start('level', 1.8); save(); }
+    else if (k === 'star') { tune([[2093, 0], [2637, .1], [3136, .2, .16]]); start('star', 1.6); save(); }
+    else if (k === 'hello') { tune([[1568, 0, .06], [2093, .08, .06], [2637, .16, .1]]); start('hello', 1.4); }
   }
   if (eggKick > 0) eggKick -= dt;
   jigV += (-jig * 90 - jigV * 7) * dt; jig += jigV * dt; if (Math.abs(jig) < .003 && Math.abs(jigV) < .01) jig = jigV = 0;
-  if (happyT > 0) happyT -= dt; else if (Math.random() < dt / 7 && st.fun >= 3 && st.food >= 2) happyT = 1.2;
+  if (happyT > 0) happyT -= dt; if (noteT > 0) noteT -= dt; else if (mode === 'main' && !needs() && st.fun >= 3 && Math.random() < dt / 9) { noteT = 1.4; happyT = 1.2; }
   if (mode === 'main' && !st.sleep) {
     moveT -= dt;
-    if (moveT <= 0) { moveT = .7 + Math.random() * 1.1; const big = st.stage === 3 ? 6 : 0, lo = st.poops ? -20 + big : -13 + big, hi = st.poops ? -4 : 13 - big; if (Math.abs(petTo - petX) < 1) petTo = Math.round(lo + Math.random() * (hi - lo)); }
+    if (moveT <= 0) { moveT = .7 + Math.random() * 1.1; const big = st.stage === 3 ? 6 : st.stage === 2 ? 3 : 0, lo = st.poops ? (st.stage === 1 ? -20 : -14) : -13 + big, hi = st.poops ? (st.stage === 1 ? -15 : -8) : 13 - big; /* 응가가 있으면 펫은 왼쪽으로 비켜요 */ if (Math.abs(petTo - petX) < 1) petTo = Math.round(lo + Math.random() * (hi - lo)); }
     if (petX !== petTo && (T * 4 | 0) !== ((T - dt) * 4 | 0)) { const d = Math.sign(petTo - petX); petX += d * 2; if (Math.abs(petTo - petX) < 2) petX = petTo; flip = d > 0; }
-  }
+  } else if (mode !== 'main' && mode !== 'anim') petX = 0;
   const nd = needs();
-  if (nd && !needWas && mode !== 'egg' && T > 1) SND.call(); needWas = !!nd;
+  if (nd && !needWas && mode === 'main' && T > 1) SND.call(); needWas = !!nd;
   if (mode === 'anim') {
     anim.t += dt;
     if (anim.t >= anim.dur) {
       const k = anim.kind; anim = null; mode = 'main';
       if (k === 'bath') { st.poops = 0; st.clean = 4; happyT = 1.4; save(); }
-      else if (k === 'med') { st.sick = false; st.acc.ill = 0; happyT = 1.2; save(); }
-      else if (k === 'clean') { st.poops = 0; st.clean = clamp(st.clean + 1); save(); }
-      else if (k === 'eat') happyT = 1;
+      else if (k === 'clean') { st.poops = 0; st.clean = clamp(st.clean + 1); happyT = 1; save(); }
+      else if (k === 'eat' || k === 'pet' || k === 'hello' || k === 'wake') happyT = 1.2;
     }
   }
   if (mode === 'egg' && st.stage > 0 && !anim) mode = 'main';
-  if (mode === 'play') {
-    const pl = play; pl.t += dt;
-    if (pl.phase === 'show' && pl.t > .35 && !pl.snd) { pl.snd = 1; if (pl.dir === pl.guess) { pl.wins++; SND.win(); } else SND.lose(); }
-    if (pl.phase === 'show' && pl.t > 1.3) { pl.round++; pl.snd = 0; pl.t = 0; pl.phase = pl.round >= 5 ? 'end' : 'wait'; if (pl.phase === 'end') { st.fun = clamp(st.fun + (pl.wins >= 3 ? 2 : 1)); st.energy = clamp(st.energy - 1); save(); (pl.wins >= 3 ? SND.hatch : SND.ok)(); } }
-    if (pl.phase === 'end' && pl.t > 2.4) { mode = 'main'; play = null; happyT = 1.2; }
+  if (mode === 'game') {
+    const g = game; g.t += dt;
+    if (g.phase === 'end') { if (g.t > 2.2) { mode = 'main'; game = null; happyT = 1.4; } }
+    else if (g.kind === 'timing') {
+      const sp = 46 + g.round * 8;
+      if (g.phase === 'run') { g.x += g.dir * sp * dt; if (g.x > 102) { g.x = 102; g.dir = -1; } if (g.x < 14) { g.x = 14; g.dir = 1; } }
+      else if (g.phase === 'show' && g.t > .8) { g.round++; if (g.round >= 5) endGame(); else { g.phase = 'run'; g.t = 0; g.zone = Math.max(14, 20 - g.round * 1.5); g.x = g.round % 2 ? 102 : 14; g.dir = g.round % 2 ? -1 : 1; } }
+    } else {
+      if (g.flash > 0) g.flash -= dt;
+      g.next -= dt; if (g.next <= 0 && g.t < 19) { g.next = Math.max(.45, .95 - g.t * .025); let l = Math.random() * 3 | 0; if (g.drops.length && g.drops[g.drops.length - 1].lane === l && Math.random() < .5) l = (l + 1 + (Math.random() * 2 | 0)) % 3; g.drops.push({ lane: l, y: 17 }); }
+      const v = 30 + g.t * 1.6;
+      for (const d of g.drops) d.y += v * dt;
+      g.drops = g.drops.filter(d => { if (d.y >= 78 && d.y < 88 && d.lane === g.lane) { g.caught++; g.flash = .15; beep(2400 + Math.min(8, g.caught % 9) * 120, .04); return false; } if (d.y >= 96) { g.missed++; return false; } return true; });
+      if (g.t >= 20 && !g.drops.length) endGame();
+    }
   }
   render();
-  for (let i = 0; i < buf.length; i++) { const t = tgt[i], b = buf[i]; buf[i] = b + (t - b) * (t > b ? .55 : .3); }
+  let ch = dark !== darkWas; darkWas = dark;
+  for (let i = 0; i < buf.length; i++) { const t = tgt[i], b = buf[i]; if (t === b) continue; let nb = b + (t - b) * (t > b ? .55 : .3); if (Math.abs(t - nb) < .01) nb = t; buf[i] = nb; ch = true; }
+  return ch;                                   // 액정이 그대로면 다시 그리지도, 3D로 올리지도 않아요(느린 폰)
 }
+let darkWas = -1, lcdVer = 0;
 
 // ---------- 배경(분홍 하늘·구름·땅) ----------
 const bg = $('bg'), bx = bg.getContext('2d');
@@ -320,16 +401,16 @@ function drawBg() {
 addEventListener('keydown', e => { const m = { ArrowLeft: 'L', ArrowRight: 'R', Enter: 'M', ' ': 'M' }[e.key]; if (m && !e.repeat) { window.__jp3d && __jp3d.down(m); press(m); } });
 
 let last = 0, raf = 0, alive = true, saveT = 0;
-function loop(t) { raf = 0; if (!alive) return; const dt = Math.min(.1, last ? (t - last) / 1000 : 0); last = t; update(dt); paint(); saveT += dt; if (saveT > 10) { saveT = 0; save(); } raf = requestAnimationFrame(loop); }
+function loop(t) { raf = 0; if (!alive) return; const dt = Math.min(.1, last ? (t - last) / 1000 : 0); last = t; if (update(dt)) { paint(); lcdVer++; } saveT += dt; if (saveT > 10) { saveT = 0; save(); } raf = requestAnimationFrame(loop); }
 function kick() { if (!raf && alive) { last = 0; raf = requestAnimationFrame(loop); } }
-document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); cancelAnimationFrame(raf); raf = 0; } else { let off = Math.min(12 * HOUR, Math.max(0, (Date.now() - st.last) * SPEED)); while (off > 0) { const d = Math.min(MIN, off); sim(d); off -= d; } kick(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); cancelAnimationFrame(raf); raf = 0; } else { away(Date.now() - st.last); save(); kick(); } });
 addEventListener('pagehide', save);
 addEventListener('resize', size);
 window.slimeDispose = () => { alive = false; save(); cancelAnimationFrame(raf); try { ac && ac.close(); } catch (e) {} };
 size();
 if (THUMB) { mode = 'main'; for (let i = 0; i < 400; i++) update(.05); for (let i = 0; i < buf.length; i++) buf[i] = tgt[i]; paint(); }   // 썸네일: 갓 깬 장면·잔상 없이 또렷하게
 else kick();
-window.__jp = { st: () => st, press, poke, canvas: cv, get mode() { return mode; }, get dark() { return dark; } };   // 시험용
+window.__jp = { st: () => st, press, poke, canvas: cv, get ver() { return lcdVer; }, get mode() { return mode; }, get dark() { return dark; } };   // 시험용
 })();
 </script>
 <script type="module" src="jellypet3d.js"></script>

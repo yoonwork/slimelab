@@ -80,6 +80,11 @@ html:not(:lang(ko)) .hint,html:not(:lang(ko)) .toast{width:max-content;max-width
 html:is(:lang(ja),:lang(es),:lang(pt),:lang(fr),:lang(de),:lang(id),:lang(vi),:lang(ru)) :is(.modes button,.mini2){padding-inline:6px}
 html:not(:lang(ko)) .tabs button{padding:0}
 #load b{font:inherit}
+/* 12/10 손님: 기다리는 동안 보드 그림을 먼저 보여 줘요 */
+#load{flex-wrap:wrap;align-content:center}
+#load .ld-pic{flex:0 0 100%;display:flex;justify-content:center;margin-bottom:14px}
+#load .ld-pic img{width:min(74vw,340px);aspect-ratio:1;border-radius:22px;box-shadow:0 6px 0 rgba(174,56,126,.18);animation:ldp 1.6s ease-in-out infinite}
+@keyframes ldp{50%{transform:translateY(-4px)}}
 </style></head><body>
 <div id="ph">
   <canvas id="cv"></canvas>
@@ -97,7 +102,7 @@ html:not(:lang(ko)) .tabs button{padding:0}
   <button class="hd hide" id="hDel" aria-label="부품 삭제" style="background:#fff;color:#ff6fae">✕</button>
   <button class="hd hide" id="hRot" aria-label="부품 회전" style="background:#ff6fae;color:#fff">↻</button>
   <div class="toast hide" id="toast"></div>
-  <div id="load"><b data-i18n>LOADING</b><span>♥</span></div>
+  <div id="load"><div class="ld-pic"><img src="../img/thumb/fidget-board.jpg?v=1125" alt="" decoding="sync" fetchpriority="high"></div><b data-i18n>LOADING</b><span>♥</span></div>
   <div id="shot" class="hide"><img id="shotImg" alt="내 보드 사진"><div class="row"><button id="shotSave" data-i18n>저장·공유</button><button id="shotClose" data-i18n>닫기</button></div></div>
 </div>
 <script>/* 12/05 사용자 "로딩된다는 것도 안 보여": 3D 엔진을 읽는 동안 #ph가 화면 밖에 있었어요 → 바로 가운데로 맞춰요(game.js layout()이 나중에 다시 맞춰요) */(function(){var p=document.getElementById('ph'),s=Math.min(innerWidth/390,innerHeight/844);p.style.transform='translate(-50%,-50%) scale('+s+')';})();</script>

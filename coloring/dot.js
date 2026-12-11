@@ -35,7 +35,7 @@ function tick(f, g, type) {
   } catch (e) {}
 }
 var lastT = 0; function plink() { var n = performance.now(); if (n - lastT < 45) return; lastT = n; tick(900 + Math.random() * 500, .035); }
-document.querySelectorAll('[data-mute]').forEach(function (b) { b.onclick = function () { if (muted()) { appMute = false; store.mute = 0; } else store.mute = 1; muteUi(); persist(); }; });
+function slMusic(on){try{parent!==window&&typeof parent.slimeGameMusic==='function'&&parent.slimeGameMusic(on)}catch(e){}}addEventListener('pagehide',function(){slMusic(true)});slMusic(!muted());document.querySelectorAll('[data-mute]').forEach(function (b) { b.onclick = function () { if (muted()) { appMute = false; store.mute = 0; } else store.mute = 1; slMusic(!muted()); muteUi(); persist(); }; });
 function muteUi() { document.querySelectorAll('[data-mute]').forEach(function (b) { b.classList.toggle('off', muted()); }); }
 muteUi();
 

@@ -264,7 +264,7 @@ $('bHome').onclick=function(){commit();saveNow();ready=false;opening++;$('room')
 $('hBack').onclick=function(){CL.out()};window.CLback=function(){if(!$('pic').hidden){$('pic').hidden=true;return true}if(!$('room').hidden){$('bHome').click();return true}return false};
 $('bUndo').onclick=function(){audioOn();undo()};$('bRedo').onclick=function(){audioOn();redo()};
 $('bLock').onclick=function(){lock=!lock;LS('lock',lock?1:0);audioOn();blip(lock?520:360);bar()};
-$('bSnd').onclick=$('hSnd').onclick=function(){sound=!sound;LS('snd',sound?1:0);if(sound){audioOn();blip(520)}else noiseOff();bar()};
+function slMusic(on){try{parent!==window&&typeof parent.slimeGameMusic==='function'&&parent.slimeGameMusic(on)}catch(e){}}addEventListener('pagehide',function(){slMusic(true)});slMusic(!!sound);$('bSnd').onclick=$('hSnd').onclick=function(){sound=!sound;LS('snd',sound?1:0);slMusic(!!sound);if(sound){audioOn();blip(520)}else noiseOff();bar()};
 
 /* 완성 사진 */
 $('bDone').onclick=function(){commit();saveNow();audioOn();blip(660);var c=composite(LN);c.toBlob(function(b){if(!b)return;var f=null,n='coloring_'+(page?page.id:'')+'.png';try{f=new File([b],n,{type:'image/png'})}catch(e){}

@@ -68,7 +68,7 @@
   on=!!on;try{localStorage.setItem('slime-premium',on?'1':'0')}catch(e){}
   if(on===premium)return;premium=on;adGeneration++;interstitialReady=false;rewardReady=false;listeners.forEach(f=>f(on));applyPremium();
  }
- window.SlimePremium={get active(){return premium},onChange:f=>{listeners.add(f);return ()=>listeners.delete(f)},open:()=>{if(!ANDROID_ADS)openSheet()},unlock:id=>unlockCharm(id),freePacks:FREE_PACKS,offline:OFFLINE_FREE,locks:ANDROID_ADS,packOpen:n=>OFFLINE_FREE||lockOff()||FREE_PACKS.has(n)||unlocked.has('pack:'+n)}; // packOpen: 새 만들기 화면(make.html)이 패키지가 열려 있는지 물어봐요 // unlock: 출석 선물(checkin.js)이 패키지를 오늘 하루 열 때 써요
+ window.SlimePremium={get active(){return premium},onChange:f=>{listeners.add(f);return ()=>listeners.delete(f)},open:()=>{if(!ANDROID_ADS)openSheet()},unlock:id=>unlockCharm(id),freePacks:FREE_PACKS,offline:OFFLINE_FREE,locks:ANDROID_ADS,packOpen:n=>OFFLINE_FREE||lockOff()||FREE_PACKS.has(n)||unlocked.has('pack:'+n),openPack:(n,o)=>{o=o||{};const t=document.createElement('div');t.className='pack-card';t.dataset.pack=n;const b=document.createElement('b');b.textContent=o.label||n;t.append(b);if(o.thumb){const i=document.createElement('img');i.src=o.thumb;i.alt='';t.prepend(i)}t.__done=o.done;openUnlock(t)}};/* 12/10 손님: 만들기(make.html)의 잠긴 패키지도 결제 창 대신 '광고 보고 열기' 창으로(결제는 그 창 안에서만) */ // packOpen: 새 만들기 화면(make.html)이 패키지가 열려 있는지 물어봐요 // unlock: 출석 선물(checkin.js)이 패키지를 오늘 하루 열 때 써요
  window.slimeShelfLimit=()=>premium?SHELF_PREMIUM:SHELF_FREE;
 
  function toast(msg){
@@ -116,7 +116,7 @@
     if(h>0)document.documentElement.style.setProperty('--ad-h',h+'px');
     document.body.classList.toggle('has-banner',h>0&&bannerShown);
    });
-   AdMob.addListener('interstitialAdDismissed',()=>{interUndo=null;adState(false);prepareInterstitial()});
+   AdMob.addListener('interstitialAdDismissed',()=>{interUndo=null;interAt=performance.now();adState(false);prepareInterstitial()});
    AdMob.addListener('interstitialAdFailedToShow',()=>{interUndo?.();interUndo=null;adState(false);prepareInterstitial()});
    AdMob.addListener('interstitialAdFailedToLoad',()=>{interstitialReady=false;retryInterstitial()});
    AdMob.addListener('onRewardedVideoAdReward',()=>rewardOut?.earned());
@@ -225,7 +225,7 @@
  // 광고로 풀리면 처음 누른 동작(패키지 쏟기·파츠 넣기)을 이어서 해요. 그새 다른 화면으로 갔으면 안 해요
  const EN0={'광고를 한 번 보면 24시간 동안 모든 장난감·파츠가 열려요':'Watch one ad to unlock every toy and part for 24 hours','24시간 동안 모두 열었어요':'Everything is unlocked for 24 hours','광고를 끝까지 보면 파츠가 열려요':'Watch the whole ad to unlock this part'}; /* 11/19 검토: 번역표에 없는 언어(30개)는 한국어 대신 영어로 */
  const T0=s=>{const t=window.I18N?.t?window.I18N.t(s):s;const l=window.I18N?.lang;return t===s&&l&&l!=='ko'&&EN0[s]?EN0[s]:t};
- function resumeTap(tile){if(tile?.isConnected&&tile.offsetParent&&!tile.classList.contains('premium-locked'))tile.click()}
+ function resumeTap(tile){if(tile&&tile.__done){try{tile.__done()}catch(e){}return}if(tile?.isConnected&&tile.offsetParent&&!tile.classList.contains('premium-locked'))tile.click()}
  async function watchToUnlock(id,name,tile){
   closeUnlock();
   const r=await rewardAd(()=>{lastAd=performance.now()}); // 파츠 광고 바로 뒤에는 전면 광고가 안 나와요(다른 화면 광고는 전처럼 이 간격에 안 들어가요)
@@ -233,12 +233,14 @@
   if(r==='open'){unlockCharm(id);if(window.slimeSetAllOpen())toast(T0('24시간 동안 모두 열었어요'));resumeTap(tile)}else toast(T0('광고를 끝까지 보면 파츠가 열려요'));
  }
  function adState(on){document.body.classList.toggle('ad-showing',on);document.dispatchEvent(new Event('adstate'))}
- let interUndo=null;
+ let interUndo=null,interAt=-1e9; /* 12/10 손님: 마지막 전면 광고 시각(보여 줄 때·닫힐 때) — 바로 뒤 보상형 광고 전에 한 번 물어봐요 */
+ window.slimeInterAgo=()=>performance.now()-interAt;
+ { const k='광고 보고 열까요?',R={"en": "Watch an ad to open it?", "ja": "広告を見て開けますか？", "zh-Hans": "看广告来打开吗？", "zh-Hant": "看廣告來打開嗎？", "es": "¿Ver un anuncio para abrirlo?", "fr": "Regarder une pub pour l’ouvrir ?", "de": "Werbung ansehen, um es zu öffnen?", "pt": "Ver um anúncio para abrir?", "id": "Tonton iklan untuk membukanya?", "vi": "Xem quảng cáo để mở nhé?", "fil": "Manood ng ad para mabuksan?", "th": "ดูโฆษณาเพื่อเปิดไหม?", "ru": "Посмотреть рекламу, чтобы открыть?", "tr": "Açmak için reklam izlensin mi?", "it": "Guardare una pubblicità per aprirlo?", "ms": "Tonton iklan untuk membukanya?", "hi": "खोलने के लिए विज्ञापन देखें?", "pl": "Obejrzeć reklamę, aby otworzyć?", "nl": "Een advertentie kijken om te openen?", "uk": "Переглянути рекламу, щоб відкрити?", "sv": "Titta på en annons för att öppna?", "cs": "Podívat se na reklamu a odemknout?", "ro": "Te uiți la o reclamă ca să deschizi?", "el": "Να δεις μια διαφήμιση για να ανοίξει;", "hu": "Megnézel egy reklámot a megnyitáshoz?", "bn": "খুলতে একটি বিজ্ঞাপন দেখবেন?", "ar": "هل تشاهد إعلانًا لفتحه؟", "he": "לצפות בפרסומת כדי לפתוח?", "da": "Se en reklame for at åbne?", "fi": "Katsotaanko mainos avataksesi?", "nb": "Se en reklame for å åpne?", "fa": "برای باز کردن یک تبلیغ ببینی؟", "ur": "کھولنے کے لیے اشتہار دیکھیں؟", "ta": "திறக்க விளம்பரம் பார்க்கலாமா?", "te": "తెరవడానికి ప్రకటన చూడాలా?", "mr": "उघडण्यासाठी जाहिरात पाहायची?", "sk": "Pozrieť si reklamu a odomknúť?", "hr": "Pogledati oglas za otvaranje?", "ca": "Veure un anunci per obrir-lo?"};const l=window.I18N?.lang,d=l&&window.SLIME_STRINGS?.[l];if(d&&R[l]&&!d[k])d[k]=R[l];else if(l&&l!=='ko'&&!R[l]&&window.SLIME_STRINGS?.en)window.SLIME_STRINGS.en[k]=window.SLIME_STRINGS.en[k]||R.en; }
  async function maybeInterstitial(gap=AD_GAP_MS){ if(NO_INTERSTITIAL)return; 
   if(!adsReady||!canRequestAds||adOff()||!interstitialReady||sessionAds>=SESSION_AD_MAX||performance.now()<FIRST_AD_AFTER_MS||performance.now()-lastAd<gap)return; // 앱을 켜고 3분 동안은 어떤 전면 광고도 안 나오고, 한 번 켠 동안 최대 2번이에요
   if(document.body.classList.contains('ad-showing')||rewardBusy)return; /* 12/6 검토: 다른 광고 중엔 안 겹쳐요 */
-  const prevAd=lastAd;interstitialReady=false;lastAd=performance.now();sessionAds++;adState(true);
-  const undo=()=>{sessionAds=Math.max(0,sessionAds-1);lastAd=prevAd}; /* 못 띄웠으면 횟수·간격을 되돌려요 */
+  const prevAd=lastAd,prevInter=interAt;interstitialReady=false;lastAd=interAt=performance.now();sessionAds++;adState(true);
+  const undo=()=>{sessionAds=Math.max(0,sessionAds-1);lastAd=prevAd;interAt=prevInter}; /* 못 띄웠으면 횟수·간격을 되돌려요 */
   if(adOff()||!canRequestAds){undo();adState(false);return}
   interUndo=undo;try{await AdMob.showInterstitial()}catch(e){interUndo=null;undo();adState(false);prepareInterstitial()}
  }

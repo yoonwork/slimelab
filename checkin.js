@@ -93,6 +93,7 @@
   const premium=!!P()?.active,T=s=>window.I18N?.t?window.I18N.t(s):s;
   const d=document.createElement('div');d.className='premium-sheet checkin-sheet';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
   if(automatic)d.dataset.homeNotice='checkin';
+  try{window.SlimeHomeNotices?.mark?.('checkin')}catch(e){} /* 12/10 손님: 출석 창이 뜬 실행에는 '해 보기' 창을 건너뛰어요(home-promo.js) */
   const stamps=Array.from({length:DAYS},(_,i)=>`<i class="${i<rec.streak?'on':''}${i===DAYS-1?' big':''}${i===rec.streak-1?' new':''}"><u>${i+1}</u>${i<rec.streak?'<img src="img/emo/'+(i===DAYS-1?'crown':'heart')+'.png" alt="">':i===DAYS-1?'<img class="gift" src="img/research/jelly.webp" alt=""><s>+'+JELLY[DAYS-1]+'</s>':''}</i>`).join(''); // 11/15 하트 도장, 11/22 7번째 선물 = 젤리
   const left=DAYS-rec.streak;
   const giftLine=rec.j?T('젤리 {n}개를 받았어요!').replace('{n}',rec.j):T('도장 쾅!');
@@ -116,7 +117,7 @@
  // START를 누른 뒤 오늘 도장이 없으면 찍어요. 앱을 끄지 않고 다음 날 돌아오는 날이 더 많아서, 화면이 다시 보일 때와 켜 둔 채 자정이 지날 때도 봐요
  // (예전엔 START에서만 찍혀서 그런 날은 출석이 안 되고 연속 기록이 끊겼어요). 도장은 바로 찍고, 창은 장난감을 다 놀고 앱 화면으로 돌아왔을 때 띄워요
  let started=false,waiting=false,dayT=0;
- const covered=()=>document.hidden||document.body.classList.contains('ball-open')||window.__toyGalOpen?.()||document.querySelector('.premium-sheet:not([hidden]),.ko-confirm,.privacy-sheet,.sl-inv,.chal-dim,.hs-wdlg,dialog[open]');
+ const covered=()=>document.hidden||document.body.classList.contains('ball-open')||window.__toyGalOpen?.()||document.querySelector('.premium-sheet:not([hidden]),.ko-confirm,.privacy-sheet,.sl-inv,.chal-dim,.hs-wdlg,dialog[open]')||window.SlimeHomeNotices?.busy?.(); /* 12/10 손님: 다른 창이 닫히고 6초 뒤에 */
  function showSoon(){
   if(!waiting)return;
   if(window.SlimeHomeNotices.active){

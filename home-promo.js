@@ -128,6 +128,7 @@
     };
     document.addEventListener('keydown', onKey);
     document.body.append(dim); el = dim;
+    try { window.SlimeHomeNotices?.mark?.('promo'); } catch (e) {}
     setTimeout(() => { try { dim.querySelector('.chal-go').focus({preventScroll: true}); } catch (e) {} }, 50);
   }
 
@@ -142,7 +143,7 @@
   function allowed(st) {
     return ready() && !(st.day === today() && (st.n || 0) >= PER_DAY) && !(Date.now() - (st.last || 0) < GAP);
   }
-  let queued = false, tries = 0;
+  let queued = false, tries = 0, runAt = 0;
   function queue(delay) {
     const N = window.SlimeHomeNotices; if (!N || queued || !allowed(read(KEY, {}))) return;
     queued = true;
@@ -150,7 +151,9 @@
       queued = false;
       const st = read(KEY, {});
       if (!allowed(st) || el) return;
-      // 다른 창(초대장·출석·챌린지)이 있거나 곧 뜰 차례면 조금 뒤에 다시(최대 2분)
+      // 12/10 손님: 이번 실행에 출석·챌린지 창이 이미 떴으면 '해 보기' 창은 건너뛰어요(창이 줄줄이 뜨지 않게)
+      if (document.querySelector('.checkin-sheet') || N.lastShown?.('checkin') > runAt - 6e4 || N.lastShown?.('challenge') > runAt - 6e4) return;
+      // 다른 창(초대장·챌린지)이 있거나 곧 뜰 차례면 조금 뒤에 다시(최대 2분)
       if (invitePending() || document.querySelector('.chal-dim,.checkin-sheet,.sl-inv')) { if (tries++ < 40) queue(3000); return; }
       const card = pickCard(st); if (!card) return;
       if (st.day !== today()) { st.day = today(); st.n = 0; }
@@ -161,11 +164,11 @@
     }, delay);
   }
   // 앱을 켤 때(START 뒤) 한 번, 그리고 30분 넘게 나갔다가 돌아왔을 때 한 번 더 기회
-  document.addEventListener('slimestart', () => { tries = 0; queue(2600); });
+  document.addEventListener('slimestart', () => { tries = 0; runAt = Date.now(); queue(2600); });
   let hiddenAt = 0;
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { hiddenAt = Date.now(); return; }
-    if (hiddenAt && Date.now() - hiddenAt > 30 * 6e4 && !document.body.classList.contains('booting')) { tries = 0; queue(2600); }
+    if (hiddenAt && Date.now() - hiddenAt > 30 * 6e4 && !document.body.classList.contains('booting')) { tries = 0; runAt = Date.now(); queue(2600); }
     hiddenAt = 0;
   });
   // 안드로이드 뒤로가기: 이 창부터 닫아요

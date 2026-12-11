@@ -151,7 +151,7 @@
  },
  {
   "id": "h3",
-  "name": "마법 숲 사슴",
+  "name": "반딧불 숲 사슴",
   "src": "art/h3.png"
  },
  {
@@ -178,5 +178,65 @@
   "id": "i4",
   "name": "사과밭 고슴도치",
   "src": "art/i4.png"
+ },
+ {
+  "id": "j1",
+  "name": "튤립 화분 고양이",
+  "src": "art/j1.png"
+ },
+ {
+  "id": "j2",
+  "name": "꽃다발 토끼",
+  "src": "art/j2.png"
+ },
+ {
+  "id": "j3",
+  "name": "해바라기 밭 강아지",
+  "src": "art/j3.png"
+ },
+ {
+  "id": "j4",
+  "name": "장미 창가 햄스터",
+  "src": "art/j4.png"
+ },
+ {
+  "id": "k1",
+  "name": "바리스타 곰",
+  "src": "art/k1.png"
+ },
+ {
+  "id": "k2",
+  "name": "라떼와 딸기 케이크",
+  "src": "art/k2.png"
+ },
+ {
+  "id": "k3",
+  "name": "빵집 진열대 생쥐",
+  "src": "art/k3.png"
+ },
+ {
+  "id": "k4",
+  "name": "테라스 카페 고양이",
+  "src": "art/k4.png"
+ },
+ {
+  "id": "l1",
+  "name": "화분 선반 고슴도치",
+  "src": "art/l1.png"
+ },
+ {
+  "id": "l2",
+  "name": "소풍 판다",
+  "src": "art/l2.png"
+ },
+ {
+  "id": "l3",
+  "name": "책방 부엉이",
+  "src": "art/l3.png"
+ },
+ {
+  "id": "l4",
+  "name": "버블티 가게 수달",
+  "src": "art/l4.png"
  }
 ]

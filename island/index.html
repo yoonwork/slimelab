@@ -110,6 +110,7 @@ body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </style><link rel="stylesheet" href="yard-life.css?v=phase2"><style>/* 12/10 아이패드 가로(높이 700 이상): 오른쪽 조작판이 좁아 십자키 아래 끝과 X가 붙어 있었어요 → 줄을 조금 넓히고 단추 키우고 사이 띄움(폰 세로는 그대로) */@media (orientation:landscape) and (min-height:700px){body .wrap{padding-right:190px}body .bar{width:176px}body .pad{width:182px;gap:24px;padding:14px 10px 16px;--dc:44px;--bc:48px}body .acts{left:calc((100% - 190px)/2);width:min(450px,calc(100% - 210px))}body .talk{left:calc((100% - 190px)/2)}}</style>
 </head>
 <body>
+<i id="load" hidden></i><script>setTimeout(function(){var l=document.getElementById('load');if(l)l.classList.add('off')},6000)/* 12/10 안전장치: 준비가 늦어도 6초면 가림막을 걷어요 */</script>
 <div class="wrap">
   <header class="bar">
     <button class="key" id="home" type="button" aria-label="홈으로"><svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path d="M7 1h2v1h1v1h1v1h1v1h1v1h1v1h1v2h-1v6H9v-4H7v4H2V9H1V7h1V6h1V5h1V4h1V3h1V2h1z"/></svg></button>
@@ -1029,7 +1030,7 @@ body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   }
   function syncA() { toolCue(); for (const b of acts.querySelectorAll('.by-a')) b.classList.remove('by-a'); const t = aTarget(); const dA = deco.on && !mapOn; const far = !t && !dA && farPick(true); aBtn.disabled = !t && !dA && !pickField(); $('aHint').textContent = t ? t.textContent : dA ? (deco.hold && deco.byA ? '놓기' : '') : far ? SlimeTr('줍기') : ''; /* 12/10 사용자 'A버튼이 줍기로 항상 활성화': 섬 마당에선 A가 늘 켜져 있어요 */ if (t && !story) t.classList.add('by-a'); /* 이야기 중 고르는 버튼은 그대로 보여 줘요 */ }
   new MutationObserver(syncA).observe(acts, { childList: true });
-  function pressA() { idleAt = performance.now(); if (sitting) { sitting = false; draw(); } if (deco.on && !mapOn) { decoA(); syncA(); return; } if (posing() || chopAt) return; syncA(); const t = aTarget(); if (t) t.click(); else farPick(); }
+  function pressA() { idleAt = performance.now(); if (sitting) { sitting = false; draw(); } if (deco.on && !mapOn) { decoA(); syncA(); return; } if (posing() || chopAt) return; syncA(); const t = aTarget(); if (t) t.click(); else if (!farPick() && SlimeBag.hold === 'hoe' && aField() && !to && !over && !story && !VISIT && !waiting() && !nearHost() && (() => { const [dx, dy] = dirs[facing] || [0, 1]; return !diggable(x + dx, y + dy); })()) { line('“여긴 밭을 갈 수 없어요~”'); hold1(); } } /* 12/10 손님: 괭이로 못 가는 땅(모래 등)에서 A를 누르면 아무 반응이 없었어요 → 한마디 */
   aBtn.onpointerdown = (e) => { e.preventDefault(); aBtn.classList.add('down'); pressA(); }; aBtn.onpointerup = aBtn.onpointercancel = aBtn.onpointerleave = () => aBtn.classList.remove('down'); aBtn.onclick = (e) => { if (e.detail === 0) pressA(); };
   for (const [id, go2] of [['xBtn', () => openTools()], ['yBtn', () => $('mapBtn').click()]]) { const k = $(id); k.onpointerdown = (e) => { e.preventDefault(); k.classList.add('down'); go2(); }; k.onpointerup = k.onpointercancel = k.onpointerleave = () => k.classList.remove('down'); k.onclick = (e) => { if (e.detail === 0) go2(); }; }
   { const k = $('bBtn'), off = () => { bRun = false; k.classList.remove('down'); setRun(false); }; k.onpointerdown = (e) => { e.preventDefault(); try { k.setPointerCapture(e.pointerId); } catch (er) {} bRun = true; k.classList.add('down'); setRun(true); }; k.onpointerup = k.onpointercancel = k.onlostpointercapture = off; }
@@ -1185,7 +1186,7 @@ body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
     const su = stumpNear(); if (su) acts.append(btn('밑동 파기', () => digStump(su), true));
     const wd = weedNear(); if (wd) acts.append(btn('잡초 뽑기', () => { const q = weedNear(); if (window.SlimeStamina && !SlimeStamina.can('pull')) { SlimeStamina.no(); return; } if (!SlimeBag.room('weed', 'weed')) { line('“가방이 꽉 찼어요!\n조금 비우고 다시 해 봐요~”'); hold1(); return; } if (q && q.c === wd.c && q.r === wd.r && IslandRepair.pullWeed(q)) { SlimeBag.addLoose('weed'); /* 12/10 사용자 '잡초 뽑았는데 가방에 안 쌓여': 날아간 잡초가 진짜로 가방에 쌓여요 */ if (IslandLife.record('pullWeed')) { try { IslandFavours.bump('pullWeed'); } catch (e) {} try { IslandText.bump('pullWeed'); } catch (e) {} } /* 12/10 사용자 '잡초 3개 뽑았는데 적용이 안 돼': 섬 곳곳 잡초도 '잡초 뽑아 주기' 부탁에 세요 */ window.SlimeStamina && SlimeStamina.use('pull'); stop(); SlimeVoice.pop(); setTimeout(render, 360); } }, true));
     if(!VISIT&&!acts.children.length&&window.IslandRepair&&!farPick(true)){const fix=IslandRepair.acts(x,y);if(fix&&fix.low)acts.append(btn(fix.label,fix.go));} // 아직 못 고치는 곳 안내는 다른 할 일이 없을 때만
-    const busyActs=acts.children.length; if(!VISIT&&!acts.children.length){const d=digSpot();if(d)acts.append(btn('밭 갈기',()=>dig(d[0],d[1]),true));}
+    const busyActs=[...acts.children].filter(b=>!b.classList.contains('lazy')).length; /* 12/10 검토: '첫 슬라임 만들기'(lazy) 단추만 있을 땐 밭 갈기·땅 파기를 막지 않아요 */ if(!VISIT&&!busyActs){const d=digSpot();if(d)acts.append(btn('밭 갈기',()=>dig(d[0],d[1]),true));}
     if(!VISIT&&!busyActs){const h=holeSpot();if(h)acts.append(btn(h[2]?'구멍 메우기':'땅 파기',()=>digHole(h),true));} // 12/10 사용자 '그냥 땅 파는 것도': 삽이 있으면 바라보는 칸에 구멍을 파고, 구멍이면 다시 메워요 // 12/09 아무 데나 밭 갈기: 다른 할 일(이야기·줍기·문·고치기·심기·수확…)이 하나도 없을 때만
     if(pickLate&&!acts.children.length){const q=pickLate;acts.append(btn(pickLabel(q),()=>pickUp(q),true));}
     delete talk.dataset.kp; if (!talk.dataset.keep) line(''); // 11/24 사용자: 버튼 없이 문으로 걸어 들어가요
@@ -2482,6 +2483,9 @@ el.replaceChildren(rotate,store);
   yardReady = true;
   SlimeDecor.onload=()=>{if(relocation)relocation.back=null;draw();}; decoBtn();
   render();
+  /* 12/10 손님 '섬 지도를 처음 펼칠 때·섬에 처음 들어올 때 멈칫': 앱의 LOADING 가림막이 덮고 있는 동안 화면 밖 캔버스에 섬 전체 지도를 한 번 미리 그려 둬요(바다 물결 계산·나무·건물 그림 준비).
+     다 되면 #load에 off를 달아 앱(index.html)이 가림막을 걷어요 */
+  requestAnimationFrame(() => { try { let cover = false; try { cover = !!(window.parent !== window && parent.document.getElementById('ballPoster')); } catch (e) {} /* 가림막이 있을 때만(연구소에서 돌아올 때처럼 가림막 없이 다시 열릴 땐 안 그려요) */ if (cover && !mapOn && !rm && !relocation && yard.width) { const c = document.createElement('canvas'); c.width = yard.width; c.height = yard.height; const g = c.getContext('2d'), s = c.width / 320; g.setTransform(s, 0, 0, s, 0, 0); g.imageSmoothingEnabled = false; g.translate(0, (c.height / s - 320) / 2); g.scale(MAP, MAP); g.translate(-TX - MOFF, -TY - MOFF - 40); drawIsland(g, TX, TY, TS); drawObjects(g, false); c.width = c.height = 1; draw(); } } catch (e) {} requestAnimationFrame(() => document.getElementById('load')?.classList.add('off')); });
   if(!VISIT&&sessionStorage.getItem('island.research.balance')!==null){const gain=I.jelly()-Number(sessionStorage.getItem('island.research.balance'));if(gain>0){for(let i=0;i<Math.min(8,gain);i++)motion.fly(null,innerWidth*.5,innerHeight*.46,$('purse'),i*72);}sessionStorage.removeItem('island.research.balance');}
   document.addEventListener('visibilitychange',()=>{
     if(!document.hidden&&!VISIT&&!relocation&&I.story().arrived){refreshLife();mailHopPending=giftWaiting;draw();checkEvents();}

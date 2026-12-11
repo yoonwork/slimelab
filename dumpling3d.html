@@ -588,6 +588,8 @@ let slowN = 0, runN = 0; function pace(raw) { if (raw >= .15) { slowN = 0; runN 
 function frame(now) { const raw = (now - lastT) / 1000, dt = Math.min(.05, raw); lastT = now; if (orbit.update(dt)) { orbit.applyCamera(camera); uIVP.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse); dirty = true; } if (stepLid(dt)) dirty = true; if (awake && dt > 0) { advance(dt); dirty = true; pace(raw); } else { slowN = 0; runN = 0; } if (dirty) draw(); rafId = requestAnimationFrame(frame); }
 addEventListener('resize', resize); C0.set(com0[0], com0[1], com0[2]); resize();
 { updateRender(); Ti0.copy(U.uTi.value); placeCrown(0); placeCrown(0); draw(); } rafId = requestAnimationFrame(frame);
+/* 12/10 손님 '처음 누를 때 한 번 멈칫': 뚜껑을 열기 전엔 만두(bodyMesh)가 숨어 있어서 첫 터치 때 그림 준비를 처음 했어요 → 숨은 것까지 지금 미리 준비해요 */
+try { const hid = []; scene.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true; } }); try { renderer.compile(scene, camera); } finally { hid.forEach(o => { o.visible = false; }); } } catch (e) {}
 
 // ---- 닫기·그래픽 끊김 ----
 window.slimeDispose = () => { alive = false; cancelAnimationFrame(rafId); orbit.dispose(); SoftSound.close(); tiltWins.forEach(w => { try { w.removeEventListener('deviceorientation', onOrient); w.removeEventListener('devicemotion', onMotion); } catch (e) {} }); scene.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); texs.forEach(t => t.dispose()); renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) {} };

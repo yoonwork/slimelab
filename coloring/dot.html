@@ -25,6 +25,8 @@ h1{flex:1;min-width:0;margin:0 0 0 2px;font-size:24px;font-weight:900;overflow:h
 .card{border:0;border-radius:20px;background:#fff;box-shadow:0 0 0 1px var(--line),0 6px 16px rgba(30,30,60,.05);padding:10px;position:relative;text-align:left;display:block;width:100%}
 .card:active{transform:scale(.98)}
 .card canvas{width:100%;aspect-ratio:1;display:block;border-radius:12px;background:#fafbfc}
+/* 12/10 사용자 '도트 색칠 메뉴에서 화면이 잘 안 내려가': 앱 틀이 모든 canvas에 touch-action:none을 넣어서, 목록 그림 위에서 밀면 안 내려갔어요 → 목록 그림은 눌림만 카드로 넘기고 위아래로 밀 수 있게 */
+#list .card canvas{touch-action:pan-y!important;pointer-events:none}
 .card .bar{height:6px;border-radius:3px;background:#eceef3;margin-top:9px;overflow:hidden}.card .bar b{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2))}
 .card .bar.full b{background:#3ccf8e}
 .card .nm{display:flex;justify-content:space-between;gap:6px;font-size:12px;font-weight:700;color:var(--sub);margin-top:6px}

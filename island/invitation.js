@@ -100,6 +100,7 @@
   function homeFree() { // home-notices.js 와 같은 기준: 다른 창·장난감·광고·메뉴가 없을 때만
     const b = document.body; if (document.hidden || (b.dataset.screen && b.dataset.screen !== 'home') || b.matches('.booting, .ball-open, .ad-showing') || document.getElementById('ballFrame')) return false;
     try { if (window.__toyGalOpen && window.__toyGalOpen()) return false; } catch (e) {}
+    try { if (window.SlimeHomeNotices?.busy?.()) return false; } catch (e) {} /* 12/10 손님: 다른 창이 닫히고 6초 뒤에(한 번에 창 하나) */
     return !Array.from(document.querySelectorAll('.premium-sheet, .ko-confirm, .privacy-sheet, .hs-wdlg, .hs-menu, [role="dialog"], [role="alertdialog"], dialog[open]')).some((e) => e.getClientRects().length);
   }
   let calm = 0;
