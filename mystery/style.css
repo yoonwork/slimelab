@@ -434,7 +434,7 @@ header button,#book,#shut,.pager {min-width:48px;min-height:48px}
 
 /* 11/28 결과 = 토핑 슬라임 통(사진). 예전 그린 슬라임 캔버스는 숨겨요 */
 #hatch #slime{visibility:hidden}
-#tub{position:absolute;left:50%;top:50%;width:auto;height:58%;max-width:80%;object-fit:contain;transform:translate(-50%,-50%);z-index:2;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;filter:drop-shadow(0 0 22px #ffd3e6aa) drop-shadow(0 10px 14px #1a0e2899)}
+#tub{pointer-events:auto;position:absolute;left:50%;top:50%;width:auto;height:58%;max-width:80%;object-fit:contain;transform:translate(-50%,-50%);z-index:2;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;filter:drop-shadow(0 0 22px #ffd3e6aa) drop-shadow(0 10px 14px #1a0e2899)}
 #chamber{background:radial-gradient(ellipse 42% 40% at 50% 52%,#ffe3efcc,#ffc9de55 55%,transparent 72%) center/100% 100% no-repeat}
 #tub.pop{animation:tubPop .7s cubic-bezier(.2,1.5,.4,1) both}
 #tub.squish{animation:tubSquish .45s ease-out}

@@ -1,6 +1,6 @@
 // 11/24 슬라임섬 이야기(코덱스 시제품 work/invitation-popup + 최신 마당 slime-island-fine-meadow)를 앱에 붙인 공용 상태.
 // 저장: slimelab.island.v1 = {accepted, arrived}  /  slimelab.house.lab.v1 = {read, built} (이전 임시판과 같은 키, 그대로 이어요)
-// 11/24 1막: 연구실은 연구소(머지) 젤리 LAB_PRICE개로 지어요. 연구소 젤리(slime-starter-trial-v2)만 쓰고, 앱 젤리·가구·방 배치는 건드리지 않아요.
+// 연구실을 지을 때 공용 젤리 지갑에서 LAB_PRICE개를 써요.
 (function () {
   const ISLAND = 'slimelab.island.v1', HOUSE = 'slimelab.house.lab.v1', TRIAL = 'slime-starter-trial-v2', LAB_PRICE = IslandEconomy.story[0].price;
   const read = (k) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } };
@@ -8,14 +8,16 @@
   const level = () => (window.IslandPlaces && IslandPlaces.effective) ? IslandPlaces.effective().lv : IslandEconomy.levelOf(read(TRIAL)); // 12/08 섬에서 고쳐 모은 경험치까지 더한 레벨
   const served = () => { try { const n = Number((JSON.parse(localStorage.getItem(TRIAL) || 'null') || {}).served); return Number.isFinite(n) && n > 0 ? n : 0; } catch (e) { return 0; } };
   const trial = () => { try { const v = JSON.parse(localStorage.getItem(TRIAL) || 'null'); return v && typeof v === 'object' ? v : null; } catch (e) { return null; } };
-  const jelly = () => { const v = trial(), n = v && Number(v.jelly); return Number.isSafeInteger(n) && n > 0 ? n : v ? 0 : 8; }; // 아직 안 해 봤으면 처음 젤리 8개
+  const jelly = () => IslandLife.jellyCount(); // 아직 안 해 봤으면 처음 젤리 8개
   // 11/24 2막: 상점. 젤리를 내면 짓기 시작하고 SHOP_WAIT 뒤에 열려요
   const SHOP_PRICE = IslandEconomy.story[1].price, SHOP_WAIT = 10 * 60 * 1000;
   function buildShop() {
-    const s = read(ISLAND); if (s.shopAt) return true; if(!read(HOUSE).built || level()<IslandEconomy.story[1].level)return false; const v = trial(); if (!v || !Number.isSafeInteger(v.jelly) || v.jelly < SHOP_PRICE) return false;
-    const before = localStorage.getItem(ISLAND);
-    try { localStorage.setItem(ISLAND, JSON.stringify(Object.assign(s, { shop: 'built', shopAt: Date.now() + SHOP_WAIT }))); localStorage.setItem(TRIAL, JSON.stringify(Object.assign({}, v, { jelly: v.jelly - SHOP_PRICE, revision: Math.max(Date.now(), (Number(v.revision) || 0) + 1) }))); return true; }
-    catch (e) { try { before === null ? localStorage.removeItem(ISLAND) : localStorage.setItem(ISLAND, before); } catch (e2) {} return false; }
+    const s = read(ISLAND);
+    if (s.shopAt) return true;
+    if (!read(HOUSE).built || level() < IslandEconomy.story[1].level) return false;
+    s.shop = 'built';
+    s.shopAt = Date.now() + SHOP_WAIT;
+    return IslandLife.changeJelly(-SHOP_PRICE, {record: [ISLAND, s]});
   }
   // Construction uses the existing economy steps and leaves furniture in its purchase-order slot.
   const GROW = 'slimelab.house.grow.v1', ROOMS = 'slimelab.house.rooms.v1', GROW_MAX = IslandEconomy.growth.length, ROOM_STEPS = IslandEconomy.rooms.map(r=>[r.level,r.price]);
@@ -62,8 +64,8 @@
   }
   function start(kind,name,theme,at) {
     IslandLife.recover();
-    const step=quote(kind), w=trial();
-    if(job() || !step || level()<step.level || !w || jelly()<step.price)return false;
+    const step=quote(kind);
+    if(job() || !step || level()<step.level)return false;
     const list=rooms(),index=kind==='grow'?growN()+1:list.length+1;
     if(kind==='room' && (!themes.includes(theme)||!Object.hasOwn(roomNames,name)))return false;
     const gift=roomNames[name]||'p-1';
@@ -72,7 +74,7 @@
     const now=Date.now(), day=Math.max(IslandSeason.day(now),IslandLife.load().day);
     const readyAt=kind==='room'&&IslandEconomy.roomNow?now:kind==='grow'&&index===1?now+600000:Math.max(midnightAfter(day,now),now+8*HOUR); // 12/09 곁방은 젤리 500개만 내면 바로(다른 조건 없음)
     const j={kind,index,at:kind==='grow'?main:spots(list).find(p=>same(p,at))||spots(list)[0],theme,name,gift,startAt:now,readyAt,day,help:[]};
-    return IslandLife.commit([[JOB,j],[TRIAL,{...w,jelly:w.jelly-step.price,revision:Math.max(now,(w.revision||0)+1)}]]);
+    return IslandLife.changeJelly(-step.price,{record:[JOB,j]});
   }
   function progressJob(){
     IslandLife.recover();
@@ -115,16 +117,14 @@
   const homeTheme=()=>read('slimelab.myroom.theme.v1').room||({98:'classic',aqua:'aqua',aero:'aero'})[localStorage.getItem('slime-skin')]||'pink';
   const growRoom=()=>start('grow','본채',homeTheme(),main);
   const addRoom=(name,theme,at)=>start('room',name,theme,at);
-  const payFare = (n) => { const v = trial(); if (!v || !Number.isSafeInteger(v.jelly) || v.jelly < n) return false; try { localStorage.setItem(TRIAL, JSON.stringify(Object.assign({}, v, { jelly: v.jelly - n, revision: Math.max(Date.now(), (Number(v.revision) || 0) + 1) }))); return true; } catch (e) { return false; } };
-  // 젤리를 내고 연구실을 지어요. 저장이 안 되면 아무것도 안 바꿔요(젤리만 사라지는 일이 없게 연구실 먼저 적고, 실패하면 되돌려요).
+  const payFare = n => Number.isSafeInteger(n) && n > 0 && IslandLife.changeJelly(-n);
   function buildLab() {
-    const h = read(HOUSE); if (h.built) return true; if(level()<IslandEconomy.story[0].level)return false;
-    const v = trial(); if (!v || !Number.isSafeInteger(v.jelly) || v.jelly < LAB_PRICE) return false;
-    const before = localStorage.getItem(HOUSE), next = Object.assign({}, v, { jelly: v.jelly - LAB_PRICE, revision: Math.max(Date.now(), (Number(v.revision) || 0) + 1) });
-    try {
-      localStorage.setItem(HOUSE, JSON.stringify(Object.assign(h, { built: Date.now(), read: h.read || Date.now(), paid: LAB_PRICE })));
-      localStorage.setItem(TRIAL, JSON.stringify(next)); return true;
-    } catch (e) { try { before === null ? localStorage.removeItem(HOUSE) : localStorage.setItem(HOUSE, before); } catch (e2) {} return false; }
+    const h = read(HOUSE);
+    if (h.built) return true;
+    if (level() < IslandEconomy.story[0].level) return false;
+    const now = Date.now();
+    Object.assign(h, {built: now, read: h.read || now, paid: LAB_PRICE});
+    return IslandLife.changeJelly(-LAB_PRICE, {record: [HOUSE, h]});
   }
   window.SlimeIsland = {
     spots, quote, homeTheme, job, progressJob, helpJob, claimJob, roomNames, themes, migrateRooms,

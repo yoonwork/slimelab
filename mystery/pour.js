@@ -31,8 +31,7 @@ function PourStation(canvas, vat, commit, sound, recipe) {
     };
   }
   function nodeFor(a) {
-    return document.querySelector('[data-cat="' + a.c + '"][aria-pressed="true"]') &&
-        document.querySelector('.item[data-v="' + a.v + '"]');
+    return document.querySelector('.item[data-category="' + a.c + '"][data-v="' + a.v + '"]');
   }
   function releaseShelf(a) {
     nodeFor(a)?.classList.remove('lifted');
@@ -624,6 +623,7 @@ function PourStation(canvas, vat, commit, sound, recipe) {
     }
   }
   function leaveShelf() {
+    if (hand?.stage === 'auto') return;
     if (hand) {
       if (hand.stage === 'held' || hand.stage === 'trigger') returnHome(hand, true);
       releaseShelf(hand);

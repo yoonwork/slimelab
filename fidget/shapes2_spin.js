@@ -279,7 +279,7 @@ put('combolock', () => { const g = grp(44, 32), rolls = [];
   mesh(G('clrib', () => mergeGeos([3.9, 16, 28, 40.1].map(x => new THREE.CylinderGeometry(6.45, 6.45, 1.6, 40).rotateZ(Math.PI / 2).translate(x, 7, 16)))), M.glossy(COL.pinkL), 0, 0, 0, g); // 칸막이
   mesh(G('clmark', () => mergeGeos([3.9, 16, 28, 40.1].map(x => new THREE.ConeGeometry(.55, 1.1, 3).rotateX(-Math.PI / 2 - PHI).translate(x, 7 + 6.75 * Math.sin(PHI), 16 + 6.75 * Math.cos(PHI))))), M.glossy(COL.rose), 0, 0, 0, g); // 읽는 줄 표시
   const sp = new THREE.CatmullRomCurve3([new V3(12, 4, 4.6), new V3(12, 9, 4.6), new V3(14.2, 14.6, 4.6), new V3(22, 17, 4.6), new V3(29.8, 14.6, 4.6), new V3(32, 9, 4.6), new V3(32, 4, 4.6)], false, 'centripetal');
-  mesh(G('clshk', () => new THREE.TubeGeometry(sp, 60, 1.35, 16)), chrome(), 0, 0, 0, g); // 고리
+  g.userData.p.shackle = mesh(G('clshk', () => new THREE.TubeGeometry(sp, 60, 1.35, 16)), chrome(), 0, 0, 0, g); // 고리
   mesh(G('clcol', () => mergeGeos([12, 32].map(x => lathe('s2clc', [[0, 0], [2.3, 0], [2.3, .5], [1.8, .9], [0, .9]], 24).clone().translate(x, 5.9, 4.6)))), chrome(), 0, 0, 0, g);
   for (let i = 0; i < 3; i++) { const r = new THREE.Group(); r.position.set(10 + i * 12, 7, 16); g.add(r);
     mesh(digitBand(), digitMat(), 0, 0, 0, r); mesh(wheelRims(), M.plastic(COL.cream), 0, 0, 0, r);

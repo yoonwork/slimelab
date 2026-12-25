@@ -54,7 +54,7 @@ NailStrings["ca"] = [
   "Canyella|Citrí|Plata|Cadena de plata|Cadena de baules planes de plata|Estrella de quatre puntes|Nadó|Talla Asscher|Gelat|Aiguamarina|Dena|Alpaca",
   "Ambre|Nàutil|Ovella|Gel|Maragda|Talla maragda|Verd clar|Rosa pàl·lid|Peix tropical|Taronja|Ànec|Òpal",
   "Blanc opalí|Gofra|Gran|Corona|Llet|Arraulit|Pedra preciosa|Rodó|Encast rodó d’or|Vidre|Dena de vidre|Dena de plata",
-  "Tres denes de plata|Lliri de maig|Platejat|Via Làctia|Sirena|Nacre|Iridescent|Pruna|Aranja|Ametista|Peònia|Petit",
+  "Tres denes de plata|Lliri de maig|Platejat|Via Làctia|Aleta de cua|Nacre|Iridescent|Pruna|Aranja|Ametista|Peònia|Petit",
   "Puntejat|Clapejat|Atzabeja|Pedra de gelatina|Mongeta de goma|Tros|Endormiscat|Taronja|Bastó|Azalea|Perlat|Dena de perla",
   "Raïm verd|Flor de cirerer|Rosa cirera|Verd|Xocolata|Goteta de xocolata|Pastís de formatge|Cornalina|Estel|Capibara|Caramel|Magdalena",
   "Tallat|Pastís|Elefant|Corall|Cosmos|Coala|Coixí|Galeta|Cub|Esquerdat|Crep|Cristall",
@@ -62,6 +62,6 @@ NailStrings["ca"] = [
   "Gemma transparent|Talla trilió|Verd blavós|Blau|Blau|Parfait|Pastel|Pinya|Octàgon|Estrella de vuit puntes|Porpra|Peridot",
   "Pingüí|Embolicat|Púding|Blau|Globus|Talla princesa|Préssec|Blau cel|Blau cel|Gemma blau cel|Nacre blau cel|Blanc",
   "Howlita|Encast de cor d’or|Anell de cor|Rosa viu|Cavallet de mar|Medusa|Hàmster|Gemma d’ambre|Barreja de denes|Blanc|Diamant negre|Peix pallasso",
-  "Gruixut|Normal|Fi|Foto de la mà decorada|Branca de cirerer florit|Galeta farcida de crema|Dòlar de sorra|Tres perles|Tres perles crema|Tres perles pastel|Gelat cremós|Cua de sirena",
+  "Gruixut|Normal|Fi|Foto de la mà decorada|Branca de cirerer florit|Galeta farcida de crema|Dòlar de sorra|Tres perles|Tres perles crema|Tres perles pastel|Gelat cremós|Cua de peix",
   "Vidre de mar|OVNI|Ungla del polze|Ungla de l’índex|Ungla del dit del mig|Ungla de l’anular|Ungla del menovell|Disseny {0}|Imant {0}|Llima {0}|Compartiment de penjolls"
 ].join('|');

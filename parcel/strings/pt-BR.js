@@ -15,6 +15,7 @@ const strings = {
   "route": "Rota",
   "sent": "Envios {n} / {total}",
   "resume": "Continuar",
+  "adReward": "Ver anúncio · {reward}",
   "retry": "Recomeçar",
   "map": "Mapa de rotas",
   "album": "Álbum de cartões",

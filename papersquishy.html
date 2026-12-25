@@ -19,7 +19,7 @@
 <div id="desk" class="desk">
 <div id="phase" class="phase"><span id="phaseText" data-t="그림 그리는 종이"></span><span aria-hidden="true">✦</span></div>
 <div id="friendBubble" role="status" aria-live="polite" hidden><strong id="friendName"></strong><span id="friendWords"></span><small id="rare" data-t="희귀 반짝이" hidden></small></div>
-<div id="editorWrap"><canvas id="paper" width="768" height="768" aria-label="그림 그리는 종이"></canvas><div id="tape" aria-hidden="true"></div></div>
+<div id="editorWrap"><canvas id="paper" width="768" height="768" aria-label="그림 그리는 종이"></canvas><canvas id="filmPull" width="512" height="512" hidden></canvas><div id="tape" aria-hidden="true"></div></div>
 <canvas id="stage" hidden aria-label="스퀴시 놀이 공간" tabindex="0"></canvas>
 <div class="desk-note" id="deskNote" data-t="나만의 작은 종이 친구"></div>
 <div id="tradeSceneLabels" hidden aria-hidden="true"><span class="friend-side" data-t="친구 쪽"></span><span class="my-side" data-t="내 쪽"></span><span class="friend-item" data-t="친구의 스퀴시"></span><span class="my-item" id="myItemLabel" data-t="내 스퀴시"></span></div>
@@ -31,12 +31,12 @@
 <div class="control-label s0" data-t="모양"></div><div id="shapes" class="shapes s0"></div>
 <div id="photoFill" class="photo-fill s0"></div>
 <div class="color-line s1"><label data-t="종이 색"></label><div id="bases" class="swatches"></div></div>
-<div id="tools" class="tools s1"></div><div id="colors" class="swatches inks s1"></div>
+<button id="paperSide" class="s1" aria-label="🔄">↶ <b>1 / 2</b></button><div id="tools" class="tools s1"></div><div id="colors" class="swatches inks s1"></div>
 <label class="width s1"><span data-t="굵기"></span><input id="width" type="range" min="2" max="22" value="7"></label>
 <div id="stickers" class="stickers s1"></div>
 <div class="s2 stepbox"><p data-t="점선을 따라 손가락으로 빙 둘러 잘라요"></p><div class="bar"><i id="cutBar"></i></div></div>
 <div class="s3 stepbox"><p data-t="톡톡 눌러서 솜을 넣어요"></p><div class="bar"><i id="stuffBar"></i></div></div>
-<div class="s4 stepbox"><p data-t="테이프를 붙이면 폭신하게 부풀어요"></p></div>
+<div class="s4 stepbox" id="rollTools"><button id="rollMore" aria-label="↻">↻ <b id="rollCount">0</b></button><progress id="rollProgress" value="0" max="1"></progress></div>
 <div class="actions"><button id="prevStep" data-t="이전"></button><button id="undo" class="subtle s1" data-t="되돌리기"></button><button id="nextStep" class="primary" data-t="다음"></button><button id="wrap" class="primary s4" data-t="테이프 붙이기"></button></div>
 </aside>
 <aside id="finished" class="panel" hidden><p data-t="꾹 누르고 천천히 놓아 보세요"></p><div class="actions"><button id="save" class="primary" data-t="보관하기"></button><button id="spin" data-t="돌려 보기"></button><button id="goTrade" data-t="교환하러 가기"></button><button id="toWax" data-t="왁스에 넣기"></button><button id="shareCard" data-t="친구 초대하기"></button><button id="new" data-t="새로 만들기"></button><button id="delete" data-t="삭제" hidden></button><button id="backShelf" data-t="보관함으로" hidden></button></div></aside>

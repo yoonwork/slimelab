@@ -54,7 +54,7 @@ NailStrings["nl"] = [
   "Kaneel|Citrien|Zilver|Zilveren ketting|Zilveren gourmetketting|Vierpuntige ster|Baby|Asscherslijpsel|IJs|Aqua|Kraal|Alpaca",
   "Barnsteen|Nautilus|Schaap|IJs|Smaragd|Smaragdslijpsel|Lichtgroen|Lichtroze|Tropische vis|Oranje|Eend|Opaal",
   "Opaalwit|Wafel|Groot|Kroon|Melk|Opgerold|Edelsteen|Rond|Gouden ronde zetting|Glas|Glaskraal|Zilveren kraal",
-  "Drie zilveren kralen|Lelietje-van-dalen|Zilverkleurig|Melkweg|Zeemeermin|Parelmoer|Iriserend|Pruim|Grapefruit|Amethist|Pioenroos|Klein",
+  "Drie zilveren kralen|Lelietje-van-dalen|Zilverkleurig|Melkweg|Staartvin|Parelmoer|Iriserend|Pruim|Grapefruit|Amethist|Pioenroos|Klein",
   "Gestipt|Gevlekt|Git|Geleisteen|Jellybean|Stukje|Slaperig|Oranje|Stok|Azalea|Parelachtig|Parelkraal",
   "Groene druif|Kersenbloesem|Kersenroze|Groen|Chocolade|Chocoladestukje|Cheesecake|Carneool|Vlieger|Capibara|Snoep|Cupcake",
   "Geslepen|Taart|Olifant|Koraal|Cosmea|Koala|Kussen|Koekje|Kubus|Gebarsten|Crêpe|Kristal",
@@ -62,6 +62,6 @@ NailStrings["nl"] = [
   "Heldere edelsteen|Triljant|Blauwgroen|Blauw|Blauw|Parfait|Pastel|Ananas|Achthoek|Achtpuntige ster|Paars|Peridoot",
   "Pinguïn|Verpakt|Pudding|Blauw|Ballon|Prinsessenslijpsel|Perzik|Hemelsblauw|Hemelsblauw|Hemelsblauwe edelsteen|Hemelsblauw parelmoer|Wit",
   "Howliet|Gouden hartzetting|Hartjesring|Felroze|Zeepaardje|Kwal|Hamster|Barnsteenkleurige edelsteen|Gemengde kralen|Wit|Zwarte diamant|Clownsvis",
-  "Dik|Normaal|Dun|Foto van de versierde hand|Kersenbloesemtak|Roomkoekje|Zanddollar|Drie parels|Drie crèmekleurige parels|Drie pastelkleurige parels|Softijs|Zeemeerminnenstaart",
+  "Dik|Normaal|Dun|Foto van de versierde hand|Kersenbloesemtak|Roomkoekje|Zanddollar|Drie parels|Drie crèmekleurige parels|Drie pastelkleurige parels|Softijs|Vissenstaart",
   "Zeeglas|Ufo|Duimnagel|Nagel van de wijsvinger|Nagel van de middelvinger|Nagel van de ringvinger|Pinknagel|Ontwerp {0}|Magneet {0}|Nagelvijl {0}|Bedelvak"
 ].join('|');

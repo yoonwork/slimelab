@@ -50,6 +50,11 @@
 </style>
   <script src="i18n-strings.js"></script><script src="i18n.js"></script><script src="sound-setting.js"></script><script src="aero-board-art.js"></script><script src="audio-unmute.js"></script><script src="ad-retry.js"></script>
   <link rel="stylesheet" href="keycap-btn.css">
+<style>
+    #reward[hidden]{display:none!important}
+    .ctl #reward{font-size:13px;line-height:1.1;white-space:nowrap}
+    #reward:disabled{opacity:.55}
+</style>
 </head>
 <body>
   <canvas id="c"></canvas>
@@ -58,7 +63,7 @@
     <div class="modes"><div class="grp"><span class="gl" id="glM">놀이</span><div class="seg" id="segM"><button class="kcap" id="mG">오목</button><button class="kcap" id="mT">틱택토</button></div></div><i class="dv" aria-hidden="true"></i><div class="grp"><span class="gl" id="glD">고양이 실력</span><div class="seg" id="segD"><button class="kcap" id="dE">쉬움</button><button class="kcap" id="dN">보통</button></div></div></div>
     <div class="msg" id="msg"><span id="msgI"></span><span id="msgT">내 차례예요</span></div>
   </div>
-  <div class="ctl" id="ctl"><button class="kcap" id="bUndo">무르기</button><button class="kcap" id="bNew">새 판</button></div>
+  <div class="ctl" id="ctl"><button class="kcap" id="bUndo">무르기</button><button class="kcap" id="bNew">새 판</button><button class="kcap" id="reward" hidden><span aria-hidden="true">📺</span> <span id="adLabel"></span><br><span id="rewardLabel"></span></button></div>
   <div class="over" id="over"><div class="card"><div class="ico" id="ovI"></div><h2 id="ovT">이겼다!</h2><div class="sub" id="ovS">오목</div><div class="big" id="ovN">0 : 0</div><div class="nb" id="ovB"></div><div class="btns"><button id="again">다시 하기</button><button id="look" class="alt">판 보기</button></div></div></div>
 <script src="pixel-icons.js"></script>
 <script>
@@ -123,12 +128,52 @@ const need = () => mode === 'g' ? 5 : 3;
 function lineAt(x, y) { const who = at(x, y); if (!who) return null;
   for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [1, -1]]) { const L = [[x, y]]; for (let s = 1; at(x + dx * s, y + dy * s) === who; s++) L.push([x + dx * s, y + dy * s]); for (let s = 1; at(x - dx * s, y - dy * s) === who; s++) L.unshift([x - dx * s, y - dy * s]); if (L.length >= need()) return L; }
   return null; }
+function adHost() { try { return parent !== window ? parent : null; } catch (e) { return null; } }
+function adOK() { const P = adHost(); try { return !!P && ((P.SlimePremium && P.SlimePremium.active) || (P.slimeGiftAd && P.slimeAdsAvailable && P.slimeAdsAvailable())); } catch (e) { return false; } }
+async function adGet() { const P = adHost(); if (!P) return 'none'; try { if (P.SlimePremium && P.SlimePremium.active) return 'open'; return P.slimeGiftAd ? await P.slimeGiftAd() : 'none'; } catch (e) { return 'none'; } }
+let adBusy = false;
+
+let rewardRevision = 0;
+let suggestion = null;
+const reward = $('reward');
+$('rewardLabel').textContent = T('힌트');
+function rewardReady() { return !over && turn === ME && !thinking && !suggestion; }
+function syncReward() {
+  reward.hidden = THUMB || !adOK();
+  if (!reward.hidden) {
+    const premium = adHost().SlimePremium?.active;
+    $('adLabel').textContent = premium ? '' : T('광고');
+    reward.disabled = adBusy || !rewardReady();
+  }
+}
+function grantReward() {
+  suggestion = suggestedMove();
+  kick();
+}
+reward.onclick = async () => {
+  syncReward();
+  if (reward.hidden || reward.disabled || !alive || document.hidden) return;
+  const revision = rewardRevision;
+  adBusy = true;
+  reward.disabled = true;
+  try {
+    const result = await adGet();
+    if (result === 'open' && revision === rewardRevision && alive && rewardReady()) grantReward();
+  } finally {
+    adBusy = false;
+    syncReward();
+  }
+};
+$('back').addEventListener('click', () => rewardRevision++);
+addEventListener('pagehide', () => rewardRevision++);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncReward(); });
+
 function newGame() {
-  clearTimeout(thinkT); thinking = false; N = mode === 'g' ? (THUMB ? 15 : 11) : 3; board = new Array(N * N).fill(0); hist = []; turn = ME; over = false; winner = 0; winLine = null; ghost = null; dropA = null; celeb = null; parts = [];
+  rewardRevision++; suggestion = null; clearTimeout(thinkT); thinking = false; N = mode === 'g' ? (THUMB ? 15 : 11) : 3; board = new Array(N * N).fill(0); hist = []; turn = ME; over = false; winner = 0; winLine = null; ghost = null; dropA = null; celeb = null; parts = [];
   $('over').classList.remove('on'); ui(); layout(); kick();
 }
 function place(x, y, who) {
-  if (over || at(x, y) !== 0) return false; board[y * N + x] = who; hist.push({ x, y, who }); dropA = { x, y, t: 0 };
+  if (over || at(x, y) !== 0) return false; rewardRevision++; suggestion = null; board[y * N + x] = who; hist.push({ x, y, who }); dropA = { x, y, t: 0 };
   blip(who === ME ? 620 : 440, .07, .1, who === ME ? 'square' : 'triangle', who === ME ? 1.5 : 1.2);
   const L = lineAt(x, y); if (L) { finish(who, L); return true; }
   if (!board.includes(0)) { finish(0, null); return true; }
@@ -152,7 +197,7 @@ function finish(w, L) {
   kick();
 }
 function undo() {
-  if (paused || !hist.length) return; clearTimeout(thinkT); thinking = false;
+  if (paused || !hist.length) return; rewardRevision++; suggestion = null; clearTimeout(thinkT); thinking = false;
   if (over) { // 결과는 그대로 두고 판만 되돌려요
     over = false; winner = 0; winLine = null; celeb = null; parts = []; $('over').classList.remove('on'); }
   let n = 0; while (hist.length) { const h = hist.pop(); board[h.y * N + h.x] = 0; n++; if (h.who === ME) break; }
@@ -168,6 +213,25 @@ function cellScore(x, y, who) { const op = 3 - who; let s = 0;
   return s; }
 function candidates() { const out = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { if (board[y * N + x]) continue; let near = false; for (let dy = -2; dy <= 2 && !near; dy++) for (let dx = -2; dx <= 2; dx++) if (at(x + dx, y + dy) > 0) { near = true; break; } if (near) out.push([x, y]); } return out.length ? out : [[N >> 1, N >> 1]]; }
 function wins(x, y, who) { board[y * N + x] = who; const r = !!lineAt(x, y); board[y * N + x] = 0; return r; }
+function suggestedMove() {
+  if (mode === 't') {
+    let best = Infinity, pick;
+    for (let i = 0; i < board.length; i++) if (!board[i]) {
+      board[i] = ME;
+      const score = mm(board, AI, 1);
+      board[i] = 0;
+      if (score < best) { best = score; pick = [i % N, Math.floor(i / N)]; }
+    }
+    return pick;
+  }
+  const options = candidates();
+  for (const who of [ME, AI]) {
+    const urgent = options.find(([x, y]) => wins(x, y, who));
+    if (urgent) return urgent;
+  }
+  const score = ([x, y]) => cellScore(x, y, ME) + cellScore(x, y, AI) * .95;
+  return options.reduce((best, move) => score(move) > score(best) ? move : best);
+}
 function aiGomoku() {
   const C = candidates(), easy = diff === 'e';
   for (const [x, y] of C) if (wins(x, y, AI)) return [x, y];
@@ -192,6 +256,7 @@ function aiTtt() {
 
 // ---- 화면 ----
 function ui() {
+  syncReward();
   const s = stats[mode]; $('sw').textContent = s.w; $('sl').textContent = s.l; $('sd').textContent = s.d;
   $('mG').classList.toggle('on', mode === 'g'); $('mT').classList.toggle('on', mode === 't'); $('dE').classList.toggle('on', diff === 'e'); $('dN').classList.toggle('on', diff === 'n');
   const who = over ? (winner || ME) : thinking || turn === AI ? AI : ME;
@@ -250,6 +315,7 @@ function draw() {
   if (lastM && mode === 't' && !winLine) { const x = px(lastM.x), y = py(lastM.y) + Math.round(cell * .38); cx.fillStyle = '#ffd24a'; cx.fillRect(x - cell * .12, y, cell * .24, Math.max(3, cell * .04)); }
   if (lastM && mode === 'g' && !winLine) { const m = Math.round(cell * .52), x = px(lastM.x), y = py(lastM.y), t = Math.max(2, Math.round(dpr * 1.5)), l = Math.round(cell * .2); cx.fillStyle = '#ffb800';
     cx.fillRect(x - m, y - m, l, t); cx.fillRect(x - m, y - m, t, l); cx.fillRect(x + m - l, y - m, l, t); cx.fillRect(x + m - t, y - m, t, l); cx.fillRect(x - m, y + m - t, l, t); cx.fillRect(x - m, y + m - l, t, l); cx.fillRect(x + m - l, y + m - t, l, t); cx.fillRect(x + m - t, y + m - l, t, l); }
+  if (suggestion && !ghost) sprite(ME, px(suggestion[0]), py(suggestion[1]), sz, .55);
   if (ghost && !over && turn === ME && !thinking && !board[ghost.y * N + ghost.x]) sprite(ME, px(ghost.x), py(ghost.y), sz, .5);
   cx.restore();
   for (const p of parts) { cx.globalAlpha = Math.min(1, p.l / .2); cx.fillStyle = p.c; cx.fillRect(Math.round(p.x - p.s / 2), Math.round(p.y - p.s / 2), p.s, p.s); } cx.globalAlpha = 1;
@@ -273,7 +339,7 @@ cv.addEventListener('pointermove', e => { if (e.pointerId !== pid) return; const
 cv.addEventListener('pointerup', e => { if (e.pointerId !== pid) return; pid = null; const g = hit(e); ghost = null; if (g && !board[g.y * N + g.x]) playerPlace(g.x, g.y); kick(); });
 cv.addEventListener('pointercancel', e => { if (e.pointerId === pid) { pid = null; ghost = null; kick(); } });
 function setMode(m) { if (m === mode) return; mode = m; stats.mode = m; save(); newGame(); blip(560, .05, .07); }
-function setDiff(d) { if (d === diff) return; diff = d; stats.diff = d; save(); ui(); blip(560, .05, .07); }
+function setDiff(d) { if (d === diff) return; rewardRevision++; suggestion = null; diff = d; stats.diff = d; save(); ui(); blip(560, .05, .07); }
 $('mG').onclick = () => setMode('g'); $('mT').onclick = () => setMode('t'); $('dE').onclick = () => setDiff('e'); $('dN').onclick = () => setDiff('n');
 $('bUndo').onclick = undo; $('bNew').onclick = () => { newGame(); blip(330, .08, .07, 'square', .7); };
 $('again').onclick = () => { try{parent!==window&&parent.slimeAdBreak&&parent.slimeAdBreak('retry')}catch(e){} newGame(); }; $('look').onclick = () => $('over').classList.remove('on');

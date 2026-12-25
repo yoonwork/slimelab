@@ -55,6 +55,20 @@ function bottleMarkup(colour,finish=0,glitter=-1,open=false) {
     const name=open?'bottle_open':'bottle_closed';
     return '<span class="lacquer-picture '+name+(glitter>=0?' glitter-vessel':'')+'" aria-hidden="true"><canvas data-vessel="'+name+'" data-colour="'+colour+'" data-finish="'+finish+'" data-glitter="'+glitter+'"></canvas>'+(open?'':'<i class="gold-lid"></i>')+'</span>';
 }
+// 12/14 아스트라: 낮은 유리 팟의 윗면에 실제로 칠할 색을 담는다.
+const gelPots=[
+    {name:'버터 노랑 젤',hex:'#fff09d'}, {name:'우유흰 젤',hex:'#fffaf1'},
+    {name:'딸기핑크 젤',hex:'#ffb7cd'}, {name:'라벤더 젤',hex:'#d9c6fa'},
+    {name:'민트 젤',hex:'#b7efda'}, {name:'하늘 젤',hex:'#bee7ff'},
+    {name:'복숭아 젤',hex:'#ffc9b4'}, {name:'투명 젤리',hex:'#edfaff',clear:true}
+];
+function selectedGelPot(){
+    if(!colorPuff())return null;
+    return gelPots.find(p=>p.hex===colors[ci] && (p.clear?2:1)===Number(paintSettings.puff));
+}
+function gelPotMarkup(p){
+    return '<span aria-hidden="true" class="gel-jar'+(p.clear?' clear-jelly':'')+'" style="--ink:'+p.hex+'"><i></i><b></b></span>';
+}
 function refreshBottlePictures() {
     for(const canvas of document.querySelectorAll('canvas[data-vessel]')){
         const {vessel,colour,finish,glitter}=canvas.dataset;
@@ -133,8 +147,8 @@ function renderPolishBrush(g,length,width,colour,wet,t){
     const weights={straight:1};
     g.rotate(-.55+press*Math.max(-.16,Math.min(.16,dx*.22)));
     if(press){g.scale(1+.04*press,1-.06*press);}
-    const slider=(category===0||category===8)&&lacquerTool(); /* 11/26 붓 굵기 조절기: 붓 털도 칠해지는 폭만큼 */
-    const wideK=slider?Math.min(1,(paintSettings.wide||.65)/.65):1;
+    const slider=(category===0||category===8||category===gelTab)&&lacquerTool(); /* 11/26 붓 굵기 조절기: 붓 털도 칠해지는 폭만큼 */
+    const wideK=slider?Math.min(1,brushWidth()/.65):1;
     const span=Math.max(width*(slider?.84:.68*400/360),cap*(paintSettings.size===0?.7:.92)*wideK);
     for(const [pose,weight] of Object.entries(weights)){
         if(weight<=.005)continue;

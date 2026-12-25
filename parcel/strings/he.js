@@ -15,6 +15,7 @@ const strings = {
   "route": "מסלול",
   "sent": "נשלחו {n} / {total}",
   "resume": "להמשיך",
+  "adReward": "צפייה בפרסומת · {reward}",
   "retry": "לנסות שוב",
   "map": "מפת מסלולים",
   "album": "אלבום גלויות",

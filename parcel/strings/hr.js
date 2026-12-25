@@ -15,6 +15,7 @@ const strings = {
   "route": "Ruta",
   "sent": "Poslano {n} / {total}",
   "resume": "Nastavi",
+  "adReward": "Pogledaj oglas · {reward}",
   "retry": "Pokušaj opet",
   "map": "Karta ruta",
   "album": "Album razglednica",

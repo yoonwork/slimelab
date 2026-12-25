@@ -48,9 +48,31 @@
 
   // Keep the source snapshot immutable. If the app closes mid-restore, resume the
   // confirmed transition before accepting another edit or entering the room.
+  function checkRestore(record, from) {
+    for (const room of [from, record.room]) {
+      if (room && window.MyRoomUpgrade?.status(room) === 'protected') throw Error('protected layout');
+    }
+    const counts = new Map();
+    const count = id => counts.set(id, (counts.get(id) || 0) + 1);
+    const decor = JSON.parse(localStorage.getItem('slimelab.island.decor.v1')) || {};
+    for (const [id] of [...decor.put || [], ...decor.gh || []]) count(id);
+    function countRoom(items, restoring) {
+      for (const [key, pose] of Object.entries(items || {})) {
+        if (!key.startsWith('home:') || !pose || pose.stored) continue;
+        const id = key.split(':')[1];
+        count(id);
+        if (restoring && counts.get(id) > (decor.own?.[id] || 0)) throw Error('furniture in use');
+      }
+    }
+    for (let n = 1; n <= 4; n++) {
+      countRoom(JSON.parse(localStorage.getItem('slimelab.topdown.sub' + n + '.v2'))?.items, false);
+    }
+    countRoom(record.layout.items, true);
+  }
   function finish(intent) {
     const record = requireRevision(intent.slot, intent.updatedAt);
     if (!record) throw Error(t('보관한 마이룸을 찾을 수 없어요.'));
+    checkRestore(record, intent.from);
     const raw = JSON.stringify(record.layout);
     window.MyRoomUpgrade?.pin(record.room, raw);
     localStorage.setItem(themes.layout(record.room), raw);
@@ -69,12 +91,18 @@
     const raw = localStorage.getItem(pending);
     if (raw) finish(JSON.parse(raw));
   }
-  function restore(slot, expectedUpdatedAt) {
+  function commitRestore(slot, expectedUpdatedAt) {
     recover();
-    if (!requireRevision(slot, expectedUpdatedAt)) throw Error(t('보관한 마이룸을 찾을 수 없어요.'));
+    const record = requireRevision(slot, expectedUpdatedAt);
+    if (!record) throw Error(t('보관한 마이룸을 찾을 수 없어요.'));
     const intent = {slot, updatedAt:expectedUpdatedAt, from:themes.active()};
+    checkRestore(record, intent.from);
     localStorage.setItem(pending, JSON.stringify(intent));
     return finish(intent);
+  }
+  function restore(slot, expected, active = () => true) {
+    const commit = () => active() ? commitRestore(slot, expected) : null;
+    return navigator.locks ? navigator.locks.request('slimelab.island.economy', commit) : commit();
   }
   window.MyRoomSlots = {capacity, list, save, restore, recover};
   try { recover(); } catch (err) { console.warn('마이룸 복원 대기', err); }

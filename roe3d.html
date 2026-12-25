@@ -14,7 +14,7 @@
     .hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 24px);font:700 13px/1.2 'Galmuri11',system-ui,sans-serif;background:#fff;border:2px solid #ae387e;padding:6px 12px;white-space:nowrap;transition:opacity .5s;z-index:5;pointer-events:none}
     @font-face{font-family:'Galmuri11';font-weight:700;src:url('fonts/Galmuri11-Bold.woff2') format('woff2')}
   </style>
-  <script src="i18n-strings.js"></script><script src="i18n.js"></script><script src="sound-setting.js"></script><script src="audio-unmute.js"></script><script src="soft-sound.js"></script><script src="sound-debug.js"></script><script src="orbit-zoom.js"></script>
+  <script src="i18n-strings.js"></script><script src="i18n.js"></script><script src="sound-setting.js"></script><script src="audio-unmute.js"></script><script src="feel-audio.js"></script><script src="stretch-sound.js"></script><script src="sound-debug.js"></script><script src="orbit-zoom.js"></script>
 </head>
 <body>
   <canvas id="c"></canvas>
@@ -64,13 +64,13 @@ const skDir = new Float32Array(SN * 3), skH = new Float32Array(SN), skV = new Fl
 const skLump = new Float32Array(SN); for (let i = 0; i < SN; i++) { const x = skDir[i * 3], y = skDir[i * 3 + 1], z = skDir[i * 3 + 2]; skLump[i] = .008 * Math.sin(2.1 * x + 1.3 * y + .7) * Math.cos(1.7 * z - .9 * y + .3) + .007 * Math.sin(3.4 * y - 2.2 * z + 1.9 * x + 2.1); }
 const skinGeo = new THREE.BufferGeometry(); skinGeo.setAttribute('position', new THREE.BufferAttribute(skPos, 3).setUsage(THREE.DynamicDrawUsage)); skinGeo.setAttribute('normal', new THREE.BufferAttribute(skNor, 3).setUsage(THREE.DynamicDrawUsage)); skinGeo.setIndex(new THREE.BufferAttribute(skIdx, 1));
 const KEY = new THREE.Vector3(-.5, .75, .6).normalize(), FILL = new THREE.Vector3(.7, .3, .5).normalize();
-const skinU = { uEggs: { value: rtEgg.texture }, uVP: { value: VP }, uKey: { value: KEY }, uC: { value: new THREE.Vector3(0, 0, 0) }, uR: { value: RB }, uFY: { value: FY }, uTable: { value: new THREE.Vector3(.985, .875, .79) } };
+const skinU = { uEggs: { value: rtEgg.texture }, uVP: { value: VP }, uKey: { value: KEY }, uC: { value: new THREE.Vector3(0, 0, 0) }, uR: { value: RB }, uFY: { value: FY }, uTable: { value: new THREE.Vector3(.985, .875, .79) }, uJuice: { value: 0 } };
 const skinMat = new THREE.ShaderMaterial({ uniforms: skinU,
   vertexShader: `uniform vec3 uC; uniform float uR; varying vec3 vP; varying vec3 vN; varying float vD; void main(){ vP = position; vN = normal; vD = clamp((uR - length(position - uC)) / .55, 0., 1.); gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
-  fragmentShader: `uniform sampler2D uEggs; uniform mat4 uVP; uniform vec3 uKey, uC, uTable; uniform float uR, uFY; varying vec3 vP; varying vec3 vN; varying float vD;
+  fragmentShader: `uniform sampler2D uEggs; uniform mat4 uVP; uniform vec3 uKey, uC, uTable; uniform float uR, uFY, uJuice; varying vec3 vP; varying vec3 vN; varying float vD;
     float box(vec2 q, vec2 h, float rd, float e){ vec2 d = abs(q) - h + rd; return 1. - smoothstep(-e, e, length(max(d, 0.)) + min(max(d.x, d.y), 0.) - rd); }
     // 방: 아래는 테이블, 옆은 살짝 어스름한 벽, 위는 밝은 천장
-    vec3 room(vec3 r){ vec3 c = mix(uTable * .98, vec3(.84, .73, .66), smoothstep(-.26, .16, r.y)); return mix(c, vec3(1.06, 1.04, 1.), smoothstep(.04, .8, r.y)); }
+    vec3 room(vec3 r){ vec3 c = mix(uTable * .98, vec3(.95, .815, .72), smoothstep(-.26, .16, r.y)); return mix(c, vec3(1.06, 1.04, 1.), smoothstep(.04, .8, r.y)); }
     // 겉면에 비치는 큰 창, 넓은 천장 판, 좁은 창(젖은 표시). 창 모서리가 또렷해야 맑은 겉면으로 보여요
     vec3 env(vec3 r){ vec3 c = room(r);
       c += vec3(1., .99, .97) * smoothstep(.55, .96, dot(r, normalize(vec3(-.15, .85, .5)))) * 1.7;
@@ -100,11 +100,12 @@ const skinMat = new THREE.ShaderMaterial({ uniforms: skinU,
       // 뒷벽 안쪽에 되비친 창: 위아래가 뒤집혀 희미하게 보여요
       C += vec3(1., .95, .88) * smoothstep(.62, .92, dot(reflect(d, -Ne), normalize(vec3(.35, -.62, .7)))) * .18 * (1. - eg.a * .6);
       // 파인 자리는 살짝 그늘져요
-      C *= 1. - vD * .12;
+      C *= mix(vec3(1.), vec3(.86, .74, .66), smoothstep(.12, 1., vD)); C = mix(C, C * vec3(1., .82, .64) + vec3(.05, .015, 0.), uJuice * (1. - eg.a) * .85); // 터진 알 물이 젤에 번져 주황빛이 돌아요
       // 가장자리: 젤을 비스듬히 길게 지나 진해져 두께가 읽혀요
-      float rim = pow(1. - ndv, 2.6); C *= mix(vec3(1.), vec3(.9, .72, .6), rim);
+      float rim = pow(1. - ndv, 2.6); C *= mix(vec3(1.), vec3(1., .8, .62), rim * .8); // 껍데기 같은 베이지 대신 맑은 살구빛 물막
+      { float film = smoothstep(.16, .3, ndv) * smoothstep(.46, .32, ndv); C = mix(C, C * vec3(1.02, .9, .78) + vec3(.05, .03, .015), film * .5); C += vec3(1., .93, .84) * smoothstep(.2, .1, ndv) * smoothstep(-.1, .7, n.y * -1. + .45) * .16; } // 얇은 막 두께가 안쪽 테로 한 번 더 비쳐요
       // 겉면 반사
-      vec3 r = reflect(-v, n); float Fr = .035 + .7 * pow(1. - ndv, 4.6); vec3 E = env(r);
+      vec3 r = reflect(-v, n); float Fr = .035 + .5 * pow(1. - ndv, 5.2); vec3 E = env(r);
       C = C * (1. - Fr) + E * Fr;
       // 바닥과 맞닿는 곳은 살짝 어두워요
       C *= .88 + .12 * smoothstep(0., .16, vP.y - uFY);
@@ -116,11 +117,11 @@ const skinMesh = new THREE.Mesh(skinGeo, skinMat); skinMesh.frustumCulled = fals
 const rnd = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
 const eggs = [], E = 116, CLOUD = .89, CY = .03; // 알 개수, 알 덩어리 반지름(겉면까지 두꺼운 젤 층이 남아요), 무거워서 살짝 아래로
 for (let i = 0; i < E; i++) { let x, y, z; do { x = rnd() * 2 - 1; y = rnd() * 2 - 1; z = rnd() * 2 - 1; } while (x * x + y * y + z * z > 1); const oil = new THREE.Vector3(rnd() - .5, rnd() - .5, rnd() - .5).normalize(), oil2 = new THREE.Vector3(rnd() - .5, rnd() - .5, rnd() - .5).normalize();
-  eggs.push({ x: x * CLOUD * .8, y: y * CLOUD * .8 + CY, z: z * CLOUD * .8, r: .143 * (.95 + rnd() * .1), tint: rnd(), oil, oil2, k: 4.6 + rnd() * 2.2 }); }
+  eggs.push({ x: x * CLOUD * .8, y: y * CLOUD * .8 + CY, z: z * CLOUD * .8, r: .143 * (i % 9 === 0 ? 1.24 + rnd() * .1 : i % 4 === 0 ? .74 + rnd() * .12 : .9 + rnd() * .22) /* 진짜 알처럼 큰 것·작은 것이 섞여요 */, tint: rnd(), oil, oil2, k: 4.6 + rnd() * 2.2 }); }
 for (let it = 0; it < 140; it++) { for (let i = 0; i < E; i++) for (let j = 0; j < i; j++) { const a = eggs[i], b = eggs[j], dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-4, want = (a.r + b.r) * 1.02;
     if (d < want) { const c = (want - d) * .5 / d; a.x += dx * c; a.y += dy * c; a.z += dz * c; b.x -= dx * c; b.y -= dy * c; b.z -= dz * c; } }
   for (const e of eggs) { const yy = e.y - CY, l = Math.sqrt(e.x * e.x + yy * yy + e.z * e.z), lim = CLOUD - e.r; if (l > lim) { const k = lim / l; e.x *= k; e.y = CY + yy * k; e.z *= k; } } }
-for (const e of eggs) { e.hx = e.x; e.hy = e.y; e.hz = e.z; e.vx = e.vy = e.vz = e.px = e.py = e.pz = 0; e.s = e.sv = 0; e.ax = 0; e.ay = 1; e.az = 0; e.cx = e.cy = e.cz = 0; e.hit = 0; }
+for (const e of eggs) { e.hx = e.x; e.hy = e.y; e.hz = e.z; e.vx = e.vy = e.vz = e.px = e.py = e.pz = 0; e.s = e.sv = 0; e.ax = 0; e.ay = 1; e.az = 0; e.cx = e.cy = e.cz = 0; e.hit = 0; e.r0 = e.r; e.gone = 0; e.g = 1; e.pop = 0; }
 
 const eggVert = `attribute float aTint; attribute vec3 aOil; attribute vec3 aOil2; varying vec3 vN; varying vec3 vV; varying float vT; varying vec3 vO; varying vec3 vO2; varying vec3 vA; varying float vZ;
     void main(){ mat3 m = mat3(instanceMatrix); vec3 c = instanceMatrix[3].xyz; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.);
@@ -166,6 +167,13 @@ const aTint = new Float32Array(E); eggs.forEach((e, i) => { aTint[i] = e.tint; }
 const oilD = new Float32Array(E * 3), oil2D = new Float32Array(E * 3); eggs.forEach((e, i) => { e.oil.toArray(oilD, i * 3); e.oil2.toArray(oil2D, i * 3); });
 const tintA = new THREE.InstancedBufferAttribute(aTint, 1).setUsage(THREE.DynamicDrawUsage); eggGeo.setAttribute('aTint', tintA); const oilA = new THREE.InstancedBufferAttribute(oilD, 3).setUsage(THREE.DynamicDrawUsage), oil2A = new THREE.InstancedBufferAttribute(oil2D, 3).setUsage(THREE.DynamicDrawUsage); eggGeo.setAttribute('aOil', oilA); eggGeo.setAttribute('aOil2', oil2A);
 const eggMat = new THREE.ShaderMaterial({ uniforms: eggU, vertexShader: eggVert, fragmentShader: eggFrag, transparent: true, depthTest: false, depthWrite: false, premultipliedAlpha: true }); // 뒤 알부터 차례로 겹쳐 그려요
+// 터진 알에서 번지는 주황 물: 알 판에 부드러운 얼룩으로 그려요
+const INK = 18, inks = Array.from({ length: INK }, () => ({ x: 0, y: 0, z: 0, l: 0, a: 0, s: 0 })), inkGeo = new THREE.InstancedBufferGeometry(), inkA = new THREE.InstancedBufferAttribute(new Float32Array(INK * 4), 4).setUsage(THREE.DynamicDrawUsage), inkB = new THREE.InstancedBufferAttribute(new Float32Array(INK * 2), 2).setUsage(THREE.DynamicDrawUsage);
+inkGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); inkGeo.setIndex([0, 1, 2, 0, 2, 3]); inkGeo.setAttribute('aI', inkA); inkGeo.setAttribute('aJ', inkB); inkGeo.instanceCount = INK;
+const inkMat = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, premultipliedAlpha: true, vertexShader: 'attribute vec4 aI; attribute vec2 aJ; varying vec2 vQ; varying vec2 vJ; void main(){ vQ = position.xy; vJ = aJ; vec4 m = viewMatrix * vec4(aI.xyz, 1.); m.xy += position.xy * aI.w; gl_Position = projectionMatrix * m; }',
+  fragmentShader: 'varying vec2 vQ; varying vec2 vJ; void main(){ float a = atan(vQ.y, vQ.x), w = 1. + .16 * sin(a * 3. + vJ.y * 9.) + .1 * sin(a * 5. - vJ.y * 23.), d = length(vQ) * w * 1.25; float k = (smoothstep(1., .1, d) * .75 + smoothstep(.5, .0, d) * .25) * vJ.x; if (k < .004) discard; gl_FragColor = vec4(mix(vec3(1., .42, .05), vec3(1., .62, .16), d) * k, k); }' });
+const inkMesh = new THREE.Mesh(inkGeo, inkMat); inkMesh.frustumCulled = false; inkMesh.renderOrder = 5; eggScene.add(inkMesh); let inkN = 0, juice = 0, popped = 0;
+function ink(e) { const k = inks[inkN++ % INK]; k.x = e.x; k.y = e.y; k.z = e.z; k.l = 1; k.s = .1; k.a = Math.random(); }
 const eggMesh = new THREE.InstancedMesh(eggGeo, eggMat, E); eggMesh.frustumCulled = false; eggMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); eggScene.add(eggMesh);
 
 // ---- 테이블 그늘: 닿는 곳은 진하고, 멀수록 번지고, 그늘 안에는 알을 지나 물든 주황 빛이 모여요 ----
@@ -181,7 +189,11 @@ const shadow = new THREE.Mesh(new THREE.PlaneGeometry(9, 9).rotateX(-Math.PI / 2
 
 // ---- 소리(진짜 녹음)·진동 ----
 // 알과 젤리는 jelly.html과 같은 말랑하고 젖은 소리예요(soft-sound.js): 손 빠르기를 따라가는 고리 하나와 누를 때 squish 한 번. 코드로 만든 소리는 없어요
-SoftSound.setup();
+// 소리: 진짜 젤리를 손으로 뭉개는 녹음(bagGel)과 알이 터질 때 젖은 '찍'(squish_press). 만든 소리는 없어요
+let sndAt = -1e9; const SoftSound = { setup() { FeelAudio.MATERIALS.roeGel = Object.assign({}, FeelAudio.MATERIALS.bagGel, { pressDb: -20, liftDb: -30, rubDb: -19 }); FeelAudio.load('roeGel'); } /* 세게 눌러도 깨지지 않게 이 장난감에서만 작게 */, down(e) { sndAt = performance.now(); FeelAudio.feel('roeGel', e); }, move(e) { FeelAudio.feel('roeGel', e); }, up(e) { sndAt = performance.now(); FeelAudio.feel('roeGel', e); }, close() { FeelAudio.stop(); },
+  press(v, low) { if (performance.now() - sndAt < 60) return; FeelAudio.play('press_gel', { strength: v, db: -18 - (1 - v) * 8, rate: (low ? .9 : 1) + Math.random() * .06, gap: 60 }); },
+  tok(v) { if (v > .6) FeelAudio.play('squish_press', { strength: .9, db: -20, rate: 1.15 + Math.random() * .3, gap: 50 }); else FeelAudio.play('press_gel', { strength: .2, db: -36 + v * 12, rate: 1.3 + Math.random() * .3, gap: 40 }); } };
+SoftSound.setup(); window.StretchSound && StretchSound.setup({ kind: 'soft', level: .5 });
 const Hap = (() => { let H = null; try { H = parent.Capacitor?.isNativePlatform?.() ? parent.Capacitor.Plugins?.Haptics : null; } catch (e) {} let lt = -1e9;
   return { light(gap = 300) { const n = performance.now(); if (!H || n - lt < gap) return; lt = n; try { H.impact({ style: 'LIGHT' }).catch(() => {}); } catch (e) {} } }; })();
 
@@ -193,23 +205,47 @@ function hit(e) { const r = cv.getBoundingClientRect(); ndc.set((e.clientX - r.l
   return ray.ray.intersectSphere(hitS, hitP) ? hitP.clone().normalize() : null; }
 orbit = SlimeOrbitZoom.create({ element: cv, hitTest: e => !!hit(e), onChange: () => { orbit.applyCamera(camera); VP.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); camD.copy(camera.position).normalize(); wake(); } });
 orbit.captureCamera(camera, { x: 0, y: -.05, z: 0 }); orbit.applyCamera(camera);
+// ---- 잡아당기기: 꾹 누른 채 끌면 그쪽이 쭉 늘어나고(알도 딸려 가요), 놓으면 탱글하게 출렁이며 돌아와요 ----
+const PULL = { A: [0, 0, 1], d: [0, 0, 0], v: [0, 0, 0], t: [0, 0, 0], on: 0 }, PULL2 = { A: [0, 0, 1], d: [0, 0, 0], v: [0, 0, 0], t: [0, 0, 0], on: 0 }, PULLS = [PULL, PULL2], PD = [0, 0, 0], PULL_PX = 16, PULL_MAX = 4, PULL_K = 6, pV = new THREE.Vector3();
+function pullW(P, ux, uy, uz, rad) { if (!P.on && P.d[0] === 0 && P.d[1] === 0 && P.d[2] === 0) return 0; const c = ux * P.A[0] + uy * P.A[1] + uz * P.A[2]; return Math.exp(-(1 - c) * PULL_K) * Math.min(1, rad * rad); } // 잡은 쪽일수록, 겉에 가까울수록 많이
+function pullD(ux, uy, uz, rad) { PD[0] = PD[1] = PD[2] = 0; for (let j = 0; j < 2; j++) { const P = PULLS[j], w = pullW(P, ux, uy, uz, rad); if (w) { PD[0] += P.d[0] * w; PD[1] += P.d[1] * w; PD[2] += P.d[2] * w; } } return PD; } // 양손으로 잡으면 두 자리 몫을 더해요
+const freeSlot = () => PULLS.find(S => !S.on && Math.hypot(...S.d) < .05), pullBusy = () => PULLS.some(P => P.on || P.d[0] !== 0 || P.d[1] !== 0 || P.d[2] !== 0);
+function startPull(t, e) { const p = t.p || hit(e); const S = freeSlot(); if (!S) return; t.pull = { A: [p.x, p.y, p.z], sx: e.clientX, sy: e.clientY, S }; t.p = null; t.q = null; t.d = 0; S.on = 1; /* 누른 자국·알 밀기는 끄고 잡기로 */ S.A = t.pull.A; S.d = [0, 0, 0]; S.v = [0, 0, 0]; Hap.light(); SoftSound.press(.5); window.StretchSound && StretchSound.grab(t); wake(); }
+function aimPull(t, e) { const P = t.pull, r = cv.getBoundingClientRect(); if (!r.width || !r.height) return; pV.set(P.A[0] * RB, P.A[1] * RB * YS, P.A[2] * RB).project(camera);
+  const nx = Math.max(-.86, Math.min(.86, pV.x + (e.clientX - P.sx) / r.width * 2)), ny = Math.max(-.8, Math.min(.86, pV.y - (e.clientY - P.sy) / r.height * 2)), z = pV.z;
+  pV.set(nx, ny, z).unproject(camera); let dx = pV.x - P.A[0] * RB, dy = pV.y - P.A[1] * RB * YS, dz = pV.z - P.A[2] * RB; const L = Math.hypot(dx, dy, dz);
+  const dn = dx * P.A[0] + dy * P.A[1] + dz * P.A[2]; if (dn < 0) { dx -= P.A[0] * dn * .9; dy -= P.A[1] * dn * .9; dz -= P.A[2] * dn * .9; } // 몸 안쪽으로는 거의 안 들어가요(겉이 몸을 뚫지 않게)
+  const L2 = Math.hypot(dx, dy, dz); if (L2 > 1e-6) { const k = PULL_MAX * Math.tanh(L2 / PULL_MAX) / L2; P.S.t = [dx * k, dy * k, dz * k]; } window.StretchSound && StretchSound.pull(Math.min(1, L2 / 2), t); wake(); }
+function endPull(t) { if (!t.pull) return; const S = t.pull.S; t.pull = null; S.on = 0; S.t = [0, 0, 0]; const L = Math.hypot(...S.d); window.StretchSound && StretchSound.release(Math.min(1, L / 2), t); if (L > .15) { SoftSound.press(.4 + .3 * Math.min(1, L), true); Hap.light(); tokQ = Math.min(tokQ + 2, 5); } wake(); }
+// 꾹 깊이 누르고 있으면 손끝 바로 밑 알이 하나씩 톡 터져요. 빈자리에는 조금 있다 새 알이 천천히 차올라요
+function burst(t) { let best = null, bd = 1e9; for (const e of eggs) { if (e.gone || e.g < .95) continue; const d = (e.x - t.q.x * RB) ** 2 + (e.y - t.q.y * RB) ** 2 + (e.z - t.q.z * RB) ** 2 + Math.random() * .06; if (d < bd) { bd = d; best = e; } }
+  if (!best || bd > .75 || popped > E * .3) return; const e = best; e.gone = .001; popped++; ink(e); juice = Math.min(1, juice + .13); Hap.light(60); SoftSound.press(.75, true); SoftSound.tok(.9);
+  for (const o of eggs) { if (o === e) continue; const dx = o.x - e.x, dy = o.y - e.y, dz = o.z - e.z, d = Math.hypot(dx, dy, dz) || 1; if (d < .5) { const k = (.5 - d) * 5 / d; o.vx += dx * k; o.vy += dy * k; o.vz += dz * k; } } }
+function stepBurst(dt) { let on = false; touches.forEach(t => { if (!t.q || !t.p) return; const deep = t.h > .55; if (deep) { t.bt = (t.bt === undefined ? .05 + Math.random() * .3 : t.bt) - dt; if (t.bt <= 0) { t.bt = .3 + Math.random() * .55; burst(t); } } });
+  for (const e of eggs) { if (e.gone) { e.gone += dt; on = true; e.g = e.gone < .05 ? 1 + e.gone * 5 : Math.max(0, 1.25 - (e.gone - .05) * 9); if (e.g < .02) e.g = 0; if (e.gone > 5 + e.tint * 3 && !touches.size) { e.gone = 0; e.g = .02; popped--; } } else if (e.g < 1) { e.g = Math.min(1, e.g + dt / 2.6); on = true; } e.r = e.r0 * Math.max(.05, e.g < 1 ? 1 - (1 - e.g) * (1 - e.g) : e.g); if (!e.g) e.r = .001; }
+  for (const k of inks) if (k.l > 0) { k.l = Math.max(0, k.l - dt / 5.5); k.s += (.62 - k.s) * (1 - Math.exp(-dt * (k.l > .93 ? 6 : .9))); k.y += dt * .015; on = true; }
+  if (juice > 0) { juice = Math.max(0, juice - dt * .045); on = true; } return on; }
+function stepPull(dt) { PULLS.forEach(P => { const k = P.on ? 240 : 110, c = P.on ? 24 : 6; for (let i = 0; i < 3; i++) { P.v[i] += (k * (P.t[i] - P.d[i]) - c * P.v[i]) * dt; P.d[i] += P.v[i] * dt; }
+  if (!P.on && Math.hypot(...P.d) + Math.hypot(...P.v) < 1e-3) P.d = [0, 0, 0], P.v = [0, 0, 0]; }); }
 cv.addEventListener('pointerdown', e => { const p = hit(e); if (!p) return; e.preventDefault(); wake(); lastTouch = performance.now(); try { cv.setPointerCapture(e.pointerId); } catch (er) {}
   touches.set(e.pointerId, makeTouch(p, e.clientX, e.clientY)); SoftSound.down(e); SoftSound.press(.9); Hap.light(); document.getElementById('hint').style.opacity = 0; });
 cv.addEventListener('pointermove', e => { const t = touches.get(e.pointerId); if (!t) return; e.preventDefault(); t.cx = e.clientX; t.cy = e.clientY;
+  if (t.pull) { aimPull(t, e); SoftSound.move(e); t.lx = e.clientX; t.ly = e.clientY; return; }
+  const off = t.p && !hit(e); if (t.p && freeSlot() && (off || t.edge && Math.hypot(e.clientX - t.x0, e.clientY - t.y0) > PULL_PX * (1 + Math.min(1.5, (performance.now() - t.t0) / 1000 * 1.5)))) { /* 가운데를 끌면 눌린 채 주물러지고, 가장자리를 잡거나 공 밖으로 끌면 쭉 늘어나요 */ startPull(t, e); aimPull(t, e); t.lx = e.clientX; t.ly = e.clientY; return; } // 오래 꾹 누르던 손이 살짝 떨린 건 잡기가 아니에요
   if (t.p) { const p = hit(e), now = performance.now(); if (p) { const sp = p.distanceTo(t.p); t.p = p; SoftSound.move(e); if (sp > .05 && now - lastSnd > 200) { lastSnd = now; Hap.light(); } } }
   t.lx = e.clientX; t.ly = e.clientY; });
-const up = e => { const t = touches.get(e.pointerId); if (!t) return; touches.delete(e.pointerId); lastTouch = performance.now(); SoftSound.up(e); if (t.p) tokQ = Math.min(tokQ + 2, 5); /* 알이 튕겨 돌아오는 진동 */ if (t.p && performance.now() - t.t0 > 250) SoftSound.press(.5, true); };
+const up = e => { const t = touches.get(e.pointerId); if (!t) return; endPull(t); touches.delete(e.pointerId); lastTouch = performance.now(); SoftSound.up(e); if (t.p) tokQ = Math.min(tokQ + 2, 5); /* 알이 튕겨 돌아오는 진동 */ if (t.p && performance.now() - t.t0 > 250) SoftSound.press(.5, true); };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
 const stop = e => e.preventDefault(); ['touchstart', 'touchmove', 'touchend'].forEach(n => cv.addEventListener(n, stop, { passive: false })); // 터치 기본 동작을 막아야 돋보기가 안 떠요(포인터 이벤트는 그대로 와요)
-const letGo = () => touches.clear(); addEventListener('blur', letGo); document.addEventListener('visibilitychange', letGo);
+const letGo = () => { touches.forEach(t => endPull(t)); touches.clear(); }; addEventListener('blur', letGo); document.addEventListener('visibilitychange', letGo);
 
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Sv = new THREE.Vector3(), Pv = new THREE.Vector3(), Zv = new THREE.Vector3(0, 0, 1), Av = new THREE.Vector3();
-const SH = 1 / 120, MAX_SUB = 8, DENT0 = .3, DENT1 = .26, DENT_W = .52, PUSH_R = .52, GEL = .13, WALL = RB - .13, DRAG = 6.5, IDLE_MAX = 14, DRAG_G = 1.5;
+const SH = 1 / 120, MAX_SUB = 8, DENT0 = .36, DENT1 = .34, DENT_W = .44, PUSH_R = .5, GEL = .13, WALL = RB - .13, DRAG = 6.5, IDLE_MAX = 14, DRAG_G = 1.5;
 // 겉면 파동: WAVE가 크면 빨리 번지고, TONE은 제자리로 돌아오는 힘, VISC는 잔물결을 먼저 지워요
 const WAVE = 8200, TONE = 46, VISC = 56, SKDAMP = 1.7;
-let last = performance.now(), odd = false, rafId = 0, tokQ = 0, nextTok = 0, acc = 0, ticks = 0, simT = 0, paused = false, wasMoving = true, skinBusy = true, eggBusy = true, stillAt = performance.now();
+let last = performance.now(), odd = false, rafId = 0, tokQ = 0, nextTok = 0, acc = 0, ticks = 0, simT = 0, paused = false, wasMoving = true, skinBusy = true, eggBusy = true, popBusy = false, stillAt = performance.now();
 let leanX = 0, leanZ = 0, leanVX = 0, leanVZ = 0, squash = 0, squashV = 0, stirAt = 0;
-const makeTouch = (p, cx, cy) => ({ p, t0: performance.now(), lx: cx, ly: cy, cx, cy, d: 0 });
+const makeTouch = (p, cx, cy) => ({ p, t0: performance.now(), lx: cx, ly: cy, cx, cy, x0: cx, y0: cy, d: 0, edge: p.x * camD.x + p.y * camD.y + p.z * camD.z < .6 });
 // 폰 기울기(gx, gz) + 흔들기(j) + 바탕을 끌어 기울이기(dx, dz: 천천히 풀려요)
 const tilt = { gx: 0, gz: 0, jx: 0, jy: 0, jz: 0, dx: 0, dz: 0 };
 // 작은 회전: 알이 구른 만큼 노른자도 같이 돌아요
@@ -230,14 +266,15 @@ function stepSkin(dt) {
   for (let i = 0; i < SN; i++) { let v = Vv[i]; if (v > 9) v = 9; else if (v < -9) v = -9; Vv[i] = v; let h = H[i] + v * dt; if (h > .55) h = .55; else if (h < -.8) h = -.8; H[i] = h; sum += h; sv += v; const av = v < 0 ? -v : v; if (av > busy) busy = av; }
   // 손끝이 누른 자국: 넓고 둥글게 파여요(두꺼운 젤이라 뾰족하지 않아요)
   touches.forEach(t => { if (!t.q) return; const qx = t.q.x, qy = t.q.y, qz = t.q.z, w = .5 / (DENT_W * DENT_W), d = t.d;
-    for (let i = 0; i < SN; i++) { const c = skDir[i * 3] * qx + skDir[i * 3 + 1] * qy + skDir[i * 3 + 2] * qz; if (c < .3) continue; const lim = -d * Math.exp(-2 * (1 - c) * w); if (H[i] > lim) { H[i] += (lim - H[i]) * .55; Vv[i] *= .55; } } });
+    for (let i = 0; i < SN; i++) { const c = skDir[i * 3] * qx + skDir[i * 3 + 1] * qy + skDir[i * 3 + 2] * qz; if (c < .3) continue; const lim = -d * Math.exp(-2 * (1 - c) * w - Math.pow(2 * (1 - c), 2) * w * w * .5); if (H[i] > lim) { H[i] += (lim - H[i]) * .55; Vv[i] *= .55; } } });
   const mh = sum / SN, mv = sv / SN; let big = 0; for (let i = 0; i < SN; i++) { H[i] -= mh; Vv[i] -= mv; const ah = H[i] < 0 ? -H[i] : H[i]; if (ah > big) big = ah; }
   // 몸 전체: 옆으로 쏠렸다 돌아오는 출렁임과 눌렸다 펴지는 출렁임
   if (tx > .12) tx = .12; else if (tx < -.12) tx = -.12; if (tz > .12) tz = .12; else if (tz < -.12) tz = -.12;
   const dgx = tilt.dx * DRAG_G, dgz = tilt.dz * DRAG_G; tx += (tilt.gx + dgx) * .075; tz += (tilt.gz + dgz) * .075;
   leanVX += (-(leanX - tx) * 150 - leanVX * 3.8 + tilt.jx * 3) * dt; leanVZ += (-(leanZ - tz) * 150 - leanVZ * 3.8 + tilt.jz * 3) * dt; leanX += leanVX * dt; leanZ += leanVZ * dt;
-  squashV += ((press * .11 - squash) * 170 - squashV * 6.5) * dt; squash += squashV * dt; if (squash > .12) { squash = .12; squashV = 0; } else if (squash < -.06) { squash = -.06; squashV = 0; }
-  skinBusy = touches.size > 0 || busy > .008 || big > .0015 || Math.abs(leanVX) + Math.abs(leanVZ) > .004 || Math.abs(squashV) > .004 || Math.abs(leanX - tx) + Math.abs(leanZ - tz) > .002;
+  squashV += ((press * .29 - squash) * 170 - squashV * 6.5) * dt; squash += squashV * dt; if (squash > .22) { squash = .22; squashV = 0; } else if (squash < -.06) { squash = -.06; squashV = 0; }
+  stepPull(dt);
+  skinBusy = touches.size > 0 || pullBusy() || busy > .008 || big > .0015 || Math.abs(leanVX) + Math.abs(leanVZ) > .004 || Math.abs(squashV) > .004 || Math.abs(leanX - tx) + Math.abs(leanZ - tz) > .002;
 }
 
 // 알 한 걸음: 젤에 잠겨 있어 끈적하게 움직여요. 위치를 직접 밀어내는 방식이라 세게 눌러도 터지지 않아요
@@ -278,36 +315,37 @@ function stepEggs(dt) {
   eggBusy = busy || act.length > 0;
 }
 // 고정 간격으로만 계산해요. 프레임이 느려도 한 프레임에 할 걸음 수를 묶어, 값이 튀지 않고 그냥 조금 느려져요
-function advance(dt) { tilt.dx = Math.max(-1.3, Math.min(1.3, tilt.dx)) * Math.exp(-dt * 1.1); tilt.dz = Math.max(-1.3, Math.min(1.3, tilt.dz)) * Math.exp(-dt * 1.1); if (Math.abs(tilt.dx) + Math.abs(tilt.dz) < .004) tilt.dx = tilt.dz = 0; acc += dt; let n = 0; while (acc >= SH && n < MAX_SUB) { stepSkin(SH); if (++ticks % 2 === 0) stepEggs(SH * 2); acc -= SH; n++; simT += SH; } if (acc > SH) acc = 0; return skinBusy || eggBusy || !!(tilt.dx || tilt.dz); }
+function advance(dt) { tilt.dx = Math.max(-1.3, Math.min(1.3, tilt.dx)) * Math.exp(-dt * 1.1); tilt.dz = Math.max(-1.3, Math.min(1.3, tilt.dz)) * Math.exp(-dt * 1.1); if (Math.abs(tilt.dx) + Math.abs(tilt.dz) < .004) tilt.dx = tilt.dz = 0; acc += dt; let n = 0; while (acc >= SH && n < MAX_SUB) { stepSkin(SH); if (++ticks % 2 === 0) { popBusy = stepBurst(SH * 2); stepEggs(SH * 2); } acc -= SH; n++; simT += SH; } if (acc > SH) acc = 0; return skinBusy || eggBusy || popBusy || !!(tilt.dx || tilt.dz); }
 // 겉면 모양: 파동 높이 + 무게로 퍼진 아래쪽 + 눌린 납작함 + 옆 쏠림 + 바닥에 앉기
-function writeSkin() { const sq = squash, sxz = 1 + sq * .45, syy = 1 - sq, invH = 1 / (2 * RB * YS), W = .12;
-  for (let i = 0; i < SN; i++) { const a = i * 3, ux = skDir[a], uy = skDir[a + 1], uz = skDir[a + 2], r = RB + skH[i] + skLump[i], s = .5 - .5 * uy, w = (1 + SAG * s * s) * sxz; let y = (uy * r * YS - FY) * syy; const t = y * invH; y += FY; const fl = y - FY; if (fl < W) y = FY + W * Math.exp((fl - W) / W);
-    skPos[a] = ux * r * w + leanX * t; skPos[a + 1] = y; skPos[a + 2] = uz * r * w + leanZ * t; }
+function writeSkin() { const sq = squash, sxz = 1 + sq * .52, syy = 1 - sq, invH = 1 / (2 * RB * YS), W = .12;
+  for (let i = 0; i < SN; i++) { const a = i * 3, ux = skDir[a], uy = skDir[a + 1], uz = skDir[a + 2], r = RB + skH[i] + skLump[i], s = .5 - .5 * uy, w = (1 + SAG * s * s) * sxz; let y = (uy * r * YS - FY) * syy; const t = y * invH, pd = pullD(ux, uy, uz, 1); y += FY + pd[1]; const fl = y - FY; if (fl < W) y = FY + W * Math.exp((fl - W) / W);
+    skPos[a] = ux * r * w + leanX * t + pd[0]; skPos[a + 1] = y; skPos[a + 2] = uz * r * w + leanZ * t + pd[2]; }
   skNor.fill(0);
   for (let f = 0; f < TN * 3; f += 3) { const a = skIdx[f] * 3, b = skIdx[f + 1] * 3, c = skIdx[f + 2] * 3, ax = skPos[a], ay = skPos[a + 1], az = skPos[a + 2], ux = skPos[b] - ax, uy = skPos[b + 1] - ay, uz = skPos[b + 2] - az, vx = skPos[c] - ax, vy = skPos[c + 1] - ay, vz = skPos[c + 2] - az, nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     skNor[a] += nx; skNor[a + 1] += ny; skNor[a + 2] += nz; skNor[b] += nx; skNor[b + 1] += ny; skNor[b + 2] += nz; skNor[c] += nx; skNor[c + 1] += ny; skNor[c + 2] += nz; }
   for (let a = 0; a < SN * 3; a += 3) { const l = 1 / (Math.sqrt(skNor[a] * skNor[a] + skNor[a + 1] * skNor[a + 1] + skNor[a + 2] * skNor[a + 2]) || 1); skNor[a] *= l; skNor[a + 1] *= l; skNor[a + 2] *= l; }
   skinGeo.attributes.position.needsUpdate = skinGeo.attributes.normal.needsUpdate = true;
-  skinU.uC.value.set(leanX * .5, 0, leanZ * .5); shadowU.uC2.value.set(leanX * .1, leanZ * .1); shadowU.uRc.value = .62 + sq * 1.1; }
+  skinU.uJuice.value = juice * .8; skinU.uC.value.set(leanX * .5, 0, leanZ * .5); shadowU.uC2.value.set(leanX * .1, leanZ * .1); shadowU.uRc.value = .62 + sq * 1.1; }
 // 알은 비쳐 보이니 카메라에서 먼 알부터 그려요(순서가 거의 그대로라 금방 끝나요)
 const order = eggs.map((_, i) => i), keyZ = new Float32Array(E);
-function writeMatrices() { const sq = squash, sxz = 1 + sq * .45, syy = 1 - sq, invH = 1 / (2 * RB * YS), cx = camD.x, cy = camD.y, cz = camD.z;
+function writeMatrices() { const sq = squash, sxz = 1 + sq * .52, syy = 1 - sq, invH = 1 / (2 * RB * YS), cx = camD.x, cy = camD.y, cz = camD.z;
   for (let i = 0; i < E; i++) { const e = eggs[i]; keyZ[i] = e.x * cx + e.y * cy + e.z * cz; }
   for (let i = 1; i < E; i++) { const o = order[i], k = keyZ[o]; let j = i - 1; while (j >= 0 && keyZ[order[j]] > k) { order[j + 1] = order[j]; j--; } order[j + 1] = o; }
-  for (let n = 0; n < E; n++) { const e = eggs[order[n]], s = Math.max(-.05, Math.min(.16, e.s)), wide = 1 + s * .55, y = (e.y - FY) * syy, t = y * invH; Pv.set(e.x * sxz + leanX * t, y + FY, e.z * sxz + leanZ * t); Av.set(e.ax, e.ay, e.az); Q.setFromUnitVectors(Zv, Av); Sv.set(e.r * wide, e.r * wide, e.r * (1 - s)); M.compose(Pv, Q, Sv); eggMesh.setMatrixAt(n, M); aTint[n] = e.tint; e.oil.toArray(oilD, n * 3); e.oil2.toArray(oil2D, n * 3); }
+  for (let n = 0; n < E; n++) { const e = eggs[order[n]], s = Math.max(-.05, Math.min(.16, e.s)), wide = 1 + s * .55, y = (e.y - FY) * syy, t = y * invH; const el = Math.hypot(e.x, e.y, e.z) || 1, pd = pullD(e.x / el, e.y / el, e.z / el, el / RB); Pv.set(e.x * sxz + leanX * t + pd[0], Math.max(FY + e.r, y + FY + pd[1]), e.z * sxz + leanZ * t + pd[2]); /* 알도 늘어난 쪽으로 같이 딸려 가요 */ Av.set(e.ax, e.ay, e.az); Q.setFromUnitVectors(Zv, Av); Sv.set(e.r * wide, e.r * wide, e.r * (1 - s)); M.compose(Pv, Q, Sv); eggMesh.setMatrixAt(n, M); aTint[n] = e.tint; e.oil.toArray(oilD, n * 3); e.oil2.toArray(oil2D, n * 3); }
+  inks.forEach((k, i) => { const t = (k.y - FY) * syy * invH; inkA.setXYZW(i, k.x * sxz + leanX * t, (k.y - FY) * syy + FY, k.z * sxz + leanZ * t, k.s); inkB.setXY(i, Math.min(1, k.l * 1.6) * Math.min(1, (1 - k.l) * 40) * .8, k.a); }); inkA.needsUpdate = inkB.needsUpdate = true;
   eggMesh.instanceMatrix.needsUpdate = tintA.needsUpdate = oilA.needsUpdate = oil2A.needsUpdate = true; }
 function syncShape() { writeSkin(); writeMatrices(); }
 function draw() { renderer.setRenderTarget(rtEgg); renderer.setClearColor(0, 0); renderer.render(eggScene, camera); renderer.setRenderTarget(null); renderer.setClearColor(0, 0); renderer.render(scene, camera); }
 function frame(now) {
   // 겉면 출렁임이 잦아들고 알만 천천히 떠서 돌아올 땐 반만 계산하고 그려요(폰이 덜 뜨겁게)
-  if (!touches.size && !orbit.moving && !skinBusy && now - lastTouch > 1500 && (odd = !odd)) { rafId = requestAnimationFrame(frame); return; }
+  if (!touches.size && !orbit.moving && !skinBusy && !popBusy && now - lastTouch > 1500 && (odd = !odd)) { rafId = requestAnimationFrame(frame); return; }
   const raw = (now - last) / 1000, dt = Math.min(.05, Math.max(.001, raw)); last = now;
   // 느린 폰이면 손 반응을 지키려고 해상도를 내려요(화면을 내렸다 온 큰 빈틈은 세지 않아요)
   if (pixelR > 1.6 && touches.size) { if (raw > .024 && raw < .12) { if (++slowN > 45) { slowN = 0; pixelR = pixelR > 2 ? 2 : 1.6; resize(); } } else if (slowN) slowN--; }
   const orbitMoved = orbit.update(dt); if (orbitMoved) { orbit.applyCamera(camera); VP.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); camD.copy(camera.position).normalize(); }
   let moving = paused ? false : advance(dt);
   if (touches.size || tiltMoved) stirAt = simT; tiltMoved = false;
-  if (!paused && simT - stirAt > IDLE_MAX) { skinBusy = eggBusy = moving = false; } // 혹시 잔떨림이 남아도 끝내 쉬어요(실제 시간이 아니라 계산한 시간으로 세서, 앱을 내렸다 와도 알이 중간에 멈추지 않아요)
+  if (!paused && !popBusy && simT - stirAt > IDLE_MAX) { skinBusy = eggBusy = moving = false; } // 혹시 잔떨림이 남아도 끝내 쉬어요(실제 시간이 아니라 계산한 시간으로 세서, 앱을 내렸다 와도 알이 중간에 멈추지 않아요)
   if (moving || wasMoving) syncShape(); wasMoving = moving;
   // 톡 소리는 알이 닿은 만큼, 시간은 어긋나게 하나씩
   if (tokQ > 0 && now >= nextTok) { tokQ--; nextTok = now + 34 + Math.random() * 62; Hap.light(120); SoftSound.tok(.26 + Math.random() * .16); }
@@ -339,9 +377,9 @@ window.__toy = {
   tilt(gx, gz) { setTilt(gx, gz); }, drag(dx, dz) { tilt.dx += dx; tilt.dz += dz; wake(); }, screen(x, y, z) { const v = new THREE.Vector3(x, y, z).project(camera), r = cv.getBoundingClientRect(); return { cx: (v.x + 1) / 2 * r.width + r.left, cy: (1 - v.y) / 2 * r.height + r.top }; },
   eggs: () => eggs.map(e => [+e.x.toFixed(3), +e.y.toFixed(3), +e.z.toFixed(3)]),
   info() { let off = 0, far = 0, overlap = 1e9, hMin = 0, hMax = 0, sMax = 0; for (const e of eggs) { off = Math.max(off, Math.hypot(e.x - e.hx, e.y - e.hy, e.z - e.hz)); far = Math.max(far, Math.hypot(e.x, e.y, e.z) + e.r); sMax = Math.max(sMax, e.s); } for (let i = 0; i < E; i++) for (let j = 0; j < i; j++) { const a = eggs[i], b = eggs[j]; overlap = Math.min(overlap, Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) / (a.r + b.r)); } for (let i = 0; i < SN; i++) { hMin = Math.min(hMin, skH[i]); hMax = Math.max(hMax, skH[i]); }
-    return { t: +simT.toFixed(3), eggs: E, off: +off.toFixed(4), far: +far.toFixed(3), overlap: +overlap.toFixed(3), sMax: +sMax.toFixed(3), hMin: +hMin.toFixed(3), hMax: +hMax.toFixed(3), lean: [+leanX.toFixed(3), +leanZ.toFixed(3)], squash: +squash.toFixed(3), skinBusy, eggBusy, sleeping: !rafId, pixelR, gl: renderer.getContext().getError() }; }
+    return { t: +simT.toFixed(3), eggs: E, off: +off.toFixed(4), far: +far.toFixed(3), overlap: +overlap.toFixed(3), sMax: +sMax.toFixed(3), hMin: +hMin.toFixed(3), hMax: +hMax.toFixed(3), lean: [+leanX.toFixed(3), +leanZ.toFixed(3)], squash: +squash.toFixed(3), popped, juice: +juice.toFixed(2), skinBusy, eggBusy, sleeping: !rafId, pixelR, gl: renderer.getContext().getError() }; }
 };
-window.slimeDispose = () => { gone = true; clearTimeout(lostTimer); cancelAnimationFrame(rafId); orbit.dispose(); tiltWins.forEach(w => { try { w.removeEventListener('deviceorientation', onOrient); w.removeEventListener('devicemotion', onMotion); } catch (e) {} }); document.removeEventListener('touchend', askMotion, { capture: true }); try { SoftSound.close(); } catch (e) {} skinGeo.dispose(); eggGeo.dispose(); shadow.geometry.dispose(); skinMat.dispose(); eggMat.dispose(); shadowMat.dispose(); rtEgg.dispose(); renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) {} };
+window.slimeDispose = () => { gone = true; clearTimeout(lostTimer); cancelAnimationFrame(rafId); orbit.dispose(); tiltWins.forEach(w => { try { w.removeEventListener('deviceorientation', onOrient); w.removeEventListener('devicemotion', onMotion); } catch (e) {} }); document.removeEventListener('touchend', askMotion, { capture: true }); try { SoftSound.close(); } catch (e) {} skinGeo.dispose(); eggGeo.dispose(); inkGeo.dispose(); inkMat.dispose(); shadow.geometry.dispose(); skinMat.dispose(); eggMat.dispose(); shadowMat.dispose(); rtEgg.dispose(); renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) {} };
 </script>
 <script src="emoji-art.js"></script>
 </body>

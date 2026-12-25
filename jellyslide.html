@@ -48,12 +48,18 @@
   <script src="i18n-strings.js"></script><script src="i18n.js"></script><script src="sound-setting.js"></script><script src="aero-board-art.js"></script><script src="audio-unmute.js"></script><script src="ad-retry.js"></script>
   <link rel="stylesheet" href="keycap-btn.css">
 <style>/* 12/09 갤럭시 좁은 폭(300px, 화면 크기 설정 큰 노트10) 검토 */@media (max-width:340px){.score{gap:8px;white-space:nowrap}.score b{font-size:19px}.score span{font-size:10px;letter-spacing:0;white-space:nowrap}.ctl{zoom:.92}}</style>
+<style>
+    #reward[hidden]{display:none!important}
+    .ctl #reward{font-size:13px;line-height:1.1;white-space:nowrap}
+    #reward:disabled{opacity:.55}
+    @media (orientation:portrait){.ctl:has(#reward:not([hidden])){width:calc(100% - 20px);gap:6px}.ctl:has(#reward:not([hidden])) button{min-width:0;flex:1;padding-inline:2px!important}}
+</style>
 </head>
 <body>
   <canvas id="c"></canvas>
   <div class="bar"><button id="back" aria-label="홈으로">⌂</button><div class="score"><div><b id="mv">0</b><span id="mvL">이동</span></div><div class="tm"><b id="tm">0:00</b><span id="tmL">시간</span></div><div class="best"><b id="bs">-</b><span id="bsL">최고</span></div></div><div><button id="snd" aria-label="소리">♫</button></div></div>
   <div class="pics" id="pics"></div>
-  <div class="ctl"><button class="kcap" id="sz">3×3</button><button class="kcap" id="peek">보기</button><button class="kcap" id="mix">섞기</button></div>
+  <div class="ctl"><button class="kcap" id="sz">3×3</button><button class="kcap" id="peek">보기</button><button class="kcap" id="mix">섞기</button><button class="kcap" id="reward" hidden><span aria-hidden="true">📺</span> <span id="adLabel"></span><br><span id="rewardLabel"></span></button></div>
   <div class="over" id="over"><div class="card"><h2 id="ovT">완성!</h2><div class="sub" id="ovS">이동</div><div class="big" id="ovN">0</div><div class="nb" id="ovB"></div><button id="again">다시 하기</button></div></div>
 <script src="pixel-icons.js"></script>
 <script>
@@ -186,7 +192,54 @@ function pickPic(p) {
 
 // ---- 판 ----
 const rc = i => [i % N, Math.floor(i / N)];
-function newBoard(n) { N = n; cells = [...Array(N * N).keys()]; empty = N * N - 1; tp = cells.map((_, i) => rc(i)); hist = []; }
+function adHost() { try { return parent !== window ? parent : null; } catch (e) { return null; } }
+function adOK() { const P = adHost(); try { return !!P && ((P.SlimePremium && P.SlimePremium.active) || (P.slimeGiftAd && P.slimeAdsAvailable && P.slimeAdsAvailable())); } catch (e) { return false; } }
+async function adGet() { const P = adHost(); if (!P) return 'none'; try { if (P.SlimePremium && P.SlimePremium.active) return 'open'; return P.slimeGiftAd ? await P.slimeGiftAd() : 'none'; } catch (e) { return 'none'; } }
+let adBusy = false;
+
+let rewardRevision = 0;
+let lastSlide = null;
+const reward = $('reward');
+$('rewardLabel').textContent = T('되돌리기');
+function rewardReady() { return !solved && lastSlide !== null && !peeking; }
+function syncReward() {
+  reward.hidden = THUMB || !adOK();
+  if (!reward.hidden) {
+    const premium = adHost().SlimePremium?.active;
+    $('adLabel').textContent = premium ? '' : T('광고');
+    reward.disabled = adBusy || !rewardReady();
+  }
+}
+function grantReward() {
+  const { origin, count } = lastSlide;
+  while (empty !== origin) {
+    const [x, y] = rc(empty), [tx, ty] = rc(origin);
+    moveCell(empty + Math.sign(tx - x) + N * Math.sign(ty - y), true);
+  }
+  moves -= count;
+  lastSlide = null;
+  hud();
+  kick();
+}
+reward.onclick = async () => {
+  syncReward();
+  if (reward.hidden || reward.disabled || !alive || document.hidden) return;
+  const revision = rewardRevision;
+  adBusy = true;
+  reward.disabled = true;
+  try {
+    const result = await adGet();
+    if (result === 'open' && revision === rewardRevision && alive && rewardReady()) grantReward();
+  } finally {
+    adBusy = false;
+    syncReward();
+  }
+};
+$('back').addEventListener('click', () => rewardRevision++);
+addEventListener('pagehide', () => rewardRevision++);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncReward(); });
+
+function newBoard(n) { rewardRevision++; lastSlide = null; N = n; cells = [...Array(N * N).keys()]; empty = N * N - 1; tp = cells.map((_, i) => rc(i)); hist = []; }
 function moveCell(i, silent) { // i 칸 조각을 빈칸으로 (붙어 있어야 해요)
   const [x, y] = rc(i), [ex, ey] = rc(empty); if (Math.abs(x - ex) + Math.abs(y - ey) !== 1) return false;
   cells[empty] = cells[i]; cells[i] = N * N - 1;
@@ -201,13 +254,16 @@ function shuffle() {
   snap();
 }
 const isSolved = () => cells.every((v, i) => v === i);
-function hud() { $('mv').textContent = moves; const t = Math.floor(time); $('tm').textContent = Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); const b = getBest(); $('bs').textContent = b || '-'; $('sz').textContent = N + '×' + N; }
+function hud() { syncReward(); $('mv').textContent = moves; const t = Math.floor(time); $('tm').textContent = Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); const b = getBest(); $('bs').textContent = b || '-'; $('sz').textContent = N + '×' + N; }
 function start(n = N) { newBoard(n); shuffle(); moves = 0; time = 0; started = false; solved = false; winT = 0; idleT = 0; sparks = []; $('over').classList.remove('on'); syncChooser(); hud(); kick(); }
 function tapCell(i) {
-  if (solved || i < 0 || i >= N * N || i === empty) return false;
+  if (adBusy || solved || i < 0 || i >= N * N || i === empty) return false; /* 광고 기다리는 동안엔 안 움직여요(검토) */
   const [x, y] = rc(i), [ex, ey] = rc(empty); if (x !== ex && y !== ey) { blip(200, .05, .05); return false; }
   const dx = Math.sign(x - ex), dy = Math.sign(y - ey); let c = 0; // 빈칸 쪽부터 한 칸씩
+  const origin = empty;
   while (empty !== i) { const [a, b] = rc(empty); moveCell((b + dy) * N + (a + dx)); c++; }
+  lastSlide = { origin, count: c };
+  rewardRevision++;
   blip(380 + c * 40, .06, .09); hud(); if (isSolved()) win(); kick(); return true;
 }
 function swipe(d) { const [ex, ey] = rc(empty), x = ex - [1, 0, -1, 0][d], y = ey - [0, 1, 0, -1][d]; if (x < 0 || y < 0 || x >= N || y >= N) return false; return tapCell(y * N + x); }
@@ -226,7 +282,7 @@ function win() {
 }
 
 function step(dt) {
-  clock += dt; if (!started && !solved) idleT += dt; if (started && !solved) { const s = Math.floor(time); time += dt; if (Math.floor(time) !== s) hud(); }
+  clock += dt; if (!started && !solved) idleT += dt; if (started && !solved && !adBusy) { const s = Math.floor(time); time += dt; if (Math.floor(time) !== s) hud(); }
   let moving = false, k = Math.min(1, dt * 16);
   cells.forEach((id, i) => { if (id === N * N - 1) return; const [x, y] = rc(i), p = tp[id]; const ddx = x - p[0], ddy = y - p[1]; if (Math.abs(ddx) + Math.abs(ddy) < .004) { p[0] = x; p[1] = y; return; } p[0] += ddx * k + Math.sign(ddx) * Math.min(Math.abs(ddx), dt * 1.2); p[1] += ddy * k + Math.sign(ddy) * Math.min(Math.abs(ddy), dt * 1.2); if (Math.sign(x - p[0]) !== Math.sign(ddx)) p[0] = x; if (Math.sign(y - p[1]) !== Math.sign(ddy)) p[1] = y; moving = true; });
   if (solved) { winT += dt; for (const s of sparks) { if (s.d > 0) { s.d -= dt; continue; } s.x += (s.vx || 0) * dt; s.y += s.vy * dt; s.l -= dt; } sparks = sparks.filter(s => s.l > 0); moving = moving || winT < 2.2; }
@@ -273,7 +329,7 @@ cv.addEventListener('pointerup', e => { if (!pd || e.pointerId !== pd.id) return
   if (Math.max(Math.abs(dx), Math.abs(dy)) > 22) swipe(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3)); else if (c >= 0) tapCell(c); });
 cv.addEventListener('pointercancel', () => { pd = null; });
 addEventListener('keydown', e => { const d = { ArrowRight: 0, ArrowDown: 1, ArrowLeft: 2, ArrowUp: 3 }[e.key]; if (d !== undefined) { e.preventDefault(); swipe(d); } });
-function setPeek(v) { if (solved) v = false; peeking = !!v; $('peek').classList.toggle('dn', peeking); draw(); }
+function setPeek(v) { if (solved) v = false; if (peeking !== !!v) rewardRevision++; peeking = !!v; syncReward(); $('peek').classList.toggle('dn', peeking); draw(); }
 const pk = $('peek'); pk.addEventListener('pointerdown', e => { e.preventDefault(); try { pk.setPointerCapture(e.pointerId); } catch (x) {} setPeek(true); }); for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) pk.addEventListener(ev, () => { if (peeking) setPeek(false); });
 $('sz').onclick = () => { const n = N === 3 ? 4 : 3; try { localStorage.setItem('jelly-slide-size', n); } catch (e) {} blip(520, .08); start(n); draw(); };
 $('mix').onclick = () => { blip(440, .1, .08, 'square', 2); start(); draw(); };

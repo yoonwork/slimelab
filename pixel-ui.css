@@ -225,6 +225,7 @@ html:not([lang="ko"]) .slime-dock .dock-tabs button{font:800 11px/1.05 system-ui
 .today-tag small{font:800 9px/1 'Galmuri11',ui-monospace,monospace;color:#e0348c;letter-spacing:.02em;white-space:nowrap}
 .today-tag b{font:800 11px/1.1 'Galmuri11',ui-monospace,monospace;color:#85255f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:132px}
 .tg-card .tday{position:absolute;left:8px;top:8px;height:18px;padding:0 6px;display:grid;place-items:center;color:#85255f;background:#ffe06a;border:2px solid #ae387e;font:800 10px/1 'Galmuri11',system-ui,sans-serif;letter-spacing:.02em}
+.tg-card .tday.wsp{color:#fff;background:#4d8fe6;box-shadow:inset 1px 1px #a9d0ff,inset -1px -1px #2f68b8} /* 12/23 겨울 스페셜 게임(2월 말까지) */
 @media(max-width:360px){.today-tag b{max-width:96px}}
 
 /* 키캡 챌린지 팝업(사용자 11/12): 장난감을 하고 홈으로 돌아왔을 때 하루 한 번, '일주일 동안 보지 않기' 가능 */

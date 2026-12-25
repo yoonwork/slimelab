@@ -427,7 +427,7 @@
   function xpLeft() { const v = read(XPKEY), n = v && Number(v.n); return Number.isSafeInteger(n) && n > 0 ? n : 0; }
   function need(L) { return L <= 2 ? 20 + 10 * L : L <= 5 ? 20 * L : Math.min(400, 100 + 30 * (L - 5)); } // 연구소 StarterGame.needXp 와 같은 값
   function effective() { // 연구소 레벨 + 섬에서 모아 둔 경험치를 미리 더한 레벨(연구소에 가면 진짜로 올라요)
-    const v = wallet(); let lv = Math.max(1, Math.floor(Number(v && v.level) || 1)), xp = Math.max(0, Number(v && v.xp) || 0) + xpLeft();
+    const v = wallet(); let lv = Math.max(1, Math.floor(Number(v && v.level) || 1), typeof IslandEconomy !== 'undefined' ? IslandEconomy.levelOf(v) : 1), xp = Math.max(0, Number(v && v.xp) || 0) + xpLeft();
     for (let k = 0; k < 50 && xp >= need(lv); k++) { xp -= need(lv); lv++; } return { lv, xp, need: need(lv) };
   }
   // 12/08 사용자 '고십처럼': 고십하버는 레벨마다 임무 2→3→4개. 그래서 고치기 한 번 = 그 레벨 필요 경험치 ÷ (레벨+1). 건물 안 꾸미기는 그 1/3
@@ -436,9 +436,9 @@
   function addXp(n) { if (!(n > 0)) return 0; try { localStorage.setItem(XPKEY, JSON.stringify({ n: xpLeft() + n })); return n; } catch (e) { return 0; } }
   function visible(s = load(), d = day(s)) { return PLACES.filter(p => status(p, s, d) !== 'hidden'); }
   function wallet() { const v = read(TRIAL); return v && typeof v === 'object' ? v : null; }
-  function jelly() { const v = wallet(), n = v && Number(v.jelly); return Number.isSafeInteger(n) && n > 0 ? n : 0; }
+  function jelly() { return IslandLife.jellyCount(); }
   function commit(rows) {
-    if (window.IslandLife && IslandLife.commit) return IslandLife.commit(rows);
+    if (typeof IslandLife !== 'undefined' && IslandLife.commit) return IslandLife.commit(rows);
     const before = rows.map(([k]) => [k, localStorage.getItem(k)]);
     try { for (const [k, v] of rows) localStorage.setItem(k, JSON.stringify(v)); return true; }
     catch (e) { try { for (const [k, b] of before) b === null ? localStorage.removeItem(k) : localStorage.setItem(k, b); } catch (e2) {} return false; }
@@ -446,7 +446,7 @@
   function stamp(s) { s.last = Math.max(Number.isSafeInteger(s.last) ? s.last : 0, realDay()); return s; }
   function save(s) { return commit([[KEY, stamp(s)]]); }
   // 다른 탭·머지판과 같은 잠금 안에서 최신 값을 다시 읽어 바꿔요
-  function tx(fn) { return Promise.resolve(window.IslandLife && IslandLife.serial ? IslandLife.serial(() => fn()) : fn()); }
+  function tx(fn) { return Promise.resolve(typeof IslandLife !== 'undefined' && IslandLife.serial ? IslandLife.serial(() => fn()) : fn()); }
   // 12/08 '섬 가는 길': 지금 섬에서 고칠 수 있는 첫 일(홈 카드·연구소 지도 버튼이 써요). 다 했으면 레벨로 잠긴 다음 곳, 그것도 없으면 null
   function todo(s = load(), d = day(s)) {
     const j = jelly(); let lock = null;
@@ -468,14 +468,13 @@
   function pay(id, t) {
     const p = place(id), s = load(), d = day(s); if (!p || status(p, s, d) !== 'open') return { ok: false };
     const o = ps(s, id); if (o.due || t !== o.done.length || !p.tasks[t]) return { ok: false };
-    const task = p.tasks[t], v = wallet();
-    if (!v || !Number.isSafeInteger(v.jelly) || v.jelly < task.cost) return { ok: false, need: task.cost - (v && Number.isSafeInteger(v.jelly) ? v.jelly : 0) };
+    const task = p.tasks[t], debit = IslandLife.walletEntry(-task.cost);
+    if (!debit) return { ok: false, need: Math.max(0, task.cost - jelly()) };
     if (task.wait) o.due = { t, day: d }; else o.done.push(t);
     o.seen = 1;
     if (!task.wait && o.done.length >= p.tasks.length && !p.pick && !p.tasks.some((k) => k.item)) o.fin = d; // 12/07 검토: 마지막 일과 완성을 한 번에 저장(그 사이에 앱이 꺼져도 다음 곳이 열리게)
     const xp = xpFor(task, p); // 12/08 아스트라 검토: 젤리·장소·경험치를 한 번에 저장(하나라도 실패하면 모두 되돌려요)
-    const w = Object.assign({}, v, { jelly: v.jelly - task.cost, revision: Math.max(Date.now(), (Number(v.revision) || 0) + 1) });
-    if (!commit([[KEY, stamp(s)], [TRIAL, w], [XPKEY, { n: xpLeft() + xp }]])) return { ok: false };
+    if (!commit([[KEY, stamp(s)], debit, [XPKEY, { n: xpLeft() + xp }]])) return { ok: false };
     return { ok: true, wait: !!task.wait, xp };
   }
   // 하룻밤 두는 일: 다음 날이 되면 끝나요(광고로 당기기 없음)

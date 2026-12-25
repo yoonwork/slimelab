@@ -2,12 +2,12 @@
 const glitterTypes = ['미세 펄', '청키 글리터', '홀로그램', '반사 글리터', '별 글리터', '하트 글리터'];
 const glitterBases = [0, 6, 8, 26];
 const media = {
-    lacquer: ['컬러 젤', '●'], penInk: ['컬러 펜', '✎'], crayon: ['크레용', '▧'], air: ['에어브러시', '◌'], spongeInk: ['스펀지', '▦'], erase: ['지우개', '▱'], blend: ['문지르기', '≈'],
+    lacquer: ['컬러 젤', '●'], resin: ['레진 붓', '◉'], penInk: ['컬러 펜', '✎'], crayon: ['크레용', '▧'], air: ['에어브러시', '◌'], spongeInk: ['스펀지', '▦'], erase: ['지우개', '▱'], blend: ['문지르기', '≈'],
     gradient: ['글리터 그라데이션', '⁙'], encase: ['글리터 봉입', '◈'], bloom: ['블루밍 젤', '◎'], marble: ['마블 니들', '≋'], aura: ['오라', '◉'],
     mirror: ['크롬 파우더', '◒'], jelly: ['시럽 레이어', '◍'], crackle: ['크랙 네일', 'ϟ'], velvet: ['벨벳 매트', '▨'], builder: ['빌더 젤', '♒'], drops: ['물방울 젤', '♧'], foilPress: ['포일 전사', '◩'], french: ['프렌치 가이드', '◡'], sugar: ['슈가 파우더', '⁘'], magnet: ['캣아이 자석', '∿'], flash: ['반사광 플래시', '☼']
 };
 const magnetNames = ['일자', '이중선', '에스 곡선', '하트', '소용돌이', '벨벳'];
-const paintSettings = { size: 1, opacity: .85, bottle: -1, page: 0, magnet: 0, wide: .65 };
+const paintSettings = { size: 1, opacity: .85, bottle: -1, page: 0, magnet: 0, wide: .65, resinDepth: 1.65, resinWidth: .18, resinTint: false, puffDepth: 1.9, puffWidth: .10, bottleInk: null };
 const lens = { scale: 1, x: 0, y: 0 };
 const paintCache = new WeakMap(), materialMotion = new WeakMap();
 const broadWidths = [.30, .50, .80];
@@ -20,7 +20,14 @@ function brushIndex(k) {
     const i = specialWidths[k] ? paintSettings[k + 'Size'] : paintSettings.size;
     return brushWidths(k)[i] === undefined ? 1 : i;
 }
-function brushWidth(k = tool) { if ((category === 0 || category === 8) && lacquerTool() && !specialWidths[k]) return paintSettings.wide || .65; /* 11/26 사용자: 붓 굵기 조절기 */ return brushWidths(k)[brushIndex(k)]; }
+function colorPuff(){return tool==='color' && !!paintSettings.puff && paintSettings.bottle<0;}
+function brushWidth(k = tool) {
+    // 12/12 아스트라: 도트펜 지름은 붓과 같은 막대에서 별도로 기억한다.
+    if(k==='partErase')k='cotton';
+    if(k==='color' && colorPuff())return paintSettings.puffWidth;
+    if(k==='resin')return paintSettings.resinWidth;
+    if(k==='dot')return paintSettings.dotWidth || .034;
+    if ((category === 0 || category === 8) && lacquerTool() && !specialWidths[k]) return paintSettings.wide || .65; /* 11/26 사용자: 붓 굵기 조절기 */ return brushWidths(k)[brushIndex(k)]; }
 function seeded(seed) { return () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; }; }
 function dab(c, x, y, r, color) { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = color; c.fill(); }
 function ribbon(c, points, width, color) {
@@ -45,6 +52,34 @@ function softRibbon(c, pts, full, ink) { // 11/25 사용자: 칼로 자른 듯�
     const base = c.globalAlpha;
     for (const [wide, a] of [[1.085, .07], [1.07, .09], [1.055, .12], [1.04, .16], [1.025, .22], [1.01, .3], [.995, .42], [.975, .6], [.95, 1]]) { c.globalAlpha = base * a; ribbon(c, pts, full * wide, ink); }
     c.globalAlpha = base;
+}
+function shadeHex(hex, t) { // t>0 흰색 쪽, t<0 검은색 쪽
+    const v = parseInt(String(hex).slice(1, 7), 16);
+    if (isNaN(v)) return hex;
+    const ch = [v >> 16, v >> 8 & 255, v & 255].map(x => Math.round(t > 0 ? x + (255 - x) * t : x * (1 + t)));
+    return '#' + ch.map(x => x.toString(16).padStart(2, '0')).join('');
+}
+let jellyScratch = null;
+function jellyRibbon(c, pts, r, col, layers = 1, cured = true) { // 12/12 "더 똑같이": 투명 하트·젤리 리본처럼 속이 비치는 입체 젤(가장자리만 진하고 가운데는 맑게)
+    const full = r * (pts.length === 1 ? 1.3 : 2) * (cured ? 1 : 1.05), base = c.globalAlpha, h = .55 + .45 * layers, at = (dx, dy) => pts.map(([x, y]) => [x + dx * full, y + dy * full]);
+    c.globalAlpha = base * Math.min(.3, .1 + .05 * layers); ribbon(c, at(.08 * h, .16 * h), full * 1.06, '#4a1830');
+    const src = c.canvas, o = jellyScratch ||= document.createElement('canvas');
+    if (o.width !== src.width || o.height !== src.height) { o.width = src.width; o.height = src.height; }
+    const g = o.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, o.width, o.height); g.setTransform(c.getTransform());
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    for (let i = layers; i >= 1; i--) ribbon(g, at(.035 * i, .06 * i), full, shadeHex(col, -.42));
+    ribbon(g, pts, full, shadeHex(col, -.26));
+    g.globalCompositeOperation = 'destination-out'; g.globalAlpha = .82; ribbon(g, at(-.02, -.03), full * .7, '#000');
+    g.globalCompositeOperation = 'source-over';
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = base * .5; c.drawImage(o, 0, 0); c.restore();
+    c.globalAlpha = base * .2; ribbon(c, pts, full * .9, col);
+    c.globalAlpha = base * .2; ribbon(c, at(.06, .1), full * .36, shadeHex(col, -.35));
+    c.globalAlpha = base * .95; ribbon(c, at(-.18, -.24), full * .17, '#ffffff');
+    c.globalAlpha = base * .5; ribbon(c, at(.2, .22), full * .08, '#ffffff');
+    c.globalAlpha = base;
+    if (pts.length > 2) for (let i = 3; i < pts.length; i += 9) dab(c, pts[i][0] - full * .2, pts[i][1] - full * .26, full * .08, '#ffffff');
+    else dab(c, pts[0][0] - full * .2, pts[0][1] - full * .24, full * .1, '#ffffff');
 }
 function softDot(c, x, y, r, color) {
     const g = c.createRadialGradient(x, y, 0, x, y, r);
@@ -117,6 +152,7 @@ function surfaceGlints(n){
     for(let i=strokes.length-1;i>=0&&points.length<48;i--){
         const s=strokes[i];
         if(!['glitter','gradient','encase'].includes(s.k))break;
+        if(s.pearlDust)continue;
         const random=seeded(s.seed),count=Math.min(12,2+Math.ceil(s.pts.length/4));
         for(let j=0;j<count;j++){
             const [x,y]=s.pts[Math.floor(random()*s.pts.length)],angle=random()*6.283,d=random()*s.r*.82;
@@ -223,6 +259,24 @@ function scatterGlitter(c,s,run,budget){
         if(run.last&&Math.hypot(x-run.last[0],y-run.last[1])<.036)continue;
         run.last=[x,y];
         const random=seeded((s.seed^Math.imul(j+1,2654435761))>>>0);
+        // 12/12 아스트라: 펄은 작은 은백색 입자와 드문 반짝임만 얹는다.
+        if(s.pearlDust){
+            for(let i=0;i<Math.max(3,Math.round(s.r*(s.fineGrain?(s.rubyDust?28:46):46)));i++){
+                const a=random()*Math.PI*2,d=Math.sqrt(random())*s.r;
+                const px=x+Math.cos(a)*d,py=y+Math.sin(a)*d;
+                const bright=random(),r=(bright>.94?.0058:.0018+random()*.0023)*(s.fineGrain?(s.rubyDust?.79:.92):1);
+                const area=budgetTile(budget,Math.floor(px*12),Math.floor(py/s.aspect*12));
+                if(area.dust>=(s.fineGrain?(s.rubyDust?6:8):s.rubyDust?17:11))continue;
+                area.dust++;
+                c.globalAlpha=.20+bright*.58;
+                if(s.rubyDust){
+                    c.globalAlpha=.48+bright*.49;
+                    dab(c,px,py,r*1.15,bright>.94?'#fff4dd':bright>.69?'#ef8382':'#bd2339');
+                    if(bright>.991)crossGlint(c,px,py,.011);
+                }else dab(c,px,py,r,bright>.52?'#fffdf7':'#e9dddd');
+            }
+            continue;
+        }
         const count=s.kind===0?64:52;
         for(let i=0;i<count;i++){
             const a=random()*Math.PI*2,d=Math.sqrt(random())*s.r;
@@ -238,6 +292,7 @@ function scatterGlitter(c,s,run,budget){
     c.restore();
 }
 function renderStroke(c, s, progress = 1, budget) {
+    if(ResinBrush.raised(s)){ResinBrush.draw(c,s);return;}
     if(s.k==='glitter'){scatterGlitter(c,s,{next:0},budget||new Map());return;}
     const h = s.aspect, pts = s.pts.map(([x, y]) => [x, y * h]), r = s.r, col = s.col, rand = seeded(s.seed), k = s.k;
     c.save();
@@ -254,8 +309,15 @@ function renderStroke(c, s, progress = 1, budget) {
         }
         if (k === 'mirror')
             c.globalAlpha *= .22 + .78 * Math.min(1, pts.length / 12);
+        if(k==='lacquer' && s.material && !s.puff){
+            // 12/14 아스트라: 크림색은 첫 겹만 살짝 비치고 덧칠하면 바탕을 덮는다.
+            if(s.material.texture==='cream')c.globalAlpha=Math.min(c.globalAlpha,.94);
+            ribbon(c,pts,r*(pts.length===1?.56:2),col);c.restore();return;
+        }
         if(k==='lacquer' && s.load<=1)c.globalAlpha*=.62;
-        if (k === 'lacquer' && s.alpha > .9) { // 매니큐어는 가장자리가 살짝 번지듯 부드럽게(계단·칼선 없이)
+        if (k === 'lacquer' && s.puff) jellyRibbon(c, pts, r, col, s.puff, !!s.cured);
+        else if(k==='erase'&&s.soft)softRibbon(c,pts,r*2,ink);
+        else if (k === 'lacquer' && s.alpha > .9) { // 매니큐어는 가장자리가 살짝 번지듯 부드럽게(계단·칼선 없이)
             softRibbon(c, pts, r * (pts.length === 1 ? .56 : 2), ink);
         } else ribbon(c, pts, r * (k==='lacquer'&&pts.length===1?.56:2), ink);
         if(k==='lacquer')lacquerTracks(c,pts,r,col,s.load??4,progress);
@@ -376,7 +438,7 @@ function strokeOnTile(g, tile, s, tilt = 0, progress = 1, budget) {
     g.restore();
 }
 // 11/25: 칠한 순서대로 쌓여요. 무늬·도장·도안·선보다 나중에 칠한 붓질은 그 위에 보여요(구간마다 그림 한 장씩)
-let liveTile = null, liveOwner = null; // 칠하는 중 그림은 한 번에 하나라 한 장만 써요(메모리)
+let lacquerMask=null,liveTile = null, liveOwner = null; // 칠하는 중 그림은 한 번에 하나라 한 장만 써요(메모리)
 function liveFor(cache) {
     if (!liveTile || liveTile.width !== cache.tile.width || liveTile.height !== cache.tile.height) liveTile = surface(cache.tile.width, cache.tile.height);
     if (liveOwner !== cache) { if (liveOwner) liveOwner.run = null; liveOwner = cache; }
@@ -392,17 +454,44 @@ function paintLayer(n, tilt, current, from = 0, to = (n.paint || []).length) {
     if (!caches) paintCache.set(n, caches = new Map());
     let cache = caches.get(from);
     if (!cache || cache.count > count || cache.aspect !== aspect || cache.bucket !== bucket || cache.to !== to && cache.count > Math.min(cache.to, to)) {
+        // Keep the first closed intervals hot and reuse the last buffer for overflow.
+        if(!cache && caches.size>=8){
+            const spill=[...caches.keys()].at(-1);
+            cache=caches.get(spill);caches.delete(spill);
+        }
         const tile = cache?.aspect === aspect ? cache.tile : surface(760, Math.round(760 * aspect));
         tile.getContext('2d').clearRect(0, 0, tile.width, tile.height);
         cache = { tile, count: from, aspect, bucket, budget: new Map() };
         caches.set(from, cache);
-        if (caches.size > 8) for (const key of caches.keys()) { if (key !== from) { caches.delete(key); break; } }
     }
     cache.to = to;
     const g = cache.tile.getContext('2d');
     for (; cache.count < count; cache.count++)
         if (cache.count < to || strokes[cache.count].k === 'erase')
             strokeOnTile(g, cache.tile, strokes[cache.count], bucket / 16,1,cache.budget);
+    if(current?.k==='lacquer' && current.material && !current.puff && !drying){
+        const tile=liveFor(cache);
+        if(cache.run?.stroke!==current){
+            cache.run={stroke:current,next:0};
+            if(!lacquerMask || lacquerMask.width!==tile.width || lacquerMask.height!==tile.height)
+                lacquerMask=surface(tile.width,tile.height);
+            const g=lacquerMask.getContext('2d');g.setTransform(1,0,0,1,0,0);
+            g.clearRect(0,0,tile.width,tile.height);
+        }
+        const run=cache.run,len=current.pts.length;
+        if(run.next!==len){
+            const mask=lacquerMask.getContext('2d');
+            mask.setTransform(tile.width,0,0,tile.height/current.aspect,tile.width/2,tile.height/2);
+            const points=current.pts.slice(Math.max(0,run.next-1)).map(([x,y])=>[x,y*current.aspect]);
+            ribbon(mask,points,current.r*(len===1?.56:2),current.col);
+            run.next=len;
+            const g=tile.getContext('2d');
+            g.clearRect(0,0,tile.width,tile.height);g.drawImage(cache.tile,0,0);
+            g.globalAlpha=current.material.texture==='cream'?Math.min(.94,current.alpha):current.alpha;
+            g.drawImage(lacquerMask,0,0);g.globalAlpha=1;
+        }
+        return tile;
+    }
     if(current?.k==='glitter'&&!drying){
         if(liveOwner!==cache||cache.run?.stroke!==current){
             const tile=liveFor(cache);
@@ -427,7 +516,7 @@ function paintLayer(n, tilt, current, from = 0, to = (n.paint || []).length) {
         strokeOnTile(ctx, live, current, tilt, current.k==='lacquer'?0:Math.min(1, .24 + (performance.now() - active.start) / 800),['gradient','encase','foilPress','glitter','erase'].includes(current.k)?copyBudget(cache.budget):undefined);
     return live;
 }
-function drawLayers(c, n, tilt, pieces) {
+function drawLayers(c, n, tilt, pieces, widthToHeight) {
     const strokes = n.paint || [], total = strokes.length, current = typeof active !== 'undefined' && active?.drawing === n ? active.stroke : null;
     const lay = pieces.map(p => ({ ...p, at: Math.min(p.at ?? total, total) })).sort((a, b) => a.at - b.at || a.z - b.z);
     let from = 0, after = null;
@@ -435,6 +524,30 @@ function drawLayers(c, n, tilt, pieces) {
         const live = b >= total && lay.every(l => l.at <= a) || current?.k === 'erase' ? current : null;
         if (b > a || live) c.drawImage(paintLayer(n, tilt, live, a, b), -.5, -.5, 1, 1);
     };
+    // Flatten closed paint-and-dot intervals in their original compositing order.
+    if(lay.length>7 && lay.every(l=>l.z===3) && current?.k!=='erase' && !['crackle','bloom'].includes(materialMotion.get(n)?.kind)){
+        const end=lay.at(-1).at;
+        const lastErase=strokes.findLastIndex(s=>s.k==='erase');
+        const bucket=n.encased?Math.round(tilt*16):0;
+        let caches=paintCache.get(n);
+        if(!caches)paintCache.set(n,caches=new Map());
+        let prefix=caches.dotPrefix;
+        if(!prefix || prefix.marks!==n.marks || prefix.length!==n.marks.length || prefix.end!==end ||
+           prefix.lastErase!==lastErase || prefix.bucket!==bucket || prefix.ratio!==widthToHeight){
+            const aspect=strokes[0]?.aspect||1.8;
+            const tile=prefix?.tile||surface(760,Math.round(760*aspect)),g=tile.getContext('2d');
+            g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,tile.width,tile.height);
+            g.setTransform(tile.width,0,0,tile.height,tile.width/2,tile.height/2);
+            for(const l of lay){
+                if(l.at>from)g.drawImage(paintLayer(n,tilt,null,from,l.at),-.5,-.5,1,1);
+                l.draw(g);from=l.at;
+            }
+            for(const key of caches.keys())if(key<end)caches.delete(key);
+            prefix=caches.dotPrefix={tile,marks:n.marks,length:n.marks.length,end,lastErase,bucket,ratio:widthToHeight};
+        }
+        c.drawImage(prefix.tile,-.5,-.5,1,1);from=end;
+        stretch(from,total);drawAtelier(c,n,tilt);return;
+    }
     for (const l of lay) {
         if (l.at > from) { stretch(from, l.at); from = l.at; }
         after?.(); after = l.after || null;
@@ -542,6 +655,7 @@ function drawAtelier(c, n, tilt) {
 function pullWetInk(n, q, last, radius) {
     let changed = false;
     for (const stroke of n.paint || []) {
+        if((stroke.k==='resin'||stroke.puff)&&stroke.cured)continue;
         for (const p of stroke.pts) {
             const distance = Math.hypot(p[0] - q.x, (p[1] - q.y) * stroke.aspect);
             if (distance >= radius)
@@ -552,10 +666,16 @@ function pullWetInk(n, q, last, radius) {
             changed = true;
         }
     }
-    if (changed){paintCache.delete(n);glintCache.delete(n);}
+    if (changed){ResinBrush.invalidate();paintCache.delete(n);glintCache.delete(n);}
+}
+function brushMaterial(){
+    const selected=paintSettings.custom;
+    if(selected?.hex===colors[ci])return selected;
+    const sheer=1-sheerOpacity(ci);
+    return MyPolish.material({hex:colors[ci],texture:sheer?'sheer':'cream',sheer,height:sheer?.22:.38});
 }
 function atelierMark(n, q, last, first) {
-    let k = tool === 'cotton' && n.paint?.length ? 'erase' : tool === 'color' ? (paintSettings.bottle >= 0 ? 'glitter' : 'lacquer') : tool;
+    let k = tool === 'partErase' || (tool === 'cotton' && n.paint?.length) ? 'erase' : tool === 'color' ? (paintSettings.bottle >= 0 ? 'glitter' : 'lacquer') : tool;
     if (k === 'pagePlace' || k === 'pageFill') {
         if (!active || k === 'pagePlace' && !contains(n, q.x, q.y))
             return true;
@@ -606,17 +726,49 @@ function atelierMark(n, q, last, first) {
     }
     let s = active.stroke;
     if (!s) {
+        if(tool==='color' && active.id!==undefined){
+            if(!nailContact(q,index))return true;
+            remember();
+        }
         const aspect = localAspect(), size = brushWidth(tool === 'pageFill' ? 'penInk' : tool) / 2;
         s = active.stroke = { k, col: colors[ci], kind: Math.floor(paintSettings.bottle / 4), aspect, r: k === 'air' ? size / 1.4 : k === 'marble' ? .035 : size, alpha: k === 'erase' ? 1 : k === 'jelly' ? .46 : k === 'lacquer' ? (finishIndex === 1 ? .27 : 1) : paintSettings.opacity, seed: Math.floor(Math.random() * 65000), pts: [] };
+        // 12/12 아스트라: 새 시럽은 반투명으로, 새 미세 펄은 은빛 가루로 저장한다.
+        if(k==='lacquer' && sheerOpacity(ci)<1 && !paintSettings.puff)s.alpha=sheerOpacity(ci);
+        if(k==='lacquer'&&category===0&&!paintSettings.puff){
+            s.material=brushMaterial();
+            s.materialSlot=PhotoFinish.slot(n,s.material);
+            s.coats=1+Math.round(2*s.material.height);
+            s.alpha=1-.8*s.material.sheer;
+        }
+        if(k==='glitter' && s.kind===0){
+            s.pearlDust=true;
+            // 12/12 아스트라: 새 루비 펄 붓질에만 붉은 박편과 작은 흰 섬광을 저장한다.
+            if(['석류 루비','가넷 시럽'].includes(colorNames[ci]))s.rubyDust=true;
+            // 12/12 아스트라: 고운 유리 미분은 새 병으로 찍은 붓질에만 밀도를 저장한다.
+            if(['유리 로즈','가넷 시럽'].includes(colorNames[ci]))s.fineGrain=true;
+        }
+        if(k==='resin'||colorPuff()){
+            s.depth=(k==='resin'?paintSettings.resinDepth:paintSettings.puffDepth)/3;
+            if(k==='resin')s.tinted=paintSettings.resinTint;
+            else if(paintSettings.puff===2)s.tinted=!selectedGelPot()?.clear;
+            s.cured=false;
+            active.resinBase=ResinBrush.support(n,s.aspect);
+        }
         if(k==='lacquer')s.load=paintSettings.load??4;
-        if(k==='glitter'&&!n.pattern&&!n.stamp&&bareShare(n)>.06)s.base=true; // 안 칠해진 자리가 남아 있으면 그 자리엔 바탕색부터
+        if(k==='lacquer'&&paintSettings.puff){s.puff=1;if(paintSettings.puff===2)s.jelly=1;} // 입체 젤: 1층부터, 굳은 젤 위를 지나면 그 위로 한 층씩(최대 4층)
+        if(k==='glitter'&&!n.pattern&&!n.stamp&&(!s.pearlDust||n.color<0||n.color===ci)&&bareShare(n)>.06)s.base=true; // 안 칠해진 자리가 남아 있으면 그 자리엔 바탕색부터
         active.drawing = n;
-        if (k !== 'lacquer' && k !== 'glitter') audio('fx' + k);
+        if(tool==='partErase')s.soft=true;
+        else if (k !== 'lacquer' && k !== 'glitter' && k !== 'resin') audio('fx' + k);
     }
     const prev = s.pts[s.pts.length - 1];
     if (prev && Math.hypot(q.x - prev[0], (q.y - prev[1]) * s.aspect) < .009)
         return true;
-    if (k === 'lacquer' || k === 'glitter') audio('wet');
+    if(active.resinBase){
+        const height=active.resinBase(q.x,q.y);
+        if(height)(s.support ||= [])[s.pts.length]=height;
+    }
+    if (k === 'lacquer' || k === 'glitter' || k === 'resin') audio('wet');
     s.pts.push([+q.x.toFixed(4), +q.y.toFixed(4)]);
     if (k === 'marble' && !first) {
         smear(n, q.x, q.y, q.x - last.x, q.y - last.y);
@@ -627,7 +779,7 @@ function atelierMark(n, q, last, first) {
         if (deposit(n, q.x, q.y, 'cotton', ci, coat))
             eraseInk(n, q.x, q.y);
     }
-    if (k === 'lacquer' || k === 'glitter') {
+    if ((k === 'lacquer' && !s.puff) || k === 'glitter') {
         if (deposit(n, q.x, q.y, 'color', ci, coat)) {
             delete n.old;
             n.wet = true;
@@ -647,11 +799,13 @@ function atelierMark(n, q, last, first) {
     dirty(n);
     return true;
 }
+function needsLamp(s){return (s.puff||s.k==='resin')&&!s.cured;}
 function finishAtelier() {
     const n = active?.drawing, s = active?.stroke;
     if (!n || !s?.pts.length)
         return;
     (n.paint ||= []).push(s);
+    if (needsLamp(s) && typeof syncCureBtn === 'function') syncCureBtn();
     if (s.k === 'french' || s.k === 'foilPress') {
         materialMotion.set(n, { kind: 'peeling', start: performance.now(), end: s.pts.at(-1) });
         audio('peel');
@@ -759,15 +913,29 @@ function zoomPlateSize(aspect,aligning=false) {
 function resetLens() { Object.assign(lens, { scale: 1, x: 0, y: 0 }); }
 function setupMacroGestures() {
     const points = new Map();
-    let start = null, blocked = false;
+    let start = null, blocked = false, eraseTap = null;
+    function startWipe(e,pos){
+        const tap=eraseTap;
+        if(!tap||tap.id!==e.pointerId||Math.hypot(pos.x-tap.pos.x,pos.y-tap.pos.y)<=8)return;
+        eraseTap=null;
+        if(!zoomed||tool!=='partErase'||tap.n!==set[index]||cureUntil||active)return;
+        const n=tap.n;
+        const painted=n.paint?.length||n.pattern||n.stamp||n.marks.length||[n.a,n.fx,n.height,n.top].some(map=>map.some(Boolean));
+        if(!painted)return;
+        // 12/14 아스트라: 문지르기 시작할 때만 솜 획과 실행 취소를 만든다.
+        const q=local(tap.pos);
+        remember();active={id:tap.id,origin:q,last:q,start:performance.now()};
+        cursor=tap.pos;lastMoveTime=performance.now();mark(tap.n,q,q,true);
+    }
     function pair() { const [a, b] = points.values(); return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) }; }
     cv.addEventListener('pointerdown', e => {
         if (!zoomed || cureUntil || chosen && ['gem', 'sticker'].includes(tool))
             return;
         points.set(e.pointerId, position(e));
         if (points.size === 2) {
+            eraseTap=null;
             if (active) {
-                const prior = undos.pop();
+                const prior = tool==='color' && !active.stroke || tool==='stones' && !active.addedStone ? null : undos.pop();
                 if (prior?.[1])
                     set[index] = prior[1];
                 active = cursor = null;
@@ -778,18 +946,22 @@ function setupMacroGestures() {
             cv.setPointerCapture(e.pointerId);
             e.stopImmediatePropagation();
             requestDraw();
+        }else if(tool==='partErase'&&!blocked){
+            eraseTap={id:e.pointerId,n:set[index],pos:position(e)};
+            cv.setPointerCapture(e.pointerId);e.stopImmediatePropagation();
         }
     }, true);
     cv.addEventListener('pointermove', e => {
         if (!points.has(e.pointerId))
             return;
-        points.set(e.pointerId, position(e));
+        const pos=position(e);points.set(e.pointerId,pos);
+        if(eraseTap)startWipe(e,pos);
         if (!blocked)
             return;
         e.stopImmediatePropagation();
         if (points.size !== 2)
             return;
-        const p = pair(), scale = Math.max(1, Math.min(3, start.scale * p.d / start.d)), z = scale / start.scale;
+        const p = pair(), scale = Math.max(1, Math.min(5, start.scale * p.d / start.d)) /* 12/12 미세하게 그리기: 최대 확대 3 → 5배 */, z = scale / start.scale;
         function offset(mid, old, center, pan, extent) { const bound = (scale - 1) * extent * .5; return Math.max(-bound, Math.min(bound, mid - center - (old - center - pan) * z)); }
         lens.x = offset(p.x, start.x, W * .5, start.ox, W);
         lens.y = offset(p.y, start.y, H * .5, start.oy, H);
@@ -798,7 +970,15 @@ function setupMacroGestures() {
     }, true);
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
         cv.addEventListener(type, e => { if (!points.delete(e.pointerId))
-            return; if (blocked) {
+            return;
+            if(eraseTap&&type==='pointerup')startWipe(e,position(e));
+            if(eraseTap?.id===e.pointerId){
+                const tap=eraseTap,pos=position(e);eraseTap=null;
+                if(type==='pointerup'&&tool==='partErase'&&tap.n===set[index]&&Math.hypot(pos.x-tap.pos.x,pos.y-tap.pos.y)<=8)
+                    erasePartAt(tap.n,local(pos));
+                e.stopImmediatePropagation();return;
+            }
+            if (blocked) {
             e.stopImmediatePropagation();
             if (!points.size) {
                 start = null;

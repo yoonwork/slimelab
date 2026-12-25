@@ -36,7 +36,7 @@
     const seed = Math.floor(Math.random() * 0xffffffff);
     return {
       hearts: 0, serial: 1, seed, order: null, recipe: blank(), found: {}, dexFound: {}, dex: null, dexNew: false, mute: false,
-          mode: 'lab', tried: false, gold: false, ads: {day: '', gold: 0, near: 0}, nearGap: 0
+          mode: 'lab', autoSlots: [], tried: false, gold: false, ads: {day: '', gold: 0, near: 0}, nearGap: 0
     }
   }
   // 11/25 저장이 일부만 있거나 값이 이상해도 화면이 멈추지 않게, 칸마다 확인하고 쓸 수 있는 것만 살려요
@@ -78,12 +78,19 @@
         : {day: '', gold: 0, near: 0};
     out.nearGap = whole(saved.nearGap, 0, 99) ? saved.nearGap : 0;
     out.mode = saved.mode === 'hatch' && R.ready(out.recipe) ? 'hatch' : 'lab';
+    out.autoSlots = list(saved.autoSlots).filter(c => whole(c, 0, 2));
+    if (saved.mode === 'pending' && out.dex !== null && R.ready(out.recipe)) out.mode = 'pending';
     if (out.mode === 'hatch' && out.dex === null) { // 12/4 검토: 도감 전 저장(결과 화면)도 같은 규칙으로 정하고 도감에 올려요
       out.dex = LabDex.pick(out.recipe);
       if (!out.dexFound[out.dex]) { out.dexFound[out.dex] = 1; out.dexNew = true; }
     }
     return out
   }
+  // 12/12 아스트라: 저장된 도감 번호를 보존하고 과일·젤리 마지막에 사과를 등록해요.
+  const applePhoto = 'img/applecrunch-slime.jpg';
+  const appleEntry = {ko: '사과 크런치', en: 'Apple Crunch', series: 'fruit', rarity: 'normal',
+    base: 8, plain: true, cond: {c: [0], t: [4], s: [0], g: [4]}, color: '#d73243'};
+  LabDex.list.push(appleEntry);
   let s;
   try {
     s = restore(JSON.parse(localStorage.getItem(key)))
@@ -91,10 +98,10 @@
     s = fresh()
   }
   let cat = 0, page = 0, wide = matchMedia('(orientation:landscape)'),
-      motion = matchMedia('(prefers-reduced-motion:reduce)'), bookIndex = null, audio = null, drag = null,
+      motion = matchMedia('(prefers-reduced-motion:reduce)'), bookIndex = null, drag = null,
       queued = null, /* 11/28: 앞 재료를 붓는 중에 누른 재료는 기억했다가 이어서 부어요(조용히 버려져 칸이 비던 문제) */ rod = null, crankAngle = 0, displayedAngle = 0, crankTravel = 0, phase = 0, elapsed = 0, last = 0, unlockTime = 0, emotionTime = 0, emotion = '',
       frame = 0;
-  let traits = null, wake = 3, playIn = 3, delivering = false;
+  let traits = null, playIn = 3, delivering = false;
   const residents = new Map();
   let beatAngle = 0, lastBeat = 0, beatPeriod = 0;
   function beat() {
@@ -151,14 +158,7 @@
   }
   function tone(c, v, soft = 1) {
     if (s.mute || document.hidden || hushed()) return;
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      audio = audio || new AC();
-      if (audio.state !== 'running') audio.resume().catch(() => {});
-      LabSound.play(audio, c, v, soft)
-    } catch {
-    }
+    LabSound.play(c, v, soft);
   }
   const station = PourStation($('effects'), $('vessel'), choose, tone, () => s.recipe);
   function cancelGesture() {
@@ -204,6 +204,7 @@
                 btn(T.items[cat][v] + (locked ? ' · ' + T.locked : ''), null,
                     'item' + (locked ? ' locked' : ''));
       b.dataset.v = v;
+      b.dataset.category = cat;
       if (queued && queued.c === cat && queued.v === v) b.classList.add('queued');
       if ((cat === 0 || cat === 2) && !locked) {
         b.classList.add('bubbling');
@@ -493,10 +494,11 @@
     {ko: '사과파이 슬라임', en: 'Apple Pie Slime', photo: 'img/butter-slime.jpg', finish: 'milky', texture: 'jelly', packs: [[/디저트/, 4], [/과일 패키지/, 2]]},
     {ko: '바다 구름 슬라임', en: 'Ocean Cloud Slime', photo: 'img/cloud-slime.jpg', finish: 'milky', texture: 'cloud', packs: [[/금박 진주/, 4], [/리본·하트/, 2]]},
     {ko: '고무오리 거품목욕 슬라임', en: 'Rubber Duck Bubble Bath Slime', photo: 'img/foamcrunch-slime.jpg', finish: 'milky', texture: 'jelly', packs: [[/모양 보석/, 3]]},
-    {ko: '딸기 젤리 큐브 슬라임', en: 'Strawberry Jelly Cube Slime', colors: ['#ff7fa6'], finish: 'clear', texture: 'jelly', strength: 70, packs: [[/젤리 과일/, 5]]}
+    {ko: '딸기 젤리 큐브 슬라임', en: 'Strawberry Jelly Cube Slime', colors: ['#ff7fa6'], finish: 'clear', texture: 'jelly', strength: 70, packs: [[/젤리 과일/, 5]]},
+    {ko: appleEntry.ko, en: appleEntry.en, photo: applePhoto, finish: 'clear', texture: 'jelly', packs: []}
   ];
-  const dexArt = i => 'art/dex/' + String(i).padStart(2, '0') + '.webp';
-  const dexBig = i => 'art/dex/big/' + String(i).padStart(2, '0') + '.webp'; // 12/5 '레어 화질': 크게 보이는 곳(결과 화면·도감 상세)은 두 배 촘촘한 그림
+  const dexArt = i => LabDex.list[i] === appleEntry ? '../img/thumb/applecrunch-slime.jpg' : 'art/dex/' + String(i).padStart(2, '0') + '.webp';
+  const dexBig = i => LabDex.list[i] === appleEntry ? '../' + applePhoto : 'art/dex/big/' + String(i).padStart(2, '0') + '.webp'; // 12/5 '레어 화질': 크게 보이는 곳(결과 화면·도감 상세)은 두 배 촘촘한 그림
   const dexOf = () => Number.isInteger(s.dex) && LabDex.list[s.dex] ? s.dex : (s.dex = LabDex.pick(s.recipe));
   /* 12/4 사용자 '번역도 해줘야겠다': 도감 글자(이름 41·시리즈 5·띠·버튼)는 dex-text.js(언어별)에서, 없으면 영어 */
   const DX = (typeof LabDexText === 'object' && LabDexText[document.documentElement.lang]) || null;
@@ -574,13 +576,19 @@
     let r = 'none';
     try { r = await h.slimeGiftAd(); } catch (e) {}
     adBusy = false;
-    if (r === 'none') adRestUntil = Date.now() + 60000; // 광고가 없으면 1분 쉬어요(계속 눌러도 '불러오는 중'만 뜨지 않게)
+    if (r === 'none') {
+      adRestUntil = Date.now() + 60000;
+      setTimeout(goldShow, 60000);
+    } // 광고가 없으면 1분 쉬어요(계속 눌러도 '불러오는 중'만 뜨지 않게)
     return r;
   }
   function goldPick(i) {
     if (special(i)) return i;
     const all = LabDex.list.map((d, k) => k).filter(special), fresh = all.filter(k => !s.dexFound[k]);
-    const pool = fresh.length ? fresh : all.filter(k => LabDex.list[k].rarity === (Math.random() < .15 ? 'legend' : 'rare'));
+    if (fresh.length) return fresh[Math.floor(Math.random() * fresh.length)];
+    const rarity = Math.random() < .15 ? 'legend' : 'rare';
+    const sameGrade = all.filter(k => LabDex.list[k].rarity === rarity);
+    const pool = sameGrade.length ? sameGrade : all;
     return pool[Math.floor(Math.random() * pool.length)];
   }
   function goldShow() {
@@ -707,16 +715,22 @@
     if (phase || s.mode !== 'lab' || !$('goldPop').hidden) return;
     if (station.busy || queued) { pullLater = true; return; } // 붓는 중에 당기면 다 붓고 나서 당겨요
     // 11/28 사용자 '레버 한 번 돌리면 완성': 아무것도 안 넣어도 바로 만들어져요(안 넣은 건 몰래 정해져요)
-    for (const c of [0, 1, 2]) if (s.recipe[c] < 0){ s.recipe[c] = Math.floor(Math.random() * R.sizes[c]); Paint.add(c, s.recipe[c], s.recipe, false); } // 안 넣은 종류는 몰래 정해져요(미스터리)
-    refreshRecipe();
+    s.autoSlots = [0, 1, 2].filter(c => s.recipe[c] < 0);
+    for (const c of s.autoSlots) {
+      s.recipe[c] = Math.floor(Math.random() * R.sizes[c]);
+      Paint.add(c, s.recipe[c], s.recipe, false);
+    }
     s.recipe[4] = Math.floor(Math.random() * R.sizes[4]); // 모양은 당길 때마다 몰래 새로(같은 재료도 다른 슬라임)
     s.dex = LabDex.pick(s.recipe); // 12/4 사용자 '도감': 재료대로 정해진 슬라임(같은 재료면 늘 같은 슬라임)
-    if (s.gold) { s.gold = false; s.dex = goldPick(s.dex); persist(); } // 12/5 황금 병: 일반이 나올 차례면 레어·전설로(못 찾은 것 먼저)
+    if (s.gold) { s.gold = false; s.dex = goldPick(s.dex); } // 12/5 황금 병: 일반이 나올 차례면 레어·전설로(못 찾은 것 먼저)
+    s.mode = 'pending';
+    refreshRecipe();
     { const pre = new Image(); pre.src = dexBig(s.dex); }
     cancelGesture();
     crankTravel = 0;
     phase = 1;
     elapsed = 0;
+    waitForRoundAd();
     slots();
     $('lab').inert = true;
     $('lab').classList.add('launch', 'mixing');
@@ -734,7 +748,6 @@
     $('hatch').className = '';
     traits = LabLife.traits(!!s.found[R.body(s.recipe)]);
     residents.set(R.body(s.recipe),{recipe:s.recipe.slice(),traits});
-    wake = motion.matches ? 3 : 0;
     playIn = 2.6;
     $('hatch').classList.remove('incubate');
     s.mode = 'hatch';
@@ -813,11 +826,24 @@
   function again() {
     if (delivering) return;
     LabLife.resetDesk();
+    for (const c of s.autoSlots) s.recipe[c] = -1;
+    s.autoSlots = [];
     s.mode = 'lab';
     Paint.clear(s.recipe);
     persist();
     showMode();
     if (s.order) react(['sad', 'sad', '', 'happy'][R.matches(s.recipe, s.order)])
+  }
+  let waitingForAd = false;
+  function waitForRoundAd() {
+    try {
+      const ad = parent !== window && parent.slimeAdBreak?.('mystery', true);
+      if (ad?.then) {
+        waitingForAd = true;
+        const settled = () => { waitingForAd = false; };
+        Promise.resolve(ad).then(settled, settled);
+      }
+    } catch (e) {}
   }
   function finish() {
     if (s.mode !== 'hatch' || delivering) return;
@@ -843,6 +869,7 @@
       s.order = null
     }
     s.tried = false;
+    s.autoSlots = [];
     s.recipe = blank();
     s.mode = 'lab';
     emotion = '';
@@ -885,28 +912,57 @@
   }
   /* 12/4 사용자 '도감 슬라임 많이': 시리즈별 도감. 못 찾은 칸은 그림자+힌트, 레어(파랑)·전설(금) 표시, 한 줄 다 모으면 완성 */
   /* 12/4 검토: 힌트 재료는 '그 슬라임이 실제로 가장 잘 나오는 조합'에서 골라요(첫 재료를 보여 주면 더 좁은 다른 슬라임이 이겨서 절대 안 나오는 칸이 있었어요) */
-  let dexBest = null;
-  function dexRecipeFor(i) {
-    if (!dexBest) {
-      const tally = LabDex.list.map(() => new Map()), keys = ['c', 't', 's', 'g'];
-      for (let c = 0; c < R.sizes[0]; c++) for (let t = 0; t < R.sizes[1]; t++) for (let sc = 0; sc < R.sizes[2]; sc++) for (let g = -1; g < R.sizes[3]; g++) {
-        const w = LabDex.pick([c, t, sc, g]), v = [c, t, sc, g], cond = LabDex.list[w].cond;
-        const k = keys.map((n, j) => cond[n] || n === 't' ? v[j] : '').join(','); // 촉감은 늘 같이 알려 줘요(색만 맞추면 다른 슬라임이 이기는 일이 많아서)
-        tally[w].set(k, (tally[w].get(k) || 0) + 1);
-      }
-      dexBest = tally.map((m, j) => {
-        const top = [...m].sort((a, b) => b[1] - a[1])[0];
-        return top ? top[0].split(',').map(x => x === '' ? null : Number(x)) : keys.map(n => LabDex.list[j].cond[n]?.[0] ?? null);
-      });
-    }
-    return dexBest[i];
-  }
-  function dexHint(d, i = LabDex.list.indexOf(d)) {
-    const best = dexRecipeFor(i);
-    const parts = [0, 1, 2, 3].filter(c => best[c] !== null && T.items[c][best[c]] !== undefined).map(c => T.items[c][best[c]]);
+  // One winning recipe per entry, selected from its most frequent hint combination.
+  const dexRecipes = [
+    [9, 3, 0, -1], // Choco Chip Cookie Cream Slime
+    [4, 1, 0, -1], // Apple Pie Slime
+    [0, 5, 0, -1], // Banana Berry Sundae Slime
+    [5, 3, 0, -1], // Matcha Cookie Cream Slime
+    [6, 4, 0, -1], // Strawberry Cookie Cream Slime
+    [8, 3, 5, -1], // Mint Choco Cookie Slime
+    [3, 1, 0, -1], // Sweet Potato Pie Slime
+    [0, 1, 0, -1], // Cherry Pie Slime
+    [2, 1, 0, -1], // Blueberry Sundae Slime
+    [9, 1, 0, -1], // Caramel Pie Slime
+    [0, 2, 0, -1], // Strawberry Jelly Cube Slime
+    [3, 2, 0, -1], // Grape Jelly Cube Slime
+    [2, 2, 0, -1], // Blueberry Jelly Cube Slime
+    [1, 0, 0, -1], // Mango Jelly Cube Slime
+    [5, 0, 0, -1], // Melon Jelly Cube Slime
+    [5, 1, 0, -1], // Lime Sorbet Slime
+    [1, 3, 0, -1], // Lemon Sorbet Slime
+    [4, 3, 0, -1], // Orange Sorbet Slime
+    [6, 5, 0, -1], // Grapefruit Sorbet Slime
+    [2, 4, 0, -1], // Ocean Cloud Slime
+    [2, 0, 0, -1], // Rubber Duck Bubble Bath Slime
+    [0, 3, 0, -1], // Sunset Cotton Candy Slime
+    [3, 3, 0, -1], // Lavender Cloud Slime
+    [8, 1, 0, -1], // Mint Sea Slime
+    [0, 0, 0, -1], // Strawberry Bubble Bath Slime
+    [3, 0, 0, -1], // Lavender Bubble Bath Slime
+    [8, 0, 0, -1], // Mint Bubble Bath Slime
+    [2, 3, 0, 0], // Pearl Sea Cloud Slime
+    [1, 4, 0, -1], // Honeycomb Bee Slime
+    [6, 1, 0, -1], // Cherry Blossom Honey Slime
+    [3, 1, 7, -1], // Lavender Honey Slime
+    [4, 1, 1, -1], // Orange Blossom Honey Slime
+    [8, 1, 1, -1], // Mint Honey Slime
+    [1, 0, 1, 2], // Golden Honey Slime
+    [11, 5, 0, -1], // Night Violet Cloud Slime
+    [9, 4, 0, -1], // Black Sesame Cookie Slime
+    [11, 0, 0, -1], // Starlight Bubble Slime
+    [7, 1, 0, 1], // Aurora Sea Slime
+    [11, 3, 0, 1], // Night Sky Galaxy Slime
+    [9, 0, 0, 5], // Black Onyx Jelly Slime
+    [0, 0, 0, 6], // Rainbow Aurora Jelly Slime
+    [0, 4, 0, 4], // Apple Crunch
+  ];
+  function dexHint(d, i = LabDex.list.indexOf(d), full = false) {
+    const parts = dexRecipes[i].flatMap((v, c) =>
+      v >= 0 && (full || c === 1 || d.cond[['c', 't', 's', 'g'][c]]) ? [T.items[c][v]] : []);
     // 12/4 시뮬: '? + ?'가 줄바꿈되면 '?' 하나만 아래 줄로 떨어져 보기 싫었어요 → 가린 재료는 '?' 하나로
-    if (d.rarity === 'legend') return parts.length > 1 ? parts[parts.length - 1] + ' + ?' : parts.join('');
-    if (d.rarity === 'rare') return parts.length > 1 ? parts[0] + ' + ?' : parts.join('');
+    if (!full && d.rarity === 'legend') return parts.length > 1 ? parts[parts.length - 1] + ' + ?' : parts.join('');
+    if (!full && d.rarity === 'rare') return parts.length > 1 ? parts[0] + ' + ?' : parts.join('');
     return parts.join(' + ');
   }
   let bookScroll = 0;
@@ -967,7 +1023,7 @@
       meta.textContent = (tagText[d.rarity] ? tagText[d.rarity] + ' · ' : '') + seriesName(d.series) + ' · ' + dexText('made', s.dexFound[index]);
       const how = document.createElement('p');
       how.className = 'dexHow';
-      how.textContent = dexHint({...d, rarity: 'normal'}, index);
+      how.textContent = dexHint(d, index, true);
       hero.append(n, meta, how);
       grid.append(hero);
     }
@@ -1095,16 +1151,18 @@
       station.update(dt);
       if (queued && !station.busy && !phase) { const q = queued; queued = null; q.b.classList.remove('queued');
         const qb = q.c === cat && s.mode === 'lab' && (q.b.isConnected ? q.b : document.querySelector('.item[data-v="' + q.v + '"]')); /* 선반이 다시 그려지면 같은 재료 칸을 다시 찾아요 */
-        if (qb){ qb.classList.remove('queued'); const b = qb.getBoundingClientRect(); if (station.begin(q.c, q.v, qb, b.left + b.width / 2, b.top + b.height / 2)) station.auto(); } }
+        if (qb){ qb.classList.remove('queued'); const b = qb.getBoundingClientRect(); if (station.begin(q.c, q.v, qb, b.left + b.width / 2, b.top + b.height / 2)) station.auto(); }
+        else if (s.mode === 'lab') choose(q.c, q.v); }
       else if (pullLater && !station.busy && !phase) { pullLater = false; pull(); }
       if (phase) {
         elapsed += realDt;
         // 11/29 사용자 '섞이는 모션': 레버를 당기면 먼저 비커가 소용돌이치며 섞이고(1.5초), 그다음 캡슐로 가요
         const MIX = 1.5;
         // 11/29 사용자 '알 안 할래': 섞이고 나면 알 없이 바로 통이 나와요
-        if (motion.matches || elapsed >= MIX) { Paint.whirl(0); $('lab').hidden = true; $('hatch').hidden = false; hatch(); }
-        else {
-          const k = Math.sin(Math.PI * Math.min(1, elapsed / MIX)); // 천천히 빨라졌다 멈춰요
+        if ((motion.matches || elapsed >= MIX) && !waitingForAd) { Paint.whirl(0); $('lab').hidden = true; $('hatch').hidden = false; hatch(); }
+        else if (phase === 1) {
+          if (motion.matches || elapsed >= MIX) phase = 2;
+          const k = phase === 2 ? 0 : Math.sin(Math.PI * elapsed / MIX); // 천천히 빨라졌다 멈춰요
           Paint.stir(realDt * (4 + 22 * k), s.recipe);
           Paint.whirl(k);
           if (Math.random() < realDt * 9) Paint.foam();
@@ -1119,12 +1177,10 @@
       if (!phase) {
         if (s.mode === 'hatch') {
           fillHearts(dt);
-          wake += dt;
           if (!delivering && (playIn -= dt)<=0) {
             LabLife.play();
             playIn = 5.5;
           }
-          Paint.slime($('slime'), s.recipe, dt, motion.matches, traits, wake)
         } else {
           if (!rod && crankTravel > 0) {
             const delta = Math.min(crankTravel, dt*5);
@@ -1147,7 +1203,6 @@
     frame = 0;
     if (document.hidden) {
       if (delivering) deliver();
-      audio?.suspend().catch(() => {});
       drag = null;
       rod = null;
       cancelGesture();
@@ -1155,15 +1210,11 @@
     } else
       frame = requestAnimationFrame(tick)
   });
-  window.addEventListener('pagehide', e => {
-    if (e.persisted) return;
-    audio?.close().catch(() => {});
-    audio = null
-  });
   document.title = T.title;
   Paint.clear(s.recipe);
   soundIcon();
-  showMode();
+  if (s.mode === 'pending') hatch();
+  else showMode();
   if(s.mode==='lab' && s.order) LabLife.arrive();
   persist();
   frame = requestAnimationFrame(tick)

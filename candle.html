@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6d4d3">
+<title>촛불 후~</title>
+<link rel="stylesheet" href="keycap-btn.css"><link rel="stylesheet" href="skin-inner.css">
+<style>
+/* 12/20 말랑 캔들: 말랑볼(mineslime.html)과 같은 도트 키캡 + 질감 통 */
+@font-face{font-family:'Galmuri11';font-weight:700;font-display:swap;src:url('fonts/Galmuri11-Bold.woff2') format('woff2')}
+*{box-sizing:border-box}html,body,main{width:100%;height:100%;margin:0;overflow:hidden}
+body{background:#f6d4d3;color:#7a1f55;font-family:'Galmuri11',system-ui,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+main{position:relative}#stage{position:absolute;inset:0;width:100%;height:100%;touch-action:none;outline:none;opacity:0;transition:opacity .25s}.ready #stage{opacity:1}
+button{appearance:none;cursor:pointer;touch-action:manipulation;margin:0;font:700 17px/1 'Galmuri11',system-ui,sans-serif}button:focus-visible{outline:2px solid #e6409a!important;outline-offset:2px}[hidden]{display:none!important}
+#top,#bottom{position:absolute;left:0;right:0;z-index:2;display:flex;pointer-events:none;transition:opacity .25s,translate .34s cubic-bezier(.3,.9,.3,1)}
+#top{top:calc(env(safe-area-inset-top) + 10px);padding:0 clamp(10px,3.6vw,40px);justify-content:space-between}
+#bottom{bottom:calc(env(safe-area-inset-bottom) + 12px);flex-direction:column;align-items:center;gap:9px}#top button,#bottom button{pointer-events:auto}
+.touching #top{translate:0 -150px;opacity:0}.touching #bottom{translate:0 260px;opacity:0}.touching :is(#top,#bottom) button{pointer-events:none}.shot :is(#top,#bottom){display:none}
+.kcap{display:grid;place-items:center;flex:none;height:49px;white-space:nowrap}.kcap svg{display:block;width:22px;height:22px;shape-rendering:crispEdges}#home,#reset{width:clamp(42px,12.6vw,56px);padding:2px 0 0!important}
+#top span{flex:1}#top{gap:8px}#top .kcap{width:clamp(42px,12.6vw,56px);padding:2px 0 0!important}
+/* 12/20 사용자 '밑에 있는 거 빼줘': 아래 단추는 평소에 없고, 위 꾸미기 단추를 눌렀을 때만 올라와요 */
+body:not(.deck) #bottom{translate:0 340px;opacity:0;visibility:hidden;transition:opacity .2s,translate .3s,visibility 0s .3s}
+#stage.swap{opacity:0;transition:opacity .15s}
+.kcap[aria-pressed=true]{color:#fff!important;text-shadow:0 1px 0 #b0306f!important;border-image-source:url(img/mk/kc-pink.png)!important;border-image-slice:40 60 95 60 fill!important;background-color:#ff9fd0!important}
+.kcap[aria-pressed=true]:active{border-image-source:url(img/mk/kc-pink-dn.png)!important;border-image-slice:40 60 45 60 fill!important}.kcap[aria-pressed=true] svg{filter:drop-shadow(0 1px 0 #b0306f)}
+#waxes{display:flex;gap:clamp(3px,1.2vw,10px);padding:7px 8px;background:#fff8fcf0;border:3px solid #a3245f;border-radius:14px;box-shadow:0 4px 0 #f3a9cf}
+#waxes button{width:clamp(30px,8.7vw,40px);height:clamp(30px,8.7vw,40px);padding:0;border:0;border-radius:6px;background:none center/100% 100% no-repeat;image-rendering:pixelated!important}#waxes button:active{transform:translateY(2px)}#waxes button[aria-pressed=true]{background-color:#ffb8da;box-shadow:0 0 0 2px #a3245f}
+#kinds{display:flex;justify-content:center;gap:clamp(4px,1.4vw,9px)}#kinds .kcap{width:clamp(58px,17vw,76px);padding:2px 0 0!important}#kinds img{display:block;width:33px;height:33px;margin-top:-2px;image-rendering:pixelated}
+html.skin98 .kcap[aria-pressed=true]{background:#000080!important;color:#fff!important;border-image:none!important}html.skinaqua .kcap[aria-pressed=true]{background:linear-gradient(180deg,#9fdcff 0%,#4fb3ef 48%,#1f8fdc 52%,#5cc4ff 100%)!important;color:#fff!important;border-image:none!important}
+html.skin98 #waxes{border:0;border-radius:0;background:#c0c0c0;box-shadow:inset -2px -2px #000,inset 2px 2px #fff}html.skinaqua #waxes{border:1.5px solid #2878be8c;background:#f2fbffe6;box-shadow:0 3px 8px #1e6eb440}
+@media (orientation:landscape) and (max-height:600px){#bottom{left:auto;right:max(12px,env(safe-area-inset-right));bottom:10px;width:212px}#waxes{display:grid;grid-template-columns:repeat(4,38px)}#waxes button{width:38px;height:38px}#kinds{display:grid;grid-template-columns:repeat(2,62px);gap:6px;justify-content:center}#kinds .kcap{width:62px}}
+</style>
+</head>
+<body><main>
+<canvas id="stage" aria-label="촛불"></canvas>
+<div id="top"><button class="kcap" id="home" aria-label="홈으로"><svg data-px="home"></svg></button><span></span><button class="kcap" id="mic" aria-label="입김으로 불기" aria-pressed="false" hidden><svg data-px="mic"></svg></button><button class="kcap" id="deck" aria-label="꾸미기" aria-pressed="false"><svg data-px="deck"></svg></button><button class="kcap" id="reset" aria-label="처음 모양으로"><svg data-px="reset"></svg></button></div>
+<div id="bottom">
+<div id="kinds" role="group" aria-label="모양"><button class="kcap" data-kind="taper" aria-label="초" aria-pressed="false"><img src="img/candle/i-taper.png?v=1220w" alt="" draggable="false"></button><button class="kcap" data-kind="cake" aria-label="케이크" aria-pressed="false"><img src="img/candle/i-cake.png?v=1220w" alt="" draggable="false"></button></div>
+<div id="waxes" role="group" aria-label="초 색"><button data-wax="peach" aria-label="복숭아" aria-pressed="false"></button><button data-wax="rose" aria-label="분홍" aria-pressed="false"></button><button data-wax="cream" aria-label="크림" aria-pressed="false"></button><button data-wax="honey" aria-label="꿀" aria-pressed="false"></button><button data-wax="mint" aria-label="민트" aria-pressed="false"></button><button data-wax="sky" aria-label="하늘" aria-pressed="false"></button><button data-wax="lilac" aria-label="라일락" aria-pressed="false"></button><button data-wax="milk" aria-label="우유" aria-pressed="false"></button></div>
+</div>
+</main>
+<script>{const G={"mic": ["00001110000", "00001110000", "00001110000", "00001110000", "01001110010", "01001110010", "01100000110", "00111111100", "00000100000", "00000100000", "00011111000"], "home": ["00000100000", "00001110000", "00011111000", "00111111100", "01111111110", "11111111111", "00111111100", "00110001100", "00110001100", "00110001100", "00110001100"], "reset": ["00011110011", "00111111011", "01100001111", "11000011111", "11000000000", "11000000000", "11000000011", "11000000011", "01100000110", "00111111100", "00011111000"], "deck": ["00000000111", "00000001111", "00000011110", "00000111100", "00011011000", "00111100000", "01111110000", "01111110000", "11111100000", "11111000000", "00000000000"]},C={"peach": ["#ffd9cf", "#ffb3a0", "#ec8b78"], "rose": ["#ffd0df", "#ff9dbd", "#e87199"], "cream": ["#fffaf0", "#fdeac4", "#e6c98f"], "honey": ["#ffe9ae", "#ffc95c", "#e09f2e"], "mint": ["#d3f7e8", "#9de3c8", "#65bf9f"], "sky": ["#d8f1ff", "#a3d8f8", "#68b0de"], "lilac": ["#ece0ff", "#cdb4f5", "#a286d8"], "milk": ["#ffffff", "#fbf2f2", "#dfced3"]};
+document.querySelectorAll('[data-px]').forEach(e=>{let d='';G[e.dataset.px].forEach((r,y)=>[...r].forEach((v,x)=>{if(v==='1')d+=`M${x} ${y}h1v1h-1z`}));e.setAttribute('viewBox','0 0 11 11');e.setAttribute('aria-hidden','true');e.innerHTML=`<path d="${d}" fill="currentColor"/>`});
+document.querySelectorAll('[data-wax]').forEach(b=>{const c=C[b.dataset.wax],cv=document.createElement('canvas');cv.width=cv.height=15;const g=cv.getContext('2d');for(let y=0;y<15;y++)for(let x=0;x<15;x++){const u=x-7,v=y-7,r=Math.hypot(u,v);if(r>7.4)continue;let p=r>6.3?'#8c1c52':u+v<-4?c[0]:u+v<4?c[1]:c[2];if(x>=4&&x<=5&&y===3||x===3&&y>=4&&y<=5||x===4&&y===4)p='#fff';g.fillStyle=p;g.fillRect(x,y,1,1)}b.style.backgroundImage=`url(${cv.toDataURL()})`});
+let h=null;try{h=parent!==window?parent:null}catch(e){}try{for(const c of ['skin98','skinaqua','skinaero'])if(h&&h.document.documentElement.classList.contains(c))document.documentElement.classList.add(c)}catch(e){}
+document.getElementById('home').onclick=()=>h&&h.closeBall?h.closeBall('home'):history.back()}</script>
+<script src="./audio-unmute.js"></script>
+<script src="feel-audio.js"></script>
+<script type="module" src="candle.js?v=1220w"></script>
+</body></html>

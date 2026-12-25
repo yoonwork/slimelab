@@ -15,6 +15,7 @@ const strings = {
   "route": "Trasa",
   "sent": "Odoslané {n} / {total}",
   "resume": "Pokračovať",
+  "adReward": "Za reklamu · {reward}",
   "retry": "Skúsiť znova",
   "map": "Mapa trás",
   "album": "Album pohľadníc",

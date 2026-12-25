@@ -54,7 +54,7 @@ NailStrings["it"] = [
   "Cannella|Citrino|Argento|Catena d’argento|Catena grumetta d’argento|Stella a quattro punte|Bebè|Taglio Asscher|Gelato|Acqua|Perlina|Alpaca",
   "Ambra|Nautilo|Pecora|Ghiaccio|Smeraldo|Taglio smeraldo|Verde chiaro|Rosa pallido|Pesce tropicale|Arancione|Anatra|Opale",
   "Bianco opale|Cialda|Grande|Corona|Latte|Raggomitolato|Pietra preziosa|Tondo|Castone tondo in oro|Vetro|Perlina di vetro|Perlina d’argento",
-  "Tris di perline d’argento|Mughetto|Argenteo|Via Lattea|Sirena|Madreperla|Iridescente|Prugna|Pompelmo|Ametista|Peonia|Piccolo",
+  "Tris di perline d’argento|Mughetto|Argenteo|Via Lattea|Pinna caudale|Madreperla|Iridescente|Prugna|Pompelmo|Ametista|Peonia|Piccolo",
   "A pois|Maculato|Giaietto|Pietra gelatinosa|Caramella gommosa|Frammento|Sonnolento|Arancione|Bastoncino|Azalea|Perlato|Perla tonda",
   "Uva bianca|Fiore di ciliegio|Rosa ciliegia|Verde|Cioccolato|Goccia di cioccolato|Torta al formaggio|Corniola|Aquilone|Capibara|Caramella|Tortina",
   "Taglio|Torta|Elefante|Corallo|Cosmea|Koala|Cuscino|Biscotto|Cubo|Incrinato|Crêpe|Cristallo",
@@ -62,6 +62,6 @@ NailStrings["it"] = [
   "Gemma trasparente|Taglio trillion|Verde petrolio|Azzurro|Blu|Parfait|Pastello|Ananas|Ottagono|Stella a otto punte|Viola|Peridoto",
   "Pinguino|Incartato|Budino|Blu|Palloncino|Princess|Pesca|Celeste|Azzurro cielo|Gemma celeste|Madreperla celeste|Bianco",
   "Howlite|Castone a cuore in oro|Anello a cuore|Rosa acceso|Cavalluccio marino|Medusa|Criceto|Pietra d’ambra|Perline miste|Bianco|Diamante nero|Pesce pagliaccio",
-  "Spesso|Normale|Sottile|Foto della mano finita|Ramo di ciliegio in fiore|Biscotto farcito alla crema|Dollaro della sabbia|Tre perle|Tre perle color crema|Tre perle pastello|Gelato soft|Coda di sirena",
+  "Spesso|Normale|Sottile|Foto della mano finita|Ramo di ciliegio in fiore|Biscotto farcito alla crema|Dollaro della sabbia|Tre perle|Tre perle color crema|Tre perle pastello|Gelato soft|Coda di pesce",
   "Vetro di mare|UFO|Unghia del pollice|Unghia dell’indice|Unghia del medio|Unghia dell’anulare|Unghia del mignolo|Disegno · {0}|Calamita · {0}|Lima · {0}|Scomparto ciondoli"
 ].join('|');

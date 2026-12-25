@@ -15,6 +15,7 @@ const strings = {
   "route": "航路",
   "sent": "発送 {n} / {total}",
   "resume": "つづける",
+  "adReward": "広告を見て {reward}",
   "retry": "やり直す",
   "map": "航路図",
   "album": "絵はがき帳",

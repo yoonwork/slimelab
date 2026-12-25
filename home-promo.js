@@ -54,7 +54,7 @@
   const KEY = 'slime-home-promo', DAY = 864e5, GAP = 4 * 36e5, PER_DAY = 2;
   const KINDS = ['popular', 'random', 'new'];
   // 12/10 새로 들어온 것(앞이 먼저). 이미 열어 본 건 건너뛰어요
-  const NEW = ['nail', 'slimeescape', 'stairbottle', 'hohoballoon', 'reform'];
+  const NEW = ['candle', 'nail', 'slimeescape', 'stairbottle', 'hohoballoon', 'reform'];
   // 순위가 아직 없을 때(처음·오프라인) 날마다 돌아가며 보여 줄 게임
   const PICKS = ['jellymerge', 'slimeescape', 'stairbottle', 'jellymatch', 'sortroom', 'waterstack', 'nyamface', 'keyfit', 'jellystack', 'jellymahjong'];
   // 랜덤 슬라임 카드 그림(완성 슬라임 사진 중 하나)
@@ -87,7 +87,7 @@
   }
   function randomCard() {
     if (typeof window.slimeRandomMake !== 'function') return null;
-    return {kind: 'random', title: '랜덤으로 슬라임을 만들어 봐요', img: 'img/thumb/' + SLIMES[dayNo() % SLIMES.length] + '.jpg?v=1125'};
+    return {kind: 'random', title: '랜덤으로 슬라임을 만들어 봐요', img: 'img/thumb/' + SLIMES[dayNo() % SLIMES.length] + '.jpg?v=1223'};
   }
   function pickCard(st) {
     const at = KINDS.indexOf(st.next) >= 0 ? KINDS.indexOf(st.next) : 0;
@@ -100,7 +100,7 @@
   }
   function cover(d) {
     const aero = document.documentElement.classList.contains('skinaero');
-    const thumb = d.cover || 'img/thumb/' + d.img + '.jpg?v=1125';
+    const thumb = d.cover || 'img/thumb/' + d.img + '.jpg?v=1223';
     return {src: aero && d.grp === 'game' ? 'img/aero/games/' + d.id + '.webp' : thumb, thumb};
   }
 

@@ -16,14 +16,14 @@
   function enabled() {
     return map.dataset.ready === '1' && map.dataset.mode !== 'edit' && !document.hidden && !window.MyroomStore?.isOpen && !document.querySelector('dialog[open]');
   }
-  function apply() {
+  function apply(newPress = false) {
     const directions = Array.from(inputs.values());
     const next = enabled() ? directions.at(-1) || null : null;
     if (next === active) return;
-    // Release between distinct presses, including when the last held key changes.
+    // Releasing a newer key restores the older hold without queuing another tap.
     window.RoomWalkInput.release();
     active = next;
-    if (next) window.RoomWalkInput.hold(...vector[next]);
+    if (next) window.RoomWalkInput.hold(...vector[next], newPress);
     for (const b of pad.children) b.classList.toggle('on', b.dataset.walk === next);
   }
   function set(source, direction, finished = true) {
@@ -36,8 +36,8 @@
       const kind = source.startsWith('touch') ? 'touch' : source;
       const twice = tapStart && lastTap?.kind === kind && lastTap.direction === direction && now - lastTap.time <= doubleTapGapMs;
       inputs.set(source, direction);
-      apply();
-      if (false && twice && active) window.RoomWalkInput.run?.(); // 12/09 사용자 '너무 많이 달려': 두 번 눌러 달리기 끔(B만) // 11/26 두 번 빠르게 누르고 있으면 뛰어요(톡톡 놓으면 전처럼 앉기)
+      apply(true);
+      if (twice && active) window.RoomWalkInput.run?.();
       return;
     }
     inputs.delete(source);
@@ -56,7 +56,10 @@
   function act() {
     if (!enabled()) return;
     stop();
-    if (!window.RoomRestInput.act()) document.querySelector('#hint').textContent = '의자나 침대에 조금 더 가까이 가 주세요.';
+    if (!window.RoomRestInput.act()) {
+      document.querySelector('#hint').textContent = '의자나 침대에 조금 더 가까이 가 주세요.';
+      document.querySelector('#visits .pa')?.animate([{opacity:.35},{opacity:1}], {duration:250});
+    }
   }
   function sync() {
     if (!enabled()) stop();

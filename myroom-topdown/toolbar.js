@@ -21,7 +21,7 @@
     const ready = map.dataset.ready === '1';
     grid.disabled = !ready || editing;
     grid.setAttribute('aria-pressed', String(editing || map.dataset.guide === 'on'));
-    bag.disabled = !ready || Boolean(window.reviewingRoomUpdate);
+    bag.disabled = edit.disabled || !ready || Boolean(window.reviewingRoomUpdate);
     wardrobe.disabled = !ready || editing;
     edit.setAttribute('aria-pressed', String(editing));
   }

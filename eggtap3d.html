@@ -285,7 +285,7 @@ showTop();
 // ---- 두드리기 ----
 let squash = 0, squashV = 0, shake = 0, lastTap = 0;
 function popText(x, y, t) { const d = document.createElement('div'); d.className = 'pop'; d.textContent = t; d.style.left = x + 'px'; d.style.top = y + 'px'; document.body.appendChild(d); setTimeout(() => d.remove(), 1100); }
-function tap(e) { audio(); if (!egg.visible || drop > 0) return; const now = performance.now(); lastTap = now; cur++; total++; ls.set(K_TOTAL, total); ls.set(K_CUR, cur);
+function tap(e) { audio(); if (!egg.visible || drop > 0) return; const now = performance.now(); lastTap = now; cur++; total++; try { window.parent.ToyCount?.add('egg'); } catch (_) {} ls.set(K_TOTAL, total); ls.set(K_CUR, cur);
   squashV -= 3.2; shake = .14; report();
   if (cur >= TAPS) { cur = 0; eggs++; ls.set(K_EGGS, eggs); ls.set(K_CUR, 0); play('tap', .85, .9); play('crack', .9, .55); Hap.heavy(); burst(isCharEgg() ? 14 : 8, isCharEgg() ? 1.25 : 1); splitEgg(); /* 마지막 한 번은 더 세게 울리고 반짝이가 튀어요 */ popText(innerWidth / 2, innerHeight * .42, T('깨졌다!')); }
   else { play('tap', 1.35 + cur / TAPS * .25, .22 + cur / TAPS * .25); Hap.light(); paintCracks(cur / TAPS); }

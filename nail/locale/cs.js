@@ -54,7 +54,7 @@ NailStrings["cs"] = [
   "Skořice|Citrín|Stříbro|Stříbrný řetízek|Stříbrný pancéřový řetízek|Čtyřcípá hvězda|Miminko|Brus Asscher|Zmrzlina|Akvamarínová|Korálek|Alpaka",
   "Jantar|Loděnka|Ovce|Led|Smaragd|Smaragdový brus|Světle zelená|Světle růžová|Tropická ryba|Oranžová|Kachna|Opál",
   "Opálově bílá|Vafle|Velký|Koruna|Mléko|Schoulený|Drahokam|Kulatý|Zlatá kulatá obruba|Sklo|Skleněný korálek|Stříbrný korálek",
-  "Tři stříbrné korálky|Konvalinka|Stříbřitý|Mléčná dráha|Mořská panna|Perleť|Duhový lesk|Švestka|Grapefruit|Ametyst|Pivoňka|Malý",
+  "Tři stříbrné korálky|Konvalinka|Stříbřitý|Mléčná dráha|Ocasní ploutev|Perleť|Duhový lesk|Švestka|Grapefruit|Ametyst|Pivoňka|Malý",
   "Tečkovaný|Skvrnitý|Gagát|Želé kamínek|Želé fazolka|Kousek|Ospalý|Oranžová|Hůlka|Azalka|Perleťový|Perlový korálek",
   "Zelený hrozen|Třešňový květ|Třešňově růžová|Zelená|Čokoláda|Čokoládová pecička|Cheesecake|Karneol|Papírový drak|Kapybara|Bonbon|Košíček",
   "Broušený|Dort|Slon|Korálová|Krásenka|Koala|Polštářek|Sušenka|Krychle|Popraskaný|Palačinka|Krystal",
@@ -62,6 +62,6 @@ NailStrings["cs"] = [
   "Čirý drahokam|Trilion|Modrozelená|Modrá|Modrá|Parfait|Pastelový|Ananas|Osmiúhelník|Osmicípá hvězda|Fialová|Olivín",
   "Tučňák|Zabalený|Pudink|Modrá|Balónek|Brus princezna|Broskev|Nebesky modrá|Nebesky modrá|Nebesky modrý drahokam|Nebesky modrá perleť|Bílá",
   "Howlit|Zlatá srdcová obruba|Prsten se srdcem|Sytě růžová|Mořský koník|Medúza|Křeček|Jantarový kámen|Směs korálků|Bílá|Černý diamant|Klaun očkatý",
-  "Silná|Běžná|Tenká|Fotka ozdobené ruky|Větvička rozkvetlé třešně|Sušenka s krémem|Písečný dolar|Tři perly|Tři krémové perly|Tři pastelové perly|Točená zmrzlina|Ocas mořské panny",
+  "Silná|Běžná|Tenká|Fotka ozdobené ruky|Větvička rozkvetlé třešně|Sušenka s krémem|Písečný dolar|Tři perly|Tři krémové perly|Tři pastelové perly|Točená zmrzlina|Rybí ocas",
   "Mořské sklo|UFO|Nehet palce|Nehet ukazováčku|Nehet prostředníčku|Nehet prsteníčku|Nehet malíčku|Návrh {0}|Magnet {0}|Pilník {0}|Přihrádka na ozdoby"
 ].join('|');

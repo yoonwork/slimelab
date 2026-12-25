@@ -54,7 +54,7 @@ NailStrings["nb"] = [
   "Kanel|Sitrin|Sølv|Sølvkjede|Panserkjede i sølv|Firetagget stjerne|Baby|Asscherslip|Iskrem|Aqua|Perle|Alpakka",
   "Rav|Nautilus|Sau|Is|Smaragd|Smaragdslip|Lysegrønn|Lyserosa|Tropisk fisk|Oransje|And|Opal",
   "Opalhvit|Vaffel|Stor|Krone|Melk|Sammenkrøllet|Edelstein|Rund|Rund gullfatning|Glass|Glassperle|Sølvperle",
-  "Tre sølvperler|Liljekonvall|Sølvfarget|Melkeveien|Havfrue|Perlemor|Regnbueskimrende|Plomme|Grapefrukt|Ametyst|Peon|Liten",
+  "Tre sølvperler|Liljekonvall|Sølvfarget|Melkeveien|Halefinne|Perlemor|Regnbueskimrende|Plomme|Grapefrukt|Ametyst|Peon|Liten",
   "Prikkete|Flekkete|Gagat|Geléstein|Gelébønne|Bit|Søvnig|Oransje|Stokk|Asalea|Perleskimrende|Perlemorsperle",
   "Grønn drue|Kirsebærblomst|Kirsebærrosa|Grønn|Sjokolade|Sjokoladebit|Ostekake|Karneol|Drage|Flodsvin|Godteri|Cupcake",
   "Slipt|Kake|Elefant|Korall|Pyntekorg|Koala|Pute|Kjeks|Kube|Sprukket|Crêpe|Krystall",
@@ -62,6 +62,6 @@ NailStrings["nb"] = [
   "Klar edelstein|Trillionslip|Blågrønn|Blå|Blå|Parfait|Pastell|Ananas|Åttekant|Åttetagget stjerne|Lilla|Peridot",
   "Pingvin|Innpakket|Pudding|Blå|Ballong|Prinsesseslip|Fersken|Himmelblå|Himmelblå|Himmelblå edelstein|Himmelblå perlemor|Hvit",
   "Howlitt|Hjertefatning i gull|Hjertering|Knallrosa|Sjøhest|Manet|Hamster|Ravfarget edelstein|Blandede perler|Hvit|Svart diamant|Klovnefisk",
-  "Tykk|Normal|Tynn|Bilde av den ferdig pyntede hånden|Kirsebærgren i blomst|Kjeks med kremfyll|Sanddollar|Tre perler|Tre kremfargede perler|Tre pastellperler|Softis|Havfruehale",
+  "Tykk|Normal|Tynn|Bilde av den ferdig pyntede hånden|Kirsebærgren i blomst|Kjeks med kremfyll|Sanddollar|Tre perler|Tre kremfargede perler|Tre pastellperler|Softis|Fiskehale",
   "Havglass|UFO|Tommelnegl|Pekefingernegl|Langfingernegl|Ringfingernegl|Lillefingernegl|Design {0}|Magnet {0}|Neglefil {0}|Rom for anheng"
 ].join('|');

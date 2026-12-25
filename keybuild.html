@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
+<script src="pack-gate.js" data-pack="keybuild" data-mb="2"></script>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
 <title>SLIME LAB</title>
@@ -41,9 +42,13 @@ button.k:active{transform:translateY(2px);box-shadow:inset 0 -2px 0 var(--lo),in
 .top{position:fixed;left:0;right:0;top:0;z-index:30;display:flex;align-items:center;gap:6px;
   padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left))}
 .top .sq{width:2.75rem;height:2.75rem;flex:none}
+#pearl{height:2.75rem;max-width:30vw;padding:0 .35rem 3px;font-size:.76rem}
+#pearl i{flex:none;border:2px solid;border-radius:3px;padding:1px 2px;font:700 9px/10px sans-serif}
+body.picking #pearl{display:none}
 #snd.off img{opacity:.3}
 #snd.off::after{content:'';position:absolute;left:50%;top:calc(50% - 2px);width:62%;height:3px;background:#7a2458;transform:translate(-50%,-50%) rotate(-45deg)}
 .info{flex:1;min-width:0;height:2.75rem;gap:.5rem;font-size:min(1.06rem,5vw);cursor:default;white-space:nowrap;padding-bottom:9px}
+.top:has(#pearl:not([hidden])) .info{gap:.25rem;font-size:.9rem}
 .info .div{width:2px;height:1.1rem;background:#f3b5cd}
 #pg{font-size:.86em;color:#b0497f}
 #bar{position:absolute;left:8px;right:8px;bottom:7px;height:4px;background:#f6d6c6}
@@ -175,6 +180,7 @@ body.picking #gl{display:none}
 <div class="top">
   <button id="home" class="k sq" aria-label="홈으로"></button>
   <div class="k cr info"><b id="lv">01</b><i class="div"></i><span id="pg">0/0</span><div id="bar"><i></i></div></div>
+  <button id="pearl" class="k cr" hidden><i aria-hidden="true">▶</i><span>오로라 진주</span></button>
   <button id="grid" class="k sq" aria-label="키보드 고르기"></button>
   <button id="snd" class="k sq" aria-label="소리"></button>
 </div>
@@ -246,7 +252,7 @@ function readSave() { const o = { v: 1, kb: 1, mute: false, music: true, last: 0
       if (ok(s.last)) o.last = s.last;
       if (s.wins && typeof s.wins === 'object') for (const k in s.wins) { const v = s.wins[k]; if (ok(+k) && Number.isInteger(v) && v >= 1) o.wins[+k] = Math.min(v, 9999); }
       if (s.progs && typeof s.progs === 'object') for (const k in s.progs) { const p = s.progs[k]; if (ok(+k) && p && typeof p === 'object' && typeof p.sig === 'string' && Array.isArray(p.on))
-        o.progs[+k] = { sig: p.sig.slice(0, 40), on: p.on.filter(Number.isInteger).slice(0, 200), hints: Number.isInteger(p.hints) ? clamp(p.hints, 0, 3) : 3 };
+        o.progs[+k] = { sig: p.sig.slice(0, 40), pearl: p.pearl === true, on: p.on.filter(Number.isInteger).slice(0, 200), hints: Number.isInteger(p.hints) ? clamp(p.hints, 0, 3) : 3 };
         if (o.progs[+k] && p.st === 1) { o.progs[+k].st = 1; o.progs[+k].sw = Array.isArray(p.sw) ? p.sw.filter(Number.isInteger).slice(0, 220) : []; o.progs[+k].sb = Array.isArray(p.sb) ? p.sb.filter(Number.isInteger).slice(0, 40) : []; } } } } } catch (e) {}
   return o; }
 const save = readSave();
@@ -254,6 +260,7 @@ function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } ca
 /* 키보드마다 진행을 따로 저장해요. 1단계(스위치)는 하나라도 꽂았을 때부터, 2단계(키캡)는 들어선 순간부터 '하던 판' */
 function saveProg() { if (!G) return; const n = G.n, cap = G.phase === 'play' || G.phase === 'wait';
   if (cap || (G.phase === 'sw' && G.swDone > 0)) { const p = { sig: G.B.sig, on: cap ? G.S.filter(s => s.cap3).map(s => s.i) : [], hints: G.hints };
+    if (G.pearl) p.pearl = true;
     if (!cap) { p.st = 1; p.sw = G.S.filter(s => s.sw).map(s => s.i); } save.progs[n] = p; save.last = n; }
   else if (G.phase !== 'load') { delete save.progs[n]; if (save.last === n) save.last = 0; } persist(); }
 
@@ -496,6 +503,16 @@ async function build3x(tok) {
     const src = !long && IM['cap_' + s.kind] ? IM['cap_' + s.kind] : IM['cap_' + ab], m = style === 'clear' ? .09 : style === 'round' ? .12 : .17;
     if (!long || s.h > 1) k.drawImage(src, src.width * m, src.height * m, src.width * (1 - 2 * m), src.height * (1 - 2 * m), 0, 0, cw, ch);
     else { const wi = IM['wide_' + ab] || src; k.drawImage(wi, wi.width * .4, wi.height * .3, wi.width * .2, wi.height * .4, 0, 0, cw, ch); }
+    if (G.pearl) {
+      const glaze = k.createLinearGradient(0, ch, cw, 0);
+      glaze.addColorStop(0, '#bca5f2b8');
+      glaze.addColorStop(.38, '#ffcfe8ba');
+      glaze.addColorStop(.52, '#fff9efd9');
+      glaze.addColorStop(.7, '#a3ece8ad');
+      glaze.addColorStop(1, '#c0b6f3b3');
+      k.fillStyle = glaze;
+      k.fillRect(0, 0, cw, ch);
+    }
     if (s.lab) { const av = (s.h > 1 ? 1 : Math.min(s.w, 4)) * 128 * (T.rnd ? .62 : .74); let t = s.lab, fs = t.length === 1 ? (T.rnd ? 56 : 64) : 44; k.font = `700 ${fs}px Galmuri11`; let wd = k.measureText(t).width;
       if (wd > av && fs * av / wd < 26 && ALT[t]) { t = ALT[t]; wd = k.measureText(t).width; } if (wd > av) { fs = Math.max(20, fs * av / wd); k.font = `700 ${fs}px Galmuri11`; wd = k.measureText(t).width; }
       const X = cw / 2, Y = ch / 2 - (T.ly || 0) * 128 * .5 + fs * .04;
@@ -504,7 +521,16 @@ async function build3x(tok) {
     return ctex(c); };
   const sideM = {};
   const sideMat = kind => { const key = kind === 'b' ? 'b' : kind === 'p' ? 'p' : 'a'; return sideM[key] || (sideM[key] = style === 'clear' ? new THREE.MeshPhysicalMaterial({ color: col['s' + key], roughness: .08, transparent: true, opacity: .8, clearcoat: 1, clearcoatRoughness: .05 }) : new THREE.MeshStandardMaterial({ color: col['s' + key], roughness: style === 'dome' ? .32 : .5 })); };
-  E.makeCap = s => { const m = new THREE.Mesh(capGeo(s.w, s.h), [new THREE.MeshStandardMaterial({ map: capTex(s), roughness: style === 'dome' ? .3 : style === 'clear' ? .12 : .5 }), sideMat(s.kind)]); m.castShadow = true; m.userData = { type: 'cap', s, w: s.w, h: s.h }; return m; };
+  E.makeCap = s => { const m = new THREE.Mesh(capGeo(s.w, s.h), [new THREE.MeshStandardMaterial({ map: capTex(s), roughness: G.pearl ? .2 : style === 'dome' ? .3 : style === 'clear' ? .12 : .5 }), sideMat(s.kind)]); m.castShadow = true; m.userData = { type: 'cap', s, w: s.w, h: s.h }; return m; };
+  E.applyPearl = () => {
+    for (const slot of G.S) {
+      const face = slot.capM.material[0];
+      face.map.dispose();
+      face.map = capTex(slot);
+      face.roughness = .2;
+    }
+    dirty = true;
+  };
   /* 놓을 자리 표시(제 칸 위에 왔을 때 · 힌트) */
   E.glow = new THREE.Mesh(new THREE.RingGeometry(.3, .5, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffe9a0', transparent: true, opacity: 0, depthWrite: false })); E.glow.position.y = .31; board.add(E.glow);
   E.hintM = new THREE.Mesh(new THREE.RingGeometry(.42, .6, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffb300', transparent: true, opacity: 0, depthWrite: false })); E.hintM.position.y = .33; board.add(E.hintM);
@@ -561,7 +587,7 @@ function rain(items, snd) { if (!items.length) return void setFloorEnd(E.BH / 2 
 /* ---------- 판 시작 ---------- */
 async function start(n, prog) { n = clamp(n | 0, 1, NKB); const tok = ++startTok; clearTimers(); dispose3(); closePick();
   const wins = save.wins[n] | 0, B = buildBoard(n, wins), total = B.S.length;
-  G = { n, wins, B, T: B.T, S: B.S, placed: 0, total, swDone: 0, hints: 3, phase: 'load', legends: wins < 2 };
+  G = { n, wins, B, T: B.T, S: B.S, placed: 0, total, swDone: 0, hints: 3, pearl: prog?.sig === B.sig && prog.pearl === true, phase: 'load', legends: wins < 2 };
   for (const s of G.S) { s.sw = false; s.cap3 = null; }
   const sh = $('sheet'); sh.classList.remove('on'); sh.hidden = true; $('hint').hidden = true; hud();
   if (!glOK) return void location.replace('keybuild2d.html' + location.search);   /* 3D를 못 그리는 기기는 예전 2D 판으로 */
@@ -582,6 +608,7 @@ function startCaps(done, fx) { G.phase = 'play'; E.lgM.visible = G.legends; $('h
   if (fx) { anim(E.board, { y: -.16, dur: .1, done: () => anim(E.board, { y: 0, dur: .3, e: backE }) }); Hap('MEDIUM'); }
   hud(); saveProg(); }
 function hud() { if (!G) return; $('lv').textContent = String(G.n).padStart(2, '0'); const sw = G.phase === 'sw' || G.phase === 'load', a = sw ? G.swDone : G.placed, t = a + '/' + G.total; $('pg').textContent = t; $('bar').firstChild.style.width = (a / G.total * 100) + '%';
+  syncPearl();
   $('hintN').textContent = G.hints; $('hint').classList.toggle('none', G.hints <= 0);
   if (E && E.scrCv) { const k = E.scrCv.getContext('2d'); k.drawImage(E.scrImg, 0, 0, 192, 96); k.fillStyle = '#9be37a'; k.font = '700 34px Galmuri11'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.shadowColor = 'rgba(120,255,120,.7)'; k.shadowBlur = 8; k.fillText(t, 96, 50); k.shadowBlur = 0; E.scrTex.needsUpdate = true; dirty = true; } }
 
@@ -614,7 +641,7 @@ function pressStart(o, e) { pr = { o, id: e.pointerId, x0: e.clientX, y0: e.clie
 function pressCommit() { const o = pr.o, s = o.userData.perch; pr.done = true; if (!s || !G) return;
   if (isSw(o)) return void seatSw(o, s); if (fits(o, s)) return void seatCap(o, s);
   unperch(o); S.wrong(); Hap('MEDIUM'); stopAnim(o); anim(o, { y: PERCH(o) + .8, dur: .13, done: () => goHome(o) }); }
-function finish(ms) { const n = G.n; G.phase = 'free';   /* 점수 없이 완성 연출만 */
+function finish(ms) { const n = G.n; G.phase = 'free'; syncPearl();   /* 점수 없이 완성 연출만 */
   save.wins[n] = Math.min(9999, (save.wins[n] | 0) + 1); delete save.progs[n]; if (save.last === n) save.last = 0; persist(); $('hint').hidden = true; E.hintM.material.opacity = 0;
   const seq = G.S.slice().sort((a, b) => (gx3(a) + a.w / 2 + a.y * 1.2) - (gx3(b) + b.w / 2 + b.y * 1.2)), step = Math.min(34, 800 / seq.length), t0 = ms + 330;
   seq.forEach((s, i) => later(() => pressCap(s.cap3, .55), t0 + i * step)); later(() => { S.win(); Hap('HEAVY'); if (E) anim(E.board, { y: .22, dur: .13, done: () => anim(E.board, { y: 0, dur: .45, e: bounce }) }); }, t0 + seq.length * step + 60);
@@ -670,6 +697,36 @@ function loop(now) { if (!alive) return; requestAnimationFrame(loop); const dt =
 if (glOK) requestAnimationFrame(loop);
 
 /* ---------- 고르기 화면: 키보드 10개, 잠금 없음 ---------- */
+function adHost() { try { return parent !== window ? parent : null; } catch (e) { return null; } }
+function adOK() { const P = adHost(); try { return !!P && ((P.SlimePremium && P.SlimePremium.active) || (P.slimeGiftAd && P.slimeAdsAvailable && P.slimeAdsAvailable())); } catch (e) { return false; } }
+async function adGet() { const P = adHost(); if (!P) return 'none'; try { if (P.SlimePremium && P.SlimePremium.active) return 'open'; return P.slimeGiftAd ? await P.slimeGiftAd() : 'none'; } catch (e) { return 'none'; } }
+let adBusy = false;
+let adScreen = 0;
+const pearlLabel = window.I18N.t('오로라 진주');
+const unlockLabel = window.I18N.t('광고 보고 열기');
+$('pearl').setAttribute('aria-label', pearlLabel + ' · ' + unlockLabel);
+function syncPearl() {
+  $('pearl').hidden = !alive || G?.phase !== 'play' || G.pearl || !adOK();
+  $('pearl').disabled = adBusy;
+}
+addEventListener('pagehide', () => { adScreen++; });
+addEventListener('pageshow', syncPearl);
+$('pearl').onclick = async () => {
+  syncPearl();
+  if (adBusy || $('pearl').hidden || picking()) return;
+  const run = G, screen = adScreen;
+  adBusy = true;
+  syncPearl();
+  try {
+    if (await adGet() !== 'open' || screen !== adScreen || G !== run || !alive || !E || picking() || G.phase !== 'play') return;
+    G.pearl = true;
+    E.applyPearl();
+    saveProg();
+  } finally {
+    adBusy = false;
+    syncPearl();
+  }
+};
 const picking = () => document.body.classList.contains('picking');
 function closePick() { document.body.classList.remove('picking'); $('pick').hidden = true; $('pkG').textContent = ''; }
 function showPick() { if (G) saveProg(); startTok++; clearTimers(); cancelDrag(); dispose3(); G = null;
@@ -690,10 +747,10 @@ const adBreak = () => { try { parent !== window && parent.slimeAdBreak && parent
 $('again').onclick = () => { if (!G || G.phase !== 'free') return; adBreak(); S.tap(); start(G.n, null); }; /* 같은 키보드 처음부터 */
 $('next').onclick = () => { if (!G || G.phase !== 'free') return; adBreak(); S.tap(); const n = G.n % NKB + 1; start(n, save.progs[n]); }; /* 다음 키보드(10번 다음은 1번) */
 $('grid').onclick = () => { if (!G || picking()) return; S.tap(); showPick(); };
-const toPick = () => { saveProg(); location.replace('clean.html?pick' + (muted ? '&mute' : '')); };
+const toPick = () => { adScreen++; saveProg(); location.replace('clean.html?pick' + (muted ? '&mute' : '')); };
 if (FROM_CLEAN) window.slimeBack = () => { toPick(); return true; };
 window.slimeBackSoft = () => { if (G && !picking()) { showPick(); return true; } return false; }; /* 앱 뒤로가기: 판을 하는 중이면 먼저 고르기 화면으로 */
-$('home').onclick = () => { if (FROM_CLEAN) return toPick(); saveProg(); try { if (parent !== window && typeof parent.closeBall === 'function') return parent.closeBall('home'); } catch (e) {} location.href = 'index.html'; };
+$('home').onclick = () => { if (FROM_CLEAN) return toPick(); adScreen++; saveProg(); try { if (parent !== window && typeof parent.closeBall === 'function') return parent.closeBall('home'); } catch (e) {} location.href = 'index.html'; };
 /* 음표 단추: 노래만 켜고 꺼요(딸깍 소리는 그대로). 앱 소리가 통째로 꺼져 있을 땐 눌러서 소리부터 켜요. 고른 건 저장 */
 const musicApply = () => { try { parent !== window && typeof parent.slimeGameMusic === 'function' && parent.slimeGameMusic(save.music); } catch (e) {} $('snd').classList.toggle('off', muted || !save.music); };
 addEventListener('pagehide', () => { try { parent !== window && typeof parent.slimeGameMusic === 'function' && parent.slimeGameMusic(true); } catch (e) {} });

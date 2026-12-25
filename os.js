@@ -16,8 +16,8 @@
     { id: 'lab', name: '연구소', icon: I + 'slimelab-research.png', ext: '.LAB', hs: 'slimelab-research', solo: 1 }
   ];
   var CAT = {}; CATS.forEach(function (c) { CAT[c.id] = c; });
-  var POP = ['bubbleslime', 'jellymerge', 'nail', 'keycap-sakura', 'slimeshop', 'stairbottle', 'jellymahjong', 'cloud', 'jellypet', 'hohoballoon', 'popit', 'berry'];
-  var NEW = ['dumpling', 'hohoballoon', 'singjelly', 'waterstack', 'jellyfish', 'bubbleslime'];
+  var POP = ['foodtteok', 'bubbleslime', 'jellymerge', 'nail', 'phonecase', 'tilesort', 'keycap-sakura', 'foodmala', 'slimeshop', 'cloud', 'jellypet', 'balloonpop'];
+  var NEW = ['foodtteok', 'foodmochi', 'fooddish', 'foodmala', 'foodegg', 'fooddango', 'orangepeel', 'candle', 'press', 'balloonpop', 'tilesort', 'phonecase', 'keycap-switch', 'crunchball', 'nanotape'];
   var inCat = function (c) { return ALL.filter(function (g) { return g.grp === c; }); };
   var thumb = function (g) { return 'img/thumb/' + g.img + '.jpg'; };
   var extOf = function (g) { return (CAT[g.grp] || CAT.toy).ext; };

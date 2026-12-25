@@ -54,7 +54,7 @@ NailStrings["ms"] = [
   "Kayu manis|Sitrin|Perak|Rantai perak|Rantai pipih perak|Bintang empat bucu|Bayi|Potongan Asscher|Aiskrim|Akua|Manik|Alpaka",
   "Ambar|Nautilus|Biri-biri|Ais|Zamrud|Potongan zamrud|Hijau muda|Merah jambu pucat|Ikan tropika|Jingga|Itik|Opal",
   "Putih opal|Wafel|Besar|Mahkota|Susu|Melingkar|Batu permata|Bulat|Bingkai bulat emas|Kaca|Manik kaca|Manik perak",
-  "Tiga manik perak|Lili lembah|Keperakan|Bima Sakti|Duyung|Induk mutiara|Berwarna-warni berkilau|Plum|Limau gedang|Kecubung|Peoni|Kecil",
+  "Tiga manik perak|Lili lembah|Keperakan|Bima Sakti|Sirip ekor|Induk mutiara|Berwarna-warni berkilau|Plum|Limau gedang|Kecubung|Peoni|Kecil",
   "Bertitik|Bertompok|Batu jet|Batu jeli|Kacang jeli|Cebisan|Mengantuk|Jingga|Tongkat|Azalea|Bak mutiara|Manik mutiara",
   "Anggur hijau|Bunga sakura|Merah jambu ceri|Hijau|Coklat|Cip coklat|Kek keju|Karnelian|Layang-layang|Kapibara|Gula-gula|Kek cawan",
   "Berpotongan|Kek|Gajah|Karang|Bunga kosmos|Koala|Kusyen|Biskut|Kiub|Retak|Krep|Kristal",
@@ -62,6 +62,6 @@ NailStrings["ms"] = [
   "Permata jernih|Potongan trilion|Hijau kebiruan|Biru|Biru|Parfait|Pastel|Nanas|Oktagon|Bintang lapan bucu|Ungu|Peridot",
   "Penguin|Berbalut|Puding|Biru|Belon|Potongan puteri|Pic|Biru langit|Biru langit|Permata biru langit|Induk mutiara biru langit|Putih",
   "Howlit|Bingkai hati emas|Cincin hati|Merah jambu terang|Kuda laut|Obor-obor|Hamster|Permata ambar|Manik campuran|Putih|Berlian hitam|Ikan badut",
-  "Tebal|Biasa|Nipis|Foto tangan yang siap dihias|Ranting sakura|Biskut berinti krim|Dolar pasir|Tiga mutiara|Tiga mutiara krim|Tiga mutiara pastel|Aiskrim lembut|Ekor duyung",
+  "Tebal|Biasa|Nipis|Foto tangan yang siap dihias|Ranting sakura|Biskut berinti krim|Dolar pasir|Tiga mutiara|Tiga mutiara krim|Tiga mutiara pastel|Aiskrim lembut|Ekor ikan",
   "Kaca laut|UFO|Kuku ibu jari|Kuku telunjuk|Kuku jari tengah|Kuku jari manis|Kuku kelingking|Rekaan {0}|Magnet {0}|Kikir kuku {0}|Petak loket"
 ].join('|');

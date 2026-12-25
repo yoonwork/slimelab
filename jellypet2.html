@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>SLIME LAB</title>
+  <style>
+    html,body{margin:0;height:100%;overflow:hidden;background:#fbdcee;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;color:#85255f}
+    *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;box-sizing:border-box}
+    #bg{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+    .bar{position:fixed;left:0;right:0;top:max(14px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:flex-start;padding:0 16px;pointer-events:none;z-index:5}
+    .bar button{pointer-events:auto;font:inherit;font-weight:800;padding:8px 12px;min-width:46px}
+    .bar .pixel-icon{width:22px;height:22px}
+    #gl{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:2;touch-action:none}
+    body.thumb .bar{display:none!important}
+  </style>
+  <link rel="stylesheet" href="keycap-btn.css">
+  <script src="i18n-strings.js"></script><script src="i18n.js"></script><script src="sound-setting.js"></script><script src="continue.js"></script><script src="aero-board-art.js"></script><script src="audio-unmute.js"></script>
+  <script src="img/jellypet2/atlas.js"></script><script src="img/jellypet2/pets.js"></script>
+</head>
+<body>
+  <canvas id="bg"></canvas>
+  <div class="bar"><button id="back" aria-label="홈으로">⌂</button><div><button id="snd" aria-label="소리">♫</button></div></div>
+  <canvas id="gl"></canvas>
+<script src="pixel-icons.js"></script>
+<script>
+{ const I = window.PixelIcons; if (I) I.apply(document.getElementById('back'), 'home'); if (window.SlimeSound) SlimeSound.button(document.getElementById('snd'));
+  document.getElementById('back').onclick = () => { try { if (parent !== window && parent.closeBall) return parent.closeBall('home'); } catch (e) {} history.back(); }; }
+// 바깥 배경: 분홍 하늘에 도트 구름과 작은 하트(기기 뒤)
+{ const c = document.getElementById('bg'), x = c.getContext('2d'); const draw = () => { const P = Math.max(3, Math.round(innerWidth / 130)), W = Math.ceil(innerWidth / P), H = Math.ceil(innerHeight / P); c.width = W; c.height = H; c.style.width = W * P + 'px'; c.style.height = H * P + 'px';
+    c.style.background = 'linear-gradient(#ffe3f0, #ffcee4)';
+    const cl = (px, py, s) => ['....####......', '..########.##.', '.#############', '##############', '.############.'].forEach((r, j) => [...r].forEach((q, i) => { if (q === '#') { x.fillStyle = j > 3 ? '#fff0f4' : '#fffaf6'; x.fillRect(Math.round(px) + i * s, Math.round(py) + j * s, s, s); } }));
+    const h = (px, py) => ['.#.#.', '#####', '#####', '.###.', '..#..'].forEach((r, j) => [...r].forEach((q, i) => { if (q === '#') { x.fillStyle = '#ffb3d0'; x.fillRect(Math.round(px) + i, Math.round(py) + j, 1, 1); } }));
+    cl(W * .3, H * .028, 2); cl(W * .66, H * .075, 1); cl(W * -.04, H * .5, 2); cl(W * .86, H * .36, 2); cl(W * .08, H * .955, 2); cl(W * .68, H * .965, 2);
+    [[.25, .085], [.6, .03], [.02, .2], [.95, .22], [.03, .72], [.94, .66], [.5, .975]].forEach(p => h(W * p[0], H * p[1])); }; draw(); addEventListener('resize', draw); }
+</script>
+<script>
+// 12/23 안드로이드: 작은 도트 캔버스(180×220)를 그래픽 칩에 올렸다 내리느라 느려서, 메모리에서 바로 그려요
+if (/Android/i.test(navigator.userAgent)) { const P = HTMLCanvasElement.prototype, get = P.getContext; P.getContext = function (t, o) { return get.call(this, t, t === '2d' && !o && this.width * this.height < 1e5 ? { willReadFrequently: true } : o); }; }
+</script>
+<script src="jellypet2-pet.js"></script>
+<script src="jellypet2-game.js"></script>
+</body>
+</html>

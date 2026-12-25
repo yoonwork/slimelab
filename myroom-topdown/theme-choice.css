@@ -39,3 +39,11 @@ html.skinaero #room-theme-dialog { background:#ebf8f4; border-color:#7daea7; col
 html.skin98 #room-slots-dialog { border:3px outset white; border-radius:0; background:#c0c0c0; color:#000; }
 html.skinaqua #room-slots-dialog { background:#e9f9ff; border-color:#83abc9; color:#144765; }
 html.skinaero #room-slots-dialog { background:#ebf8f4; border-color:#7daea7; color:#20504d; }
+/* 12/23 다른 스킨에선 창 안 단추도 그 스킨 색으로(핑크 단추가 섞여 보였어요) */
+html.skinaero body #room-theme-dialog button, html.skinaero body #room-slots-dialog button { color:#16457a!important; background:linear-gradient(#fff,#d9f1fb)!important; border:1px solid #7fb9d8!important; border-radius:10px!important; box-shadow:inset 0 1px 0 #fff,0 1px 2px #1f5f9933!important; }
+html.skinaqua body #room-theme-dialog button, html.skinaqua body #room-slots-dialog button { color:#144765!important; background:linear-gradient(#fff,#d4effd)!important; border:1px solid #83abc9!important; border-radius:10px!important; box-shadow:inset 0 1px 0 #fff,0 1px 2px #1f5f9933!important; }
+html.skin98 body #room-theme-dialog button, html.skin98 body #room-slots-dialog button { color:#000!important; background:#c0c0c0!important; border:2px outset #fff!important; border-radius:0!important; box-shadow:none!important; }
+html.skinaero #room-slots-dialog .room-slot-cover, html.skinaqua #room-slots-dialog .room-slot-cover { background:#d9eef8; color:#3a6f93; }
+html.skin98 #room-slots-dialog .room-slot-cover { background:#dfdfdf; color:#404040; }
+html.skinaero #room-theme-dialog input, html.skinaqua #room-theme-dialog input { accent-color:#2b8fcf; }
+html.skin98 #room-theme-dialog input { accent-color:#000080; }

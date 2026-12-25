@@ -19,8 +19,6 @@ function readSave() {
 }
 const save = readSave();
 const img = name => { const i = new Image(); i.src = 'art/' + name + '.webp'; return i; };
-const frames=Object.fromEntries(['idle','lift','stretch','happy','squash'].map(pose=>[pose,Array.from({length:12},(_,i)=>img('m5/slime-'+i+'-'+pose))]));
-const cargo=frames.idle;
 /* 12/4 사용자 '이런 것도 그림으로 → 택배게임': 벨트에는 디저트 슬라임 통 12종이 내려와요(type 0~11 = 통 0~11) */
 const jars=Array.from({length:12},(_,i)=>img('jars/jar-'+i));
 const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
@@ -86,25 +84,6 @@ function atmosphere(){
     ctx.restore();
 }
 
-// Eye centers measured in the idle artwork at an 80px longest edge.
-const eyes=[[29,52,41],[28,50,34],[17,47,49],[20,42,45],[26,55,30],[26,43,53],
-    [25,48,51],[31,52,36],[32,50,38],[18,38,40],[29,52,44],[32,52,34]];
-function eyelids(it,size,dizzy){
-    const im=cargo[it.type];if(!im.naturalWidth)return;
-    const [left,right,row]=eyes[it.type],unit=Math.max(im.width,im.height)/80;
-    const scale=size/80;
-    ctx.save();ctx.scale(scale,scale);ctx.translate(-im.width/unit/2,-im.height/unit/2);
-    ctx.lineWidth=1.9;ctx.lineCap='round';ctx.strokeStyle='#612e20';
-    for(const x of [left,right]){
-        ctx.drawImage(im,(x-4)*unit,(row-8)*unit,8*unit,2*unit,x-4.5,row-4.5,9,9);
-        ctx.beginPath();
-        if(dizzy){for(let j=0;j<=20;j++){const a=j*.42,r=.31+j*.16;const px=x+Math.cos(a)*r,py=row+Math.sin(a)*r;j?ctx.lineTo(px,py):ctx.moveTo(px,py);}}
-        else{ctx.moveTo(x-3,row);ctx.quadraticCurveTo(x,row+2,x+3,row);}
-        ctx.stroke();
-    }
-    ctx.restore();
-}
-
 function beltItem(it,size,onBelt){
     const asleep=(it===sleeper&&!it.awake)||(it.kind==='sleep'&&!it.unwrapped);
     const wobble=fx.find(f=>f.kind==='wobble'&&f.it===it);
@@ -132,31 +111,9 @@ function goldPanel(x,y,w,h){
     rounded(x,y,w,h,h*.17,polished?'#ffdf79':'#eec463','#99652f');
     ctx.fillStyle='#fff0a5';ctx.fillRect(x+w*.1,y+h*.11,w*.48,2);
 }
-const gilded=new WeakMap();
-/* 12/4 아이폰에서 금색 상자가 통째로 안 보이던 것: 합성 모드('color') 대신 픽셀을 직접 금빛으로 바꾸고,
-   금빛 그림이 아직 없거나 비었으면 보통 상자라도 그려요(빈 그림은 저장 안 하고 몇 번 다시 해 봐요) */
-const gildTries=new WeakMap();
 function goldArt(name,x,y,w,h){
-    const source=props[name];
-    if(!source?.naturalWidth)return;
-    let tile=gilded.get(source);
-    if(!tile && (gildTries.get(source)||0)<20){
-        gildTries.set(source,(gildTries.get(source)||0)+1);
-        try{
-            const c=document.createElement('canvas');c.width=source.naturalWidth;c.height=source.naturalHeight;
-            const brush=c.getContext('2d');brush.drawImage(source,0,0);
-            const data=brush.getImageData(0,0,c.width,c.height),px=data.data;
-            let seen=false;
-            for(let i=0;i<px.length;i+=4){
-                if(!px[i+3])continue;seen=true;
-                const d=px[i]*.3+px[i+1]*.59+px[i+2]*.11-176.6;
-                px[i]=228+d;px[i+1]=172+d;px[i+2]=61+d; // Uint8ClampedArray라 0~255로 알아서 잘려요
-            }
-            if(seen){brush.putImageData(data,0,0);tile=c;gilded.set(source,tile);}
-        }catch(e){}
-    }
-    if(!tile)return art(name,x,y,w,h);
-    const s=ctx.imageSmoothingEnabled;ctx.imageSmoothingEnabled=false;ctx.drawImage(tile,x,y,w,h);ctx.imageSmoothingEnabled=s;
+    const gold = name + '-gold';
+    art(props[gold]?.naturalWidth ? gold : name,x,y,w,h);
 }
 function packedParcel(x,y,size,gold){
     (gold?goldArt:art)('closed',x-size/2,y-size*.42,size,size*.84);
@@ -190,10 +147,10 @@ function parade(){
 
 const props=Object.fromEntries('chute box-back box-front cart basket roller segment tag stamp lid tape'.split(' ').map(name=>[name,img('m5/'+name)]));
 /* 12/4 사용자 '진짜 택배 박스면 좋겠고': 골판지 상자(열림·닫힘)와 분홍 수레, 모든 테마 공통 */
-for(const name of ['open','closed'])props[name]=img('cardboard/'+name);
+for(const name of ['open','closed','open-gold','closed-gold'])props[name]=img('cardboard/'+name);
 props.dolly=img('cardboard/cart');
 const boat=img('boat'), guests=Array.from({length:9},(_,i)=>img('guest-'+i));
-let state, fx = [], now = 0, last = 0, quiet = false, audio, noise, ending = 0, cardIndex = 0;
+let state, fx = [], now = 0, last = 0, quiet = false, ending = 0, cardIndex = 0;
 // 앱 전체 소리 설정은 하나예요(이 창은 sound-setting.js를 안 부르니 앱 쪽 것을 봐요)
 function soundHost() { try { return window.SlimeSound || parent.SlimeSound || null; } catch { return null; } }
 function muted() { const host = soundHost(); return host?.on ? host.on() === false : quiet; }
@@ -201,68 +158,11 @@ function silent() {
     if (muted()) return true;
     try { return (window.slimeAudioActive || parent.slimeAudioActive)?.() === false; } catch { return false; }
 }
+const soundBanks = {plop:'plop', tape:'peel_slime', stamp:'key', tap:'key', miss:'squish_press'};
 function sound(kind) {
-    if (silent())
-        return;
-    try {
-        if (!audio || audio.state === 'closed')
-            return;
-        const t = audio.currentTime;
-        const tone = (freq, end, delay, dur, type = 'sine', vol = .08) => {
-            const o = audio.createOscillator(), g = audio.createGain();
-            o.type = type;
-            o.frequency.setValueAtTime(freq, t + delay);
-            o.frequency.exponentialRampToValueAtTime(end, t + delay + dur);
-            g.gain.setValueAtTime(vol, t + delay);
-            g.gain.exponentialRampToValueAtTime(.001, t + delay + dur);
-            o.connect(g).connect(audio.destination);
-            o.start(t + delay);
-            o.stop(t + delay + dur);
-        };
-        if (kind === 'tape' || kind === 'splash') {
-            const n = audio.createBufferSource(), g = audio.createGain(), filter = audio.createBiquadFilter();
-            n.buffer = noise;
-            filter.type = 'bandpass';
-            filter.frequency.value = kind === 'tape' ? 3200 : 950;
-            g.gain.setValueAtTime(.17, t);
-            g.gain.exponentialRampToValueAtTime(.001, t + .27);
-            n.connect(filter).connect(g).connect(audio.destination);
-            n.start();
-            n.stop(t + .28);
-        }
-        else if (kind === 'plop')
-            tone(340 * 2**(Math.min(8,streak)/12), 78 * 2**(Math.min(8,streak)/12), 0, .15, 'sine', .17);
-        else if (kind === 'stamp')
-            tone(115, 38, 0, .14, 'triangle', .25);
-        else if (kind === 'gull') {
-            tone(1300, 2100, 0, .13, 'sine', .035);
-            tone(1950, 940, .14, .22, 'sine', .035);
-        }
-        else if (kind === 'wrap') {
-            tone(660, 220, 0, .065);
-            tone(920, 340, .09, .08);
-        }
-        else
-            tone(kind === 'miss' ? 210 : 520, kind === 'miss' ? 120 : 820, 0, .11, 'sine');
-    }
-    catch { }
+    if (!document.hidden && !silent() && soundBanks[kind])
+        window.FeelAudio?.play(soundBanks[kind], {db:-24});
 }
-function arm() { try {
-    if (!silent()) {
-        if (!audio || audio.state === 'closed') {
-            audio = new (window.AudioContext || window.webkitAudioContext)();
-            noise = audio.createBuffer(1, Math.ceil(audio.sampleRate * .3), audio.sampleRate);
-            const d = noise.getChannelData(0);
-            for (let i = 0; i < d.length; i++)
-                d[i] = Math.random() * 2 - 1;
-        }
-        if (audio.state !== 'running')
-            audio.resume().catch(() => { });
-    }
-}
-catch { } }
-document.addEventListener('pointerdown', arm, { passive: true });
-window.addEventListener('pagehide', e => { if (!e.persisted) try { audio?.close().catch(() => { }); } catch { } });
 let railPath;
 let H=620, W=400, wide=false, path=[], drag=null;
 let palette, skin;
@@ -337,8 +237,8 @@ function buildPath(){
 function pos(it){
     const i=state.shelf.indexOf(it);
     if(i>=0)return basket(i);
-    const l=it.p*path.at(-1).l;
-    return path.find(q=>q.l>=l)||path.at(-1);
+    const a=path[0], b=path.at(-1);
+    return {x:a.x+(b.x-a.x)*it.p, y:a.y+(b.y-a.y)*it.p};
 }
 function basket(i){const q=wide?{x:W-42,y:H*(.17+i*.22)}:{x:64+91*i,y:H-44};
     if(!reduced() && state.status==='lost' && ending>.35){
@@ -385,26 +285,42 @@ function belt(ctx){
 }
 /* 12/4 일자 롤러 벨트: 분홍 레일 + 회색 롤러가 아래로 흘러요(정수 칸이라 또렷) */
 const BELT=96;
+let rollerPattern, railCache;
 function rollerBelt(){
     const a=path[0],b=path.at(-1),len=Math.hypot(b.x-a.x,b.y-a.y);
-    ctx.save();ctx.translate(a.x,a.y);ctx.rotate(Math.atan2(b.y-a.y,b.x-a.x)-Math.PI/2);
-    const half=BELT/2,rail=9,inner=half-rail;
-    ctx.fillStyle='#4a2a4a33';ctx.fillRect(-half-3,8,BELT+10,len);
-    ctx.fillStyle=palette.ink;ctx.fillRect(-half-2,-2,BELT+4,len+4);
-    ctx.fillStyle='#6f6a86';ctx.fillRect(-inner,0,inner*2,len);
-    const pitch=13,shift=reduced()?0:(state.elapsed*state.speed*len)%pitch;
-    for(let y=-pitch+shift;y<len;y+=pitch){
-        const yy=Math.round(y);
-        ctx.fillStyle='#e9eaf3';ctx.fillRect(-inner+2,yy,inner*2-4,3);
-        ctx.fillStyle='#c3c4d4';ctx.fillRect(-inner+2,yy+3,inner*2-4,4);
-        ctx.fillStyle='#9b9bb2';ctx.fillRect(-inner+2,yy+7,inner*2-4,2);
-        ctx.fillStyle='#57536e';ctx.fillRect(-inner+2,yy+9,inner*2-4,2);
+    const half=BELT/2,rail=9,inner=half-rail,pitch=13;
+    if (!rollerPattern) {
+        const tile=document.createElement('canvas');
+        tile.width=1; tile.height=pitch;
+        const brush=tile.getContext('2d');
+        for (const [y,h,color] of [[0,3,'#e9eaf3'],[3,4,'#c3c4d4'],[7,2,'#9b9bb2'],[9,2,'#57536e']]) {
+            brush.fillStyle=color; brush.fillRect(0,y,1,h);
+        }
+        rollerPattern=ctx.createPattern(tile,'repeat');
     }
+    if (!railCache || railCache.len!==len || railCache.palette!==palette) {
+        const image=document.createElement('canvas');
+        image.width=BELT+10; image.height=Math.ceil(len)+10;
+        const g=image.getContext('2d');
+        g.translate(half+3,2);
+        g.fillStyle='#4a2a4a33';g.fillRect(-half-3,8,BELT+10,len);
+        g.fillStyle=palette.ink;g.fillRect(-half-2,-2,BELT+4,len+4);
+        g.fillStyle='#6f6a86';g.fillRect(-inner,0,inner*2,len);
+        for(const side of [-1,1]){
+            const x=side<0?-half:inner;
+            g.fillStyle=palette.rail;g.fillRect(x,0,rail,len);
+            g.fillStyle=palette.shine;g.fillRect(x+2,0,2,len);
+            g.fillStyle=palette.ink;g.fillRect(side<0?x+rail-1:x,0,1,len);
+        }
+        railCache={image,len,palette};
+    }
+    ctx.save();ctx.translate(a.x,a.y);ctx.rotate(Math.atan2(b.y-a.y,b.x-a.x)-Math.PI/2);
+    ctx.drawImage(railCache.image,-half-3,-2);
+    const shift=reduced()?0:Math.round((state.elapsed*state.speed*len)%pitch);
+    ctx.save();ctx.translate(0,shift);ctx.fillStyle=rollerPattern;
+    ctx.fillRect(-inner+2,-shift,inner*2-4,len);ctx.restore();
     for(const side of [-1,1]){
         const x=side<0?-half:inner;
-        ctx.fillStyle=palette.rail;ctx.fillRect(x,0,rail,len);
-        ctx.fillStyle=palette.shine;ctx.fillRect(x+2,0,2,len);
-        ctx.fillStyle=palette.ink;ctx.fillRect(side<0?x+rail-1:x,0,1,len);
         for(let y=40;y<len;y+=112){
             const on=reduced()||Math.sin(now*3+y*.05+side)>-.3;
             ctx.fillStyle=palette.ink;ctx.fillRect(x+1,y-1,rail-2,18);
@@ -558,7 +474,10 @@ function renderItem(it,x,y,size=64,pose="idle"){
         rounded(x+12,y-30,21,19,5,'#fff9e8','#a24b71'); const pi=window.pxImage?.(it.kind); if(pi?.complete&&pi.naturalWidth){ const ih=pi.naturalHeight/pi.naturalWidth*13; ctx.imageSmoothingEnabled=false; ctx.drawImage(pi,x+15.5,y-20.5-ih/2,13,ih); } else { ctx.font='bold 15px sans-serif';ctx.fillStyle='#a24b71';ctx.textAlign='center';ctx.fillText(mark,x+22,y-16);ctx.textAlign='start'; }
     }
 }
-function newFx(f){fx.push({...f,t:0});}
+function newFx(f){
+    if(f.kind==='return') f.it.returnTime=f.life;
+    fx.push({...f,t:0});
+}
 /* 12/4 하트 3개: 아래 줄에 ♥♥♥, 통을 놓치면 하나씩 빈 하트가 돼요 */
 function showHearts(hit){
     const el=$('hearts');if(!el||!state)return;
@@ -574,7 +493,7 @@ function drain(){
             state.delivered=true;
             streak++; if(e.full || streak>=2)cheerUntil=now+(streak>=2?.95:.55);
             newFx({...e,from:e.it.origin||pos(e.it),life:.38});sound('plop');
-            if(e.full)newFx({...e,kind:'dispatch',life:1.35});
+            if(e.full){ saveBest(); newFx({...e,kind:'dispatch',life:1.35}); }
         }else if(e.kind==='miss'||e.kind==='gone'){if(e.kind==='miss'){streak=0;showHearts(true);sound('miss');}fx=fx.filter(f=>f.it!==e.it);if(drag?.it===e.it)drag=null;}
         else if(e.kind==='timeup'){cancelDrag();newFx({kind:'shake',lane:e.lane,life:.8});continue;}
         else if(e.kind==='heartout'){cancelDrag();continue;}
@@ -722,6 +641,7 @@ canvas.onpointerdown=e=>{
         const sibling=twins.find(other=>other!==it);
         if(live.includes(sibling))newFx({kind:'wobble',it:sibling,life:.4});
     }
+    it.returnTime=0;
     it.held=true;
     fx=fx.filter(f=>f.it!==it||!['return','stow'].includes(f.kind));
     drag={it,id:e.pointerId,...p,start:p,moved:false,rest:0,lean:0,lane:null,time:e.timeStamp,vx:0,vy:0};
@@ -775,7 +695,17 @@ function showJelly(value){
     el.lastElementChild.textContent=el.hidden?'':String(value);
 }
 if(window.parent!==window){
-    try{showJelly(parent.jelly);}catch{}
+    try {
+        const walletDocument = parent.document;
+        const refreshJelly = () => showJelly(parent.SlimeJelly?.count ?? parent.jelly);
+        const listen = () => {
+            walletDocument.addEventListener('slimejelly', refreshJelly);
+            refreshJelly();
+        };
+        listen();
+        window.addEventListener('pageshow', listen);
+        window.addEventListener('pagehide', () => walletDocument.removeEventListener('slimejelly', refreshJelly));
+    } catch {}
     window.addEventListener('message',e=>{
         if(e.source===parent&&e.data?.type==='parcel-jelly')showJelly(e.data.jelly);
     });
@@ -783,13 +713,21 @@ if(window.parent!==window){
 /* 12/4 사용자 '레벨 없애봐': 판을 고르지 않고 한 번에 쭉 해요. 항로 하나(상자 몇 개)를 다 보내면 결과창 없이 다음 항로가 이어서 오고,
    하트·보낸 상자 수는 그대로 이어져요. 하트나 시간이 다 되면 끝, 최고 기록(save.bestRun)만 남아요.
    40번째 항로 뒤로는 제일 어려운 항로(33~40) 난이도로 계속 섞어서 나와요. */
+let adBusy = false;
+let adPageVersion = 0;
+window.addEventListener('pagehide', () => { adPageVersion++; });
+let usedContinue = false;
+function adHost() { try { return parent !== window ? parent : null; } catch (e) { return null; } }
+function adOK() { const P = adHost(); try { return !!P && ((P.SlimePremium && P.SlimePremium.active) || (P.slimeGiftAd && P.slimeAdsAvailable && P.slimeAdsAvailable())); } catch (e) { return false; } }
+async function adGet() { const P = adHost(); if (!P) return 'none'; try { if (P.SlimePremium && P.SlimePremium.active) return 'open'; return P.slimeGiftAd ? await P.slimeGiftAd() : 'none'; } catch (e) { return 'none'; } }
+let bestAtStart = 0;
 let run = 0; // 이번 판에서 앞 항로들까지 보낸 상자 수
 function legState(n){ return n<=40 ? Parcel.create(n,false) : Parcel.create(25+(n-41)%8+32*Math.floor((n-41)/8),true); }
 function showCount(){ const n=run+(state?.packed||0); $('count').replaceChildren(pxIcon('box'),' '+n); $('count').ariaLabel='📦 '+n; }
 function saveBest(){ const n=run+(state?.packed||0); if(n>(save.bestRun||0)){ save.bestRun=n; try { localStorage.setItem(key, JSON.stringify(save)); } catch { } } }
 function start(n = 1, endless = false, island=false, replay=false, carry=null) { cancelDrag(); modal.close(); void endless;
     state = legState(n); state.leg = n; fx = []; ending = 0; resetMotion(); resize();
-    if (carry) { state.misses = state.missBase = carry.misses; state.hearts = carry.hearts; } else run = 0;
+    if (carry) { state.misses = state.missBase = carry.misses; state.hearts = carry.hearts; } else { usedContinue = false; run = 0; bestAtStart = save.bestRun || 0; }
     $('route').textContent=format(strings.routeNumber,{route:strings.route,n:String(n).padStart(2,'0')});
     $('region').textContent=strings.regions[Math.min(strings.regions.length-1,Math.floor((n-1)/8))].short;
     showCount();
@@ -941,13 +879,49 @@ function victory() {
         letter(region,()=>p.replaceChildren(...resultNodes),strings.result);
     }
 }
+function offerContinue(root, s) {
+    if (usedContinue || !adOK() || !['hearts', 'time'].includes(s.lostBy)) return;
+    const hearts = s.lostBy === 'hearts';
+    const reward = hearts ? '♥ +1' : '⏱ +0:30';
+    const label = adHost().SlimePremium?.active ? reward : format(strings.adReward, {reward});
+    const button = btn(root, '📺 ' + label, async () => {
+        const version = adPageVersion;
+        const current = () => version === adPageVersion && state === s && s.status === 'retry' && modal.open && button.isConnected && !usedContinue;
+        if (adBusy || !current()) return;
+        if (!adOK()) { button.remove(); return; }
+        adBusy = true;
+        button.disabled = true;
+        try {
+            if (await adGet() !== 'open' || !current()) return;
+            usedContinue = true;
+            if (hearts) {
+                s.hearts = 1;
+                showHearts(false);
+            } else {
+                for (const box of Parcel.active(s)) {
+                    if (box?.deadline != null) box.deadline = Math.max(s.elapsed, box.deadline) + 30;
+                }
+            }
+            delete s.lostBy;
+            ending = 0;
+            s.status = 'run';
+            close();
+        } finally {
+            adBusy = false;
+            button.disabled = false;
+            if (current() && !adOK()) button.remove();
+        }
+    });
+}
 function lost() {
-    const n=run+state.packed, old=save.bestRun||0; saveBest();
+    const n=run+state.packed, old=bestAtStart; saveBest();
     const p=page(parcelIcons.retry, strings.retry); $('page-title').replaceChildren(pxIcon('retry','big')); // 12/4 제목의 ↻ 글자도 도트 화살표로
     resultRow(p,'',[state.lostBy==='hearts'?['♥','0/3']:['⏱','0:00'],['📦',n],['🏆',Math.max(n,old)]]); /* 하트·시간 중 뭐로 끝났는지, 이번에 보낸 상자, 최고 기록 */
     if(n>old && old>0){ const i=pxIcon('star','big'); i.removeAttribute('aria-hidden'); i.setAttribute('role','img'); i.setAttribute('aria-label','🎉'); block(p,'stars').replaceChildren(i); } // 새 최고 기록
-    btn(actions(p),parcelIcons.retry+' '+strings.retry,newRun);
+    const a = actions(p);
+    btn(a,parcelIcons.retry+' '+strings.retry,newRun);
     state.status='retry';
+    offerContinue(a, state);
 }
 $('home').onclick = () => { try { if(state)saveBest(); } catch {} try {
     if (typeof parent.closeBall === 'function') {
@@ -963,10 +937,9 @@ modal.addEventListener('cancel', e => { if (['result', 'retry'].includes(state.s
 document.addEventListener('visibilitychange', () => {
     last = 0;
     if (!document.hidden) return;
-    try { if (audio?.state === 'running') audio.suspend().catch(() => { }); } catch { }
     if (state.status === 'run' && !modal.open) pause();
 });
 for(let i=0;i<strings.regions.length;i++)if(save.bestStage>=(i+1)*8)award(regionIds[i]);
 { const island=new URLSearchParams(location.search).get('from')==='island'; start(1,false,island,!island && ((save.bestRun||0)>0 || (save.bestStage||0)>0)); } // 처음 하는 사람만 곰 인사, 그다음부터는 바로 시작
-Promise.allSettled([...Object.values(frames).flat(), ...Object.values(props), ...Object.values(bears), ...guests, boat, ...jars].map(image => image.decode())).then(resize);
+Promise.allSettled([...Object.values(props), ...Object.values(bears), ...guests, boat, ...jars].map(image => image.decode())).then(resize);
 requestAnimationFrame(frame);

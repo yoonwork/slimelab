@@ -206,7 +206,8 @@
   // 짧을수록 좋은 기록
   const LOW = { tower_wax_time: 1 };
   // 서버가 받는 게임 id (server/ranking/src/rules.js 의 BOARDS 와 같아요). 다른 id는 보내지 않아요
-  const BOARDS = ['toy_key_total', 'keycap10s_best', 'egg_tap_total', 'tower_wax_time', 'jellyfish_best', 'jellymerge_best', 'jellyblock_best', 'jellyworm_best', 'jellystack_best', 'waterstack_best', 'jellybrick_best', 'jellyfly_best', 'jellymatch_best', 'nyamface_best', 'slimeescape_best'];
+  const BOARDS = ['toy_key_total', 'keycap10s_best', 'egg_tap_total', 'tower_wax_time', 'jellyfish_best', 'jellymerge_best', 'jellyblock_best', 'jellyworm_best', 'jellystack_best', 'waterstack_best', 'jellybrick_best', 'jellyfly_best', 'jellymatch_best', 'nyamface_best', 'slimeescape_best', 'breadfish_best', 'snowball_best', 'gameat_best', 'breadmerge_best', 'slimemerge_best', 'contest_smerge', 'contest_bread', 'contest_snow', 'contest_gam', 'contest_bmerge', 'contest_fish', 'contest_merge', 'contest_key', 'contest_stack', 'contest_egg', 'contest_water'];
+  const WEEKLY = { breadfish_best: 'bread', snowball_best: 'snow', gameat_best: 'gam', breadmerge_best: 'bmerge', slimemerge_best: 'smerge', jellyfish_best: 'fish', jellymerge_best: 'merge', jellystack_best: 'stack', waterstack_best: 'water' }; // 12/23 이번 주 대회: 게임이 끝날 때마다 이번 주 최고 점수를 따로 기억해요
   const better = (b, x, y) => LOW[b] ? x < y : x > y;
   const monday = () => { const d = new Date(), day = (d.getUTCDay() + 6) % 7; return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - day)).toISOString().slice(0, 10); };
   const readPend = () => { try { return JSON.parse(get(K_PEND) || '{}') || {}; } catch (e) { return {}; } };
@@ -217,7 +218,7 @@
     if (flushing) { await flushing.catch(() => {}); }
     const run = (async () => {
       const pend = readPend(), wk = monday(), scores = [];
-      Object.keys(pend).forEach(b => { const p = pend[b]; scores.push({ board: b, score: p.s, week: p.wk === wk }); });
+      Object.keys(pend).forEach(b => { const p = pend[b]; if (b.startsWith('contest_')) { if (p.wk === wk) scores.push({ board: b, score: p.s, week: true, wk }); return; } /* 12/23 주간 대회는 이번 주 것만 */ scores.push({ board: b, score: p.s, week: p.wk === wk }); });
       (extra || []).forEach(s => scores.push({ board: s.board, score: s.score, week: false }));
       const nk = code(nick()), cc = country();
       if (!scores.length && !extra && get(K_SENT) === nk + '/' + cc) return { ok: true, empty: true }; // 닉네임을 바꿨으면 기록이 없어도 보내요
@@ -225,8 +226,9 @@
       const badB = (window.__rankBad = window.__rankBad || {}); for (let i = scores.length - 1; i >= 0; i--) if (badB[scores[i].board] && Date.now() - badB[scores[i].board] < 600000) scores.splice(i, 1); /* 서버가 아직 모르는 게임은 10분 동안 빼고 보내요(새 게임이 서버보다 먼저 나가도 다른 기록이 막히지 않게) */
       if (!scores.length && get(K_SENT) === nk + '/' + cc) return { ok: true, empty: true }; // 12/08 걸러낸 뒤 보낼 기록이 없으면 빈 요청을 보내지 않아요
       let r = await call('/score', { installId: installId(), nickname: nk, country: cc, scores: scores.slice(0, 20) });
-      for (let k = 0; k < 3 && r && r.error === 'bad_board' && r.board; k++) { badB[r.board] = Date.now(); for (let i = scores.length - 1; i >= 0; i--) if (scores[i].board === r.board) scores.splice(i, 1); if (!scores.length && get(K_SENT) === nk + '/' + cc) { r = { ok: true, empty: true }; break; } r = await call('/score', { installId: installId(), nickname: nk, country: cc, scores: scores.slice(0, 20) }); }
+      for (let k = 0; k < 8 && r && r.error === 'bad_board' && r.board; k++) { badB[r.board] = Date.now(); for (let i = scores.length - 1; i >= 0; i--) if (scores[i].board === r.board) scores.splice(i, 1); if (!scores.length && get(K_SENT) === nk + '/' + cc) { r = { ok: true, empty: true }; break; } r = await call('/score', { installId: installId(), nickname: nk, country: cc, scores: scores.slice(0, 20) }); }
       for (let k = 0; k < 3 && r && r.error === 'nick_taken'; k++) { const o = nick(); o.d = 1000 + rnd(9000); set(K_NICK, code(o)); keepSave(); try { window.dispatchEvent(new CustomEvent('slime-nick-changed')); } catch (e) {} r = await call('/score', { installId: installId(), nickname: code(o), country: cc, scores: scores.slice(0, 20) }); } /* 다른 사람이 쓰는 닉네임이면 뒤 숫자만 바꿔 다시(11/12) */
+      for (let i = 20; i < scores.length && r && r.ok; i += 20) { r = await call('/score', { installId: installId(), nickname: code(nick()), country: cc, scores: scores.slice(i, i + 20) }); if (r && r.error === 'bad_board' && r.board) badB[r.board] = Date.now(); } /* 12/23 기록이 20개가 넘으면 나눠 보내요 */
       const nk2 = code(nick());
       if (r && r.ok) { set(K_SENT, nk2 + '/' + cc); const now = readPend(); Object.keys(pend).forEach(b => { if (now[b] && now[b].s === pend[b].s) delete now[b]; }); set(K_PEND, JSON.stringify(now)); }
       else if (r && (r.error === 'bad_score' || r.error === 'bad_board') && r.board) { const now = readPend(); delete now[r.board]; set(K_PEND, JSON.stringify(now)); queueFlush(500); } /* 서버가 안 받는 점수·게임은 빼고 나머지를 곧 다시 보내요(새 게임이 서버보다 먼저 나가도 다른 기록이 막히지 않게) */ // 서버가 안 받는 점수는 계속 들고 있지 않아요
@@ -244,18 +246,20 @@
     report(board, score) { // 게임이 끝날 때
       try {
         const s = Math.round(+score); if (BOARDS.indexOf(board) < 0 || !(s > 0)) return;
+        if (WEEKLY[board]) try { (window.parent.ToyCount || window.ToyCount).best(WEEKLY[board], s); } catch (e) {}
         const pend = readPend(), wk = monday(), p = pend[board];
         if (!p || p.wk !== wk || better(board, s, p.s)) pend[board] = { s, wk }; // 다른 주의 기록은 새 주 기록으로 바꿔요(역대 최고는 서버에 이미 있어요)
         set(K_PEND, JSON.stringify(pend)); nick(); queueFlush();
       } catch (e) {}
     },
     sync(list) { return flush((list || []).filter(x => x && x.score > 0 && BOARDS.indexOf(x.board) >= 0).map(x => ({ board: x.board, score: Math.round(x.score) }))); },
-    top(board, period, cc, offset) { return call('/top?board=' + encodeURIComponent(board) + '&period=' + (period === 'week' ? 'week' : 'all') + '&limit=30' + (offset ? '&offset=' + offset : '') + (cc ? '&country=' + cc : '') + '&installId=' + installId()); },
-    me(board, period, cc) { return call('/me?board=' + encodeURIComponent(board) + '&period=' + (period === 'week' ? 'week' : 'all') + (cc ? '&country=' + cc : '') + '&installId=' + installId()); },
+    top(board, period, cc, offset) { return call('/top?board=' + encodeURIComponent(board) + '&period=' + (period === 'week' || period === 'last' ? period : 'all') + '&limit=30' + (offset ? '&offset=' + offset : '') + (cc ? '&country=' + cc : '') + '&installId=' + installId()); },
+    me(board, period, cc) { return call('/me?board=' + encodeURIComponent(board) + '&period=' + (period === 'week' || period === 'last' ? period : 'all') + (cc ? '&country=' + cc : '') + '&installId=' + installId()); },
     toyOpen(toy) { try { if (!configured() || !/^[a-z0-9][a-z0-9-]{0,39}$/.test(toy || '')) return; call('/toy/open', { installId: installId(), toy }).catch(() => {}); } catch (e) {} }, // 장난감 인기 세기(이번 주 연 사람 수)
     toyPopular(week) { return call('/toy/popular' + (week === 'last' ? '?week=last' : '')); },
     keySync(b) { if (!configured()) return Promise.resolve({ ok: false }); return call('/key/sync', { installId: installId(), n: b.n, ms: b.ms, sd: b.sd, min: b.min }); }, // 11/21 키캡 누적 보상(서버가 검증한 횟수·권한)
     keyStatus() { if (!configured()) return Promise.resolve({ ok: false }); return call('/key/status?installId=' + installId()); },
+    make(method, season, path, b) { if (!configured()) return Promise.resolve({ ok: false }); return method === 'GET' ? call('/make?season=' + encodeURIComponent(season) + '&installId=' + installId()) : call('/make/' + path, { installId: installId(), season, ...b }); }, // 12/24 만들기 챌린지(make-challenge.js)
     stat(days) { if (!configured()) return Promise.resolve({ ok: false }); return call('/stat/batch', { installId: installId(), days }); }, // 11/18 방문·놀이 시간(익명 설치 ID, 하루 단위 합계만)
     flush
   };

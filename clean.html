@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8" />
+<script src="pack-gate.js" data-pack="clean" data-mb="26"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
 <title>SLIME LAB</title>
 <!-- 12/6 사용자 "청소하는거 넣어": 시안 ~/Documents/Codex/청소게임_시안2_1206 중 B 말랑이 씻기 · C 카페트 물세척 두 판(A 슬라임 고치기는 사용자가 뺌).
@@ -127,23 +128,23 @@ const BRUSH = (() => { const c = mkc(96, 96), x = c.getContext('2d'), g = x.crea
 const GROUPS = ['room', 'furniture', 'thing', 'outdoor'], GROUP_KO = { room: '방 청소', furniture: '가구 청소', thing: '물건 청소', outdoor: '바깥 청소' };
 const STAGES = [
   /* 방 청소: 다른 세션이 따로 만드는 html — 파일이 있을 때만 판 고르기에 보이고, 누르면 그 html 로 넘어감 */
-  { k: 'tidy', group: 'room', url: 'tidy.html', card: 'img/thumb/tidy.jpg' },
-  { k: 'books', group: 'room', url: 'books.html', card: 'img/thumb/books.jpg' },
+  { k: 'tidy', pack: 'tidy', group: 'room', url: 'tidy.html', card: 'img/thumb/tidy.jpg' },
+  { k: 'books', pack: 'books', group: 'room', url: 'books.html', card: 'img/thumb/books.jpg' },
   /* 12/6 3차: 다른 세션이 만든 방 청소 html 더 붙임(from=clean 으로 열고, 그 판의 '판 고르기' 단추로 clean.html?pick 에 돌아옴) */
-  { k: 'clothes', group: 'room', url: 'clothes.html', card: 'img/thumb/clothes.jpg' },   /* 옷 정리 */
-  { k: 'sortroom', group: 'room', url: 'sortroom.html', card: 'img/thumb/sortroom.jpg' }, /* 바구니 정리 */
-  { k: 'keybuild', group: 'room', url: 'keybuild.html', card: 'img/thumb/keybuild.jpg' }, /* 12/09 사용자 '널려 있는 거 조립하는 거': 키보드 조립(빈 판에 키캡 하나하나) */
-  { k: 'keyfit', group: 'room', url: 'keyfit.html', card: 'img/thumb/keyfit.jpg' }, /* 12/09 사용자 '방정리에 이것도 넣어줘': 키보드 조립(키캡 하나하나 끼우기) */
-  { k: 'bookheap', group: 'room', url: 'books.html?heap', card: 'img/thumb/bookpile.jpg' }, /* 책 98권 와르르 */
-  { k: 'books3d', group: 'room', url: 'books3d.html', card: 'img/thumb/books3d.jpg' }, /* 3D 책꽂이 정리 (목록 그림: 완성 화면 캡처에서 책장만 자름) */
-  { k: 'laundry', group: 'room', url: 'laundry.html', card: 'img/thumb/laundry.jpg' }, /* 빨래: 분류→손빨래→세탁기→건조기→짜기→널기 */
+  { k: 'clothes', pack: 'clothes', group: 'room', url: 'clothes.html', card: 'img/thumb/clothes.jpg' },   /* 옷 정리 */
+  { k: 'sortroom', pack: 'sortroom', group: 'room', url: 'sortroom.html', card: 'img/thumb/sortroom.jpg' }, /* 바구니 정리 */
+  { k: 'keybuild', pack: 'keybuild', group: 'room', url: 'keybuild.html', card: 'img/thumb/keybuild.jpg' }, /* 12/09 사용자 '널려 있는 거 조립하는 거': 키보드 조립(빈 판에 키캡 하나하나) */
+  { k: 'keyfit', pack: 'keyfit', group: 'room', url: 'keyfit.html', card: 'img/thumb/keyfit.jpg' }, /* 12/09 사용자 '방정리에 이것도 넣어줘': 키보드 조립(키캡 하나하나 끼우기) */
+  { k: 'bookheap', pack: 'books', group: 'room', url: 'books.html?heap', card: 'img/thumb/bookpile.jpg' }, /* 책 98권 와르르 */
+  { k: 'books3d', pack: 'books3d', group: 'room', url: 'books3d.html', card: 'img/thumb/books3d.jpg' }, /* 3D 책꽂이 정리 (목록 그림: 완성 화면 캡처에서 책장만 자름) */
+  { k: 'laundry', pack: 'laundry', group: 'room', url: 'laundry.html', card: 'img/thumb/laundry.jpg' }, /* 빨래: 분류→손빨래→세탁기→건조기→짜기→널기 */
   /* 가구 청소 */
   { k: 'd', group: 'furniture', mod: 'wash' },  /* 낡은 서랍장 물세척 */
   /* 물건 청소 — 새 물건은 clean/<k>_*.webp 그림(그 모듈과 같은 이름들)만 넣고 여기 한 줄: { k: 'bear', group: 'thing', mod: 'bath' } */
-  { k: 'clean3d', group: 'thing', url: 'clean3d.html', card: 'img/thumb/clean-3d.jpg' }, /* 12/7: 돌려 가며 닦는 3D 청소(물건 9개 — 그 안에서 물건 고르기). 묶음 맨 앞 한 칸 */
+  { k: 'clean3d', pack: 'clean3d', group: 'thing', url: 'clean3d.html', card: 'img/thumb/clean-3d.jpg' }, /* 12/7: 돌려 가며 닦는 3D 청소(물건 9개 — 그 안에서 물건 고르기). 묶음 맨 앞 한 칸 */
   { k: 'b', group: 'thing', mod: 'bath' },      /* 고양이 말랑이 거품 목욕 */
   { k: 'c', group: 'thing', mod: 'rug' },       /* 데이지 러그 물세척 */
-  { k: 'rug3d', group: 'thing', url: 'rugwash3d.html', card: 'img/thumb/rug-wash-3d.jpg' },  /* 3D 카페트 */
+  { k: 'rug3d', pack: 'rug3d', group: 'thing', url: 'rugwash3d.html', card: 'img/thumb/rug-wash-3d.jpg' },  /* 3D 카페트 */
   /* 3D 말랑이 씻기 v2 — 세 판(목록 그림: 완성 화면 캡처에서 말랑이만 자름) */
   { k: 'sq_paw', group: 'thing', url: 'squishwash3d.html?stage=paw', card: 'img/thumb/squishwash-paw.jpg' },
   { k: 'sq_peach', group: 'thing', url: 'squishwash3d.html?stage=peach', card: 'img/thumb/squishwash-peach.jpg' },
@@ -379,10 +380,16 @@ function nextPlayable(i) { for (let n = 1; n <= STAGES.length; n++) { const j = 
 function goNext() { if (loading) return; if (S && S.played && S.won) try { parent !== window && parent.slimeAdBreak && parent.slimeAdBreak('next'); } catch (e) {} /* 그림이 없어 바로 '다음'이 뜬 판(놀지 않음)은 광고 X */ relayGo(); }
 /* 12/07 랜덤 릴레이: 다 끝내면 다음 판은 무작위(안 해 본 판 먼저, 최근 4판은 빼고). 따로 된 판(방 청소·3D)도 섞임 — 그 판에서 다 끝내고 '다음'을 누르면 clean.html?relay 로 돌아와 또 이어짐 */
 function noteRecent(k) { const r = saved.recent.filter(x => x !== k); r.push(k); saved.recent = r.slice(-6); persist(); }
-function relayPick() { const ok = i => playable(i) || (STAGES[i].url && urlOk[STAGES[i].k]); let all = STAGES.map((d, i) => i).filter(ok); if (!all.length) return { i: nextPlayable(stageIdx) };
+/* 12/16 아이폰 '나중에 받기': 자동 이어 하기는 아직 안 받은 팩 게임을 고르지 않아요(판 고르기에서 직접 누르면 받기 화면) */
+/* 청소 화면이 열린 채로 와이파이에서 팩을 받았을 수도 있어서, 고르기 직전에 앱에 받은 팩 목록을 다시 물어요(0.8초 안에 답 없으면 그대로) */
+async function packRefresh() { let SP = null; for (let w = window, n = 0; n < 6 && w; n++) { try { SP = w.Capacitor && w.Capacitor.Plugins && w.Capacitor.Plugins.SlimePack || SP; } catch (e) {} if (w === w.parent) break; w = w.parent; }
+  if (!SP || !SP.status || !Array.isArray(window.__slimePacks)) return;
+  try { const r = await Promise.race([SP.status(), new Promise(res => setTimeout(res, 800))]); if (r && Array.isArray(r.available)) window.__slimePacks = r.available; } catch (e) {} }
+const packHave = d => { const L = window.__slimePacks; return !d.pack || !Array.isArray(L) || L.indexOf(d.pack) >= 0; };
+function relayPick() { const ok = i => playable(i) || (STAGES[i].url && urlOk[STAGES[i].k] && packHave(STAGES[i])); let all = STAGES.map((d, i) => i).filter(ok); if (!all.length) return { i: nextPlayable(stageIdx) };
   const recent = saved.recent.slice(-4), cur = S && S.def ? S.def.k : ''; let L = all.filter(i => STAGES[i].k !== cur && !recent.includes(STAGES[i].k)); if (!L.length) L = all.filter(i => STAGES[i].k !== cur); if (!L.length) L = all;
   const fresh = L.filter(i => !saved.done[STAGES[i].k]); const P = fresh.length && Math.random() < .7 ? fresh : L; return { i: P[(Math.random() * P.length) | 0] }; }
-async function relayGo() { if (loading) return; clearTimeout(relayT); relayT = 0; try { await probeP; } catch (e) {} if (loading) return; const { i } = relayPick(), d = STAGES[i]; if (d.url) { noteRecent(d.k); return goUrl(d); } startStage(i); }
+async function relayGo() { if (loading) return; clearTimeout(relayT); relayT = 0; try { await probeP; } catch (e) {} await packRefresh(); if (loading || !$('pick').hidden) return; /* 팩 확인하는 사이 판 고르기를 열었으면 자동 이어 하기는 그만 */ const { i } = relayPick(), d = STAGES[i]; if (d.url) { noteRecent(d.k); return goUrl(d); } startStage(i); }
 let relayT = 0; function relayArm() { clearTimeout(relayT); relayT = setTimeout(() => { relayT = 0; if (step === 'done' && $('pick').hidden && !loading && !ptr) goNext(); else if (step === 'done') relayArm(); }, 6000); } /* 완성 화면 6초 뒤 저절로 다음 판(만지는 동안은 다시 6초) */
 addEventListener('pointerdown', () => { if (step === 'done' && relayT) relayArm(); }, { capture: true, passive: true });
 /* 바깥 html 판: 파일이 있는지 한 번 확인 */
@@ -1711,7 +1718,7 @@ document.addEventListener('touchstart', e => { if (e.target.tagName === 'CANVAS'
   addEventListener('resize', () => requestAnimationFrame(layout));
   const q = (QS.get('stage') || '').toLowerCase(), qi = STAGES.findIndex(d => d.k === q && !d.url), si = STAGES.findIndex(d => d.k === saved.nextK && !d.url); /* 없는 판(예전 a)이면 첫 판 */
   probeP = probeUrls(); const rel = QS.has('relay') || (qi < 0 && !QS.has('pick'));
-  if (rel) { try { history.replaceState(null, '', location.pathname + (muted ? '?mute' : '')); } catch (e) {} try { await probeP; } catch (e) {} const { i } = relayPick(); if (STAGES[i].url) { noteRecent(STAGES[i].k); return goUrl(STAGES[i]); } await startStage(i); } /* 12/07 랜덤 릴레이: 들어오면 바로 무작위 판 */
+  if (rel) { try { history.replaceState(null, '', location.pathname + (muted ? '?mute' : '')); } catch (e) {} try { await probeP; } catch (e) {} await packRefresh(); const { i } = relayPick(); if (STAGES[i].url) { noteRecent(STAGES[i].k); return goUrl(STAGES[i]); } await startStage(i); } /* 12/07 랜덤 릴레이: 들어오면 바로 무작위 판 */
   else await startStage(qi >= 0 ? qi : si >= 0 ? si : nextPlayable(-1));
   if (QS.has('pick')) { openPick(); try { history.replaceState(null, '', location.pathname + (muted ? '?mute' : '')); } catch (e) {} } /* 방 청소에서 판 고르기로 돌아옴 */
   window.__clean = { STAGES, get step() { return step; }, get S() { return S; }, get tool() { return tool; }, set tool(i) { tool = i; renderTray(); }, startStage, progress: () => S && S.mod.progress(), finish, get loading() { return loading; } };

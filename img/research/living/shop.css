@@ -59,7 +59,8 @@
 @media(orientation:landscape){#slime-research .play .encounter[data-visit]{left:23%;top:10%}}
 .gold-complete{position:relative;min-height:84px;background:radial-gradient(ellipse,#fffef2,#ffdf90)}
 .gold-star{position:absolute;top:45%;left:43%;font-style:normal;color:#b78030;pointer-events:none}
-.drag-sprite{opacity:.88;filter:drop-shadow(0 3px 1px #75444655)}
+.drag-sprite{opacity:1;filter:drop-shadow(0 5px 1px #75444655);transition:rotate .16s cubic-bezier(.3,1.9,.5,1),scale .16s cubic-bezier(.3,1.9,.5,1)}
+#slime-research .cell.lifted img:not(.under-glass){opacity:.28}
 .eye-pose{position:absolute;object-fit:contain;max-width:none;pointer-events:none}
 .living-panel .holes{background:repeating-linear-gradient(0deg,#e6b987 0 40px,#cc996c 41px,#e6b987 43px);border:4px solid #b47d57;box-shadow:inset 0 2px #f6dfb6}
 #slime-research .holes .toy{border-radius:45% 45% 23% 23%;background:linear-gradient(#764a40,#a77158);border:4px solid #dda978;box-shadow:0 2px #ffe1ba,inset 0 3px #684539}

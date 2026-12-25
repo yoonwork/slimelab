@@ -54,7 +54,7 @@ NailStrings["en"] = [
   "Cinnamon|Citrine|Silver|Silver chain|Silver curb chain|Four-point star|Baby|Asscher cut|Ice cream|Aqua|Bead|Alpaca",
   "Amber|Nautilus|Sheep|Ice|Emerald|Emerald cut|Light green|Pale pink|Tropical fish|Orange|Duck|Opal",
   "Opal white|Waffle|Large|Crown|Milk|Curled up|Gemstone|Round|Gold round setting|Glass|Glass bead|Silver bead",
-  "Silver bead trio|Lily of the valley|Silvery|Milky Way|Mermaid|Mother-of-pearl|Iridescent|Plum|Grapefruit|Amethyst|Peony|Small",
+  "Silver bead trio|Lily of the valley|Silvery|Milky Way|Tail fin|Mother-of-pearl|Iridescent|Plum|Grapefruit|Amethyst|Peony|Small",
   "Dotted|Spotted|Jet|Jelly stone|Jelly bean|Piece|Sleepy|Orange|Cane|Azalea|Pearly|Pearl bead",
   "Green grape|Cherry blossom|Cherry pink|Green|Chocolate|Chocolate chip|Cheesecake|Carnelian|Kite|Capybara|Candy|Cupcake",
   "Cut|Cake|Elephant|Coral|Cosmos|Koala|Cushion|Cookie|Cube|Cracked|Crêpe|Crystal",
@@ -62,6 +62,6 @@ NailStrings["en"] = [
   "Clear gemstone|Trillion|Teal|Blue|Blue|Parfait|Pastel|Pineapple|Octagon|Eight-point star|Purple|Peridot",
   "Penguin|Wrapped|Pudding|Blue|Balloon|Princess|Peach|Sky blue|Sky blue|Sky blue gemstone|Sky blue mother-of-pearl|White",
   "Howlite|Gold heart setting|Heart ring|Hot pink|Seahorse|Jellyfish|Hamster|Amber gemstone|Mixed beads|White|Black diamond|Clownfish",
-  "Thick|Normal|Thin|Photo of the finished hand|Cherry blossom branch|Cream sandwich cookie|Sand dollar|Three pearls|Three cream pearls|Three pastel pearls|Soft-serve ice cream|Mermaid tail",
+  "Thick|Normal|Thin|Photo of the finished hand|Cherry blossom branch|Cream sandwich cookie|Sand dollar|Three pearls|Three cream pearls|Three pastel pearls|Soft-serve ice cream|Fish tail",
   "Sea glass|UFO|Thumbnail|Index fingernail|Middle fingernail|Ring fingernail|Little fingernail|{0} design|{0} magnet|{0} nail file|Charm compartment"
 ].join('|');

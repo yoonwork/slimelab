@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>테이프 풍선 말랑이</title>
+<script src="i18n-strings.js"></script><script src="i18n.js"></script><script src="sound-setting.js"></script><script src="audio-unmute.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;color:#584964;background:#eae0f0;overflow:hidden;user-select:none;font-family:system-ui,sans-serif}
+main{position:fixed;inset:0;isolation:isolate;background:radial-gradient(ellipse at 18% 22%,#fff5ec 0,transparent 49%),radial-gradient(ellipse at 78% 78%,#cdd1ed,transparent 53%),linear-gradient(127deg,#efe4eb,#e7daee 65%,#e8eff0)}
+main:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#fff6 1px,transparent 1px),linear-gradient(90deg,#fff6 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(145deg,#0001,#0007);pointer-events:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+button{touch-action:manipulation;cursor:pointer;color:inherit;display:grid;place-items:center;width:46px;height:46px;border-radius:16px;border:1px solid #fff9;background:linear-gradient(155deg,#fffc,#fff5);box-shadow:0 3px 8px #65506b1a,inset 0 -2px 1px #67527712}button:active{transform:translateY(2px)}button svg{width:23px;height:23px;pointer-events:none}
+header{position:absolute;top:max(16px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));display:flex;align-items:center;justify-content:space-between;pointer-events:none}header button{pointer-events:auto}
+#steps{display:flex;gap:8px;align-items:center;background:#fffa;border:1px solid #fff;border-radius:22px;padding:6px 12px}#steps i{display:grid;place-items:center;color:#ada4b5;width:24px;height:24px}#steps svg{width:18px;height:18px}#steps .current{background:#715b82;color:white;border-radius:9px}#steps .done{color:#736185}
+#shadow{position:absolute;width:min(59vw,37vh);height:min(11vw,6vh);top:65%;left:50%;transform:translate(-50%,-50%);border-radius:50%;filter:blur(12px);background:linear-gradient(100deg,#a782ae80,#ac96d387,#8cc9c880);pointer-events:none}
+footer{position:absolute;bottom:max(22px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;flex-direction:column;gap:16px}
+#tray{display:flex;gap:9px;align-items:center;padding:7px;background:#fffa;border-radius:25px;box-shadow:0 8px 30px #7e688122;border:1px solid #fff}
+#tray button{box-shadow:none;border:0;background:transparent;position:relative}#tray button[aria-pressed=true]{background:#ebe2f2;box-shadow:inset 0 0 0 1px #c4aed5}
+#tray #act{width:58px;border-radius:18px;color:white;background:#705881;box-shadow:inset 0 1px 2px #b29cbf;margin-left:3px}
+#tray #act.hold{background:#91739c}#shelf{display:flex;gap:6px;max-width:min(82vw,480px);overflow-x:auto;scrollbar-width:thin;padding:3px}#shelf:empty{display:none}
+#shelf button{flex:none;width:41px;height:35px;border-radius:12px}#shelf button.active{outline:2px solid #947ba6;outline-offset:-2px}
+.orb{width:26px;height:23px;border-radius:44%;border:1px solid #c6a2b9;background:radial-gradient(ellipse at 30% 24%,#fff 4%,transparent 18%),var(--fill,linear-gradient(145deg,#ffffffe0,#d8e7f790,#edd4e1));box-shadow:inset 0 -2px 2px #c5a3be77}
+#tray button[hidden]{display:none}@media(max-height:500px) and (orientation:landscape){footer{left:auto;right:max(16px,env(safe-area-inset-right));bottom:18px;transform:none;align-items:flex-end;gap:8px}#shelf{max-width:230px}#shadow{top:77%}}
+</style></head>
+<body><main><div id="shadow"></div><canvas id="work"></canvas><header><button id="back" aria-label="홈으로"></button><div id="steps" aria-hidden="true"></div><button id="snd" aria-label="소리"></button></header>
+<footer><div id="shelf"></div><div id="tray"><button id="clear" aria-label="투명"></button><button id="glitter" aria-label="반짝이"></button><button id="pearls" aria-label="구슬"></button><button id="act"></button></div></footer>
+</main><script src="pixel-icons.js"></script><script type="module" src="nanotape3d.js"></script></body></html>

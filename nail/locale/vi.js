@@ -54,7 +54,7 @@ NailStrings["vi"] = [
   "Quế|Thạch anh vàng|Bạc|Dây xích bạc|Dây xích ép dẹt bằng bạc|Sao bốn cánh|Bé|Kiểu cắt Asscher|Kem lạnh|Xanh nước|Hạt|Lạc đà alpaca",
   "Hổ phách|Ốc anh vũ|Cừu|Băng|Ngọc lục bảo|Kiểu cắt ngọc lục bảo|Xanh non|Hồng nhạt|Cá nhiệt đới|Cam|Vịt|Đá opal",
   "Trắng opal|Bánh quế|Lớn|Vương miện|Sữa|Cuộn mình|Đá quý|Tròn|Viền vàng tròn|Thủy tinh|Hạt thủy tinh|Hạt bạc",
-  "Bộ ba hạt bạc|Linh lan|Ánh bạc|Ngân Hà|Nàng tiên cá|Xà cừ|Ánh xà cừ|Màu mận|Bưởi chùm|Thạch anh tím|Mẫu đơn|Nhỏ",
+  "Bộ ba hạt bạc|Linh lan|Ánh bạc|Ngân Hà|Vây đuôi|Xà cừ|Ánh xà cừ|Màu mận|Bưởi chùm|Thạch anh tím|Mẫu đơn|Nhỏ",
   "Chấm bi|Lốm đốm|Huyền thạch|Đá thạch|Kẹo đậu|Mảnh|Buồn ngủ|Cam|Gậy|Đỗ quyên|Ánh ngọc trai|Hạt ngọc trai",
   "Nho xanh|Hoa anh đào|Hồng anh đào|Xanh lá|Sô cô la|Vụn sô cô la|Bánh phô mai|Mã não đỏ|Cánh diều|Chuột lang nước|Kẹo|Bánh cupcake",
   "Giác cắt|Bánh ngọt|Voi|Màu san hô|Hoa sao nhái|Gấu túi|Dáng gối|Bánh quy|Khối lập phương|Nứt|Bánh crêpe|Pha lê",
@@ -62,6 +62,6 @@ NailStrings["vi"] = [
   "Đá quý trong suốt|Kiểu cắt tam giác|Xanh cổ vịt|Xanh lam|Xanh lam|Kem parfait|Pastel|Dứa|Bát giác|Sao tám cánh|Tím|Đá peridot",
   "Chim cánh cụt|Có giấy gói|Bánh pudding|Xanh lam|Bóng bay|Kiểu cắt công chúa|Màu đào|Xanh da trời|Xanh da trời|Đá quý xanh da trời|Xà cừ xanh da trời|Trắng",
   "Đá howlite|Viền vàng hình tim|Vòng hình tim|Hồng rực|Cá ngựa|Sứa|Chuột hamster|Đá hổ phách|Hạt nhiều loại|Trắng|Kim cương đen|Cá hề",
-  "Dày|Vừa|Mỏng|Ảnh bàn tay đã trang trí|Cành hoa anh đào|Bánh quy kẹp kem|Cầu gai dẹt|Ba viên ngọc trai|Ba viên ngọc trai màu kem|Ba viên ngọc trai màu pastel|Kem tươi|Đuôi nàng tiên cá",
+  "Dày|Vừa|Mỏng|Ảnh bàn tay đã trang trí|Cành hoa anh đào|Bánh quy kẹp kem|Cầu gai dẹt|Ba viên ngọc trai|Ba viên ngọc trai màu kem|Ba viên ngọc trai màu pastel|Kem tươi|Đuôi cá",
   "Thủy tinh biển|Đĩa bay|Móng ngón cái|Móng ngón trỏ|Móng ngón giữa|Móng ngón áp út|Móng ngón út|Mẫu · {0}|Nam châm · {0}|Dũa · {0}|Ô đựng phụ kiện"
 ].join('|');

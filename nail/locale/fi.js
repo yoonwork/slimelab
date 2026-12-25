@@ -54,7 +54,7 @@ NailStrings["fi"] = [
   "Kaneli|Sitriini|Hopea|Hopeaketju|Hopeinen panssariketju|Nelisakarainen tähti|Vauva|Asscher-hionta|Jäätelö|Akvansininen|Helmi|Alpakka",
   "Meripihka|Helmivene|Lammas|Jää|Smaragdi|Smaragdihionta|Vaaleanvihreä|Hento roosa|Trooppinen kala|Oranssi|Ankka|Opaali",
   "Opaalinvalkoinen|Vohveli|Suuri|Kruunu|Maito|Kerälle käpertynyt|Jalokivi|Pyöreä|Kultainen pyöreä istukka|Lasi|Lasihelmi|Hopeahelmi",
-  "Kolme hopeahelmeä|Kielo|Hopeinen|Linnunrata|Merenneito|Helmiäinen|Sateenkaarihohtoinen|Luumu|Greippi|Ametisti|Pioni|Pieni",
+  "Kolme hopeahelmeä|Kielo|Hopeinen|Linnunrata|Pyrstöevä|Helmiäinen|Sateenkaarihohtoinen|Luumu|Greippi|Ametisti|Pioni|Pieni",
   "Pilkullinen|Täplikäs|Gagaatti|Hyytelökivi|Karkkipapu|Pala|Uninen|Oranssi|Keppi|Atsalea|Helmenhohtoinen|Helmiäishelmi",
   "Vihreä rypäle|Kirsikankukka|Kirsikanroosa|Vihreä|Suklaa|Suklaahippu|Juustokakku|Karneoli|Leija|Kapibara|Karkki|Kuppikakku",
   "Hiottu|Kakku|Norsu|Koralli|Kosmoskukka|Koala|Tyyny|Keksi|Kuutio|Halkeillut|Lettu|Kristalli",
@@ -62,6 +62,6 @@ NailStrings["fi"] = [
   "Kirkas jalokivi|Triljoonahionta|Sinivihreä|Sininen|Sininen|Parfee|Pastelli|Ananas|Kahdeksankulmio|Kahdeksansakarainen tähti|Violetti|Peridootti",
   "Pingviini|Kääritty|Vanukas|Sininen|Ilmapallo|Prinsessahionta|Persikka|Taivaansininen|Taivaansininen|Taivaansininen jalokivi|Taivaansininen helmiäinen|Valkoinen",
   "Howliitti|Kultainen sydänistukka|Sydänsormus|Kirkas pinkki|Merihevonen|Meduusa|Hamsteri|Meripihkakivi|Helmisekoitus|Valkoinen|Musta timantti|Vuokkokala",
-  "Paksu|Tavallinen|Ohut|Kuva koristellusta kädestä|Kukkiva kirsikanoksa|Kermatäytekeksi|Hiekkadollari|Kolme helmeä|Kolme kermanväristä helmeä|Kolme pastellihelmeä|Pehmytjäätelö|Merenneidon pyrstö",
+  "Paksu|Tavallinen|Ohut|Kuva koristellusta kädestä|Kukkiva kirsikanoksa|Kermatäytekeksi|Hiekkadollari|Kolme helmeä|Kolme kermanväristä helmeä|Kolme pastellihelmeä|Pehmytjäätelö|Kalan pyrstö",
   "Merilasi|Ufo|Peukalon kynsi|Etusormen kynsi|Keskisormen kynsi|Nimettömän kynsi|Pikkusormen kynsi|Malli {0}|Magneetti {0}|Kynsiviila {0}|Koristelokero"
 ].join('|');

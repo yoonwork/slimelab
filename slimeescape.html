@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
+<script src="pack-gate.js" data-pack="escape" data-mb="3"></script>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
 <title>SLIME LAB</title>
@@ -769,7 +770,7 @@ function openTower(fresh) { const box = $('towerScroll'), sh = shelfOf().filter(
 /* ---- 단추 ---- */
 $('home').onclick = () => { try { const P = parent; if (P !== window && typeof P.closeBall === 'function') return P.closeBall('home'); } catch (e) {} history.back(); };
 $('hint').onclick = hint; const goNext = () => { sfx('click'); if (G.replay) startLevel(saved.lv); else startLevel(G.lv + 1); }; /* 12/10 지난 판을 깨면 지금 판으로 돌아가요 */
-$('next').onclick = goNext; $('goOn').onclick = goNext; $('backNow').onclick = () => { if (performance.now() < tapLock) return; sfx('click'); startLevel(saved.lv); }; $('goOnX').onclick = () => $('goOn').click(); $('retry').onclick = () => { sfx('click'); startLevel(G.lv, G.replay); }; $('more').onclick = adMore;
+$('next').onclick = goNext; $('goOn').onclick = goNext; $('backNow').onclick = () => { if (performance.now() < tapLock) return; sfx('click'); startLevel(saved.lv); }; $('goOnX').onclick = () => $('goOn').click(); $('retry').onclick = () => { sfx('click'); (go => { try { const P = window.parent; if (P !== window && P.slimeAgain) return P.slimeAgain(go); } catch (e) {} go(); })(() => startLevel(G.lv, G.replay)); }; $('more').onclick = adMore;
 { const I = window.PixelIcons; if (I) { I.apply($('home'), 'home'); I.apply($('backNow'), 'back'); } if (window.SlimeSound) SlimeSound.button($('snd'));
   $('hint').append(icon(HINT_ICON, 28)); $('next').append(icon(NEXT_ICON, 30)); $('goOn').append(icon(NEXT_ICON, 30)); $('coinI').src = COIN; $('retry').append(icon(RETRY_ICON, 42)); { let prem = false; try { prem = !!(parent !== window && parent.SlimePremium && parent.SlimePremium.active); } catch (e) {} if (!prem) { const t = new Image(); t.src = 'img/emo/tv.png'; t.alt = ''; $('more').append(t); } $('more').append(icon(HEART, prem ? 34 : 22)); } }
 const q = parseInt(QS.get('lv'), 10), prog0 = readProg(); startLevel(Number.isInteger(q) ? q : saved.lv); if (!Number.isInteger(q)) applyProg(prog0); drawLocks();

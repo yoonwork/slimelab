@@ -1,5 +1,5 @@
 /* 11/28 사용자: 집안 조작판도 섬처럼(분홍 게임기: 십자키 + X·Y·A·B) */
-#visits.console{display:flex!important;justify-content:space-between;align-items:center;gap:10px;max-width:420px;margin:10px auto 0;padding:12px 26px 14px;box-sizing:border-box;border-radius:30px 30px 44px 44px;background:linear-gradient(#fcd9e2,#f6bfcd);box-shadow:inset 0 3px 0 #fff0f4,inset 0 -5px 0 #e7a2b5,0 4px 0 rgba(149,83,109,.22)}
+#visits.console:not([hidden]){display:flex!important;justify-content:space-between;align-items:center;gap:10px;max-width:420px;margin:10px auto 0;padding:12px 26px 14px;box-sizing:border-box;border-radius:30px 30px 44px 44px;background:linear-gradient(#fcd9e2,#f6bfcd);box-shadow:inset 0 3px 0 #fff0f4,inset 0 -5px 0 #e7a2b5,0 4px 0 rgba(149,83,109,.22)}
 #visits.console .direction-keys{display:grid!important;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px);gap:0;filter:drop-shadow(0 4px 0 #c9677f)}
 #visits.console .direction-keys button{all:unset;box-sizing:border-box;width:46px;height:46px;display:grid;place-items:center;background:#ef8ea4!important;border:0!important;border-image:none!important;color:#b54f6b;font:700 13px/1 system-ui,sans-serif;-webkit-tap-highlight-color:transparent;touch-action:none;cursor:pointer;transform:none!important;box-shadow:none!important}
 #visits.console .direction-keys button.on,#visits.console .direction-keys button:active{background:#e47b93!important}
@@ -22,3 +22,5 @@
 #visits.console:has(>button){flex-wrap:wrap!important;row-gap:8px}
 #visits.console>button{order:-1;flex:1 0 100%;min-width:0;min-height:38px;white-space:nowrap;font-size:13px}
 @media (max-width:340px){#visits.console{padding-left:6px;padding-right:6px}#visits.console .direction-keys{grid-template-columns:repeat(3,38px);grid-template-rows:repeat(3,38px)}#visits.console .direction-keys button{width:38px;height:38px}#visits.console .abxy{grid-template-columns:repeat(3,38px);grid-template-rows:repeat(3,38px)}#visits.console .abxy button{width:38px;height:38px;font-size:16px}}
+
+#visits.console .abxy button.pa.available{outline:3px solid #982651;outline-offset:3px}

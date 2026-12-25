@@ -27,7 +27,11 @@
     { id: 'warehouse', ph: 92, at: [16, 30], w: 4, h: 3, pw: 131, art: STEP7('warehouse') },
     { id: 'lighthouse', ph: 138.3, at: [21, 28], w: 3, h: 4, pw: 81, art: STEP7('lighthouse') }
   ];
-  for (const sp of SPOTS) { sp.p = P.place(sp.id); sp.im = (sp.art || []).map(pic); }
+  for (const sp of SPOTS) { sp.p = P.place(sp.id); sp.im = new Array((sp.art || []).length); }
+  function stageArt(sp, stage) {
+    const i = Math.min(stage, sp.im.length - 1);
+    return sp.im[i] || (sp.im[i] = pic(sp.art[i]));
+  }
   const LIVE = SPOTS.filter((sp) => sp.p && sp.p.ready);
   const cafeSpot = LIVE.find((sp) => sp.id === 'cafe');
   const insideOf = (sp) => P.PLACES.find((q) => q.inside === sp.id && q.ready) || null; // 다 고치면 들어갈 수 있는 안쪽(카페·식물원·빵집·서점·창고·등대)
@@ -148,12 +152,12 @@
         const fx = { t: a.t, ms, calm: a.calm };
         if (a.layered) { for (const L of ['ground', 'back', 'front']) poDraw(poCanvas('g-' + L, a.m).getContext('2d'), a.m, a.t, L, fx); }
         else { const cv = poCanvas('p', a.m); poDraw(cv.getContext('2d'), a.m, a.t, null, fx); a.sp.B.art = cv; } }
-      else if (!a.layered) a.sp.B.art = a.sp.im[Math.min(a.sp.im.length - 1, a.t)]; // 그림을 받는 동안은 낡은 단계 그대로
+      else if (!a.layered) a.sp.B.art = stageArt(a.sp, a.t); // 그림을 받는 동안은 낡은 단계 그대로
       api.draw(); } catch (e) { poStop(); return; } poRaf = requestAnimationFrame(tick); }; // 한 장면이라도 오류가 나면 바로 단계 그림으로 돌아가요
     tick(); return !!poAnim;
   }
   function poStop() { if (poRaf) cancelAnimationFrame(poRaf); poRaf = 0; const a = poAnim; poAnim = null; if (!a) return;
-    try { if (a.snd) { const ac = a.snd.context, g = a.snd.gain; g.cancelScheduledValues(ac.currentTime); g.setValueAtTime(g.value, ac.currentTime); g.linearRampToValueAtTime(0, ac.currentTime + .15); const o = a.snd; setTimeout(() => { try { o.disconnect(); } catch (e) {} }, 200); } } catch (e) {} // 다음 일을 바로 하면 소리가 겹치지 않게 줄여요
+    a.snd?.pause();
     if (!a.t0 && a.sp.g) { const pr = G.props.find((q) => q[3] === a.t + 1); if (pr) gPop = { key: pr[0], t0: performance.now() }; } // 그림을 못 받아 건너뛰면 예전처럼 허수아비·물통만 톡
     if (api) { shown = null; sync(state(true)); api.draw(); } }
   function paintPoFx(g, a) { // 팡(merge-burst) + 반짝이 내려앉기 — 섬 좌표, 그 일 물건 자리에
@@ -283,7 +287,7 @@
       at[sp.id] = off;
       const c = sp.at[0] + off[0], r = sp.at[1] + off[1], ph = sp.ph; // 그림 높이는 미리 적어 둔 값(그림이 늦게 와도 막는 칸이 안 바뀌게)
       const bottom = (r + sp.h) * 32 - (sp.flush ? 0 : 2), x = c * 32 + (sp.w * 32 - sp.pw) / 2; // flush: 그림 칸과 섬 칸을 딱 맞춰요(안에 걸어 들어가는 텃밭)
-      if (!sp.B) { sp.B = { id: sp.id === 'cafe' ? 'fixcafe' : 'fix-' + sp.id, label: sp.p.name, art: sp.im[0] }; api.buildings.push(sp.B); }
+      if (!sp.B) { sp.B = { id: sp.id === 'cafe' ? 'fixcafe' : 'fix-' + sp.id, label: sp.p.name, art: stageArt(sp, state().of[sp.id].fix) }; api.buildings.push(sp.B); }
       Object.assign(sp.B, { x, y: bottom - ph, w: sp.pw, h: ph });
       sp.door = [x + sp.pw * (sp.doorK || .5), bottom + 22]; sp.mid = [x + sp.pw / 2, bottom - Math.min(ph, 100) / 2];
       if (sp.g) { try { gShape(state().of[sp.id]); } catch (e) {} }
@@ -382,7 +386,7 @@
   let gSwept = null; // 이번에 치운 것(시험·보고용): { bag: 가방으로, moved: 옮긴 밭 흙, kept: 못 치운 것 }
   function sync(st = state()) {
     if (!api) return null; layout();
-    for (const sp of LIVE) if (sp.B && !(poAnim && poAnim.sp === sp && !poAnim.layered)) sp.B.art = sp.im[Math.min(sp.im.length - 1, st.of[sp.id].fix)]; // 짜라란 중인 곳은 그동안 물건별 그림
+    for (const sp of LIVE) if (sp.B && !(poAnim && poAnim.sp === sp && !poAnim.layered)) sp.B.art = stageArt(sp, st.of[sp.id].fix); // 짜라란 중인 곳은 그동안 물건별 그림
     gShape(st.of[FIELD.place]);
     if (notePending && geo && view) { try { noteSay(st); } catch (e) {} }
     if (!ysDone && st.of.yard && st.of.yard.fix >= 1) yardSet();
@@ -425,7 +429,7 @@
     const [vw, vh] = api.view(), see = (x, y, m) => !vb || (x > vb[0] - m && x < vb[0] + vw + m && y > vb[1] - m && y < vb[1] + vh + m); // vb = 보이는 곳 왼쪽 위(섬 좌표)
     g.save(); g.imageSmoothingEnabled = false;
     const yard = LIVE.find((sp) => sp.kind === 'yard');
-    if (yard && yard.rect && !window.IslandMeadow) { const im0 = yard.im[Math.min(1, st.of.yard.fix)]; if (im0.naturalWidth) { const im = api.tint ? api.tint(im0) : im0; g.drawImage(im, yard.rect[0], yard.rect[1], yard.rect[2], yard.rect[3]); } } // 잔디도 섬 풀밭처럼 계절 색을 따라가요
+    if (yard && yard.rect && !window.IslandMeadow) { const im0 = stageArt(yard, Math.min(1, st.of.yard.fix)); if (im0.naturalWidth) { const im = api.tint ? api.tint(im0) : im0; g.drawImage(im, yard.rect[0], yard.rect[1], yard.rect[2], yard.rect[3]); } } // 잔디도 섬 풀밭처럼 계절 색을 따라가요
     { const gs = fieldSp, n = gs && gs.g && gs.B ? st.of[gs.id].fix : 0, im = n === 2 && GL.broken.naturalWidth ? GL.broken : GL.ground; // 12/09 텃밭 바닥 겹: 2단계(울타리만 고침)는 갈라진 옛 밭 자국이 남은 바닥(ground-broken, 그림이 없으면 깨끗한 바닥), 3단계 '밭 자리 고르기'부터 깨끗한 바닥
       const pa = poAnim && poAnim.layered && poAnim.sp === gs && poAnim.t0 ? POX['g-ground'] : null, one = poAnim && poAnim.sp === gs && !poAnim.layered; // one: 울타리 고치는 동안은 한 장 그림(canvas)만
       if (n >= 2 && !one && (pa || im.naturalWidth) && see(gs.B.x + gs.B.w / 2, gs.B.y + gs.B.h / 2, 220)) g.drawImage(pa || im, gs.B.x, gs.B.y, gs.B.w, gs.B.h); }
@@ -448,7 +452,7 @@
     g.restore();
     const tg0 = vb ? target(st) : null; twTg = tg0 ? { tg: tg0, rich: st.jelly >= tg0.p.tasks[tg0.t].cost, at: tg0.at } : null;
     if (tg0 && tg0.sp.B && poMan(tg0.sp)) { poWant(tg0.sp); const pb = poBox(tg0.sp, tg0.t); if (pb) twTg.at = pb.at; } // 물건별 그림이 있는 곳은 그 일 물건 위에서 반짝
-    tag(vb ? (tg0 || lvTarget(st)) : null);
+    tag(null);
   }
   // 밭 자리 표시(3번째 일 '밭 자리 고르기'부터): 아직 안 간 칸마다 옅은 네모. 바닥 그림이 흙빛이든 풀빛이든 보이게 밝은 면 + 흙빛 테
   function marks(g, st, f, see) {
@@ -657,8 +661,8 @@
     for (const sp of LIVE) { if (!beside(sp, fx, fy, st)) continue; // 12/08 주민 이야기·쪽지가 남았으면 고치기보다 먼저
       const k = P.talkDue(sp.p, st.s); if (k >= 0 && !later[sp.id + ':' + k]) return { label: '이야기 듣기', go: () => talk(sp, k) };
       if (unread(sp, st)) return { label: '쪽지 읽기', go: () => note(sp) }; }
-    if (tg && beside(tg.sp, fx, fy, st)) return { label: tg.p.tasks[tg.t].n, go: () => work(tg.sp, tg.t) };
-    for (const sp of LIVE) { if (st.of[sp.id].st !== 'open' || !beside(sp, fx, fy, st)) continue; const t = P.next(sp.p, st.s); if (t >= 0) return { label: sp.p.tasks[t].n, go: () => work(sp, t) }; } // 12/08 아스트라 검토: 쪽지로 일찍 열린 다음 곳도 그 앞에 서면 바로 고쳐요(표는 먼저 하던 곳에)
+    if (tg && beside(tg.sp, fx, fy, st)) return { label: tg.p.tasks[tg.t].n, cost: tg.p.tasks[tg.t].cost, go: () => work(tg.sp, tg.t) };
+    for (const sp of LIVE) { if (st.of[sp.id].st !== 'open' || !beside(sp, fx, fy, st)) continue; const t = P.next(sp.p, st.s); if (t >= 0) return { label: sp.p.tasks[t].n, cost: sp.p.tasks[t].cost, go: () => work(sp, t) }; } // 12/08 아스트라 검토: 쪽지로 일찍 열린 다음 곳도 그 앞에 서면 바로 고쳐요(표는 먼저 하던 곳에)
     for (const sp of LIVE) { if (!beside(sp, fx, fy, st)) continue; const k = P.talkDue(sp.p, st.s); if (k >= 0 && st.of[sp.id].st === 'done') return { label: '이야기 듣기', go: () => talk(sp, k) }; } // X로 미룬 이야기: 다 고친 곳이면 여기서 다시
     for (const sp of LIVE) {
       const o = st.of[sp.id], here = sp.kind === 'path' ? cafeSpot && cafeSpot.B && beside(cafeSpot, fx, fy, st) : beside(sp, fx, fy, st); if (!here) continue;
@@ -684,7 +688,7 @@
     if (i < 0 || anim[i] || !f.cell[i]) return null;
     if (!f.till.has(i)) return canTill(i, f) ? { label: '밭 갈기', go: () => till(i) } : null;
     const q = plantOf(i); if (q) return stageOf(q) === 3 ? { label: '수확', go: () => { pose('pick'); pick(i); } } : null;
-    const L = api.life(); return L && Object.keys(L.seeds).length ? { label: '심기', go: () => api.plantMenu(IslandLife.fieldPos(i)) } : null;
+    const L = api.life(); return L && (Object.keys(L.seeds).length || api.offerSeeds(IslandLife.fieldPos(i))) ? { label: '심기', go: () => api.plantMenu(IslandLife.fieldPos(i)) } : null;
   }
   // 칸을 눌렀을 때(그 칸 위까지 걸어간 뒤 불려요): 갈아 둔 칸만 마당 밭처럼 바로 수확·심기(고른 씨앗이 있으면 바로 심어요).
   // 12/09 검토: 아직 안 간 칸은 걸어가기만 해요 — 밭 갈기는 A 단추로만(화면을 눌러 걷다가 땅이 갈려 버리지 않게)
@@ -718,12 +722,13 @@
   const HIT = { pull: 380, dig: 240, pick: 280, hammer: 390 }; // 12/10 사용자 '자연스럽게': 망치·삽·손이 닿는 순간에 값 내고 고쳐져요
   const workKind = (n) => poseFor(n) || 'sweep'; // 12/10 체력: 맞는 모습이 없는 일(쓸기·켜기·칠하기…)은 쓸기만큼
   const hitPend = new Set(); // 12/10 검토: 망치가 닿기 전에 또 누르면 무시
-  function work(sp, t, hit) {
+  async function work(sp, t, hit) {
     const hk = sp.p.id + ':' + t; if (!hit && hitPend.has(hk)) return;
     if (!hit && window.SlimeStamina && !SlimeStamina.can(workKind(sp.p.tasks[t].n))) { SlimeStamina.no(); return; } // 12/10 체력: 힘이 없으면 젤리를 쓰기 전에 멈춰요
     const p = sp.p, task = p.tasks[t], at = sp.g && sp.B && t >= 2 ? gSpot(sp, t) : spotAt(sp, state(true)), pk = poseFor(task.n);
+    if (!hit && task.fix && sp.art?.length) stageArt(sp, state().of[sp.id].fix + 1);
     if (!hit && pk && window.SlimeDigPose && P.jelly() >= task.cost) { hitPend.add(hk); pose(pk, at); api.render(); setTimeout(() => { hitPend.delete(hk); work(sp, t, true); }, HIT[pk]); return; }
-    const lv0 = P.labLevel(), r = P.pay(p.id, t);
+    const lv0 = P.labLevel(), r = await P.tx(() => P.pay(p.id, t));
     if (!r.ok) { if (r.need > 0) api.line('“젤리가 ' + r.need + '개 더 필요해요!\n연구소에서 슬라임 팔아서 모아 와요~”'); return; }
     try { window.SlimeStamina && SlimeStamina.use(workKind(task.n)); } catch (e) {}
     if (!hit && pk) pose(pk, at);
@@ -774,7 +779,13 @@
   const TOUR = 'slimelab.island.tour.v1';
   function tour(st) {
     try { if (localStorage.getItem(TOUR)) return false; const g = JSON.parse(localStorage.getItem(P.TRIAL) || 'null'); if (!g || (g.tut && g.tut < 4)) return false; } catch (e) { return false; }
-    const tg = target(st); if (!tg) return false;
+    const tg = target(st);
+    if (!tg) {
+      if (LIVE.every(sp => st.of[sp.id].st === 'done')) {
+        try { localStorage.setItem(TOUR, '1'); } catch (e) {}
+      }
+      return false;
+    }
     const lines = ['“소장님! 섬을 돌아다니다 보니까\n이것저것 많이 있더라고요!”', '“유리 식물원, 연못가 정자,\n숲속 카페, 바닷가 등대…”', '“그런데… 다 엉망이에요 ㅠㅠ\n거미줄에 잡초에, 지붕도 뻥 뚫렸어요.”', '“아주아주 오래돼서 다 낡아 버렸나 봐요.\n그래도 여기저기 꽃잎 여섯 장 그림이 남아 있어요!”', tg.p.id === 'yard' ? '“하나 고칠 때마다 섬이 반짝반짝해질 거예요.\n마당부터 가 볼까요?”' : '“하나 고칠 때마다 섬이 반짝반짝해질 거예요.\n같이 가 볼까요?”'];
     try { localStorage.setItem(TOUR, '1'); } catch (e) {}
     let i = 0; const page = api.overlay('<img class="hero tour" src="art/rabbit-talk.png" alt=""><p class="bubble"></p><button class="key pink go" type="button"></button>');
@@ -820,7 +831,7 @@
   const LVNEW = ['01-6', '07-4', '01-7', '06-8', '01-8', '08-9', '01-9', '09-12', '08-3', '01-1', '08-7', '06-1'];
   //   12/10 사용자 '짜라란 하고 바뀌는 그런걸로': 바뀌는 순간을 눈앞에서 보여 줘요. 고른 자리는 먼저 '예약'(pend)만 해 두고(낡은 것은 그대로 보여요),
   //   창·말풍선이 다 닫히고 그 자리가 화면 안에 있을 때 → 낡은 것이 잠깐 그대로(한 박자) → 부르르 떨며 빛나고 반짝이가 모여요 → 팡! 터지며
-  //   새것이 통통 튀어 나와요(살짝 크게 → 작게 → 제자리) → 반짝이가 내려앉아요. 짜라란 소리는 여기서 만들어요(녹음 파일 없음, 소리 끄기·?mute 따라요).
+  //   새것이 통통 튀어 나와요(살짝 크게 → 작게 → 제자리) → 반짝이가 내려앉아요. 유리잔 녹음을 재생해요.
   //   새것은 팡 뒤 통통이 끝날 때(1.4초쯤) 섬에 진짜로 놓여요. 걷기는 한 번도 막지 않고, 그 사이 섬을 나가거나 창을 내리면 예약 그대로 두고 다음에 다시 보여 줘요.
   //   예약한 자리가 화면 밖으로 나가면 화면 안 다른 자리로 다시 골라요(늘 보는 앞에서 바뀌게). 움직임 줄이기 설정이면 흔들림·터짐 없이 스르륵 바뀌어요.
   let lvCells = new Set(), lvPendCells = new Set(), lvSelf = '', lvMiss = 0, lvWait = null, lvAnim = null, lvRepickAt = 0, lvHold = 0, lvQuietAt = 0;
@@ -868,25 +879,8 @@
     for (let n = 0; n < 3; n++) { const id = LVNEW[(k - 2 + n * 5) % LVNEW.length]; for (const [c, r] of cells) if (lvOk(id, c, r, true, loose)) return [c, r, id, -1]; } // 그 차례 물건이 안 들어가면 다른 것 둘 더
     return null;
   }
-  // ── 짜라란 소리(여기서 만들어요): 짜라라(오르골 음이 빠르게 올라가요) + 란!(유리 종 화음) + 반짝반짝 ──
-  function lvMuted() {
-    const mq = (q) => { const u = new URLSearchParams(q); return u.has('mute') && u.get('mute') !== '0'; }; try { if (mq(location.search) || (parent !== window && mq(parent.location.search))) return true; } catch (e) {}
-    try { const S = window.SlimeSound || (parent !== window && parent.SlimeSound); return S ? !S.on() : false; } catch (e) { return false; }
-  }
   function lvSound(calm) {
-    if (lvMuted() || document.hidden) return null; let ac = null; try { ac = window.SlimeVoice && SlimeVoice.audio && SlimeVoice.audio(); } catch (e) {}
-    if (!ac || ac.state !== 'running') return null; // 아직 소리가 안 깨어 있으면 늦게 울리지 않게 그냥 넘어가요
-    try {
-      const out = ac.createGain(); out.gain.value = .9; out.connect(ac.destination); const t0 = ac.currentTime + .02, hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
-      const tone = (t, f, vol, d, type, a) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + (a || .004)); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(out); o.start(t); o.stop(t + d + .05); };
-      const box = (t, m, vol, d) => { tone(t, hz(m), vol, d); tone(t, hz(m) * 2, vol * .3, d * .45); tone(t, hz(m) * 5.4, vol * .07, d * .12, 'sine', .002); }; // 오르골
-      const bell = (t, m, vol, d) => { tone(t, hz(m), vol, d); tone(t, hz(m) * 2.76, vol * .3, d * .45); tone(t, hz(m) * 5.4, vol * .08, d * .2, 'sine', .002); }; // 유리 종
-      if (calm) { bell(t0 + .4, 84, .07, 1.1); bell(t0 + .5, 91, .05, 1.1); return out; }
-      [72, 74, 76, 79, 81, 84].forEach((m, i) => box(t0 + .38 + i * .072, m, .085 + i * .01, .5)); // 짜라라 — 떨며 빛나는 동안
-      const B = t0 + .85; [84, 88, 91, 96].forEach((m, i) => bell(B + i * .028, m, .11 - i * .012, 1.5)); tone(B, hz(60), .09, .5, 'triangle'); // 란! — 팡 터질 때
-      [100, 98, 103, 96, 101].forEach((m, i) => bell(B + .3 + i * .13, m, .03, .45)); // 반짝반짝 내려앉아요
-      return out;
-    } catch (e) { return null; }
+    return window.SlimeVoice?.playRecording('star_ting_01.m4a', calm ? .25 : .45);
   }
   // ── 짜라란 그림: 화면 위 효과 층(fix-layer)에 낡은 것·새것을 섬 그림과 똑같이 그려서 움직여요. 섬 쪽 낡은 것은 그동안 숨겨요 ──
   let lvCss = false;
@@ -913,7 +907,7 @@
   }
   function lvStop(keep) { // 효과 정리. keep = 예약은 그대로(다음에 다시 보여 줘요)
     const a = lvAnim; if (!a) return; lvAnim = null; a.timers.forEach(clearTimeout); cancelAnimationFrame(a.raf); try { a.el.remove(); } catch (e) {}
-    if (a.snd && !a.placed) try { const t = a.snd.context.currentTime; a.snd.gain.cancelScheduledValues(t); a.snd.gain.setTargetAtTime(0, t, .03); setTimeout(() => { try { a.snd.disconnect(); } catch (e) {} }, 300); } catch (e) {} // 도중에 접으면 소리도 같이 멈춰요(다시 보여 줄 때 두 번 안 울리게)
+    if (!a.placed) a.snd?.pause();
     if (a.hide) { lvHide.delete(a.hide); shown = null; try { api.draw(); } catch (e) {} }
     if (keep) lvWait = null;
   }

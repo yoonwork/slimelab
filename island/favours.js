@@ -170,7 +170,7 @@ window.IslandGather = (env) => {
     const t = env.calm() ? 0 : performance.now() / 1000; let L = []; try { L = env.crabs(); } catch (e) {}
     return L.filter((p) => !st.crab[key(p)]).map((p) => ({ k: 'crab', key: key(p), x: p.x + Math.sin(t * .5 + p.j * 9) * 13, y: p.y }));
   }
-  function spot() { // 새로 생길 빈 풀밭 칸(되도록 지금 화면 밖)
+  function spotPicker() { // 새로 생길 빈 풀밭 칸(되도록 지금 화면 밖)
     const [c0, r0] = env.center(), me = env.me(), v = env.view(), here = st.s.concat(st.w), L = [], off = [];
     for (let r = r0 - R; r <= r0 + R; r++) for (let c = c0 - R; c <= c0 + R; c++) {
       if ((Math.abs(c - c0) < 3 && Math.abs(r - r0) < 3) || Math.abs(c - me[0]) + Math.abs(r - me[1]) < 3) continue; // 집 문 앞·내 발밑 둘레는 비워요
@@ -178,7 +178,17 @@ window.IslandGather = (env) => {
       L.push([c, r]); const x = c * 32 + 16, y = r * 32 + 24;
       if (!v || x < v[0] - 16 || x > v[0] + v[2] + 16 || y < v[1] - 8 || y > v[1] + v[3] + 30) off.push([c, r]);
     }
-    const P = off.length ? off : L; return P.length ? P[Math.random() * P.length | 0] : null;
+    return () => {
+      const pool = off.length ? off : L;
+      if (!pool.length) return null;
+      const p = pool[Math.floor(Math.random() * pool.length)];
+      for (const list of [L, off]) {
+        for (let i = list.length - 1; i >= 0; i--) {
+          if (Math.abs(list[i][0]-p[0]) < 2 && Math.abs(list[i][1]-p[1]) < 2) list.splice(i,1);
+        }
+      }
+      return p;
+    };
   }
   function tick() { // 몇 초마다: 못 있는 자리의 것은 빼고, 때가 되면 하나씩 새로
     if (!env.ready()) return; const now = Date.now(); let changed = false;
@@ -186,9 +196,12 @@ window.IslandGather = (env) => {
       const n0 = st[k].length; st[k] = st[k].filter((q) => env.free(q[0], q[1])); // 그 칸에 물건을 놓았거나 밭이 생겼으면 빼요(다른 데서 다시 나요)
       if (st[k].length !== n0) { changed = true; if (n0 >= CAP) st.at[k] = now; }
       if (st.at[k] > now) { st.at[k] = now; changed = true; } // 시계가 뒤로 갔을 때
+    }
+    let spot;
+    for (const k of ['s','w']) {
       if (st[k].length >= CAP) continue;
       let due = Math.floor((now - st.at[k]) / EVERY);
-      while (due-- > 0 && st[k].length < CAP) { const p = spot(); if (!p) break; st[k].push([p[0], p[1], Math.random() * 8 | 0]); st.at[k] += EVERY; changed = true; }
+      while (due-- > 0 && st[k].length < CAP) { spot ||= spotPicker(); const p = spot(); if (!p) break; st[k].push([p[0], p[1], Math.random() * 8 | 0]); st.at[k] += EVERY; changed = true; }
       if (st[k].length >= CAP) st.at[k] = now;
     }
     for (const [k, t] of Object.entries(st.crab)) if (now - t >= CRAB || t > now + 60000) { delete st.crab[k]; changed = true; }

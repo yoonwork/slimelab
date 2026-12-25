@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>폰케이스 스티커 꾸미기</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="keycap-btn.css">
+<link rel="stylesheet" href="phonecase.css">
+<script src="i18n-strings.js"></script><script src="i18n.js"></script>
+<script src="sound-setting.js"></script><script src="audio-unmute.js"></script>
+</head>
+<body>
+<header class="bar">
+  <button id="home" aria-label="홈으로"></button>
+  <div><button id="clear" aria-label="모두 지우기"></button><button id="camera" aria-label="사진 찍기"></button><button id="album" aria-label="내 보관함"></button><button id="sound" aria-label="소리"></button></div>
+</header>
+<main>
+  <div id="field"><canvas id="scene" aria-label="폰케이스 스티커 꾸미기"></canvas><div id="bin" hidden></div><label id="sizeBar" hidden><i></i><input type="range" min=".35" max="1.8" step=".01" value="1" aria-label="스티커 크기"><b></b></label></div>
+  <section id="supplies">
+    <div id="palette"><button id="pipe" aria-label="짤주머니" aria-controls="creamTools" aria-pressed="false"></button><i></i><div id="colors"></div><i></i><div id="finishes"></div></div>
+    <div id="creamTools" hidden>
+      <div class="creamRow"><div id="creamTips"></div><i></i><button id="creamBorder" aria-label="테두리 크림 짜기"></button><button id="creamErase" aria-label="크림 지우개" aria-pressed="false"></button></div>
+      <div id="creamColors" class="creamRow"></div>
+    </div>
+    <div id="book">
+      <nav id="tabs" aria-label="스티커 시트"></nav>
+      <div id="paper"><div id="perforations" aria-hidden="true"></div><div id="slots"></div>
+        <div id="pagebar"><button id="fill" aria-label="꽉 채우기" aria-pressed="false"></button><button id="brush" hidden aria-label="큐빅 붓" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="m9 14 9-11 3 3-10 10zM10 15c3 3-1 7-7 6 3-1 1-6 7-6Z"/></svg></button><button id="prev" aria-controls="slots" aria-label="이전">‹</button><output id="counter" aria-live="polite"></output><button id="next" aria-controls="slots" aria-label="다음">›</button></div>
+      </div>
+    </div>
+  </section>
+</main>
+<canvas id="held" aria-hidden="true"></canvas>
+<div id="modal" hidden role="dialog" aria-modal="true"><div id="panel"><div class="panelhead"><strong id="panelTitle"></strong><button class="kcap" id="close" aria-label="닫기">×</button></div><div id="gallery"></div><div id="confirm" hidden><button class="kcap" id="cancel"></button><button class="kcap" id="erase"></button></div></div></div>
+<script src="pixel-icons.js"></script><script src="phonecase-art.js"></script><script src="phonecase-cream.js"></script><script src="phonecase-album.js"></script><script src="phonecase.js"></script>
+</body></html>

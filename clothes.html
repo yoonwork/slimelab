@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8" />
+<script src="pack-gate.js" data-pack="clothes" data-mb="1.8"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
 <title>SLIME LAB</title>
 <!-- 12/06 '방 청소' 묶음에 붙일 판: 바닥에 떨어진 옷 정리 (clean.html 에서 from=clean 으로 열림).
@@ -354,7 +355,7 @@ function draw() { const { dpr } = V; if (dirty || stat.width !== cv.width) paint
   if (RUN.hgFly) { const h = RUN.hgFly; ctx.save(); ctx.translate(h.x, h.y); drawHanger(ctx, h.ht, h.s, 'all', false); ctx.restore(); busy = true; }
   if (hintFx) busy = drawHint(now) || busy;
   /* 든 것 */
-  if (drag && drag.moved && drag.kind !== 'rodslide') { const t = (now - drag.t0) / 1000, w = Math.sin(t * 13) * Math.exp(-t * 2.2) * .09, x = drag.x + drag.off[0], y = drag.y + drag.off[1]; ctx.save(); ctx.shadowColor = 'rgba(110,40,70,.32)'; ctx.shadowOffsetY = 9;
+  if (drag && drag.moved && drag.off && drag.kind !== 'rodslide') { const t = (now - drag.t0) / 1000, w = Math.sin(t * 13) * Math.exp(-t * 2.2) * .09, x = drag.x + drag.off[0], y = drag.y + drag.off[1]; ctx.save(); ctx.shadowColor = 'rgba(110,40,70,.32)'; ctx.shadowOffsetY = 9;
     if (drag.kind === 'hanger') { ctx.translate(x, y); ctx.rotate(w * .6); drawHanger(ctx, drag.ht, drag.s, 'all', drag.ht === 'clip'); }
     else if (drag.kind === 'rodlift' || (drag.kind === 'item' && RUN.P[drag.i].hg)) { const p = RUN.P[drag.i], g = hangGeo(p, drag.s); drawHung(ctx, p, drag.s, x, y - g.gy, w * .5); }
     else if (drag.kind === 'item') { const p = RUN.P[drag.i], mg = drag.hot ? magnet(p, x, y) : null; drawGarment(ctx, p, mg ? { x: mg.x, y: mg.y, s: drag.s + (mg.s - drag.s) * mg.k, a: (drag.a + w * .6) * (1 - mg.k), sy: 1 + ((mg.sy || 1) - 1) * mg.k } : { x, y, s: drag.s, a: drag.a + w * .6, sx: 1 + w, sy: 1 - w * .5 }); }

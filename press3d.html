@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#d4e0d8">
+<title>꾹 프레스 · 슬라임랩</title>
+<style>
+*{box-sizing:border-box}
+html,body,main{width:100%;height:100%;margin:0;overflow:hidden}
+main{position:relative;background:#d4e0d8;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#stage{display:block;width:100%;height:100%;touch-action:none;outline:none}
+header{position:absolute;inset:calc(env(safe-area-inset-top) + clamp(16px,4vh,36px)) max(20px,env(safe-area-inset-right)) auto max(20px,env(safe-area-inset-left));display:flex;justify-content:space-between;pointer-events:none}
+button{cursor:pointer;touch-action:manipulation;padding:0;appearance:none}
+header button{display:grid;place-items:center;width:44px;height:44px;pointer-events:auto;border-radius:50%;border:1px solid #82938c80;background:#fffaf0ef;color:#435750;box-shadow:inset 0 2px 1px white,0 2px 4px #34483d26}
+button:active{transform:translateY(1px)}
+button:focus-visible{outline:2px solid #216759;outline-offset:2px}
+header svg{width:21px;height:21px}
+#materials{position:absolute;bottom:calc(env(safe-area-inset-bottom) + clamp(14px,4vh,44px));left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;width:min(calc(100% - 14px),496px);padding:5px 4px;gap:1px;border-radius:32px;border:1px solid #a7b5aa;background:linear-gradient(160deg,#fffcf2,#e5e7d9);box-shadow:inset 0 1px 1px white,0 4px 8px #33483b30}
+#materials button{display:grid;place-items:center;flex:1;min-width:0;height:clamp(44px,11vw,54px);border:1px solid transparent;border-radius:21px;background:transparent}
+#materials [aria-pressed=true]{border-color:#679485;background:linear-gradient(150deg,#c4dace,#e0e7d9);box-shadow:inset 0 2px 3px #53756629}
+#materials i{display:block;width:min(10vw,49px);aspect-ratio:1;background:url('img/press-materials.png') 0 center / 800% 100% no-repeat;pointer-events:none}
+@media(max-height:470px){#materials{bottom:max(5px,env(safe-area-inset-bottom));width:min(62%,390px);padding:2px}#materials button{height:38px}#materials i{width:36px}header{top:max(10px,env(safe-area-inset-top))}}
+</style>
+<script src="sound-setting.js"></script>
+<script src="audio-unmute.js"></script>
+</head>
+<body><main>
+<canvas id="stage" tabindex="0" aria-label="유압 프레스"></canvas>
+<header>
+<button id="home" type="button" aria-label="홈으로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9"/></svg></button>
+<button id="reset" type="button" aria-label="다시 하기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 10a8 8 0 1 1 .9 6.3M4.1 4.7V10h5.3"/></svg></button>
+</header>
+<div id="materials" role="group" aria-label="재료 고르기"></div>
+</main>
+<script>document.getElementById('home').onclick=()=>{if(parent!==window&&parent.closeBall)parent.closeBall('home');else if(history.length>1)history.back();else location.replace('index.html')};</script>
+<script type="module" src="./press3d-toy.js"></script>
+</body></html>

@@ -6,7 +6,7 @@
   const get = k => { try { return ls ? ls.getItem(k) : null; } catch (e) { return null; } };
   const set = (k, v) => { try { ls && ls.setItem(k, String(v)); } catch (e) {} };
   // 서버 판 이름 → 폰에 저장하는 곳 (rank.html CATS 와 같아요)
-  const SIMPLE = { keycap10s_best: 'keycap-10s-best', egg_tap_total: 'egg-tap-total', jellyfish_best: 'jelly-fish-best', jellymerge_best: 'jelly-merge-best',
+  const SIMPLE = { keycap10s_best: 'keycap-10s-best', egg_tap_total: 'egg-tap-total', jellyfish_best: 'jelly-fish-best', breadfish_best: 'bread-fish-best', snowball_best: 'snow-ball-best', gameat_best: 'gam-eat-best', breadmerge_best: 'bread-merge-best', slimemerge_best: 'slimedrop-merge-best', jellymerge_best: 'jelly-merge-best',
     jellyblock_best: 'jelly-block-best', jellyworm_best: 'jelly-worm-best', jellystack_best: 'jelly-stack-best', waterstack_best: 'water-stack-best',
     jellybrick_best: 'jelly-brick-best', jellyfly_best: 'jelly-fly-best', jellymatch_best: 'jelly-match-best', nyamface_best: 'nyamface-best' };
   const BOARDS = ['toy_key_total', 'tower_wax_time'].concat(Object.keys(SIMPLE));

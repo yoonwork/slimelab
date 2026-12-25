@@ -9,7 +9,7 @@
   const CH = [
     SONG('러블리 오르골', 'bgm-home-musicbox.m4a', 'img/thumb/cloud-slime.jpg'), SONG('오르골 산책', 'bgm-island-musicbox.m4a', 'island/art/isle-blossom.webp'), /* 12/09 새 홈·섬 노래 */
     /* 12/10 '오르골 산책 같은 노래 10개 더': 수노 오르골 10곡 */ SONG('꽃길 오르골', 'bgm-island-mb-01.m4a', 'island/art/places/meadow/gd-wildflowers.webp'), SONG('바닷가 오르골', 'bgm-island-mb-02.m4a', 'island/art/harbor-boat.webp'), SONG('구름 낮잠 오르골', 'bgm-island-mb-03.m4a', 'island/art/isle-berry.webp'), SONG('소풍 오르골', 'bgm-island-mb-04.m4a', 'island/art/places/meadow/gd-picnicmat.webp'), SONG('빗방울 오르골', 'bgm-island-mb-05.m4a', 'island/art/places/pond-nolotus.webp'), SONG('빵집 오르골', 'bgm-island-mb-06.m4a', 'island/art/places/map/bakery-new.webp'), SONG('별빛 오르골', 'bgm-island-mb-07.m4a', 'island/art/isle-lantern.webp'), SONG('티타임 오르골', 'bgm-island-mb-08.m4a', 'island/art/places/meadow/gd-teatable.webp'), SONG('젤리 오르골', 'bgm-island-mb-09.m4a', 'island/art/fish-jelly.webp'), SONG('바람개비 오르골', 'bgm-island-mb-10.m4a', 'island/art/places/map/playground-new.webp'),
-    SONG('버블껌 슈즈', 'bgm-bubblegum-shoes.m4a', 'img/thumb/jelly-press.jpg'), SONG('젤리 카페', 'bgm-game-1.m4a', 'img/thumb/jelly-merge.jpg'), SONG('젤리 카페 2', 'bgm-game-2.m4a', 'img/thumb/jelly-fall.jpg'),
+    SONG('버블껌 슈즈', 'bgm-bubblegum-shoes.m4a', 'img/thumb/bubble-slime-3d.jpg'), SONG('젤리 카페', 'bgm-game-1.m4a', 'img/thumb/jelly-merge.jpg'), SONG('젤리 카페 2', 'bgm-game-2.m4a', 'img/thumb/jelly-fall.jpg'),
     SONG('젤리 놀이터', 'bgm-game-3.m4a', 'img/thumb/jelly-jump.jpg'), SONG('젤리 놀이터 2', 'bgm-game-4.m4a', 'img/thumb/jelly-mole.jpg'), SONG('몽글 수족관', 'bgm-game-5.m4a', 'img/thumb/jelly-fish.jpg'), SONG('몽글 수족관 2', 'bgm-game-6.m4a', 'img/thumb/jelly-maze.jpg'),
     { name: '슬라임 조물조물', art: 'img/thumb/butter-slime.jpg', bed: R('bed_slime_slow'), bedGain: .45, ev: [[RN('touch_slime', 7), .5], [RN('press_slime', 8), .7], [RN('lift_slime', 6), .55], [RN('peel_slime', 4), .5], [['slime-squish-1.wav', 'slime-squish-2.wav', 'slime-squish-3.wav'], .6]], gap: [350, 1100] },
     { name: '뽁뽁이 톡톡', art: 'img/thumb/heart-wrap.jpg', ev: [[Array.from({ length: 16 }, (_, i) => `sfx/bubblewrap/pop_${String(i + 1).padStart(2, '0')}.wav`), .75]], gap: [140, 900], burst: [1, 5] },
@@ -19,6 +19,8 @@
     { name: '키캡 타닥타닥', art: 'img/thumb/keycap-pink-3d.jpg', ev: [[RN('key', 8), .6]], gap: [90, 260], burst: [3, 12], rest: [600, 2000] },
     { name: '설탕 모래', art: 'img/thumb/sugar-3d.jpg', bed: R('bed_sugar'), bedGain: .38, ev: [[RN('sugar', 6), .55], [RN('sand_grain', 8), .45], [RN('sand_press', 6), .55]], gap: [450, 1300] },
     { name: '눈 밟기', art: 'img/thumb/snow-3d.jpg', ev: [[RN('snow', 8), .65]], gap: [420, 700] },
+    // 12/12 아스트라: 폼을 문지르는 소리에 큐브가 으스러지는 소리를 얹어요.
+    { name: '사과 크런치', art: 'img/thumb/applecrunch-slime.jpg', bed: R('bed_foam_rub'), bedGain: .32, ev: [[['wax-crackle-2.wav', 'wax-crackle-4.wav'], .55], [RN('press_foam', 8), .5]], gap: [260, 900] },
   ];
   let on = false, paused = false, idx = 0, ac = null, master = null, bedSrc = null, bedG = null, evT = 0, tickT = 0, startAt = 0, played = 0, pod = null, autoPaused = false, wl = null, burstLeft = 0;
   const cache = new Map(); let menu = false, sel = 0; const songEl = new Audio(); songEl.preload = 'none'; songEl.addEventListener('ended', () => { if (on && !paused) tune(idx + 1); });

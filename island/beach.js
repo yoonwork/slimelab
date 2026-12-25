@@ -5,7 +5,7 @@
     ['puffer', '동글 복어', 9, 22], ['octopus', '아기 문어', 7, 22], ['jelly', '라일락 해파리', 5, 22], ['gold', '왕관 황금고기', 1, 24],
     // 11/24 사용자: 물고기 더 많이. 다섯째 값 = 나오는 때(밤·낮, 실제 시각)
     ['mackerel', '고등어', 20, 24], ['koi', '꼬리치마 금붕어', 14, 22], ['shrimp', '새우', 14, 18], ['crab', '꽃게', 12, 20], ['star', '불가사리', 10, 18], ['angel', '파랑 줄무늬고기', 10, 22], ['flat', '점박이 가자미', 9, 22], ['box', '노랑 상자복어', 7, 20],
-    ['horse', '보라 해마', 5, 16, 'day'], ['rainbow', '무지개 물고기', 4, 23, 'day'], ['turtle', '아기 거북', 4, 25, 'day'], ['manta', '별무늬 가오리', 3, 28, 'night'], ['dolphin', '아기 돌고래', 2, 32, 'day'], ['whale', '아기 고래', 1, 34], ['fairy', '분홍 바다요정', 1, 20, 'night'], ['pearl', '진주 조개', 1, 20, 'night']];
+    ['horse', '보라 해마', 5, 16, 'day'], ['rainbow', '무지개 물고기', 4, 23, 'day'], ['turtle', '아기 거북', 4, 25, 'day'], ['manta', '별무늬 가오리', 3, 28, 'night'], ['dolphin', '아기 돌고래', 2, 32, 'day'], ['whale', '아기 고래', 1, 34], ['fairy', '분홍 우파루파', 1, 20, 'night'], ['pearl', '진주 조개', 1, 20, 'night']];
   const hour = () => (window.__islandNow ? new Date(window.__islandNow) : new Date()).getHours(), open = (f) => !f[4] || (f[4] === 'night') === (hour() >= 19 || hour() < 6);
   const KEY = 'slimelab.island.fish.v1', LOOK = 'slimelab.minimi.look.v2', SUIT = 7, BACK = 'slimelab.island.clothes.v1';
   const read = (k) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v && typeof v === 'object' ? v : null; } catch (e) { return null; } };

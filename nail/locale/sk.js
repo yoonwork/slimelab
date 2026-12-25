@@ -54,7 +54,7 @@ NailStrings["sk"] = [
   "Škorica|Citrín|Striebro|Strieborná retiazka|Strieborná pancierová retiazka|Štvorcípa hviezda|Bábätko|Brus Asscher|Zmrzlina|Akvamarínová|Korálik|Alpaka",
   "Jantár|Lodienka|Ovca|Ľad|Smaragd|Smaragdový brus|Svetlozelená|Svetloružová|Tropická rybka|Oranžová|Kačica|Opál",
   "Opálovo biela|Vafľa|Veľký|Koruna|Mlieko|Schúlený|Drahokam|Okrúhly|Zlatá okrúhla obruba|Sklo|Sklenený korálik|Strieborný korálik",
-  "Tri strieborné koráliky|Konvalinka|Striebristý|Mliečna cesta|Morská panna|Perleť|Dúhový lesk|Slivka|Grapefruit|Ametyst|Pivonka|Malý",
+  "Tri strieborné koráliky|Konvalinka|Striebristý|Mliečna cesta|Chvostová plutva|Perleť|Dúhový lesk|Slivka|Grapefruit|Ametyst|Pivonka|Malý",
   "Bodkovaný|Škvrnitý|Gagát|Želé kamienok|Želé fazuľka|Kúsok|Ospalý|Oranžová|Palička|Azalka|Perleťový|Perlový korálik",
   "Zelené hrozno|Čerešňový kvet|Čerešňovo ružová|Zelená|Čokoláda|Kúsok čokolády|Cheesecake|Karneol|Šarkan|Kapybara|Cukrík|Mafin",
   "Brúsený|Torta|Slon|Koralová|Krasuľka|Koala|Vankúš|Sušienka|Kocka|Prasknutý|Palacinka|Krištáľ",
@@ -62,6 +62,6 @@ NailStrings["sk"] = [
   "Číry drahokam|Trilión|Modrozelená|Modrá|Modrá|Parfait|Pastelový|Ananás|Osemuholník|Osemcípa hviezda|Fialová|Olivín",
   "Tučniak|Zabalený|Puding|Modrá|Balón|Brus princezná|Broskyňa|Nebeská modrá|Nebeská modrá|Nebesky modrý drahokam|Nebesky modrá perleť|Biela",
   "Howlit|Zlatá srdcová obruba|Prsteň so srdcom|Sýtoružová|Morský koník|Medúza|Škrečok|Jantárový kameň|Zmes korálikov|Biela|Čierny diamant|Klaun očkatý",
-  "Hrubá|Bežná|Tenká|Fotka ozdobenej ruky|Vetvička rozkvitnutej čerešne|Sušienka s krémom|Pieskový dolár|Tri perly|Tri krémové perly|Tri pastelové perly|Čapovaná zmrzlina|Chvost morskej panny",
+  "Hrubá|Bežná|Tenká|Fotka ozdobenej ruky|Vetvička rozkvitnutej čerešne|Sušienka s krémom|Pieskový dolár|Tri perly|Tri krémové perly|Tri pastelové perly|Čapovaná zmrzlina|Rybí chvost",
   "Morské sklo|UFO|Necht palca|Necht ukazováka|Necht prostredníka|Necht prstenníka|Necht malíčka|Návrh {0}|Magnet {0}|Pilník {0}|Priehradka na ozdoby"
 ].join('|');

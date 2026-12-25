@@ -15,6 +15,7 @@ const strings = {
   "route": "항로",
   "sent": "발송 {n} / {total}",
   "resume": "계속",
+  "adReward": "광고 보고 {reward}",
   "retry": "다시 시작",
   "map": "항로 지도",
   "album": "엽서첩",

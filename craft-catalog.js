@@ -48,7 +48,7 @@ window.CRAFT_PARTS.push(...['곰돌이','토끼','고양이','강아지','카피
 window.CRAFT_PACKS=[...(window.CRAFT_PACKS||[]),{name:'동물 패키지',category:'동물 패키지',cover:'pack2-animal.png',ids:window.CRAFT_PARTS.filter(p=>p.category==='동물 패키지').map(p=>p.id)}];
 window.CRAFT_PARTS.push(...['핑크 마카롱','초코 마카롱','딸기 쇼트케이크','초코 케이크','하트 컵케이크','푸딩','딸기 롤케이크','초코 롤케이크','하트 와플','버터 와플','초코칩 쿠키','별 아이싱 쿠키','마시멜로','딸기 아이스크림','소프트 아이스크림','과일 젤리','곰젤리','크레페','슈크림','딸기 파르페','초코 파르페','핑크 도넛','과일 타르트','크림 샌드 쿠키','베리 치즈케이크'].map((label,i)=>({id:'dessert_'+i,label,cell:i+734,category:'디저트 패키지'})));
 window.CRAFT_PACKS=[...(window.CRAFT_PACKS||[]),{name:'디저트 패키지',category:'디저트 패키지',cover:'pack2-dessert.png',ids:window.CRAFT_PARTS.filter(p=>p.category==='디저트 패키지').map(p=>p.id)}];
-window.CRAFT_PARTS.push(...['오로라 가리비','진주 조개','소라','블루 불가사리','해마','돌고래','열대어','해파리','바다거북','오로라 진주','핑크 산호','바다 유리','앵무조개','가오리','문어','인어 꼬리','꽃게','블루 가리비','모래 달러','성게','닻','파도','하트 조개','물방울','보라 산호'].map((label,i)=>({id:'ocean_'+i,label,cell:i+759,category:'바다 패키지'})));
+window.CRAFT_PARTS.push(...['오로라 가리비','진주 조개','소라','블루 불가사리','해마','돌고래','열대어','해파리','바다거북','오로라 진주','핑크 산호','바다 유리','앵무조개','가오리','문어','물고기 꼬리','꽃게','블루 가리비','모래 달러','성게','닻','파도','하트 조개','물방울','보라 산호'].map((label,i)=>({id:'ocean_'+i,label,cell:i+759,category:'바다 패키지'})));
 window.CRAFT_PACKS=[...(window.CRAFT_PACKS||[]),{name:'바다 패키지',category:'바다 패키지',cover:'pack2-ocean.png',ids:window.CRAFT_PARTS.filter(p=>p.category==='바다 패키지').map(p=>p.id)}];
 window.CRAFT_PARTS.push(...['금박 조각','핑크 진주','오로라 별','금박 결','하늘 진주','진주 세 알','금빛 별','금박 하트','민트 진주','금박 꽃잎','노랑 진주','오로라 하트','구겨진 금박','크림 진주 세 알','반짝 금별','작은 금박','하얀 진주','금빛 하트','분홍 진주','오로라 별빛','푸른 진주','금박 부스러기','초록 진주','큰 금박','파스텔 진주 세 알'].map((label,i)=>({id:'gold3_'+i,label,cell:i+859,category:'금박 진주 패키지'})));
 window.CRAFT_PACKS=[...(window.CRAFT_PACKS||[]),{name:'금박 진주 패키지',category:'금박 진주 패키지',cover:'pack3-gold.png',ids:window.CRAFT_PARTS.filter(p=>p.category==='금박 진주 패키지').map(p=>p.id)}];
@@ -60,10 +60,13 @@ window.CRAFT_PARTS.push(...['오로라 구슬','핑크 진주','라벤더 진주
 window.CRAFT_PACKS=[...(window.CRAFT_PACKS||[]),{name:'핑크 우주볼 패키지',category:'핑크 우주볼 패키지',cover:'pack2-pearl.png',ids:window.CRAFT_PARTS.filter(p=>p.category==='핑크 우주볼 패키지').map(p=>p.id)}];
 window.CRAFT_PARTS.push(...['로즈쿼츠','자수정 원석','오팔','블루 크리스탈','마블 돌','라벤더 젤리돌','라리마','피치 젤리돌','크리스탈 원석','줄무늬 자수정','로도크로사이트','시트린','문스톤','핑크 원석','블루 오팔','얼음 크리스탈','오팔 젤리돌','자수정','하울라이트','카넬리안','레몬 젤리돌','점박이 자수정','크리스탈 큐브','핑크 마블','아쿠아 젤리돌'].map((label,i)=>({id:'pebble2_'+i,label,cell:i+834,category:'조약돌 패키지'})));
 window.CRAFT_PACKS=[...(window.CRAFT_PACKS||[]),{name:'조약돌 패키지',category:'조약돌 패키지',cover:'pack2-pebble.png',ids:window.CRAFT_PARTS.filter(p=>p.category==='조약돌 패키지').map(p=>p.id)}];
+// 12/21 사용자 '핀터에서 보고 파츠 20개쯤 더, 광고 보고 풀기': 작은 유리병·과일 아이스바·미니 음료·사탕 25개(원본 tools/parts/sheets/pack4-mini.png)
+window.CRAFT_PARTS.push(...['하트 유리병','별사탕 유리병','바다 유리병','곰돌이 유리병','꽃 유리병','수박 아이스바','키위 아이스바','레몬 아이스바','오렌지 아이스바','딸기 아이스바','체리 소다','블루 레모네이드','버블티','딸기우유병','멜론 소다','빨강 박하사탕','하늘 박하사탕','핑크 포장 사탕','홀로그램 스팽글','그라데이션 진주','토끼 스노볼','아기 오리 젤리','별 반짝이 통','미니 팝콘','버터 토스트'].map((label,i)=>({id:'mini_'+i,label,cell:i+909,category:'미니어처 패키지'})));
+window.CRAFT_PACKS=[...(window.CRAFT_PACKS||[]),{name:'미니어처 패키지',category:'미니어처 패키지',cover:'pack4-mini.png',ids:window.CRAFT_PARTS.filter(p=>p.category==='미니어처 패키지').map(p=>p.id)}];
 // 예전 왁뿌볼 보관함 기록(새 그림으로 바꾸기 전 '조약돌'·'핑크 우주볼')은 예전 시트로 그대로 보이게. 목록에는 안 나와요.
 window.CRAFT_LEGACY_PACKS={};[['조약돌 패키지','조약돌','pebble-pack-v1.png'],['핑크 우주볼 패키지','핑크 우주볼','space-sheet-v1.png']].forEach(([n,c,cover])=>{const p={name:n+' (예전)',category:c,cover,ids:window.CRAFT_PARTS.filter(x=>x.category===c).map(x=>x.id),lockAs:n};window.CRAFT_LEGACY_PACKS[n]=p;window.CRAFT_LEGACY_PACKS[p.name]=p});
 // 패키지 정리: 비슷한 것끼리 묶어서(진주·우주 / 보석 / 디저트 / 과일 / 단추·조약돌) 그 순서로 보여요.
-{const GROUPS=[['진주·우주',['핑크 우주볼 패키지']],['보석',['보석 패키지','반짝 보석 패키지','모양 보석 패키지','핑크 보석 패키지','파란 보석 패키지','알록달록 보석 패키지']],['리본·하트',['리본·하트 패키지']],['동물',['동물 패키지']],['디저트',['디저트 패키지','캔디 패키지','도넛 패키지']],['과일',['과일 패키지','젤리 과일 패키지']],['바다·꽃',['바다 패키지','봄꽃 패키지']],['단추·조약돌',['단추 패키지','조약돌 패키지']]];
+{const GROUPS=[['진주·우주',['핑크 우주볼 패키지']],['미니어처',['미니어처 패키지']],['보석',['보석 패키지','반짝 보석 패키지','모양 보석 패키지','핑크 보석 패키지','파란 보석 패키지','알록달록 보석 패키지']],['리본·하트',['리본·하트 패키지']],['동물',['동물 패키지']],['디저트',['디저트 패키지','캔디 패키지','도넛 패키지']],['과일',['과일 패키지','젤리 과일 패키지']],['바다·꽃',['바다 패키지','봄꽃 패키지']],['단추·조약돌',['단추 패키지','조약돌 패키지']]];
  const byName=new Map(window.CRAFT_PACKS.map(p=>[p.name,p])),out=[];
  GROUPS.forEach(([g,names])=>names.forEach(n=>{const p=byName.get(n);if(p){p.group=g;out.push(p);byName.delete(n)}}));
  byName.forEach(p=>{p.group='기타';out.push(p)});window.CRAFT_PACKS=out}
@@ -99,7 +102,8 @@ const craftAtlases=[
  {src:'pack2-pearl.png',rows:[0,250.8,501.6,752.4,1003.2,1254]},
  {src:'pack2-pebble.png',rows:[0,250.8,501.6,752.4,1003.2,1254]},
  {src:'pack3-gold.png',rows:[0,250.8,501.6,752.4,1003.2,1254]},
- {src:'pack3-beach.png',rows:[0,250.8,501.6,752.4,1003.2,1254]}
+ {src:'pack3-beach.png',rows:[0,250.8,501.6,752.4,1003.2,1254]},
+ {src:'pack4-mini.png',rows:[0,250.8,501.6,752.4,1003.2,1254]}
 ];
 // 칸 번호는 시트 순서대로 이어져요(저장본·다른 화면이 이 번호를 씁니다).
 // 미리 잘라 둔 칸(cells/<번호>.webp, tools/cut-cells.py로 생성)을 바로 써요: 시작할 때 600장 넘게 자르던 10초 대기가 없어졌어요.
@@ -107,3 +111,7 @@ const craftAtlases=[
 window.CRAFT_ATLASES=craftAtlases;
 window.craftProgress=1;
 window.craftReady=Promise.resolve(window.CRAFT_LAZY?[]:Array.from({length:craftAtlases.reduce((n,a)=>n+(a.rows.length-1)**2,0)},(_,i)=>'cells/'+i+'.webp'));
+// 12/25 따끔한 별·나비: 시트가 아니라 한 장씩(parts/spiky_*.webp)
+{const N='따끔한 별·나비',L={spiky_star_silver:'은색 뾰족 별',spiky_star_red:'빨강 뾰족 별',spiky_star_gold:'금색 뾰족 별',spiky_star_green:'초록 뾰족 별',spiky_star_blue:'파랑 뾰족 별',spiky_star_purple:'보라 뾰족 별',spiky_star_pink:'핑크 뾰족 별',spiky_star_holo:'무지개 뾰족 별',spiky_fly_silver:'은색 나비',spiky_fly_mint:'민트 나비',spiky_fly_pink:'핑크 나비',spiky_fly_purple:'보라 나비',spiky_shard_silver:'은색 조각',spiky_shard_mint:'민트 조각'};
+window.CRAFT_PARTS.push(...Object.keys(L).map(id=>({id,label:L[id],filename:id+'.webp',category:N})));
+window.CRAFT_PACKS=[{name:N,category:N,thumb:'parts/spiky_thumb.png',ids:Object.keys(L)},...(window.CRAFT_PACKS||[])];}

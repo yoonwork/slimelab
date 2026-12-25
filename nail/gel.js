@@ -1,3 +1,16 @@
+// Only bundled scripts are requested. Keep a shared promise for simultaneous users.
+const localScripts=new Map();
+function loadArtScript(src){
+    if(!localScripts.has(src)){
+        const script=document.createElement('script');
+        const ready=new Promise((resolve,reject)=>{
+            script.onload=resolve;
+            script.onerror=()=>{localScripts.delete(src);reject(new Error(src));};
+        });
+        localScripts.set(src,ready);script.src=src;document.head.append(script);
+    }
+    return localScripts.get(src);
+}
 function imageEl(url) {
     let im = new Image();
     im.alt = '';
@@ -9,6 +22,61 @@ const colors = ['#f05a8c', '#ffa9bb', '#e0203f', '#8a1f63', '#ff8764', '#f2b22e'
 const colorNames = ['딸기 시럽', '복숭아', '체리', '자두', '살구', '꿀빛', '민트', '소다', '블루베리', '라일락', '밀크티', '흑진주'];
 colors.push(...["#fff2da", "#fae6e2", "#deb4a9", "#ba917a", "#95766d", "#ffd4e5", "#e48da6", "#ff61ad", "#c52f82", "#ff495c", "#ce252b", "#a62342", "#701d37", "#481b30", "#fff09d", "#ffd338", "#ff912b", "#c35936", "#dceba6", "#b7f2dc", "#9ac835", "#258a73", "#205943", "#c4e7fd", "#229bac", "#3359b6", "#21345b", "#ece0fa", "#c8abe5", "#9262ba", "#693e91", "#fcfcf6", "#b9bcc4", "#737683", "#875544", "#201d22"]);
 colorNames.push(...["오트 크림", "밀크 베일", "누드 로즈", "아몬드", "토프", "발레 핑크", "장미", "버블검", "푸시아", "석류", "스칼렛", "크랜베리", "버건디", "블랙체리", "레몬 크림", "해바라기", "귤", "테라코타", "피스타치오", "아이스 민트", "라임", "비취", "숲", "안개 하늘", "청록", "코발트", "네이비", "라벤더 밀크", "등나무", "제비꽃", "포도", "백설", "실버 그레이", "슬레이트", "코코아", "잉크 블랙"]);
+// 12/12 아스트라: 기존 색 번호 뒤에 반투명 시럽 세 병을 더한다.
+const syrupStart = colors.length;
+// 12/12 아스트라: 맑은 복숭아 분홍과 따뜻한 우유빛을 시럽 병과 새 붓질에 함께 쓴다.
+colors.push('#dfa79e', '#fff9ef', '#ac3447');
+colorNames.push('로즈 밀크 시럽', '아이보리 시럽', '체리 레드 시럽');
+// 12/12 아스트라: 기존 병 번호 뒤에 따뜻한 반투명 크림색을 보탠다.
+const creamStart = colors.length;
+colors.push('#fae9c9', '#f7e5ab', '#fff6e8');
+colorNames.push('바닐라 크림 시럽', '버터 밀크 시럽', '따뜻한 우유 시럽');
+// 12/12 아스트라: 사진에서 고른 크림 젤 병은 기존 시럽 번호 뒤에 배치한다.
+const enamelStart = colors.length;
+for(const [name,tint] of [
+ ['석류 래커','#a71329'],['자두 와인','#680e1b'],['피치 누드','#dbab9d'],
+ ['장밋빛 우유','#dfaaa6'],['크림 아이보리','#f6ead8'],['버터 옐로','#f3d991'],
+ ['안개 블루','#a6b8cd'],['파우더 블루','#c2d3df'],['세이지 크림','#aab996'],
+ ['라즈베리 우유','#c85875'],['올리브 크림','#b4b75e'],['남색 잉크','#274264'],
+ ['로즈 코드','#cd8792'],['은빛 진주','#e6dcd1'],['빈티지 머스터드','#dbad70'],['더스티 블루','#829bb4'],['딥 체리 래커','#4d0002'],['안개 아이보리','#c8c0b3'],['모브 시럽','#a88482'],
+ ['도자기 크림','#e5d8c7'],['파우더 로즈','#cf9e9e'],['저녁 장미','#c5928b'],
+ ['밀크 커스터드','#e4d1a5'],['그레이 블루','#aabac9'],['연두 피스타치오','#c4bd70'],
+ // 12/12 아스트라: 사진의 빈 바탕에서 찍은 색으로 만든 새 병. 구형 색 번호는 유지한다.
+ ['연어 시럽','#e28e82'],['꽃잎 시어','#ae8984'],['살구 누드','#e8b1a0'],
+ ['딸기 누드','#dfb5b2'],['우유 오팔','#e2e5e2'],['석류 루비','#490002'],
+ // 12/12 아스트라: 확대 사진의 바탕 표본에 맞춘 독립 색 병.
+ ["크림 우유", "#f6f2e8"],
+ ["안개 데이지", "#a2b6cb"],
+ ["바닐라 새틴", "#f4ebdb"],
+ ["회청 도자기", "#8ea6bc"],
+ ["올리브 밀크", "#d0d3c0"],
+ ["백자 아이보리", "#f5ecd9"],
+ ["복숭아 살결", "#e3b2a3"],
+ ["딸기꽃 시럽", "#dcb4b1"],
+ ["장미 시어", "#e3bdb8"],
+ ["레몬 커드", "#f4da96"],
+ ["버터크림 젤", "#ead494"],
+ ["피스타치오 밀크", "#a9b98c"],
+ ["들꽃 크림", "#e8daac"],
+ ["수국 블루", "#b2bfd5"],
+ ["튤립 밀크", "#e0d3c7"],
+ ["리본 밀크", "#f2e9dd"],
+ ["구름빛 소다", "#b7cee1"],
+ ["물방울 우유", "#ebebde"],
+ ["별빛 오팔", "#dadfda"],
+ ["겨울 하늘", "#b3ccde"],
+ ["산호 시럽", "#c5776a"],
+ ["안개 누드", "#c2bfb1"],
+ ["유리 로즈", "#a68b81"],
+ ["린넨 누드", "#d3d2c0"],
+ ["가넷 시럽", "#400000"],
+ ["진주 아이보리", "#d0cebc"],
+ ["루비 글라스", "#4e0000"],
+ // 12/12 아스트라: 하트 프렌치의 도트펜에 쓰는 푸른 잉크.
+ ["수채 남빛", "#536b8c"]
+]){colorNames.push(name);colors.push(tint);}
+const sheerOpacity = i => i>=syrupStart && i<enamelStart ? .49 :
+    ['꽃잎 시어','우유 오팔','연어 시럽'].includes(colorNames[i]) ? .76 : 1;
 const polishFamilies = [[12, 13, 14, 10, 15, 16], [17, 1, 18, 0, 19, 20], [21, 2, 22, 23, 24, 25], [26, 27, 5, 4, 28, 29], [30, 31, 6, 32, 33, 34], [35, 7, 36, 8, 37, 38], [39, 40, 9, 41, 42, 3], [43, 44, 45, 46, 11, 47]];
 const fingers = ['소지', '약지', '중지', '검지', '엄지'];
 // Storage order is little through thumb. Screens follow the drawing from left to right.
@@ -33,7 +101,7 @@ const plateProfiles=handContours.map(points=>{
     }
     return [top,bottom];
 });
-const GW = 56, GH = 96, NN = GW * GH, fields = ['height', 'r', 'g', 'b', 'a', 'fx', 'top'];
+const GW = 56, GH = 96, NN = GW * GH, fields = ['height', 'r', 'g', 'b', 'a', 'fx', 'top', 'reflect', 'materialId'];
 const rgb = colors.map(s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)));
 const gems = Array.from({ length: 12 }, (_, i) => {
     let im = new Image();
@@ -54,6 +122,8 @@ function fresh(_, finger = 2) {
         file: 0,
         push: 0,
         wet: false,
+        thickness: 0,
+        thicknessWet: false,
         finish: '',
         oil: 0,
         effect: '',
@@ -70,7 +140,7 @@ function fresh(_, finger = 2) {
         pull: 0
     };
     for (const k of fields)
-        n[k] = new Float32Array(NN);
+        n[k] = (k==='reflect'||k==='materialId') ? new Uint8Array(NN) : new Float32Array(NN);
     return n;
 }
 function clone(n) {
@@ -79,7 +149,7 @@ function clone(n) {
         c[k] = n[k].slice();
     for (let k of ['items', 'marks', 'dust', 'drops'])
         c[k] = n[k].map(o => ({ ...o }));
-    for (const key of ['old','ext','page','paint','pole'])
+    for (const key of ['old','ext','page','paint','pole','materials'])
         if (n[key]) c[key] = JSON.parse(JSON.stringify(n[key]));
     return c;
 }
@@ -212,10 +282,14 @@ function deposit(n, x, y, tool, ci, coat) {
     let rad=tool==='oil' ? .25 : brushWidth(widthTool)/2*(firstBead?.28:1);
     const vector = tool === 'color' && ['lacquer','glitter'].includes(active?.stroke?.k);
     if (vector) rad *= .84; // 또렷한 붓 자국 안쪽에만 칠해서 네모난 칸이 삐져나오지 않게
+    if (vector) rad = Math.max(rad, .6 / GW); // 12/12 아주 가는 붓도 칸 하나는 칠해진 걸로 쳐요(마름·램프가 그대로 되게)
     const ry = rad / localAspect();
     const full = !vector && rad === .5;
     if(full && Math.abs(x)<.5)x=0;
     let col = rgb[ci], touched = false;
+    const chosenMaterial=active?.stroke?.material;
+    if(chosenMaterial)coat=active.stroke.coats;
+    const maxAlpha = chosenMaterial ? 1-chosenMaterial.sheer*.74 : Math.min(sheerOpacity(ci),[0, .85, .94, 1][coat]);
     const firstRow=Math.max(0,Math.floor((y+.5-ry)*GH)),lastRow=Math.min(GH,Math.ceil((y+.5+ry)*GH));
     for(let i=Math.max(0,Math.floor((x+.5-rad)*GW));i<Math.min(GW,(x+.5+rad)*GW);i++){
         const xx=(i+.5)/GW-.5,edge=edgeAt(xx,n),root=rootEdge(xx,n),dx=Math.abs(xx-x)/rad;
@@ -233,13 +307,14 @@ function deposit(n, x, y, tool, ci, coat) {
             }
             q=Math.min(1,.65+q);
             let k = j * GW + i, d = q * .22;
-            if (tool === 'color' && active?.stroke?.k === 'glitter' && (n.a[k] > .3 || n.pattern || n.stamp)) { touched = true; continue; } // 칠한 위에는 반짝이만 얹어요
+            if (tool === 'color' && active?.stroke?.k === 'glitter' && (n.a[k] > .3 || n.pattern || n.stamp || (active.stroke.pearlDust && !active.stroke.base))) { touched = true; continue; } // 칠한 위에는 반짝이만 얹어요
             touched = true;
             if (tool === 'cotton') {
                 for (const field of fields) n[field][k] = 0;
                 continue;
             }
             if (tool === 'color') {
+                n.materialId[k]=active?.stroke?.materialSlot||0;
                 const a=n.a[k];
                 // 글리터 병도 다른 색 위에 바르면 그 색으로 바뀌어요(반씩 섞이면 회색으로 탁해져요). 같은 색이면 천천히 진해져요
                 const same=Math.abs(n.r[k]-col[0])+Math.abs(n.g[k]-col[1])+Math.abs(n.b[k]-col[2])<36;
@@ -248,14 +323,15 @@ function deposit(n, x, y, tool, ci, coat) {
                 n.r[k] = (n.r[k] * weight + col[0] * mix) / (weight + mix || 1);
                 n.g[k] = (n.g[k] * weight + col[1] * mix) / (weight + mix || 1);
                 n.b[k] = (n.b[k] * weight + col[2] * mix) / (weight + mix || 1);
-                n.a[k] = Math.max(a, Math.min([0, .85, .94, 1][coat], a + add));
+                n.a[k] = Math.max(a, Math.min(maxAlpha, a + add));
             }
+            if(tool==='gloss'||tool==='matte')n.reflect[k]=tool==='gloss'?(paintSettings.reflection||0):0;
             if (tool === 'gloss' || tool === 'matte')
                 n.top[k] += ((tool === 'gloss' ? 1 : -1) - n.top[k]) * Math.min(1, d * 2.8);
             if (['chrome', 'aurora', 'glitter'].includes(tool))
                 n.fx[k] = Math.min(1, n.fx[k] + d);
             else
-                n.height[k] = Math.min(1.8, n.height[k] + d * (.77 + .45 * Math.max(0,yy+.1)));
+                n.height[k] = Math.min(1.8, n.height[k] + d * (chosenMaterial ? .3+1.8*chosenMaterial.height : 1) * (.77 + .45 * Math.max(0,yy+.1)));
         }
     }
     if (!touched) return false;
@@ -402,7 +478,9 @@ function drawEffectVeil(c,n){
     }
     c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(e.cv,-.5,-.5,1,1);c.restore();
 }
-function dirty(n) {
+function dirty(n,lightChanged=true) {
+    if(lightChanged && n.materials)PhotoFinish.invalidate(n);
+    const shine=curedLightCache.get(n);if(shine)shine.dirty=true;
     const veil=veilCache.get(n);if(veil)veil.dirty=true;
     let e = cache.get(n);
     if (e)
@@ -434,7 +512,253 @@ function drawBed(c,n,tone,images){
         c.drawImage(source,...handBox);c.restore();
     }
 }
-function drawLight(c,n,phase,gloss,standalone){
+// 12/12 아스트라: 램프로 굳힌 탑젤 면적에만 창가의 흰 반사가 맺힌다.
+const curedLightCache = new WeakMap();
+let gelFilm;
+function gelFilmTexture(){
+    if(gelFilm)return gelFilm;
+    const tile=surface(192,320),g=tile.getContext('2d');
+    const pixels=g.createImageData(tile.width,tile.height);
+    let seed=5189;
+    for(let y=0;y<tile.height;y++)for(let x=0;x<tile.width;x++){
+        seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+        const grain=seed/4294967296-.5;
+        const cloud=.40*Math.sin(x*.051+y*.023)+.31*Math.sin(x*.031-y*.041)+.29*Math.cos(x*.083+y*.014);
+        const tone=grain*.9+cloud*.55,k=(y*tile.width+x)*4;
+        pixels.data[k]=tone>0?255:96;pixels.data[k+1]=tone>0?249:73;pixels.data[k+2]=tone>0?237:72;
+        pixels.data[k+3]=Math.round(25*Math.abs(tone));
+    }
+    g.putImageData(pixels,0,0);gelFilm=tile;return tile;
+}
+// 12/12 아스트라: 도안 알파의 밝은 윗모서리와 얇은 아랫그림자를 한 번 구워 둔다.
+const decalEdges=new WeakMap();
+function decalEdge(img){
+    let tile=decalEdges.get(img);
+    if(tile)return tile;
+    tile=surface(img.naturalWidth,img.naturalHeight);
+    const g=tile.getContext('2d');
+    const step=Math.max(1,tile.width*.007);
+    const layer=surface(tile.width,tile.height),d=layer.getContext('2d');
+    for(const [offset,color] of [[-step,'#fff9dd75'],[step,'#4d2e2770']]){
+        d.clearRect(0,0,tile.width,tile.height);
+        d.drawImage(img,offset,offset);
+        d.globalCompositeOperation='destination-out';d.drawImage(img,0,0);
+        d.globalCompositeOperation='source-in';d.fillStyle=color;d.fillRect(0,0,tile.width,tile.height);
+        d.globalCompositeOperation='source-over';g.drawImage(layer,0,0);
+    }
+    decalEdges.set(img,tile);return tile;
+}
+function drawCuredLight(c,n,images){
+    if(n.finish!=='gloss')return;
+    let entry=curedLightCache.get(n);
+    if(!entry){entry={dirty:true};curedLightCache.set(n,entry);}
+    const m=c.getTransform(),aspect=Math.hypot(m.a,m.b)/Math.hypot(m.c,m.d);
+    const decals=n.items.filter(it=>partsById.get(it.id)?.flatDecal && images!==printGems);
+    // 이동·크기 변경·이미지 로딩도 필름에 구운 모서리 위치에 반영한다.
+    const key=[reflectionImageVersion,n.wet,aspect.toFixed(4),...decals.map(it=>[it.id,it.x,it.y,it.scale,it.rot,it.widthBased,partImage(it.id)?.naturalWidth].join(','))].join('/');
+    if(entry.dirty||entry.key!==key){
+        entry.dirty=false;entry.key=key;
+        entry.visible=(!n.wet||decals.length>0)&&n.top.some(value=>value>.025);
+        if(entry.visible){
+            const mask=entry.mask ||= surface(GW,GH), mc=mask.getContext('2d');
+            const pixels=entry.pixels ||= mc.createImageData(GW,GH);
+            for(let k=0;k<NN;k++)pixels.data[k*4+3]=255*Math.max(0,n.top[k]);
+            mc.putImageData(pixels,0,0);
+            const tile=entry.tile ||= surface(320,560),g=tile.getContext('2d');
+            g.clearRect(0,0,320,560);g.save();g.setTransform(320,0,0,560,160,280);
+            for(const it of decals){
+                const img=partImage(it.id);
+                if(!img?.naturalWidth)continue;
+                const part=partsById.get(it.id);
+                const unit=it.scale/(it.widthBased?img.width*part.artWidth:Math.max(img.width,img.height));
+                const w=unit*img.width,h=unit*img.height;
+                g.save();g.translate(it.x,it.y);g.scale(1,aspect);g.rotate(it.rot);
+                g.globalCompositeOperation='destination-out';g.drawImage(img,-w/2,-h/2,w,h);
+                g.globalCompositeOperation='source-over';g.drawImage(decalEdge(img),-w/2,-h/2,w,h);
+                g.restore();
+            }
+            if(!n.wet)paintWindowByCoat(g,n,entry);
+            g.restore();g.globalCompositeOperation='destination-in';g.drawImage(mask,0,0,320,560);g.globalCompositeOperation='source-over';
+        }
+    }
+    if(entry.visible)c.drawImage(entry.tile,-.5,-.5,1,1);
+}
+// 12/12 아스트라: 창가 젤은 넓은 창문, 맑은 유리 젤은 좁은 반사를 맺는다.
+// 기존 탑젤과 섞어 발라도 각 붓질이 닿은 셀 안에만 해당 반사가 남는다.
+// 12/12 아스트라: 회색 젤 샘플에서 분리한 빛과 그늘만 손톱 곡면에 맞춘다.
+const reflectionImages=new Map(), reflectionSurfaces=new WeakMap();
+let reflectionImageVersion=0;
+// 12/12 아스트라: 1~5는 저장된 광택, 6~10은 같은 조명에서 그늘과 흐린 반사만 줄인 광택이다.
+const macroLights=['tall_window','satin_day','square_window','opal_day','slim_glass'];
+function reflectionMapKind(coat){
+    if(coat===5)return 2;
+    if(coat===10)return 7;
+    return coat;
+}
+function reflectionSurface(n,kind){
+    let image=reflectionImages.get(kind);
+    if(!image){
+        image=new Image();reflectionImages.set(kind,image);
+        image.onload=()=>{reflectionImageVersion++;materialDirty=true;requestDraw();};
+        const name=macroLights[kind-11] || ['','window','glass','ring','softbox'][kind>5?kind-5:kind];
+        image.src='art/finish/'+name+'.webp';
+    }
+    if(!image.naturalWidth)return null;
+    const path=platePath(n),width=256,height=448;
+    let entry=reflectionSurfaces.get(path);
+    if(!entry){
+        const tile=surface(width,height),c=tile.getContext('2d');
+        c.setTransform(width,0,0,height,width/2,height/2);c.fill(path);
+        const alpha=c.getImageData(0,0,width,height).data,rows=[];
+        for(let y=0;y<height;y++){
+            let left=0,right=width-1,offset=y*width;
+            while(left<width&&alpha[(offset+left)*4+3]===0)left++;
+            while(right>=left&&alpha[(offset+right)*4+3]===0)right--;
+            if(right>=left)rows.push([y,left,right-left+1]);
+        }
+        entry={rows,maps:new Map()};reflectionSurfaces.set(path,entry);
+    }
+    if(!entry.maps.has(kind)){
+        const tile=surface(width,height),c=tile.getContext('2d');
+        for(const [j,[y,left,span]] of entry.rows.entries()){
+            const sy=j*(image.height-1)/Math.max(1,entry.rows.length-1);
+            c.drawImage(image,0,sy,image.width,1,left,y,span,1);
+        }
+        if(kind>5 && kind<=10){
+            const pixels=c.getImageData(0,0,width,height),rgba=pixels.data;
+            for(let i=0;i<rgba.length;i+=4){
+                const alpha=rgba[i+3]/255;
+                // Diffuse grey light and neutral shadows mute the dye. Keep the bright window glints.
+                rgba[i+3]*=rgba[i]<128 ? .52 : .29+.71*alpha;
+            }
+            c.putImageData(pixels,0,0);
+        }
+        entry.maps.set(kind,tile);
+    }
+    return entry.maps.get(kind);
+}
+function studioReflection(g,n,kind){
+    const sample=reflectionSurface(n,reflectionMapKind(kind));
+    // 12/12 아스트라: 확대 조명은 광원 폭과 옆면 그늘을 함께 구운 무채색 맵이다.
+    if(kind>=11 && sample){g.drawImage(sample,-.5,-.5,1,1);return;}
+    const clear=kind>5;
+    if(clear)kind-=5;
+    if(!sample){paintCuredWindow(g,n);return;}
+    if(kind===5){g.fillStyle=clear?'#63020549':'#6400067a';g.fillRect(-.5,-.5,1,1);}
+    g.save();if(clear)g.globalAlpha=.38;
+    const wall=g.createLinearGradient(-.5,-.035,.5,.035);
+    for(const [at,col] of [[0,'#3d28285e'],[.14,'#634c4421'],[.4,'#fff7eb08'],[.72,'#fff5e804'],[1,'#4b373d4d']])wall.addColorStop(at,col);
+    g.fillStyle=wall;g.fillRect(-.5,-.5,1,1);
+    const depth=g.createLinearGradient(0,-.5,0,.5);
+    depth.addColorStop(0,'#fff9ed22');depth.addColorStop(.43,'#fff9ed00');depth.addColorStop(1,'#57413a26');
+    g.fillStyle=depth;g.fillRect(-.5,-.5,1,1);
+    g.restore();
+    g.drawImage(sample,-.5,-.5,1,1);
+    // 12/12 아스트라: 소프트박스의 짧은 창 반사는 윗면에만 얹어 바탕색이 비친다.
+    if(clear && kind===4){
+        g.save();g.translate(-.11+.038*n.finger,-.36+.008*(n.finger%3));
+        g.scale(1,.52);g.rotate(-.24+n.finger*.072);
+        const halo=g.createRadialGradient(0,0,0,0,0,.10);
+        halo.addColorStop(0,'#fffaf04d');halo.addColorStop(1,'#fffaf000');
+        g.fillStyle=halo;g.fillRect(-.105,-.105,.21,.21);
+        const strip=g.createLinearGradient(-.060,-.05,.035,.087);
+        strip.addColorStop(0,'#fffdf56e');strip.addColorStop(.45,'#fffdf5b0');strip.addColorStop(1,'#fffdf514');
+        g.fillStyle=strip;
+        g.fill(new Path2D('M -.047 -.033 Q -.039 -.057 -.012 -.056 Q .016 -.057 .035 -.043 Q .042 -.034 .031 -.017 Q .011 .008 -.020 .020 Q -.053 .028 -.053 .009 Q -.054 -.012 -.047 -.033 Z'));
+        g.restore();
+    }
+    if(kind===2||kind===5){
+        g.save();g.translate((n.finger-2)*.025,-.015);
+        const flash=g.createLinearGradient(0,-.37,.01,-.22);
+        flash.addColorStop(0,'#fffdf50a');flash.addColorStop(.45,'#fffdf5e5');flash.addColorStop(1,'#fffdf527');
+        g.fillStyle=flash;g.fill(new Path2D('M -.048 -.385 Q -.021 -.389 -.018 -.346 L -.031 -.268 Q -.042 -.251 -.055 -.269 Q -.068 -.295 -.048 -.385Z'));
+        const streak=g.createLinearGradient(.3,.01,.20,.39);
+        streak.addColorStop(0,'#fffff20a');streak.addColorStop(.23,'#fffdf2b8');streak.addColorStop(.75,'#fffdf288');streak.addColorStop(1,'#fffdf21c');
+        g.fillStyle=streak;g.fill(new Path2D('M .314 -.018 C .359 .02 .264 .32 .152 .41 Q .142 .414 .147 .394 C .244 .25 .315 .06 .314 -.018Z'));
+        g.restore();
+    }
+    if(kind===3){
+        g.strokeStyle='#fff6e9c2';g.lineWidth=.015;
+        for(const [y,rx,ry] of [[.31,.052,.026],[.35,.031,.019]]){
+            g.beginPath();g.ellipse(.012,y,rx,ry,-.12,0,Math.PI*2);g.stroke();
+        }
+    }
+}
+function paintWindowByCoat(g,n,entry){
+    if(!n.reflect?.some(Boolean)){paintCuredWindow(g,n);return;}
+    const layer=entry.windowLayer ||= surface(320,560),lc=layer.getContext('2d');
+    const mask=entry.windowMask ||= surface(GW,GH),mc=mask.getContext('2d');
+    const pixels=entry.windowPixels ||= mc.createImageData(GW,GH);
+    for(const kind of [...new Set(n.reflect)].sort((a,b)=>a-b)){
+        let used=false;
+        for(let i=0;i<NN;i++){
+            const selected=n.reflect[i]===kind&&n.top[i]>.001;
+            pixels.data[i*4+3]=selected?255:0;
+            if(selected)used=true;
+        }
+        if(!used)continue;
+        mc.putImageData(pixels,0,0);
+        lc.clearRect(0,0,320,560);lc.save();lc.setTransform(320,0,0,560,160,280);
+        if(kind)studioReflection(lc,n,kind);else paintCuredWindow(lc,n);
+        lc.restore();lc.globalCompositeOperation='destination-in';lc.drawImage(mask,0,0,320,560);
+        lc.globalCompositeOperation='source-over';g.drawImage(layer,-.5,-.5,1,1);
+    }
+}
+
+function paintCuredWindow(g,n){
+    const shift=[-.045,-.038,-.024,.004,.045][n.finger]||0;
+    // 12/12 아스트라: 밀크 시럽에만 탑젤 측면의 짙은 반사와 필름 입자를 옅게 얹는다.
+    const milkSyrup=n.paint?.some(s=>s.k==='lacquer' && (s.col===colors[syrupStart] || s.col===colors[syrupStart+1]));
+    g.save();
+    if(milkSyrup)g.globalAlpha=.50;
+    g.save();g.translate(shift,0);
+    const dome=g.createLinearGradient(-.5,0,.5,.04);
+    for(const [at,color] of [[0,'#58454470'],[.09,'#846a6450'],[.22,'#a0837920'],[.43,'#fff9df15'],[.68,'#fff5e505'],[.85,'#79524d19'],[.956,'#fff3ec29'],[1,'#754e4d55']])dome.addColorStop(at,color);
+    g.fillStyle=dome;g.fillRect(-.55,-.5,1.1,1);
+    g.restore();
+    g.save();
+    if(n.color>=creamStart)g.globalAlpha*=.32;
+    g.drawImage(gelFilmTexture(),-.5,-.5,1,1);g.restore();
+    const wall=g.createRadialGradient(0,0,.015,0,0,1);
+    wall.addColorStop(0,'#714e4e48');wall.addColorStop(.5,'#90756926');wall.addColorStop(1,'#aa807100');
+    g.save();g.translate(-.475,.12);g.scale(.20,.66);g.fillStyle=wall;g.fillRect(-1,-1,2,2);g.restore();
+    g.restore();
+    // 12/12 아스트라: 작업대 창의 흐린 반사가 바탕과 전사 위를 한 줄로 지난다.
+    g.save();g.translate(-.14+shift,-.08);g.rotate(.09);g.scale(.105,.36);
+    const soft=g.createRadialGradient(0,0,.08,0,0,1);
+    soft.addColorStop(0,'#fffff852');soft.addColorStop(.54,'#fffdf22c');soft.addColorStop(1,'#fff8e800');
+    g.fillStyle=soft;g.fillRect(-1,-1,2,2);g.restore();
+    // 12/12 아스트라: 둥근 면에 비친 창은 중앙 쪽에서 넓어지고 양끝에서 흐려진다.
+    g.save();g.translate(shift,-.03);
+    const windowBand=new Path2D('M -.25 -.38 C -.36 -.20 -.31 .09 -.18 .29 C -.14 .34 -.13 .29 -.16 .22 C -.25 .01 -.29 -.19 -.21 -.34 Q -.20 -.39 -.25 -.38 Z');
+    const fade=g.createLinearGradient(0,-.38,0,.31);
+    for(const [pos,col] of [[0,'#fffdf200'],[.21,'#fffdf26b'],[.47,'#fffff8aa'],[.66,'#fffff655'],[1,'#fffdf000']])fade.addColorStop(pos,col);
+    g.fillStyle=fade;g.globalAlpha=.26;
+    for(const dx of [-.012,-.004,.004,.012]){
+        g.save();g.translate(dx,0);g.fill(windowBand);g.restore();
+    }
+    g.restore();
+    g.translate(shift,-.016+.008*n.finger);
+    g.save();g.translate(.032*n.finger,-.003*n.finger);
+    g.translate(-.17,-.32);g.scale([1.17,1.11,.96,.83,1.06][n.finger],[.67,.70,.75,.82,.59][n.finger]);g.rotate(.08*n.finger-.14);g.translate(.17,.32);
+    const halo=g.createRadialGradient(-.174,-.324,.002,-.174,-.324,.042);
+    halo.addColorStop(0,'#fffff0a0');halo.addColorStop(1,'#fffbed00');
+    g.fillStyle=halo;g.fillRect(-.22,-.38,.1,.12);
+    g.fillStyle='#fffdf8ed';
+    g.fill(new Path2D('M -.174 -.365 Q -.142 -.39 -.153 -.35 L -.166 -.297 Q -.174 -.265 -.194 -.278 Q -.203 -.293 -.19 -.326 Z'));
+    g.beginPath();g.ellipse(-.19,-.258,.010,.006,-.5,0,7);g.fill();
+    g.fillStyle='#fffdf695';
+    for(const [x,y,r] of [[-.198,-.280,.005],[-.14,-.366,.004],[-.153,-.378,.004],[-.214,-.264,.004]]){g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();}
+    g.restore();
+    g.translate([.010,.035,.010,-.035,-.045][n.finger],[-.015,.02,-.015,.053,-.04][n.finger]);
+    g.transform(1,0,[-.10,-.21,-.09,-.08,-.16][n.finger],1,0,0);
+    const line=new Path2D('M .327 .015 Q .335 -.037 .349 -.048 Q .363 -.049 .351 .008 C .335 .134 .279 .321 .190 .385 Q .166 .401 .182 .365 C .235 .26 .284 .099 .327 .015 Z');
+    const rim=g.createLinearGradient(.24,-.03,.27,.405);
+    rim.addColorStop(0,'#fffff8ec');rim.addColorStop(.25,'#fffdf5a0');rim.addColorStop(.63,'#fffdf599');rim.addColorStop(1,'#fffdf5eb');
+    g.fillStyle=rim;g.globalAlpha=.70;g.fill(line);g.globalAlpha=1;
+    g.beginPath();g.moveTo(.334,.015);g.quadraticCurveTo(.361,-.079,.355,-.009);g.quadraticCurveTo(.344,.043,.329,.052);g.closePath();g.fillStyle='#fffdf8ea';g.fill();
+}
+function drawLight(c,n,phase,gloss,standalone,curedDome){
     if (n.color >= 0) {
         c.globalAlpha = .2;
         c.drawImage(polishMap(n), -.5, -.5, 1, 1);
@@ -442,9 +766,10 @@ function drawLight(c,n,phase,gloss,standalone){
     }
     if(n.color>=0){
         const depth=c.createLinearGradient(0,-.48,0,.5);
-        depth.addColorStop(0,'#fff0ff0a');depth.addColorStop(.5,'#a3175611');depth.addColorStop(1,'#ffebed69');
+        depth.addColorStop(0,'#fff0ff0a');depth.addColorStop(.5,'#a3175611');depth.addColorStop(1,curedDome?'#fffaed21':'#ffebed69');
         c.fillStyle=depth;c.fillRect(-.5,-.56,1,1.06);
     }
+    if(curedDome)return; // 12/12 아스트라: 두꺼운 탑젤에서는 기존 창 반사가 겹치지 않는다.
     let gl = c.createLinearGradient(-.5, -.15, .5, .05);
     gl.addColorStop(0, '#72405528');
     gl.addColorStop(.16, '#ffffff08');
@@ -503,6 +828,64 @@ for(const [kind,tile] of Object.entries(magnetTiles)){
     shine.addColorStop(.5,'#ffead599');shine.addColorStop(.68,'#ffcecf30');shine.addColorStop(1,'#ffe1c300');
     g.fillStyle=shine;g.fillRect(0,0,tile.width,tile.height);
 }
+function drawGelWall(c,n){
+    // 12/14 아스트라: 옆면과 그림자는 칠한 면 바깥에만 그린다.
+    const face=platePath(n), depth=n.thickness/3, tint=colors[n.color]||'#ffd8df';
+    const outside=new Path2D();
+    outside.rect(-.7,-.7,1.4,1.4);outside.addPath(face);
+    c.save();c.clip(outside,'evenodd');c.globalAlpha=Math.min(1,depth*2);
+    c.translate(.009*depth,-.023*depth);
+    c.scale(1+.086*depth,1+.073*depth);
+    c.save();
+    c.translate(.014*depth,.023*depth);
+    c.fillStyle='rgba(112,55,65,'+(.07+.09*depth)+')';
+    c.shadowColor='#71354850';
+    const m=c.getTransform();
+    c.shadowBlur=Math.hypot(m.a,m.b)*.022*depth;
+    c.fill(face);c.restore();
+    const wall=c.createLinearGradient(-.5,0,.5,.04);
+    for(const [x,col] of [[0,'#fff4f04a'],[.12,tint+'89'],[.38,'#fff8f342'],[.69,tint+'71'],[.94,'#e3baca71'],[1,'#fff7f442']])wall.addColorStop(x,col);
+    c.fillStyle=wall;c.fill(face);
+    c.lineWidth=.003*depth;c.strokeStyle='#fff6f040';c.stroke(face);
+    c.clip(face);
+    c.scale(1-.037*depth,1-.031*depth);c.translate(0,.012*depth);
+    const lip=c.createLinearGradient(0,-.53,0,-.17);
+    lip.addColorStop(0,'#fff5ef35');lip.addColorStop(.55,tint+'39');lip.addColorStop(1,tint+'00');
+    c.fillStyle=lip;c.fill(face);
+    c.restore();
+}
+const apexReflection=new Path2D('M -.235 -.29 Q -.254 -.257 -.263 -.194 Q -.268 -.154 -.265 -.132 Q -.253 -.195 -.245 -.222 Q -.229 -.274 -.224 -.284 Q -.222 -.294 -.235 -.29 Z');
+function drawGelArch(c,n,phase){
+    // 12/14 아스트라: 아치에는 가는 창빛 한 줄과 작은 반사점만 맺힌다.
+    const depth=n.thickness/3;
+    c.save();c.clip(platePath(n));c.translate(phase*.018*depth,0);
+    c.translate(-.25,-.21);c.scale(.85+.15*depth,.56+.44*depth);c.translate(.25,.21);
+    c.globalAlpha*=(n.finish==='matte'?.32:1)*(n.thicknessWet?.90:1)*Math.sqrt(depth)*.46;
+    const strip=c.createLinearGradient(0,-.294,0,-.132);
+    strip.addColorStop(0,'#fff9');strip.addColorStop(.28,'#fff');strip.addColorStop(.62,'#fffb');strip.addColorStop(1,'#fff0');
+    c.fillStyle=strip;c.fill(apexReflection);
+    c.fillStyle='#fffa';c.beginPath();c.ellipse(-.213,-.274,.005,.013,.33,0,Math.PI*2);c.fill();
+    c.restore();
+}
+let resinSample;
+function refractGelRim(c,n,wetTile){
+    // 12/14 아스트라: 실제 글리터와 장식의 가장자리가 투명 단면에 굴절된다.
+    const depth=n.thickness/3,face=platePath(n),m=c.getTransform();
+    const tile=resinSample ||= surface(256,448),g=tile.getContext('2d');
+    g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,tile.width,tile.height);
+    g.save();g.setTransform(tile.width,0,0,tile.height,tile.width/2,tile.height/2);
+    g.clip(face);
+    if(wetTile)g.drawImage(wetTile,-.5,-.5,1,1);
+    const inv=m.inverse();g.transform(inv.a,inv.b,inv.c,inv.d,inv.e,inv.f);
+    const rx=(Math.abs(m.a)+Math.abs(m.c))*.52,ry=(Math.abs(m.b)+Math.abs(m.d))*.52;
+    const x=Math.floor(m.e-rx),y=Math.floor(m.f-ry),w=Math.ceil(2*rx)+2,h=Math.ceil(2*ry)+2;
+    g.drawImage(c.canvas,x,y,w,h,x,y,w,h);g.restore();
+    const band=new Path2D();
+    band.addPath(face,new DOMMatrix().translate(.009*depth,-.023*depth).scale(1+.086*depth,1+.073*depth));
+    band.addPath(face,new DOMMatrix().scale(1-.062*depth,1-.048*depth));
+    c.save();c.clip(band,'evenodd');c.globalAlpha=.24*depth;
+    c.drawImage(tile,-.5-.055*depth,-.5-.074*depth,1+.11*depth,1+.112*depth);c.restore();
+}
 let mixingTile,wetDisplay,wetPath,wetQuality=1,wetSlow=0;
 function displayWetTile(n,target){
     if(!wetDisplay){
@@ -523,6 +906,61 @@ function displayWetTile(n,target){
         (m.e-(m.a+m.c)/2)/ratio,(m.f-(m.b+m.d)/2)/ratio].join(',')+')';
     wetDisplay.hidden=false;
 }
+function drawNailPart(c,n,it,images,widthToHeight,animate,clip=true){
+    if(animate && active?.grab && partTrash.lifted===it)return;
+    c.save();
+    const catalog=typeof it.id==='string';
+    const part=catalog?partsById.get(it.id):null;
+    // 12/14 아스트라: 놓은 크기와 중심을 유지하고 손톱 밖만 자른다.
+    if(clip)c.clip(platePath(n));
+    c.translate(it.x, it.y);
+    { const m=c.getTransform(); c.scale(1, Math.hypot(m.a,m.b)/(Math.hypot(m.c,m.d)||1)||widthToHeight); } // 손톱 확대가 가로세로 다르게 늘어나도 파츠는 동그란 그대로
+    c.rotate(it.rot);
+    if(animate&&partArrivals.has(it)){
+        const u=Math.min(1,(performance.now()-partArrivals.get(it))/230);
+        if(u<1){
+            const squash=Math.sin(Math.PI*u)*.09;
+            c.translate(0,-it.scale*.18*(1-u)**3);c.scale(1+squash,1-squash);
+            materialDirty=true;scheduleFrame();
+        }else partArrivals.delete(it);
+    }
+    let s = it.scale;
+    const img=catalog?(images===printGems?null:partImage(it.id)):images[it.kind==='gem'?it.id:stickerIds[it.id]];
+    if(it.stone){drawStone(c,it,s,img);}else if(img?.naturalWidth){
+        if((catalog||it.kind==='gem')&&!part?.flatDecal){
+            c.shadowColor = '#6b3a5377';
+            let depth = it.depth || 0;
+            c.shadowBlur = 2.4 - depth * 1.6;
+            c.shadowOffsetY = 2 - depth * 1.6;
+            if(part?.coatableGel || part?.sculpted || it.gelSet!==undefined){
+                const m=c.getTransform(),px=s*Math.hypot(m.a,m.b);
+                c.shadowBlur=px*.041;c.shadowOffsetY=px*.029;c.shadowOffsetX=px*.009;
+                c.shadowColor=it.gelSet===false?'#62423d40':'#49383965';
+                if(it.gelSet===true){
+                    const lift=part?.edgeFit ? .009 : .024;
+                    c.shadowOffsetY=px*lift;c.shadowBlur=px*(lift+.007);
+                }
+            }
+            c.scale(1 - .045 * depth, 1 - .045 * depth);
+        }
+        const scale=s/(it.widthBased?img.naturalWidth*(part?.artWidth||1):Math.max(img.naturalWidth,img.naturalHeight));
+        const width=img.naturalWidth*scale,height=img.naturalHeight*scale;
+        if(it.material){
+            const px=s*Math.hypot(c.getTransform().a,c.getTransform().b);
+            c.shadowColor='rgba(61,34,40,'+(.08+.28*it.material.height)+')';
+            c.shadowOffsetY=px*(.003+.057*it.material.height);c.shadowBlur=px*(.008+.045*it.material.height);
+        }
+        c.drawImage(it.material?PhotoFinish.partImage(img,it.material):img,-width/2,-height/2,width,height);
+        if(!it.material&&catalog&&!part?.paintedDetail){c.shadowColor='transparent';c.fillStyle='#fff6';c.beginPath();c.ellipse(-width*.13,-height*.17,width*.052,height*.019,-.55,0,7);c.fill();}
+    }
+    c.restore();
+}
+// 12/12 아스트라: 납작한 수채 전사 위로 탑젤의 반사가 이어진다.
+const underTopCoat=it=>{
+    const part=partsById.get(it.id);
+    return part?.flatDecal||(part?.coatableGel && it.gelSet===undefined);
+};
+
 function renderNail(c, n, p, phase = 0, standalone = false, images = gems, liveCache=false,tone=look.hand,exportPlate=false) {
     const plate=plateFor(n,p), [cx,cy,w,h,ang]=plate;
     c.save();
@@ -530,6 +968,7 @@ function renderNail(c, n, p, phase = 0, standalone = false, images = gems, liveC
     c.rotate(ang);
     c.scale(w, h);
     c.globalAlpha = 1;
+    if(n.thickness)drawGelWall(c,n);
     // Flatten the translucent materials before blending their antialiased edge onto a photo.
     // Raised parts and cuticle oil are drawn separately in the original coordinate system.
     const photo=exportPlate?c:null;
@@ -575,7 +1014,8 @@ function renderNail(c, n, p, phase = 0, standalone = false, images = gems, liveC
     }});
     const groups=new Map();
     for(const m of n.marks){if(!groups.has(m.at))groups.set(m.at,[]);groups.get(m.at).push(m);}
-    for(const [at,list] of groups)pieces.push({at,z:3,draw(){
+    for(const [at,list] of groups)pieces.push({at,z:3,draw(target=c){
+      const c=target;
       for (let m of list) {
         if(m.swab){c.save();clipSwab(c,m);}
         c.strokeStyle = c.fillStyle = m.color;
@@ -594,27 +1034,32 @@ function renderNail(c, n, p, phase = 0, standalone = false, images = gems, liveC
         if(m.swab)c.restore();
       }
     }});
-    drawLayers(c,n,phase,pieces);
+    drawLayers(c,n,phase,pieces,w/h);
     if(['aurora','chrome','pearl'].includes(n.effect)&&(n.paint?.length||pieces.length))drawEffectVeil(c,n); // 칠 위에 바른 마감도 보이게
     if(standalone||exportPlate)movingGlitter(c,n,phase);
     if(!standalone && typeof active!=='undefined' && n===set[index] && active?.ink && active.roll){
         c.save();c.beginPath();c.rect(active.reverse?.5-active.roll:-.5,-.5,active.roll,1);c.clip();
         drawStamp(c,active.ink,false);c.restore();
     }
+    for(const it of n.items)if(underTopCoat(it))drawNailPart(c,n,it,images,w/h,!standalone&&!exportPlate);
     MicroParts.draw(c,n,h/w,exportPlate||standalone);
     const top=n.top[Math.floor(GH*.37)*GW+Math.floor(GW*.63)];
     const gloss=Math.max(.16,.82+top*(top<0?.72:.34));
     const lacquer=n.color>=0||n.finish||n.wet||standalone;
+    const curedDome=!n.wet && n.finish==='gloss' && top>.5;
     function reflections(g){
-        if(n.tip?.surface!==0&&(n.tip||n.pattern))curvedGloss(g,n);
-        if(lacquer)drawLight(g,n,liveCache?0:phase,gloss,standalone);
+        if(!curedDome&&n.tip?.surface!==0&&(n.tip||n.pattern))curvedGloss(g,n);
+        if(lacquer)drawLight(g,n,liveCache?0:phase,gloss,standalone,curedDome);
     }
-    if(lacquer||n.tip||n.pattern){
-        if(liveCache){
-            const key=[n.tip?.shape,n.tip?.length,n.tip?.surface,n.ext?.stage,n.ext?.length,n.finger,!!n.pattern,n.color>=0,n.finish,n.wet,Math.round(gloss*24),n.wear.join(',')].join('/');
-            drawMaterialLayer(c,desk?'wetLight':'light',key,polishMap(n),reflections);
-        }else reflections(c);
-    }
+    PhotoFinish.lights(c,n,layer=>{
+        if(lacquer||n.tip||n.pattern){
+            if(liveCache){
+                const key=[n.tip?.shape,n.tip?.length,n.tip?.surface,n.ext?.stage,n.ext?.length,n.finger,!!n.pattern,n.color>=0,n.finish,n.wet,curedDome,Math.round(gloss*24),n.wear.join(',')].join('/');
+                drawMaterialLayer(layer,desk?'wetLight':'light',key,polishMap(n),reflections);
+            }else reflections(layer);
+        }
+        drawCuredLight(layer,n,images);
+    });
     if(n.tip)relief(c,n.tip,phase);
     if (n.effect === 'glitter') {
         // 11/25: 칠한 색 위에서도 또렷하게(작은 조각 + 군데군데 반짝 별)
@@ -690,42 +1135,21 @@ function renderNail(c, n, p, phase = 0, standalone = false, images = gems, liveC
         c.stroke();c.restore();
     }
 
-    for (let it of n.items) {
-        c.save();
-        if(it.kind==='sticker'){outline(c,n);c.clip();}
-        else {
-            // Keep a small bevel beyond the plate, proportional to the part's depth.
-            const lip=Math.min(.013,it.scale*.035)*(1-(it.depth||0)*.65);
-            c.beginPath();tracePlate(c,n,1.12+2*lip,.06+lip*w/h);c.clip(); // 살짝 넘친 장식이 칼로 자른 듯 잘리지 않게
-        }
-        c.translate(it.x, it.y);
-        { const m=c.getTransform(); c.scale(1, Math.hypot(m.a,m.b)/(Math.hypot(m.c,m.d)||1)||w/h); } // 손톱 확대가 가로세로 다르게 늘어나도 파츠는 동그란 그대로
-        c.rotate(it.rot);
-        if(!standalone&&!exportPlate&&partArrivals.has(it)){
-            const u=Math.min(1,(performance.now()-partArrivals.get(it))/230);
-            if(u<1){
-                const squash=Math.sin(Math.PI*u)*.09;
-                c.translate(0,-it.scale*.18*(1-u)**3);c.scale(1+squash,1-squash);
-                materialDirty=true;scheduleFrame();
-            }else partArrivals.delete(it);
-        }
-        let s = it.scale;
-        const catalog=typeof it.id==='string';
-        const img=catalog?(images===printGems?null:partImage(it.id)):images[it.kind==='gem'?it.id:stickerIds[it.id]];
-        if(it.stone){drawStone(c,it,s,img,phase);}else if(img?.naturalWidth){
-            if(catalog||it.kind==='gem'){
-                c.shadowColor = '#6b3a5377';
-                let depth = it.depth || 0;
-                c.shadowBlur = 2.4 - depth * 1.6;
-                c.shadowOffsetY = 2 - depth * 1.6;
-                c.scale(1 - .045 * depth, 1 - .045 * depth);
-            }
-            const scale=s/(it.widthBased?img.naturalWidth*(partsById.get(it.id)?.artWidth||1):Math.max(img.naturalWidth,img.naturalHeight));
-            const width=img.naturalWidth*scale,height=img.naturalHeight*scale;
-            c.drawImage(img,-width/2,-height/2,width,height);
-            if(catalog){c.shadowColor='transparent';c.fillStyle='#fff6';c.beginPath();c.ellipse(-width*.13,-height*.17,width*.052,height*.019,-.55,0,7);c.fill();}
-        }
-        c.restore();
+    for(const it of n.items)if(!underTopCoat(it))drawNailPart(c,n,it,images,w/h,!standalone&&!exportPlate);
+    if(n.thickness){
+        refractGelRim(c,n,desk?mixingTile:null);
+        drawGelArch(c,n,phase);
+    }
+    const lifted=!standalone&&!exportPlate&&removedParts.get(n);
+    if(lifted){
+        const progress=(performance.now()-lifted.start)/210;
+        if(progress<1){
+            c.save();c.translate(0,-.064*progress);c.globalAlpha=(1-progress)**1.5;
+            if(lifted.micro)MicroParts.stamp(c,lifted.micro,h/w);
+            else drawNailPart(c,n,lifted.item,images,w/h,false);
+            c.restore();
+            materialDirty=true;scheduleFrame();
+        }else removedParts.delete(n);
     }
     c.restore();
 }

@@ -54,7 +54,7 @@ NailStrings["fil"] = [
   "Kanela|Sitrino|Pilak|Pilak na kadena|Pilak na kadenang sapad|Bituing apat ang dulo|Sanggol|Tabas Asscher|Sorbetes|Aqua|Butil|Alpaka",
   "Ambar|Nautilus|Tupa|Yelo|Esmeralda|Tabas esmeralda|Mapusyaw na berde|Mapusyaw na rosas|Tropikal na isda|Kahel|Pato|Opalo",
   "Puting opalo|Waffle|Malaki|Korona|Gatas|Nakakulot|Mamahaling bato|Bilog|Bilog na gintong enggaste|Salamin|Butil na salamin|Pilak na butil",
-  "Tatlong pilak na butil|Liryo ng lambak|Malapilak|Daang Gatas|Sirena|Nakar|Iba-iba ang kinang|Plum|Suha|Amatista|Peony|Maliit",
+  "Tatlong pilak na butil|Liryo ng lambak|Malapilak|Daang Gatas|Palikpik ng buntot|Nakar|Iba-iba ang kinang|Plum|Suha|Amatista|Peony|Maliit",
   "May tuldok|May batik|Itim na azabache|Batong jelly|Jelly bean|Piraso|Inaantok|Kahel|Baston|Azalea|Malaperlas|Butil na perlas",
   "Berdeng ubas|Bulaklak ng seresa|Rosas na seresa|Berde|Tsokolate|Piraso ng tsokolate|Cheesecake|Karnelyano|Saranggola|Capybara|Kendi|Cupcake",
   "Tabas|Keyk|Elepante|Korales|Cosmos|Koala|Unan|Biskwit|Kubo|May bitak|Crêpe|Kristal",
@@ -62,6 +62,6 @@ NailStrings["fil"] = [
   "Malinaw na hiyas|Tabas tatsulok|Asul-berde|Asul|Asul|Parfait|Pastel|Pinya|Oktagono|Bituing walong dulo|Lila|Peridot",
   "Penguin|Nakabalot|Pudin|Asul|Lobo|Tabas prinsesa|Peach|Asul-langit|Asul-langit|Asul-langit na hiyas|Asul-langit na nakar|Puti",
   "Howlite|Gintong enggasteng puso|Singsing na puso|Matingkad na rosas|Kabayo-dagat|Dikya|Hamster|Hiyas na ambar|Halo-halong butil|Puti|Itim na diamante|Isdang payaso",
-  "Makapal|Karaniwan|Manipis|Larawan ng pinalamutiang kamay|Sanga ng bulaklak ng seresa|Biskwit na may palamang krema|Sand dollar|Tatlong perlas|Tatlong kremang perlas|Tatlong perlas na pastel|Malambot na sorbetes|Buntot ng sirena",
+  "Makapal|Karaniwan|Manipis|Larawan ng pinalamutiang kamay|Sanga ng bulaklak ng seresa|Biskwit na may palamang krema|Sand dollar|Tatlong perlas|Tatlong kremang perlas|Tatlong perlas na pastel|Malambot na sorbetes|Buntot ng isda",
   "Salaming-dagat|UFO|Kuko ng hinlalaki|Kuko ng hintuturo|Kuko ng hinlalato|Kuko ng palasingsingan|Kuko ng hinliliit|Disenyong {0}|Magnet na {0}|Panghasa ng kuko na {0}|Lalagyan ng palamuti"
 ].join('|');

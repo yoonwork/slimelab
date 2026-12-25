@@ -15,6 +15,7 @@ const strings = {
   "route": "Reitti",
   "sent": "Lähetetty {n} / {total}",
   "resume": "Jatka",
+  "adReward": "Katso mainos · {reward}",
   "retry": "Uudestaan",
   "map": "Reittikartta",
   "album": "Korttialbumi",

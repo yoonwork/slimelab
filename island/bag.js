@@ -49,10 +49,11 @@
   const owned = (id) => id === 'bag' ? cap() >= MAX : !!st.tool[id];
   function buy(id) { // 물건 먼저 적고 젤리를 빼요. 실패하면 둘 다 되돌려요
     st = load();
-    const v = parse(TRIAL), p = price(id); if (!p || SlimeIsland.level()<TOOLS.find(t=>t[0]===id)[3] || owned(id) || !v || !Number.isSafeInteger(v.jelly) || v.jelly < p) return false;
-    const before = localStorage.getItem(KEY), back = snap(); if (id === 'bag') st.big++; else { st.tool[id] = 1; if (id.startsWith('rod') && id > st.rod) st.rod = id; if (HOLD.has(id) && !st.hold) st.hold = id; /* 12/10 검토: 방금 산 도구는 손에(아무것도 안 들고 있을 때) */ }
-    try { localStorage.setItem(KEY, JSON.stringify(st)); localStorage.setItem(TRIAL, JSON.stringify(Object.assign({}, v, { jelly: v.jelly - p, revision: Math.max(Date.now(), (Number(v.revision) || 0) + 1) }))); return true; }
-    catch (e) { st = JSON.parse(back); try { before === null ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, before); } catch (e2) {} return false; }
+    const p = price(id); if (!p || SlimeIsland.level()<TOOLS.find(t=>t[0]===id)[3] || owned(id)) return false;
+    if (id === 'bag') st.big++; else { st.tool[id] = 1; if (id.startsWith('rod') && id > st.rod) st.rod = id; if (HOLD.has(id) && !st.hold) st.hold = id; /* 12/10 검토: 방금 산 도구는 손에(아무것도 안 들고 있을 때) */ }
+    if (IslandLife.changeJelly(-p, {record: [KEY, st]})) return true;
+    st = load();
+    return false;
   }
   window.SlimeBag = {
     TOOLS, owned, buy, slots, cap, room, full, get rod() { return st.rod; }, get wood() { return st.wood; }, has: (id) => !!st.tool[id],

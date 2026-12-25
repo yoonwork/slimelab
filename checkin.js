@@ -17,14 +17,14 @@
  .checkin-card{grid-template-columns:minmax(0,1fr)!important;min-width:0!important;max-width:calc(100vw - 20px)!important}.checkin-stamps{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;margin:6px 16px 4px!important}
  .checkin-stamps i{position:relative;aspect-ratio:1;border:2px dashed #f1b6d8!important;border-radius:12px!important;background:#fff!important}
  .checkin-stamps i u{position:absolute;left:5px;top:3px;text-decoration:none;font-size:10px;color:#d99cc0}
- .checkin-stamps i img{width:62%;image-rendering:pixelated}
+ .checkin-stamps i img{width:62%;image-rendering:pixelated}.checkin-stamps i img.hrt{image-rendering:auto}
  .checkin-stamps i.on{border:2px solid #e0336f!important;background:#ffe9f2!important}
  .checkin-stamps i.big{grid-column:span 2;aspect-ratio:auto;flex-direction:column;border:2px solid #ed328f!important;background:#fff0f7!important}
  .checkin-stamps i.big img{width:40px}.checkin-stamps i.big img.gift{width:44px}.checkin-stamps i.big s{text-decoration:none;font-size:14px;font-weight:900;color:#ed328f}
  .checkin-stamps i.new img{animation:ckStamp .5s cubic-bezier(.2,1.6,.4,1)}
  @keyframes ckStamp{0%{transform:scale(2.4) rotate(-18deg);opacity:0}60%{opacity:1}100%{transform:none}}
  .checkin-today{margin-top:10px!important;position:relative}.checkin-today .ck-go{margin-left:auto;flex:none;font-size:12px;font-weight:900;color:#fff;background:#ed328f;padding:5px 8px}
- .checkin-ok{margin:12px 16px 16px!important}.checkin-hint{margin:10px 16px 14px!important}
+ .checkin-ok{margin:12px 16px 16px!important}.checkin-x2{margin-bottom:0!important;display:flex!important;align-items:center;justify-content:center;gap:6px}.checkin-x2 img{width:22px;height:22px;object-fit:contain}html:not(.skin98):not(.skinaqua) .checkin-x2{background:#fff!important;color:#ed328f!important;border:2px solid #f39cc6!important;box-shadow:0 3px 0 #f6c7dc!important;text-shadow:none!important}html.skin98 .checkin-x2{font-weight:400}html.skinaqua .checkin-x2{background:linear-gradient(180deg,#fff,#eef8ff)!important}.checkin-hint{margin:10px 16px 14px!important}
  html.skin98 .checkin-sheet .checkin-card{border:0!important;background:#c0c0c0!important;box-shadow:inset -2px -2px #000,inset 2px 2px #fff,inset -4px -4px #808080,inset 4px 4px #dfdfdf,4px 4px 0 rgba(0,0,0,.35)!important;padding:4px!important}
  html.skin98 .ck-bar{background:linear-gradient(90deg,#000080,#1084d0);border:0;margin-bottom:10px}
  html.skin98 .ck-bar .premium-title{text-shadow:none!important;font-family:inherit}
@@ -69,7 +69,6 @@
  const KEY='slime-checkin',DAYS=7;
  // 11/22 사용자 '출석에 광고말고 젤리주고': 7일째 '광고 없는 하루' 대신 날마다 젤리(숫자는 임시, 사용자가 정하면 바꾸기)
  const JELLY=[2,2,2,2,2,2,10];
- const giveJelly=n=>{try{if(window.SlimeJelly&&SlimeJelly.add)SlimeJelly.add(n);else if(window.slimeAdPass)slimeAdPass.add(n)}catch(e){}};
  const day=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
  const today=()=>day(Date.now()),yesterday=()=>{const n=new Date();return day(new Date(n.getFullYear(),n.getMonth(),n.getDate()-1))}; // 앱을 켜 둔 채 자정이 지나도 그날 날짜로(서머타임 날도 정확히)
  let rec={};try{rec=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}
@@ -81,37 +80,53 @@
   const names=rec.gift==='*'?lockedPacks().map(p=>p.name):[rec.gift].filter(Boolean);
   names.forEach(n=>P().unlock('pack:'+n));
  }
- function stamp(){
-  if(rec.date===today())return false; // 11/15: 광고 없는 버전도 도장은 찍어요(예전엔 꺼져 있어서 출석 아이콘을 눌러도 안 떴어요)
-  const streak=((rec.streak||0)%DAYS)+1; // 빠진 날이 있어도 이어서 찍어요. 7개를 채우면 다음 날 새 판 1개부터
-  rec={date:today(),streak,gift:'',n:rec.n||0,free:false,j:JELLY[streak-1]||0};
-  try{localStorage.setItem(KEY,JSON.stringify(rec))}catch(e){}
-  if(rec.j)giveJelly(rec.j); // 도장을 찍은 날 바로 젤리를 넣어 줘요(하루 한 번)
-  return true;
+ async function stamp(){
+   const date = today();
+   const next = await IslandLife.claimJelly(KEY, record => {
+     if (record.date === date) return;
+     const previous = Number.isSafeInteger(record.streak) && record.streak >= 0 ? record.streak : 0;
+     const streak = (previous % DAYS) + 1;
+     record.previousDouble = record.date && record.j && !record.x2 ? {date:record.date, j:record.j} : null;
+     Object.assign(record, {date, streak, gift:'', n:record.n || 0, free:false, j:JELLY[streak-1], x2:false});
+     return record.j;
+   });
+   if (next) rec = next;
+   else try { rec = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch {}
+   return !!next;
  }
  function show(automatic=false){
   const premium=!!P()?.active,T=s=>window.I18N?.t?window.I18N.t(s):s;
   const d=document.createElement('div');d.className='premium-sheet checkin-sheet';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
   if(automatic)d.dataset.homeNotice='checkin';
   try{window.SlimeHomeNotices?.mark?.('checkin')}catch(e){} /* 12/10 손님: 출석 창이 뜬 실행에는 '해 보기' 창을 건너뛰어요(home-promo.js) */
-  const stamps=Array.from({length:DAYS},(_,i)=>`<i class="${i<rec.streak?'on':''}${i===DAYS-1?' big':''}${i===rec.streak-1?' new':''}"><u>${i+1}</u>${i<rec.streak?'<img src="img/emo/'+(i===DAYS-1?'crown':'heart')+'.png" alt="">':i===DAYS-1?'<img class="gift" src="img/research/jelly.webp" alt=""><s>+'+JELLY[DAYS-1]+'</s>':''}</i>`).join(''); // 11/15 하트 도장, 11/22 7번째 선물 = 젤리
+  const stamps=Array.from({length:DAYS},(_,i)=>`<i class="${i<rec.streak?'on':''}${i===DAYS-1?' big':''}${i===rec.streak-1?' new':''}"><u>${i+1}</u>${i<rec.streak?(i===DAYS-1?'<img src="img/emo/crown.png" alt="">':'<img class="hrt" src="img/emo/heart-big.png" alt="">'):i===DAYS-1?'<img class="gift" src="img/research/pix/ui/icon-jelly.webp" alt=""><s>+'+JELLY[DAYS-1]+'</s>':''}</i>`).join(''); // 11/15 하트 도장, 11/22 7번째 선물 = 젤리
   const left=DAYS-rec.streak;
   const giftLine=rec.j?T('젤리 {n}개를 받았어요!').replace('{n}',rec.j):T('도장 쾅!');
   const sub=left>0?T('{n}개 더 모으면 젤리 {m}개').replace('{n}',left).replace('{m}',JELLY[DAYS-1]):'';
   let td=null;try{td=window.SlimeToday?.item||null}catch(e){}
-  d.innerHTML=`<div class="premium-card checkin-card"><div class="ck-bar"><span class="ck-dots"><i></i><i></i><i></i></span><h2 class="premium-title"></h2><button type="button" class="ck-x" aria-label="닫기">×</button></div><p class="checkin-day"></p><div class="checkin-stamps">${stamps}</div><p class="checkin-gift"></p><p class="checkin-sub"></p>${td?'<button type="button" class="checkin-today"><img alt=""><span><small></small><b></b><em></em></span></button>':''}<button type="button" class="premium-buy checkin-ok"></button><p class="checkin-hint"></p></div>`;
+  d.innerHTML=`<div class="premium-card checkin-card"><div class="ck-bar"><span class="ck-dots"><i></i><i></i><i></i></span><h2 class="premium-title"></h2><button type="button" class="ck-x" aria-label="닫기">×</button></div><p class="checkin-day"></p><div class="checkin-stamps">${stamps}</div><p class="checkin-gift"></p><p class="checkin-sub"></p>${td?'<button type="button" class="checkin-today"><img alt=""><span><small></small><b></b><em></em></span></button>':''}<button type="button" class="premium-buy checkin-ok checkin-x2" hidden></button><button type="button" class="premium-buy checkin-ok"></button><p class="checkin-hint"></p></div>`;
   d.querySelector('.premium-title').textContent=T('출석 체크');
   {const K='도장 {n}개',K1=K+':one',t1=T(K1);d.querySelector('.checkin-day').textContent=(rec.streak===1&&t1!==K1?t1:T(K)).replace('{n}',rec.streak);} /* 1 stamp / 2 stamps: 단수꼴이 다른 언어는 ':one' 항목 */
   d.querySelector('.checkin-gift').textContent=giftLine;
   d.querySelector('.checkin-sub').textContent=sub;
-  d.querySelector('.checkin-ok').textContent=T('확인');
+  d.querySelector('.checkin-ok:not(.checkin-x2)').textContent=T('확인');
+  /* 12/13 1.3.9 사용자 '강제 광고보다 스스로 고르는 보상형': 오늘 받은 젤리를 광고 한 번 보고 한 번 더(하루 한 번, 프리미엄·광고 없는 곳은 안 보여요) */
+  {const x=d.querySelector('.checkin-x2');let can=false;try{can=!premium&&rec.j>0&&!rec.x2&&rec.date===today()&&!!window.slimeGiftAd&&!!window.slimeAdsAvailable?.()}catch(e){}
+   if(can){const rewardDate=rec.date, amount=rec.j; x.hidden=false;x.innerHTML='<img src="img/research/pix/ui/icon-jelly.webp" alt=""><span></span>';x.querySelector('span').textContent=T('광고 보고 젤리 2배');x.addEventListener('click',async e=>{e.stopPropagation();if(x.disabled || rewardDate!==today())return;x.disabled=true;let r='none';try{r=await window.slimeGiftAd(true)}catch(err){}
+    const next = r === 'open' && await IslandLife.claimJelly(KEY, record => {
+      if (record.date === rewardDate && !record.x2 && record.j === amount) record.x2 = true;
+      else if (record.previousDouble?.date === rewardDate && record.previousDouble.j === amount) record.previousDouble = null;
+      else return;
+      return amount;
+    });
+    if(next){rec=next;d.querySelector('.checkin-gift').textContent=T('젤리 {n}개를 받았어요!').replace('{n}',amount*2);x.remove()}else x.disabled=false})}}
   d.querySelector('.checkin-hint').remove(); // 앱에 설명 글 넣지 않기
   d.querySelector('.ck-x').addEventListener('click',()=>close());
   /* 12/07 닫기 ×가 26×24로 작아요 → 제목 줄 오른쪽 끝 56px 어디를 눌러도 닫혀요(모양은 그대로) */{const bar=d.querySelector('.ck-bar');if(bar)bar.addEventListener('click',e=>{if(e.target.closest('.ck-x'))return;const r=bar.getBoundingClientRect();if(e.clientX>r.right-56)close()})}
   const close=()=>{d.remove();document.removeEventListener('keydown',esc)},esc=e=>{if(e.key==='Escape')close()};
   if(td){const b=d.querySelector('.checkin-today');b.querySelector('img').src='img/thumb/'+td.img+'.jpg?v=1115';b.querySelector('small').textContent=T('오늘의 장난감');b.querySelector('b').textContent=T(td.name);b.querySelector('em').textContent=premium?T('놀러 가기'):T('오늘 하루 광고 없이 열려요');b.insertAdjacentHTML('beforeend','<strong class="ck-go"></strong>');b.querySelector('.ck-go').textContent=T('놀러 가기')+' ›';b.addEventListener('click',e=>{e.stopPropagation();close();setTimeout(()=>{try{window.SlimeToday.open()}catch(err){}},60)});} // 매일 선물: 오늘의 장난감으로 바로 가기
-  d.addEventListener('click',e=>{if(e.target===d||e.target.closest('.checkin-ok'))close()});document.addEventListener('keydown',esc);
-  document.body.append(d);d.querySelector('.checkin-ok').focus();
+  d.addEventListener('click',e=>{if(e.target===d||(e.target.closest('.checkin-ok')&&!e.target.closest('.checkin-x2')))close()});document.addEventListener('keydown',esc);
+  document.body.append(d);d.querySelector('.checkin-ok:not(.checkin-x2)').focus();
   try{window.Capacitor?.Plugins?.Haptics?.impact?.({style:'LIGHT'})}catch(e){}
  }
  // START를 누른 뒤 오늘 도장이 없으면 찍어요. 앱을 끄지 않고 다음 날 돌아오는 날이 더 많아서, 화면이 다시 보일 때와 켜 둔 채 자정이 지날 때도 봐요
@@ -127,9 +142,9 @@
   if(covered()){setTimeout(showSoon,1500);return}
   waiting=false;show();
  }
- function maybe(){if(!started)return;clearTimeout(dayT);const n=new Date();dayT=setTimeout(maybe,new Date(n.getFullYear(),n.getMonth(),n.getDate()+1,0,0,2)-n);if(!document.hidden&&stamp()&&!waiting){waiting=true;setTimeout(showSoon,500)}}
+ async function maybe(){if(!started)return;clearTimeout(dayT);const n=new Date();dayT=setTimeout(maybe,new Date(n.getFullYear(),n.getMonth(),n.getDate()+1,0,0,2)-n);if(!document.hidden&&await stamp()&&!waiting){waiting=true;setTimeout(showSoon,500)}}
  document.addEventListener('click',e=>{if(e.target.closest?.('.native-start-button')){started=true;setTimeout(maybe,300)}},true);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)maybe()});
  window.addEventListener('load',apply);
- window.SlimeCheckin={show:()=>{if(window.SlimeHomeNotices.active&&waiting){window.SlimeHomeNotices.cancel('checkin');waiting=false}if(rec.date!==today())stamp();if(!document.querySelector('.checkin-sheet'))show()},get streak(){return rec.streak||0}};
+ window.SlimeCheckin={show:async()=>{if(window.SlimeHomeNotices.active&&waiting){window.SlimeHomeNotices.cancel('checkin');waiting=false}if(rec.date!==today()){await stamp();if(rec.date!==today())return;}if(!document.querySelector('.checkin-sheet'))show()},get streak(){return rec.streak||0}};
 })();

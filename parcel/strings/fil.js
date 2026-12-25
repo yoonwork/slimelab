@@ -15,6 +15,7 @@ const strings = {
   "route": "Ruta",
   "sent": "Naipadala {n} / {total}",
   "resume": "Ituloy",
+  "adReward": "Manood ng ad · {reward}",
   "retry": "Ulitin",
   "map": "Mapa ng ruta",
   "album": "Album ng postkard",

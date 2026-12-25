@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
-<title>SLIME LAB</title>
+<title>SLIME LAB</title><script src="island/economy.js"></script><script src="island/season.js"></script><script src="island/life.js"></script>
 <!-- 11/22 가구 머지 v2(사용자 '한번 검토하고 넣어봐'): docs/가구머지_전체목록_1122.md 7절 시험값. 보드 7×9(아래 2줄 잠김), 15단계 가구 줄, 생산기 레벨·쉬는 시간, 사탕(머지 안)·젤리(앱 공통), 의뢰 젤리 하루 150, 5개→3개, 8·11·15단계 첫 완성 보상, 15단계 첫 완성 = 마이룸 보관함 선물(slime-merge-gifts).
      그림이 있는 줄만 나와요(지금은 앉는 가구). 저장 'slime-merge-v2'.
      예전 설명: 11/21 젤리 머지(사용자 '게임 맨 위에 젤리 머지 넣어줘'): 6×6 보드 · 같은 것 두 개 합치기 10단계 · 생성기 2개 · 주문 3칸 · 주문 완료 = 젤리 적립.
-     머지 아이템은 이 화면 안에서만 있어요(다른 콘텐츠로 안 보내요). 공유하는 건 젤리 지갑(slime-ad-pass)뿐. 저장은 이 기기 'slime-merge-v1'. -->
+     머지 아이템은 이 화면 안에서만 있어요(다른 콘텐츠로 안 보내요). 공유하는 건 젤리 지갑뿐. 저장은 이 기기 'slime-merge-v1'. -->
 <style>
 @font-face{font-family:'Galmuri11';font-weight:700;src:url('fonts/Galmuri11-Bold.woff2') format('woff2')}
 :root{--ink:#85255f;--line:#ae387e;--pink:#ff9fd0;--soft:#ffe3f1;--bg:#fbe9f1}
@@ -235,16 +235,54 @@ function fresh() {
   [[16, 1], [17, 1], [30, 1], [31, 1], [23, 2], [25, 2]].forEach(([i, t]) => cells[i] = { c: 'seat', t });
   return { cells, locks: { ...LOCKS }, en: CFG.energyMax, enAt: Date.now(), candy: 0, lv: 1, xp: 0, orders: [], oid: 0, jday: { d: dayKey(), n: 0 }, ads: { d: dayKey(), n: 0 }, first: {}, done: 0 };
 }
-function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.cells) && s.cells.length === N && s.locks) return s; } catch (e) {} return fresh(); }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+let boardRaw, boardGeneration = 0;
+function load() {
+  boardGeneration++;
+  boardRaw = localStorage.getItem(KEY);
+  let s;
+  try { s = JSON.parse(boardRaw); } catch {}
+  if (!s || !Array.isArray(s.cells) || s.cells.length !== N || !s.locks) s = fresh();
+  let first;
+  try { first = JSON.parse(localStorage.getItem(FIRST_KEY)); } catch {}
+  s.first ||= {};
+  for (const c of Object.keys(first || {})) s.first[c] = {...first[c], ...s.first[c]};
+  s.dex ||= {};
+  return s;
+}
 S = load();
-{ let f = {}; try { f = JSON.parse(localStorage.getItem(FIRST_KEY)) || {}; } catch (e) {} S.first = S.first || {}; for (const c in f) { S.first[c] = S.first[c] || {}; for (const t in f[c]) S.first[c][t] = 1; } S.dex = S.dex || {}; }
+function currentBoard() {
+  if (!IslandLife.recover()) return false;
+  if (localStorage.getItem(KEY) === boardRaw) return true;
+  S = load();
+  drawAll(); drawOrders(); drawLevel(); showInfo(-1); showCandy(); showJelly();
+  return false;
+}
+function save() {
+  // Drop queued writes after a reload or a paid transaction.
+  const generation = boardGeneration;
+  return IslandLife.serial(() => {
+    if (generation !== boardGeneration || !currentBoard()) return false;
+    const after = JSON.stringify(S);
+    try { localStorage.setItem(KEY,after); } catch { return false; }
+    boardRaw = after;
+    return true;
+  });
+}
 
 // ── 젤리 지갑(앱 공통) ──
-const J = () => { try { if (parent !== window && parent.SlimeJelly) return parent.SlimeJelly; } catch (e) {} return null; };
-const jellyNow = () => { const j = J(); if (j) return j.count; try { return Math.max(0, +localStorage.getItem('slime-ad-pass') || 0); } catch (e) { return 0; } };
-function addJelly(n) { const j = J(); if (j) { j.add(n); return; } try { localStorage.setItem('slime-ad-pass', jellyNow() + n); } catch (e) {} }
-function spendJelly(n) { const j = J(); if (j) return j.spend(n); const c = jellyNow(); if (c < n) return false; try { localStorage.setItem('slime-ad-pass', c - n); return true; } catch (e) { return false; } }
+const jellyNow = IslandLife.jellyCount;
+// Called inside the island economy lock. Restore the board if the wallet write fails.
+function saveWithJelly(delta) {
+  if (!currentBoard()) return false;
+  if (IslandLife.changeJelly(delta, {record: [KEY, S]})) {
+    boardGeneration++;
+    boardRaw = JSON.stringify(S);
+    return true;
+  }
+  S = load();
+  drawAll(); drawOrders(); drawLevel(); showCandy(); showJelly(); showInfo(-1);
+  return false;
+}
 const showJelly = () => { $('jelN').textContent = jellyNow(); };
 const showCandy = () => { $('canN').textContent = S.candy; };
 
@@ -311,7 +349,7 @@ function showInfo(i, quiet) {
     const st = v.rest ? '<span class="lv">' + mmss(restLeft(v)) + '</span><button type="button" id="skB"' + (jellyNow() >= CFG.restSkipJelly ? '' : ' disabled') + '>' + T('바로') + ' ' + JICON + CFG.restSkipJelly + '</button>' : '<span class="lv">' + BOLT.replace('<svg', '<svg width="9" height="12"') + v.left + '</span>';
     box.innerHTML = '<img src="' + imgOf(v) + '" alt=""><span>' + nameOf(v) + ' Lv.' + v.lv + '</span>' + st + up;
     const u = $('upB'); if (u) u.onclick = () => { if (S.candy < cost) return; S.candy -= cost; v.lv++; if (!v.rest) v.left = CFG.genCharges[v.lv - 1]; save(); showCandy(); drawCell(i, 'mg'); sparks(i); play('pop', 1.6, .6); hap('MEDIUM'); showInfo(i); };
-    const k = $('skB'); if (k) k.onclick = () => { if (!v.rest || !spendJelly(CFG.restSkipJelly)) return; v.rest = 0; v.left = CFG.genCharges[v.lv - 1]; save(); showJelly(); drawCell(i, 'in'); play('pop', 1.4, .5); showInfo(i); };
+    const k = $('skB'); if (k) k.onclick = () => IslandLife.serial(() => { if (!currentBoard() || S.cells[i] !== v || !v.rest || jellyNow() < CFG.restSkipJelly) return; v.rest = 0; v.left = CFG.genCharges[v.lv - 1]; if (!saveWithJelly(-CFG.restSkipJelly)) return; showJelly(); drawCell(i, 'in'); play('pop', 1.4, .5); showInfo(i); });
     return;
   }
   const dep = v.t > CFG.sellMaxTier || !(S.act || []).includes(v.c);
@@ -362,7 +400,7 @@ function drawOrders(newId) {
     const m = matchOrder(o), ok = m.every(i => i >= 0), el = document.createElement('div'), jl = Math.min(jellyLeft(), orderJ(o)), G = GUESTS.find(g => g[0] === o.g) || GUESTS[0];
     m.forEach(i => { if (i >= 0) cellEls[i].classList.add('hit'); }); /* 판에서 손님이 찾는 가구를 초록으로 */
     const nm = T(CHAINS[o.needs[0].c].items[o.needs[0].t - 1]);
-    el.className = 'ord' + (o.id === newId ? ' new' : '') + (ok ? ' ready' : '') + (o.sp ? ' sp' : ''); el.dataset.k = k;
+    el.className = 'ord' + (o.id === newId ? ' new' : '') + (ok ? ' ready' : '') + (o.sp ? ' sp' : ''); el.dataset.k = k; el.dataset.orderId = o.id;
     el.innerHTML = '<img class="who" src="img/merge/guests/' + G[0] + '.png" alt="' + T(G[1]) + '"><div class="rt"><div class="say"></div>'
       + '<div class="needs">' + o.needs.map((n, j) => '<div class="need' + (m[j] >= 0 ? ' ok' : '') + '"><img src="' + CHAINS[n.c].img(n.t) + '" alt="' + T(CHAINS[n.c].items[n.t - 1]) + '"><small>' + (m[j] >= 0 ? 1 : 0) + '/1</small></div>').join('') + '</div>'
       + (ok ? '<div class="go" role="button" tabindex="0">✓ ' + T('완료') + '</div>' : '') + '</div>' /* 11/22 사용자 '버튼이 너무 크다': 키캡 대신 작은 초록 버튼(div라 키캡으로 안 바뀜) */
@@ -375,7 +413,7 @@ function drawOrders(newId) {
 function levelUp(from) {
   if (document.querySelector('.lvup')) return;
   const to = S.lv, candy = 30 + to * 10, en = 30, jel = 2, newG = GUESTS.filter(g => g[2] > from && g[2] <= to), newC = Object.keys(CHAINS).filter(c => CHAINS[c].lv > from && CHAINS[c].lv <= to);
-  S.candy += candy; S.en += en; fixAct(); save(); addJelly(jel); showCandy(); showJelly(); tickEnergy();
+  showCandy(); showJelly(); tickEnergy();
   const d = document.createElement('div'); d.className = 'lvup';
   d.innerHTML = '<div class="lw"><div class="lt"></div><div class="lh"><span>' + to + '</span></div><div class="lg">'
     + [[ICON, '+' + candy], [BOLT, '+' + en], [JICON, '+' + jel]].map(([i, n]) => '<div><i>' + i + '</i><b>' + n + '</b></div>').join('') + '</div>'
@@ -389,21 +427,23 @@ function levelUp(from) {
   d.querySelector('.lb').onclick = () => d.remove();
   document.body.appendChild(d); play('pop', 1.6, .7); play('pop', 2, .5, .12); hap('HEAVY');
 }
-$('orders').addEventListener('click', e => {
-  const b = e.target.closest('.go'); if (!b) return; const k = +b.closest('.ord').dataset.k, o = S.orders[k]; if (!o) return;
+$('orders').addEventListener('click', e => IslandLife.serial(() => {
+  const b = e.target.closest('.go'); if (!b || !currentBoard()) return; const k = +b.closest('.ord').dataset.k, o = S.orders[k]; if (!o || String(o.id) !== b.closest('.ord').dataset.orderId || !b.isConnected) return;
   const m = matchOrder(o); if (!m.every(i => i >= 0)) return drawOrders();
   const card = b.closest('.ord').getBoundingClientRect();
   m.forEach(i => { const r = cellEls[i].getBoundingClientRect(); flyImg(cellEls[i].querySelector('img').src, r, card, 0); S.cells[i] = null; drawCell(i); });
   if (m.includes(sel)) showInfo(-1);
   const give = Math.min(jellyLeft(), orderJ(o)), candy = orderC(o), xp = o.needs.reduce((s, n) => s + n.t, 0) * (o.sp ? 3 : 1), oldLv = S.lv;
-  if (give) { S.jday.n += give; addJelly(give); }
+  S.jday.n += give;
   S.candy += candy; S.done++; S.xp += xp; let up = false; while (S.xp >= needXp()) { S.xp -= needXp(); S.lv++; up = true; }
-  if (up) { addGens(); setTimeout(() => levelUp(oldLv), 700); }
-  S.orders.splice(k, 1, newOrder()); save();
+  if (up) { S.candy += 30 + S.lv * 10; S.en += 30; fixAct(); addGens(); }
+  S.orders.splice(k, 1, newOrder());
+  if (!saveWithJelly(give + (up ? 2 : 0))) return;
+  if (up) setTimeout(() => levelUp(oldLv), 700);
   play('plop', 1.1, .7); play('pop', 1.4, .5, .08); hap('MEDIUM');
   setTimeout(() => { earn(give, card, 'img/research/jelly.webp', 'jel', showJelly); earn(candy, card, 'img/emo/candy2.png', 'can', showCandy, .15); }, 380);
   setTimeout(() => { drawOrders(S.orders[k].id); drawLevel(up); }, 260);
-});
+}));
 const needXp = () => Math.min(200, 20 + S.lv * 10); /* 11/22 가상 플레이어: 레벨 30 근처에서 멈춰서 200에서 더 안 늘어나게 */
 function drawLevel(up) { $('lvT').textContent = 'Lv.' + S.lv; $('lvB').style.width = Math.min(100, S.xp / needXp() * 100) + '%'; if (up) { $('lvT').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.5)' }, { transform: 'scale(1)' }], { duration: 500 }); play('pop', 1.6, .5); play('pop', 1.8, .4, .1); } }
 
@@ -449,7 +489,6 @@ function spawn(gi) {
 function addGens() {
   const have = new Set(S.cells.filter(v => v && v.g).map(v => v.g));
   Object.keys(GENS).forEach(g => { if (have.has(g) || !genChains(g).length) return; const k = nearEmpty(24); if (k < 0) return; S.cells[k] = { g, lv: 1, left: CFG.genCharges[0], rest: 0 }; have.add(g); drawCell(k, 'mg'); sparks(k); });
-  save();
 }
 // ── 잠긴 칸 열기·첫 완성 ──
 function openLocks(at) {
@@ -457,10 +496,13 @@ function openLocks(at) {
   [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].forEach(([rr, cc]) => { if (rr < 0 || rr >= H || cc < 0 || cc >= W) return; const k = rr * W + cc; if (S.locks[k] && t >= S.locks[k]) { delete S.locks[k]; drawCell(k); cellEls[k].classList.add('open'); setTimeout(() => cellEls[k].classList.remove('open'), 520); sparks(k); play('pop', 1.9, .5); } });
 }
 function firstMade(c, t, at) {
+  if (!currentBoard()) return;
   S.first[c] = S.first[c] || {}; if (S.first[c][t]) return; S.first[c][t] = 1;
-  try { localStorage.setItem(FIRST_KEY, JSON.stringify(S.first)); } catch (e) {} save(); /* 젤리보다 기록을 먼저 저장 */
-  const j = CFG.firstReward[t]; if (!j) return;
-  addJelly(j); earn(j, cellEls[at].getBoundingClientRect(), 'img/research/jelly.webp', 'jel', showJelly);
+  const j = CFG.firstReward[t];
+  if (j && !saveWithJelly(j)) return;
+  try { localStorage.setItem(FIRST_KEY, JSON.stringify(S.first)); } catch (e) {}
+  if (!j) return;
+  earn(j, cellEls[at].getBoundingClientRect(), 'img/research/jelly.webp', 'jel', showJelly);
   if (t === CFG.maxT) giveGift(c);
 }
 function giveGift(c) {
@@ -493,6 +535,7 @@ board.addEventListener('pointermove', e => {
 function endDrag(e) {
   if (!drag || (e && e.pointerId !== drag.id)) return; const d = drag; drag = null;
   if (d.hot >= 0) cellEls[d.hot].classList.remove('hot');
+  if (!currentBoard() || e?.type === 'pointercancel') { d.el?.remove(); drawCell(d.i); return; }
   if (!d.on) { const v = S.cells[d.i]; showInfo(d.i); if (v && v.g) spawn(d.i); return; }
   d.el.remove(); const from = d.i, to = e && e.type !== 'pointercancel' ? cellAt(e.clientX, e.clientY) : -1, v = S.cells[from];
   if (to < 0 || to === from || S.locks[to]) { drawCell(from); return; }
@@ -503,21 +546,21 @@ function endDrag(e) {
     const outs = [to];
     S.cells[from] = null; S.cells[to] = { c: v.c, t: t2 };
     if (extra.length >= 3) { const [a, b, c] = extra; S.cells[a] = { c: v.c, t: t2 }; S.cells[b] = { c: v.c, t: t2 }; S.cells[c] = null; outs.push(a, b); drawCell(c); }
-    save(); drawCell(from); outs.forEach(k => { drawCell(k, 'mg'); sparks(k); openLocks(k); }); showInfo(to);
+    drawCell(from); outs.forEach(k => { drawCell(k, 'mg'); sparks(k); openLocks(k); }); showInfo(to);
     play('pop', 1 + v.t * .05, .7); play('plop', 1.25 - v.t * .03, .45, .05); if (outs.length > 1) play('pop', 1.8, .6, .12); hap(t2 >= 8 ? 'MEDIUM' : 'LIGHT');
     firstMade(v.c, t2, to); save(); drawOrders(); return;
   }
   S.cells[to] = v; S.cells[from] = w || null; save(); drawCell(from, w ? 'in' : null); drawCell(to, 'in'); showInfo(to); play('press', 1.1, .35);
 }
-board.addEventListener('pointerup', endDrag); board.addEventListener('pointercancel', endDrag);
+board.addEventListener('pointerup', e => IslandLife.serial(() => endDrag(e))); board.addEventListener('pointercancel', e => IslandLife.serial(() => endDrag(e)));
 $('en').addEventListener('click', () => { cellEls.forEach(c => c.classList.remove('sel')); sel = -1; showInfo(-2); });
 
 // ── 위 막대 ──
 { const I = window.PixelIcons; if (I) I.apply($('back'), 'home'); if (window.SlimeSound) SlimeSound.button($('snd'));
-  $('back').onclick = () => { save(); try { if (parent !== window && parent.closeBall) return parent.closeBall('home'); } catch (e) {} history.back(); };
+  $('back').onclick = async () => { await save(); try { if (parent !== window && parent.closeBall) return parent.closeBall('home'); } catch (e) {} history.back(); };
   ['back', 'en', 'can', 'jel', 'snd'].forEach(id => { const el = $(id), a = el.getAttribute('aria-label'); if (a) el.setAttribute('aria-label', T(a)); }); }
-try { if (parent !== window) { parent.document.addEventListener('slimejelly', showJelly); window.addEventListener('pagehide', () => { try { parent.document.removeEventListener('slimejelly', showJelly); } catch (e) {} }); } } catch (e) {}
-window.addEventListener('storage', e => { if (e.key === 'slime-ad-pass') showJelly(); });
+document.addEventListener('slimejelly', showJelly);
+window.addEventListener('storage', e => { if (e.key === 'slime-starter-trial-v2') showJelly(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else { tickEnergy(); showJelly(); } });
 window.addEventListener('pagehide', save);
 window.__saveGame = save; window.__merge = { S: () => S, CFG, redraw: () => { drawAll(); drawOrders(); drawLevel(); showCandy(); showJelly(); } }; // 검사용

@@ -1,4 +1,4 @@
-const fields=['day','coins','made','served','time','pan','stack','tops','over','orderWait','order','total','best','combo','bestBefore'];
+const fields=['day','coins','made','served','time','pan','stack','tops','over','orderWait','order','total','best','combo','bestBefore','extraTimeUsed'];
 export const SAVE_KEY='pancake-hq-v2-session';
 export function snapshot(game){const state={};for(const k of fields)state[k]=structuredClone(game[k]);state.orderWait=Math.max(0,state.orderWait);return JSON.stringify({version:2,state});}
 export function restore(game,raw){
@@ -12,6 +12,6 @@ export function restore(game,raw){
     const tops=o=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.entries(o).every(([k,v])=>['straw','blue','banana','peach','syrup','butter','cream'].includes(k)&&num(v,0,4));
     if(!tops(s.tops))return false;
     if(s.order&&(!num(s.order.n,1,4)||!tops(s.order.needs)||!num(s.order.t,0,1000)||!num(s.order.max,1,1000)||!num(s.order.customer,0,3)))return false;
-    for(const k of fields)if(k!=='bestBefore')game[k]=s[k];game.bestBefore=Number.isFinite(s.bestBefore)?s.bestBefore:game.best;game.pouring=null;game.feedback=null;game.endPour();game.paused=true;return true;
+    for(const k of fields)if(k!=='bestBefore')game[k]=s[k];game.bestBefore=Number.isFinite(s.bestBefore)?s.bestBefore:game.best;game.extraTimeUsed=s.extraTimeUsed===true;game.pouring=null;game.feedback=null;game.endPour();game.paused=true;return true;
   }catch{return false;}
 }

@@ -583,7 +583,7 @@ function fullKit(mat) { const L = layoutRows(FULL_ROWS), pitch = 1.055, isMod = 
     env: { sky: '#dcd6e4', floor: '#b9b0c8', boxes: BRIGHT(1) }, light: { dir: [-4.6, 6.8, -3.4], key: 1.15, fill: .45, hemi: ['#fff8f4', '#e2dcef', .16], env: .7, shadow: .5 },
     makeKey(grp, body, U, n, mats, own) { const col = accent(n) ? '#ffaecb' : isMod(n) ? '#d6cdf3' : '#fbf6ec', m = hook(phys({ color: col, roughness: .34, clearcoat: .8, clearcoatRoughness: .14 }), U, [.08, .1]); grp.add(new THREE.Mesh(body, m)); mats.push(m); legend(grp, n, own, accent(n) ? '#a23a66' : '#6a5a78', KH + .026); } }); }
 // ---- 스킨 키링(사용자 11/12): 키 네 개짜리 키링 하나에 윗면 스킨을 갈아 끼워요. ?kind=keycap-skin&skin=creampaw|ribbon|toast|macaron ----
-export const SKIN_BG = { creampaw: '#f5ecdb', ribbon: '#fde8ee', toast: '#f4ead7', macaron: '#f1ece7' };
+export const SKIN_BG = { creampaw: '#f5ecdb', ribbon: '#fde8ee', toast: '#f4ead7', macaron: '#f1ece7', goldcrown: '#fdebe0' };
 function skinKit(sk) {
   const id = SKIN_BG[sk] ? sk : 'creampaw', KH = .44, y0 = KH + .004, CELLS = { cells: [0, 1, 2, 3].map(z => ({ x: 0, z, w: 1, h: 1 })), cols: 1, rows: 4 };
   const glassCase = { glass: true, tint: '#efe6cf', spec: 2.2, color: '#f8f1e0', plate: '#f8f1e0', yL: .24, foot: .16, lipW: .15, rO: .3, lip: .08, flare: .01, shadow: .1 };
@@ -611,8 +611,334 @@ function skinKit(sk) {
       makeKey(grp, body, U, i, mats) { const g = body.clone();
         paint(g, (x, y, z) => { const h = sstep(TK * .5, TK * 1.02, y - z * .04), d = Math.hypot(x, z * 1.05 + .03) / .44, b = h * (1 - .5 * sstep(.62, 1.25, d)); return cream.clone().lerp(gold, sstep(.06, .6, b)).lerp(deep, sstep(.62, 1, b) * .45 * (1 - sstep(.1, .7, d))); }); /* 노릇한 색이 윗면 가장자리를 넘어 옆면 위쪽까지 흘러내려요(아래쪽 절반은 크림색) */ /* 사진처럼 뿌린 듯 매끈한 색 변화(무늬를 넣으면 털처럼 지글거려요) */
         const m = hook(phys({ roughness: .32, clearcoat: .7, clearcoatRoughness: .18 }), U, [.08, .05]); grp.add(new THREE.Mesh(g, m)); mats.push(m); } }); }
+  if (id === 'goldcrown') { // 12/23 이번 주 키캡 대회 선물: 황금 키캡 위에 도톰한 분홍 왕관, 끝마다 금구슬
+    const shape = new THREE.Shape(), P = [[-.27, .19], [-.3, -.13], [-.145, .015], [0, -.235], [.145, .015], [.3, -.13], [.27, .19]]; // x, z(위쪽이 -)
+    P.forEach(([x, z], i) => i ? shape.lineTo(x, -z) : shape.moveTo(x, -z)); shape.closePath();
+    const crowns = [0, 1, 2, 3].map(() => { const g = new THREE.ExtrudeGeometry(shape, { depth: .035, bevelEnabled: true, bevelThickness: .034, bevelSize: .034, bevelSegments: 6, curveSegments: 4 }); g.rotateX(-Math.PI / 2); g.translate(0, y0 + .02, 0);
+      const pink = [solid(g, '#f5317f')], gold = []; [[-.3, -.15], [0, -.26], [.3, -.15]].forEach(([x, z], i) => { const b = ball(i === 1 ? .062 : .052, 1, .8, 1, 20, 14); b.translate(x, y0 + .062, z); gold.push(solid(b, '#ffd34d')); });
+      [[-.13, .115, .036], [0, .105, .046], [.13, .115, .036]].forEach(([x, z, r]) => { const b = ball(r, 1, .7, 1, 18, 12); b.translate(x, y0 + .088, z); gold.push(solid(b, '#fff3d6')); }); return { pink, gold }; });
+    return assemble({ layout: CELLS, upright: true, travel: .17, over: .14, keyOpts: opts({ colA: '#ffd43c', colB: '#e09a12' }), caseOpts: { color: '#ffb3d1', plate: '#c75a8c', yL: .22, foot: .2, lipW: .17, rO: .34, lip: .09, flare: .012, shadow: .22, mat: () => phys({ roughness: .2, clearcoat: 1, clearcoatRoughness: .06 }) }, ...bright('#efdfe0', '#e2bfa8', '#f6dcc0'), decor: rings('#e8c25a'),
+      makeKey(grp, body, U, i, mats) { const m = hook(phys({ roughness: .19, metalness: .6, clearcoat: 1, clearcoatRoughness: .05 }), U, [.03, .03]); grp.add(new THREE.Mesh(body, m)); mats.push(m);
+        const r = hook(phys({ roughness: .22, clearcoat: 1, clearcoatRoughness: .05 }), U, [.12, .22], 0, 1.05); addParts(grp, crowns[i].pink, r); mats.push(r); const g = hook(phys({ roughness: .18, metalness: .35, clearcoat: 1, clearcoatRoughness: .05 }), U, [.06, .08]); addParts(grp, crowns[i].gold, g); mats.push(g); } }); }
   const MAC = ['#d8e6a8', '#f4bccf', '#a9d2c6', '#a6c8e8'];
   return assemble({ layout: CELLS, upright: true, travel: .17, over: .03, keyOpts: opts({ colA: '#ffffff', colB: '#efefef', wt: .43, edge: .1, rb: .2, rt: .18, dish: -.006 }), caseOpts: { color: '#eeeae6', plate: '#c9c1ba', yL: .22, foot: .2, lipW: .17, rO: .34, lip: .09, flare: .012, shadow: .22, mat: () => phys({ roughness: .5, clearcoat: .3, clearcoatRoughness: .3 }) }, ...bright('#e6e0da', '#d2c8bf', '#f0e2d8'), decor: rings('#c9c9d2'),
     makeKey(grp, body, U, i, mats) { const m = hook(phys({ color: MAC[i], vertexColors: false, roughness: .62, clearcoat: .12, clearcoatRoughness: .5 }), U, [.16, .1]); grp.add(new THREE.Mesh(body, m)); mats.push(m); } }); }
-KITS['keycap-skin'] = () => skinKit(new URLSearchParams(location.search).get('skin') || (() => { try { return localStorage.getItem('keycap-skin-last'); } catch (e) { return ''; } })());
+KITS['keycap-skin'] = () => skinKit(window.__kcSkin || new URLSearchParams(location.search).get('skin') || (() => { try { return localStorage.getItem('keycap-skin-last'); } catch (e) { return ''; } })()); // 12/23 화면이 정한 스킨을 그대로(아직 못 받은 황금 왕관은 화면이 걸러요)
+// 12/13 아스트라: 사진의 아크릴 컵 안에 고정 접점과 움직이는 청축을 따로 조립해요.
+function switchKit() {
+  const board = new THREE.Group(), carriage = new THREE.Group();
+  board.add(carriage);
+  const add = (parent, geometry, material, x = 0, y = 0, z = 0) => {
+    const part = new THREE.Mesh(geometry, material);
+    part.position.set(x, y, z);
+    part.receiveShadow = !material.transmission;
+    part.castShadow = part.receiveShadow;
+    parent.add(part);
+    return part;
+  };
+  const plastic = (color, roughness, extra) => new THREE.MeshPhysicalMaterial({
+    color, roughness, ...extra
+  });
+  const acrylic = plastic('#ffffff', .027, { transmission: 1, thickness: .125, ior: 1.49,
+    clearcoat: .12, clearcoatRoughness: .04 });
+  const guide = acrylic.clone();
+  guide.thickness = .065;
+  const ivory = plastic('#f7f4e7', .33);
+  const blue = plastic('#186baf', .28);
+  const silver = plastic('#d3d1ca', .16, { metalness: 1 });
+  const brass = plastic('#c9ab67', .21, { metalness: .88 });
+  const cellSeam = plastic('#514f52', .32, { metalness: .76 });
+
+  // 12/13 아스트라 2차: 돔 안팎의 곡면이 얇은 아래 테두리에서 이어진다.
+  const capY = .48, KH = 1.54, yB = -1.38;
+  // 12/13 사용자 실물 윗면 사진: 모서리 둥근 네모 + 윗면 가운데가 오목한 접시(돔 아님)
+  const contour = [
+    [0,1.29],[.22,1.295],[.42,1.31],[.57,1.32],[.65,1.29],[.71,1.20],[.76,1.02],[.80,.80],[.845,.53],
+    [.86,.49],[.883,.48],[.905,.49],[.912,.512],[.90,.66],[.88,.86],
+    [.85,1.06],[.81,1.24],[.77,1.36],[.72,1.425],[.66,1.448],[.56,1.432],[.40,1.41],[.20,1.396],[0,1.392]
+  ];
+  const curve = new THREE.SplineCurve(contour.map(([r,y]) => new THREE.Vector2(r,y)));
+  const domeRings = curve.getPoints((contour.length-1)*4).map(({x:r,y}) => {
+    const w = Math.max(.0001,r);
+    const t = Math.min(1, Math.max(0, (y-.6)/(1.45-.6)));
+    return [w, y, w*(.30+.22*t)]; /* 12/13 사용자 '키캡이 네모났지 않아': 아래는 모서리 둥근 네모, 위로 갈수록 둥글게 */
+  });
+  const capBody = loft(domeRings, { S: 4, Cn: 20 });
+  const uv = capBody.attributes.uv, pos = capBody.attributes.position;
+  for (let i = 0; i < uv.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    const radial = Math.hypot(x,z);
+    const scale = .67 * (1 + .76*(KH-pos.getY(i))/Math.max(.05,radial));
+    uv.setXY(i, x*scale, z*scale);
+  }
+  const grain = grainTex('grain');
+  const capMat = plastic('#a6d6f3', .255, { normalMap: grain,
+    normalScale: new THREE.Vector2(.28,.28), clearcoat: .39, clearcoatRoughness: .22, ior:1.49 });
+  const cap = add(carriage, capBody, capMat);
+  const spill = { value:new THREE.Color() }, strength = { value:0 };
+  const penetration = { value:3.2 };
+  // 12/13 아스트라 2차: 같은 LED 색과 잔광을 재질별 산란 거리로 돔과 바닥에 전달한다.
+  function lightShader(material, lighting) {
+    material.onBeforeCompile = shader => {
+      Object.assign(shader.uniforms, { spill, strength, penetration });
+      shader.vertexShader = 'varying vec3 partPos;\n' + shader.vertexShader.replace(
+        '#include <begin_vertex>', '#include <begin_vertex>\npartPos = position;');
+      shader.fragmentShader = 'varying vec3 partPos; uniform vec3 spill; uniform float strength; uniform float penetration;\n' +
+        shader.fragmentShader.replace('#include <opaque_fragment>', lighting + '\n#include <opaque_fragment>');
+    };
+    material.customProgramCacheKey = () => lighting;
+  }
+  const BRIGHT = 1.6;
+  lightShader(capMat, `
+    float rise = max(0.,partPos.y-.48);
+    float pool = exp(-1.8*dot(partPos.xz-vec2(.08,.35),partPos.xz-vec2(.08,.35)));
+    float scatter = strength * exp(-penetration*rise) * (.49+.51*pool);
+    float lip = exp(-22.*rise) * (.32+.68*pool) * strength;
+    outgoingLight = mix(outgoingLight, spill*(.79+.19*pool), min(scatter*.83,.92)) + spill*(scatter*.31+lip*.27);
+  `);
+  const finishes = [
+    {id:'sky', label:'하늘', color:'#a6d6f3'},
+    {id:'clear', label:'투명', color:'#ffffff'},
+    {id:'white', label:'하양', color:'#fffaf3'},
+    {id:'yellow', label:'노랑', color:'#f6de91'},
+    {id:'pink', label:'핑크', color:'#f5b5c8'},
+    {id:'lavender', label:'연보라', color:'#c9b7ee'},
+    {id:'mint', label:'민트', color:'#a6dfc9'}
+  ];
+  function setFinish(finish) {
+    const clear = finish.id === 'clear', milk = finish.id === 'white';
+    capMat.color.set(finish.color);
+    capMat.transmission = clear ? 1 : milk ? .35 : 0;
+    capMat.thickness = clear ? .11 : .42;
+    capMat.roughness = clear ? .067 : milk ? .40 : .255;
+    capMat.normalScale.setScalar(clear ? .007 : milk ? .13 : .28);
+    capMat.clearcoatRoughness = clear ? .045 : .22;
+    capMat.depthWrite = !clear;
+    socketGlints.visible = clear;
+    cap.castShadow = !clear;
+    cap.receiveShadow = !clear;
+    penetration.value = clear ? 1.65 : milk ? .95 : 3.2;
+  }
+
+  const shell = add(board, caseGeo({ W: 1, Wi: .875, yB, yL: -.07, yP: -1.185,
+    rO: .088, lip: .025, flare: .006, kr: .42 }), acrylic);
+  shell.renderOrder = 2;
+  // 평평한 면은 무색으로 투과시키고, 모따기와 두꺼운 바닥에 색이 모이게 한다.
+  lightShader(acrylic, `
+    vec2 sides = abs(partPos.xz);
+    float corners = smoothstep(.72,.97,min(sides.x,sides.y));
+    float base = exp(-14.*abs(partPos.y+1.30));
+    float lip = exp(-6.*abs(partPos.y+.09));
+    float glint = exp(-50.*abs(partPos.y+1.33)) * (.18+.82*corners);
+    float reflection = .09 + .34*lip + base*(.23+.40*corners) + .12*corners + .36*glint;
+    float tint = strength*reflection;
+    outgoingLight = mix(outgoingLight,spill,min(tint*.76,.9)) + spill*tint*.39;
+  `);
+  acrylic.depthWrite = false;
+  const frame = (parent, outer, inner, y, height, radius, mat) => {
+    const b = .018;
+    return add(parent, loft([
+      [inner,y,radius*.55], [outer-b,y,radius], [outer,y+b,radius],
+      [outer,y+height-b,radius], [outer-b,y+height,radius],
+      [inner+b,y+height,radius*.55], [inner,y+height-b,radius*.55],
+      [inner,y+b,radius*.55], [inner,y,radius*.55]
+    ]), mat);
+  };
+  // 안쪽 바닥의 사출 턱은 좁은 두 모따기에서만 주변 빛을 되비춘다.
+  const baseLip = glassLayer(loft([[.858,-1.196,.059],[.939,-1.21,.073],
+    [.954,-1.227,.078],[.958,-1.314,.078],[.948,-1.331,.075],[.925,-1.335,.068],
+    [.912,-1.32,.066],[.912,-1.238,.066],[.858,-1.211,.059],[.858,-1.196,.059]]),
+    THREE.FrontSide,'#f3f6f8',.028,1.18);
+  baseLip.renderOrder = 4; board.add(baseLip);
+  const post = loft([[.001,0,0],[.077,.012,.018],[.077,.98,.018],[.066,1.01,.014],[.001,1.01,0]]);
+  for (const x of [-.86,.86]) for (const z of [-.85,.85]) {
+    const rib = glassLayer(post,THREE.FrontSide,'#ffffff',.017,.7);
+    rib.position.set(x,-1.18,z); rib.renderOrder = 4; board.add(rib);
+  }
+  frame(board,.851,.483,-.235,.18,.08,ivory);
+  frame(board,.617,.476,-.058,.075,.054,ivory);
+  const box = (parent, mat, w,h,d,x,y,z) => add(parent,new THREE.BoxGeometry(w,h,d),mat,x,y,z);
+  for (const x of [-.69,.69]) for (const z of [-.67,.67]) {
+    const latch = loft([[.001,0,0],[.095,.006,.035],[.132,.043,.04],
+      [.151,.19,.044],[.15,.31,.044],[.001,.31,0]]);
+    add(board,latch,ivory,x,-.51,z);
+    box(board,guide,.17,.11,.29,x,-.49,z);
+  }
+
+  // 투명 가이드와 파란 재킷이 키캡을 따라 흰 틀 안으로 들어가요.
+  const stem = frame(carriage,.452,.341,-.15,.74,.072,guide);
+  const insideGuide = glassLayer(stem.geometry, THREE.BackSide, '#bbd2db', .12, 1.4);
+  guide.depthWrite = false;
+  insideGuide.renderOrder = 3; carriage.add(insideGuide);
+  for (const x of [-.118,.118]) {
+    const rail = loft([[.001,0,0],[.029,.017,.007],[.029,.47,.008],[.021,.49,.005],[.001,.49,0]]);
+    const face = glassLayer(rail,THREE.FrontSide,'#b7c3ca',.16,1.4);
+    face.position.set(x,.004,.454); face.renderOrder = 4; carriage.add(face);
+  }
+  for (const x of [-.37,.37]) {
+    box(carriage,guide,.081,.53,.12,x,.17,.41);
+  }
+  add(carriage,new THREE.CylinderGeometry(.15,.14,.52,32),ivory,0,.14,0);
+  frame(carriage,.342,.235,.275,.16,.043,blue);
+  // 맑은 캡을 통해 보이는 십자 스템과 돔 안쪽의 결합 소켓.
+  box(carriage,blue,.235,.34,.081,0,.565,0);
+  box(carriage,blue,.081,.34,.235,0,.565,0);
+  const socketProfile = [[.13,.61],[.161,.61],[.176,.63],[.169,.85],
+    [.155,1.20],[.205,1.255],[.217,1.292],[.118,1.292], /* 12/13: 접시 윗면에 맞춰 낮춤 */[.124,.635],[.13,.61]];
+  const socket = add(carriage,new THREE.LatheGeometry(socketProfile.map(([r,y]) =>
+    new THREE.Vector2(r,y)),48),guide);
+  socket.renderOrder = 1;
+  const socketGlints = glassLayer(socket.geometry,THREE.FrontSide,'#f0f5f8',.034,.8);
+  socketGlints.renderOrder = 4; socketGlints.visible = false; carriage.add(socketGlints);
+  for (const x of [-.274,.274]) box(carriage,blue,.11,.22,.36,x,.23,0);
+  const cyl = (parent, mat, top, bottom, h, y) =>
+    add(parent,new THREE.CylinderGeometry(top,bottom,h,72),mat,0,y,0);
+  cyl(carriage,ivory,.20,.18,.64,-.23);
+  cyl(carriage,ivory,.34,.31,.055,-.495);
+  cyl(board,silver,.727,.699,.104,-1.126);
+  cyl(board,ivory,.151,.196,.43,-.76);
+  add(board,ball(.189,1,.61,1,36,20),ivory,0,-.911,0);
+  cyl(board,cellSeam,.709,.709,.024,-1.066);
+  cyl(board,silver,.674,.716,.047,-1.037);
+  const rolled = add(board,new THREE.TorusGeometry(.686,.019,10,80),silver,0,-1.023,0);
+  rolled.rotation.x = Math.PI / 2;
+  const cellRim = silver.clone();
+  lightShader(cellRim, `
+    float reflection = strength * smoothstep(-.48,.47,partPos.y) * (.55+.45*cos(partPos.x*5.));
+    outgoingLight = mix(outgoingLight,spill,reflection*.8) + spill*reflection*.58;
+  `);
+  for (const radius of [.62,.659]) {
+    const rim = add(board,new THREE.TorusGeometry(radius,.008,8,72),cellRim,0,-1.011,0);
+    rim.rotation.x = Math.PI / 2;
+  }
+  const baseY = -.997, coilHeight = .63;
+  cyl(carriage,silver,.28,.25,.035,-.36);
+  const coilPath = [];
+  for (let i = 0; i <= 100; i++) {
+    const t = i/100, a = t * TAU * 4.25;
+    coilPath.push([.257*Math.cos(a),coilHeight*t,.257*Math.sin(a)]);
+  }
+  const coil = add(board,tube(coilPath, () => .018, { nr: 8, ns: 170 }),silver,0,baseY,0);
+  // 얇은 판을 절곡한 접점과 원판 테두리까지 이어지는 앞쪽 다리.
+  const leaf = (path, width, depth, mat) => {
+    const pts = path.map(p => new V3(...p));
+    for (let i = 1; i < pts.length; i++) {
+      const delta = pts[i].clone().sub(pts[i-1]), mid = pts[i].clone().lerp(pts[i-1],.5);
+      const strip = box(board,mat,width,delta.length()+.008,depth,mid.x,mid.y,mid.z);
+      strip.quaternion.setFromUnitVectors(new V3(0,1,0),delta.normalize());
+    }
+  };
+  leaf([[-.51,-1.01,.28],[-.59,-.91,.29],[-.54,-.51,.27],[-.36,-.35,.21]],.067,.021,brass);
+  leaf([[.06,-1.12,.702],[.08,-1.01,.705],[.075,-.57,.53],[.065,-.38,.47]],.043,.024,silver);
+  box(board,silver,.82,.033,.12,0,-.427,.42);
+
+  // 옆면의 아크릴 귀에는 구멍을 뚫고 작은 연결 링과 겹고리를 걸어요.
+  const ear = new THREE.Shape();
+  ear.moveTo(-.035,-.16); ear.lineTo(.175,-.16); ear.quadraticCurveTo(.32,-.16,.32,0);
+  ear.quadraticCurveTo(.32,.16,.175,.16); ear.lineTo(-.035,.16); ear.closePath();
+  const hole = new THREE.Path(); hole.absarc(.167,0,.077,0,TAU,true); ear.holes.push(hole);
+  const tab = new THREE.ExtrudeGeometry(ear,{ depth:.093, bevelEnabled:true, bevelThickness:.012, bevelSize:.012, bevelSegments:3, curveSegments:24 });
+  tab.rotateX(-Math.PI/2); add(board,tab,acrylic,.97,-.44,-.14);
+  const link = add(board,new THREE.TorusGeometry(.112,.019,10,48),silver,1.15,-.48,-.14);
+  link.rotation.y = .52;
+  const ringPts = [];
+  for (let i=0;i<=96;i++) {
+    const t=i/96, a=TAU*1.72*t + 1.86;
+    ringPts.push([.29*Math.cos(a),.35*Math.sin(a),.056*t]);
+  }
+  const ring = add(board,tube(ringPts,()=>.023,{nr:10,ns:120}),silver,1.23,-.89,-.14);
+  ring.rotation.y = -.72; ring.rotation.z = .17;
+
+  const lens = plastic('#e7edf0', .2, { clearcoat:.65 });
+  const amberBlend = { value:0 };
+  lens.onBeforeCompile = shader => {
+    shader.uniforms.amberBlend = amberBlend;
+    shader.vertexShader = 'varying float lensX;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\nlensX = position.x;');
+    shader.fragmentShader = 'varying float lensX; uniform float amberBlend;\n' + shader.fragmentShader.replace(
+      '#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+       totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(.49,1.,.12),amberBlend * smoothstep(.03,.45,-lensX));`);
+  };
+  frame(board,.566,.457,-.055,.139,.094,lens);
+  const diffuser = frame(board,.668,.561,-.058,.107,.108,guide);
+  diffuser.renderOrder = 1;
+  const lamp = new THREE.PointLight(0xffffff,0,2.65,2);
+  lamp.position.set(.12,.128,.57); board.add(lamp);
+  const haloCanvas = document.createElement('canvas');
+  haloCanvas.width = haloCanvas.height = 64;
+  const brush = haloCanvas.getContext('2d'), bloom = brush.createRadialGradient(32,32,0,32,32,32);
+  bloom.addColorStop(0,'rgba(255,255,255,.92)');
+  bloom.addColorStop(.22,'rgba(255,255,255,.55)');
+  bloom.addColorStop(.6,'rgba(255,255,255,.16)');
+  bloom.addColorStop(1,'rgba(255,255,255,0)');
+  brush.fillStyle = bloom; brush.fillRect(0,0,64,64);
+  const haloMap = new THREE.CanvasTexture(haloCanvas);
+  const haloMat = new THREE.SpriteMaterial({ map:haloMap, opacity:0, depthWrite:false, blending:THREE.AdditiveBlending });
+  const halo = new THREE.Sprite(haloMat);
+  halo.position.set(.06,.016,.697); halo.scale.set(.95,.25,1);
+  halo.renderOrder = 5; board.add(halo);
+  const die = plastic('#dbdcdc',.21);
+  const diode = box(board,die,.24,.045,.085,.055,.014,.641);
+  diode.castShadow = false;
+  const shadow = groundShadow(.95,.32); shadow.position.y = yB-.004; board.add(shadow);
+  const backdrop = document.createElement('canvas');
+  backdrop.width = 256; backdrop.height = 512;
+  const bg = backdrop.getContext('2d'), wash = bg.createLinearGradient(35,0,235,512);
+  wash.addColorStop(0,'#d3d9df'); wash.addColorStop(.57,'#ede7e0'); wash.addColorStop(1,'#d5c9c2');
+  bg.fillStyle = wash; bg.fillRect(0,0,256,512);
+  const background = new THREE.CanvasTexture(backdrop);
+  background.colorSpace = THREE.SRGBColorSpace;
+  ivory.onBeforeCompile = shader => {
+    shader.uniforms.spill = spill; shader.uniforms.strength = strength;
+    shader.vertexShader = 'varying vec3 switchPos;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\nswitchPos = (modelMatrix * vec4(transformed,1.)).xyz;');
+    shader.fragmentShader = 'varying vec3 switchPos; uniform vec3 spill; uniform float strength;\n' +
+      shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        float falloff = strength * exp(-1.18*abs(switchPos.y+.06) - .72*length(switchPos.xz-vec2(.08,.37)));
+        diffuseColor.rgb *= mix(vec3(1.),spill,falloff*.94);`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += spill * falloff * .4;');
+  };
+  const colors = ['#62caff','#5844ff','#11dfc3','#ff862c'].map(C);
+  let index = -1, energy = 0, after = 0, activeKey, holdT = 0, nextT = 0; const tgt = new THREE.Color(); /* 12/13 사용자 '꾹 누르고 있으면 불빛 바뀌게' */
+  return {
+    finishes, setFinish, board, background, half:1.55, halfZ:1, KH, yB, yTop:KH, viewAngle:74, targetY:.015,
+    keys:[{ g:carriage, U:newU(0,KH), mats:[capMat], cx:0, cz:0, hw:.91, hz:.91, hitMinY:capY-.42 }],
+    light:{ dir:[-3.8,5.4,3.2], key:1.35, fill:.34, hemi:['#f0f6ff','#c9b7ac',.36], env:.9, shadow:.45 },
+    env:{ sky:'#b2b6b9', floor:'#79716b', boxes:[...STUDIO, [9,0,9,2,19,'#ffffff',3],
+      [-6,5,12,3.4,7.2,'#fffefa',4.8,1],[-8,0,8,3.5,12,'#201e20',1],[-9,-2,2,4,8,'#fff3da',2.4],[3,-3,11,6,1.1,'#ffffff',3.5]] },
+    makeEnv,
+    onPress(i, k) {
+      activeKey=k; index=(index+1)%colors.length; energy=1; after=.12;
+      lamp.color.copy(colors[index]); tgt.copy(lamp.color); lens.emissive.copy(lamp.color); holdT=0; nextT=.6;
+    },
+    tick(dt) {
+      if (!activeKey) return false;
+      coil.scale.y = Math.max(.1,1-activeKey.d/coilHeight);
+      const fading = energy > 0 && !activeKey.fingers;
+      const holding = !!activeKey.fingers && energy > 0;
+      if (holding) { holdT+=dt; if (holdT>=nextT) { nextT+=.45; index=(index+1)%colors.length; tgt.copy(colors[index]); } lamp.color.lerp(tgt, 1-Math.exp(-dt*9)); lens.emissive.copy(lamp.color); }
+      if (fading) { after-=dt; if (after<=0) energy=Math.max(0,energy-dt*3.8); }
+      const glow=energy*energy;
+      amberBlend.value=index===3 ? glow : 0;
+      spill.value.copy(lamp.color); strength.value=glow*BRIGHT; /* 12/13 사용자 '불빛 더 밝게': 1.6배 */
+      baseLip.material.emissive.copy(lamp.color).multiplyScalar(glow*.55*BRIGHT);
+      socketGlints.material.emissive.copy(lamp.color).multiplyScalar(glow*.8*BRIGHT);
+      haloMat.color.copy(lamp.color); haloMat.opacity=Math.min(1,glow*.82*BRIGHT);
+      die.emissive.copy(lamp.color).multiplyScalar(glow*3.4*BRIGHT);
+      lens.color.set('#e7edf0').lerp(lamp.color,glow*.94);
+      lens.emissiveIntensity=glow*1.45*BRIGHT; lamp.intensity=glow*1.25*BRIGHT*1.4;
+      return fading || holding;
+    },
+    dispose() {
+      grain.dispose(); shadow.material.map.dispose(); haloMap.dispose(); background.dispose();
+      const geometries = new Set(), materials = new Set();
+      board.traverse(p => {
+        if (p.isMesh) geometries.add(p.geometry);
+        if (p.material) materials.add(p.material);
+      });
+      geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); lamp.dispose();
+    }
+  };
+}
+KITS['keycap-switch'] = switchKit;
 export const buildKit = kind => (KITS[kind] || KITS.keycap)();

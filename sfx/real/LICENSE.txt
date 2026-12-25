@@ -49,3 +49,12 @@ crunch_cookie_01-09  "200088_RossJuterbock_Breaking Crackerbread.wav" by RossJut
 --- Climbing tower (waxclimb3d.html) star pickup and ordinary landing, added 2026-11-11 evening (CC0 1.0, each licence checked on its own page 2026-11-11 just before download; Freesound public HQ previews; one event each, cut and faded, filtered, loudness normalized to the clips they replace, mono, AAC 64k) ---
 star_ting_01-02  "small wine glass.wav" by Tairblenn https://freesound.org/people/Tairblenn/sounds/549899/ (CC0 1.0)
 land_soft_01-02  "Hacky Sack2.aif" by timgormly https://freesound.org/people/timgormly/sounds/162795/ (CC0 1.0)
+
+--- Food-bag, gel, honey and bead sounds (all CC0 1.0, added 2026-12-22; Freesound public previews, each licence checked on its own page 2026-12-22) ---
+bed_bag  "Crunchy slimy noise" by Valerie-Vivegnis https://freesound.org/s/759401/ (CC0 1.0)
+press_bag_*  "Crunchy slimy sounds" by Valerie-Vivegnis https://freesound.org/s/759402/ (CC0 1.0)
+bed_sauce  "Spaghetti Jello Combo swish.wav" by saturdaysoundguy https://freesound.org/s/388029/, "Fleshy Pasta Stirring Sounds" by simeonradivoev https://freesound.org/s/638034/ (CC0 1.0)
+bed_gel, press_gel_*  "Jello Squish" by Fugeni https://freesound.org/s/559768/ (CC0 1.0)
+press_gel_*  "Gel Squelches.wav" by mincedbeats https://freesound.org/s/593990/ (CC0 1.0)
+bed_honey, press_honey_*  "syrup hands slop" by joshs https://freesound.org/s/320041/ (CC0 1.0)
+bed_beads, press_beads_*  "FX_MARBLES_IN_HAND_MOVING.wav" by Olichite https://freesound.org/s/238889/ (CC0 1.0)

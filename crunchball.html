@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4eee1">
+<title>크런치</title>
+<style>
+*{box-sizing:border-box}
+html,body,main{width:100%;height:100%;margin:0;overflow:hidden}
+body{background:#f4eee1;color:#68533f;font-family:system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+main{position:relative;isolation:isolate;background:radial-gradient(ellipse at 22% 14%,#fffaf0 0%,#f6f0e4 49%,#e9dfce 100%)}
+main::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.21;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23817465' opacity='.28' filter='url(%23g)' d='M0 0h160v160H0z'/%3E%3C/svg%3E");background-size:160px}
+#stage{position:absolute;inset:0;width:100%;height:100%;touch-action:none;outline:none}
+.brand{position:absolute;top:calc(env(safe-area-inset-top) + clamp(22px,4.4vh,44px));left:clamp(22px,4.8vw,70px);width:43px;height:41px;color:#705339;pointer-events:none}
+button{appearance:none;cursor:pointer;touch-action:manipulation;color:inherit}
+button:focus-visible{outline:2px solid #916336;outline-offset:4px}
+#form,#reset{position:absolute;top:calc(env(safe-area-inset-top) + clamp(22px,4.4vh,44px));right:clamp(22px,4.8vw,70px);display:grid;place-items:center;width:43px;height:43px;border:1px solid #ad977844;border-radius:50%;background:#fff8ebaa;box-shadow:inset 0 1px 0 #ffffffe0,0 2px 4px #8d745315}
+#form:active,#reset:active{transform:scale(.94)}
+#form{right:calc(clamp(22px,4.8vw,70px) + 52px)}
+#form svg{width:25px;height:25px}
+#form[aria-pressed=false] .drop-icon,#form[aria-pressed=true] .ball-icon{display:none}
+#form[aria-pressed=true]{background:#e8f4ee;border-color:#92ada1}
+#reset svg{width:20px;height:20px}
+#palette{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + clamp(22px,6.8vh,70px));transform:translateX(-50%);display:flex;width:min(calc(100% - 16px),520px);gap:3px;overflow-x:auto;scrollbar-width:none;padding:7px;border-radius:100px;background:linear-gradient(165deg,#fffaf0,#eee5d6);border:1px solid #c7b69d;box-shadow:inset 0 1px 2px #fff,0 3px 4px -2px #73553640,0 9px 20px -8px #71553840}
+.sample{position:relative;flex:1 0 43px;min-width:43px;padding:0;height:clamp(54px,14.5vw,62px);border-radius:100px;display:grid;place-items:center;border:1px solid transparent;background:transparent;transition:background .18s,transform .18s}
+.sample[aria-pressed=true]{background:linear-gradient(145deg,#e8d9bf,#f2e6d0);border-color:#c9b18d;box-shadow:inset 0 2px 4px #7b624023,0 1px 1px #fff}
+.sample:active{transform:scale(.94)}
+.sample img{display:block;width:min(45px,10.8vw);height:45px;object-fit:contain;filter:drop-shadow(0 2px 1px #57301a30);pointer-events:none}
+.sample img:not([src]){visibility:hidden}
+@media(max-height:520px){#palette{bottom:12px;padding:4px}.sample{height:43px}.sample img{width:38px;height:38px}}
+#colors{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + clamp(22px,6.8vh,70px) + clamp(54px,14.5vw,62px) + 24px);transform:translateX(-50%);display:flex}
+#colors[hidden]{display:none}
+#colors button{width:40px;height:40px;padding:0;display:grid;place-items:center;border:0;background:none;border-radius:50%}
+#colors button::before{content:"";width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 30% 24%,#ffffffca,transparent 45%),var(--chip);border:1px solid #594b3922;box-shadow:inset 0 -2px 3px #534b541b,0 1px 1px #5c51482b}
+#colors button[aria-pressed=true]::before{outline:1.5px solid #705f4d;outline-offset:3px}
+@media(max-height:520px){#colors{bottom:65px}#colors button{height:32px}}
+@media(max-width:320px){#palette{gap:2px}.sample img{width:41px;height:41px}}
+.homebtn{pointer-events:auto;display:grid;place-items:center;border:1px solid #ad977844;border-radius:50%;background:#fff8ebaa;width:43px;height:43px;padding:0}.homebtn svg{width:20px;height:20px}
+#more{position:absolute;top:calc(env(safe-area-inset-top) + clamp(22px,4.4vh,44px) + 54px);right:clamp(22px,4.8vw,70px);display:flex;flex-direction:column;gap:8px}
+#more button{width:43px;height:43px;padding:0;border-radius:50%;overflow:hidden;border:2px solid #fff8eb;box-shadow:0 2px 6px #8d745330}#more img{width:100%;height:100%;object-fit:cover;display:block}
+#make,#maker button{display:grid;place-items:center}
+#make,#makerBack{position:absolute;left:clamp(22px,4.8vw,70px);top:calc(env(safe-area-inset-top) + clamp(22px,4.4vh,44px) + 54px);width:44px;height:44px;border:1px solid #b79c8055;border-radius:50%;background:#fff8ec}
+#make svg,#makerBack svg,#makerNext svg{width:23px}
+main.making>button,main.making>#palette,main.making>#colors,main.making>#more{display:none!important}
+#maker{position:absolute;inset:0;pointer-events:none}
+#maker[hidden],#maker [hidden]{display:none!important}
+#maker button{pointer-events:auto}
+#makerBack{top:calc(env(safe-area-inset-top) + 22px)}
+#makerSteps{position:absolute;top:calc(env(safe-area-inset-top) + 24px);left:50%;transform:translateX(-50%);display:flex;gap:5px;padding:4px;border:1px solid #c0a88e55;border-radius:60px;background:#fff9ed}
+#makerSteps svg{width:31px;height:31px;padding:6px;border-radius:50%;color:#ab9c8a}
+#makerSteps svg.done{color:#876d59}#makerSteps svg.current{color:#fff9eb;background:#875968}
+#makerTray{position:absolute;bottom:calc(env(safe-area-inset-bottom) + clamp(15px,4vh,40px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px}
+#makerSamples{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;padding:6px;border-radius:22px;background:#fff9ed;border:1px solid #baa28670}
+#makerSamples button{border-radius:50%;border:1px solid transparent;background:none;padding:0;width:clamp(32px,9.6vw,45px);height:clamp(32px,9.6vw,45px)}
+#makerSamples img{width:92%;height:92%}#makerSamples [aria-pressed=true]{background:#f5dcdf;border-color:#c38194}
+#makerNext{width:48px;height:48px;padding:0;border-radius:50%;border:1px solid #725260;background:#855967;color:white;box-shadow:0 3px 7px #573b4222}
+#makerNext:disabled{opacity:.3}
+#makerNext.pour-step{background:conic-gradient(#92556d var(--pour,0deg),#e9dbcb 0);color:#815968;border-color:#c2a894}
+#makerNext.pour-step svg{width:36px;height:36px;border-radius:50%;padding:8px;background:#fff8ee}
+#makerNext.cup-full.pour-step svg{background:#895969;color:#fff8ee}
+#makerHint{position:absolute;width:31px;height:36px;transform:translate(5px,4px) rotate(-17deg);color:#704e51;filter:drop-shadow(0 2px 3px #533a3a33)}
+#makerHint svg{width:100%;height:100%;fill:#fff7eb;stroke-width:1.1}
+#makerAction{position:absolute;transform:translate(-50%,-50%);background:none;border:0;padding:0;touch-action:none;border-radius:24px;min-width:44px;min-height:44px}
+@media(max-height:520px){#makerSteps{top:8px}#makerBack{top:8px}#makerSamples{grid-template-columns:repeat(9,1fr)}#makerSamples button{height:28px;width:28px}}
+#form[hidden]{display:none}
+</style>
+</head>
+<body><main>
+<canvas id="stage" aria-label="손으로 누르고 돌리는 3D 슬라임 공"></canvas>
+<button id="home" class="brand homebtn" aria-label="홈으로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9"/></svg></button>
+<div id="more" role="group" aria-label="다른 크런치" style="display:none"><!-- 12/19 사용자: 오른쪽 위 빨간 두 버튼 지워 주세요 --><button id="toApple" aria-label="사과 크런치"><img src="img/thumb/applecrunch-slime.jpg" alt=""></button><button id="toRose" aria-label="장미 크런치"><img src="img/thumb/rosecrunch-slime.jpg" alt=""></button></div>
+<button id="form" aria-label="슬라임 모드" aria-pressed="false">
+<svg class="ball-icon" aria-hidden="true" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="14" cy="14" r="9.3"/><path d="M8.6 12.4a5.7 5.7 0 0 1 4.1-4.2M17.2 19.4l.3-.2"/></svg>
+<svg class="drop-icon" aria-hidden="true" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M14.8 3.7c.2 4.5 3.4 6.1 6.3 8.7 3.9 3.6 3 9-1.6 10.5-2.5.8-4-.2-6 .2-4.1.9-9-.9-9.2-5.4-.2-3.3 2.5-5.3 5.1-7.5 2-1.7 4-3.8 5.4-6.5Z"/><path d="M8.3 17.2c0-1.5 1-2.8 2.2-3.8"/></svg></button>
+<button id="reset" aria-label="공 원래대로 돌리기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 10a8 8 0 1 1 .9 6.3M4.1 4.7V10h5.3"/></svg></button>
+<button id="make" aria-label="크런치볼 만들기"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h10m-8 0v6l-4 8a2 2 0 0 0 2 3h12a2 2 0 0 0 2-3l-6-8V3M7 14h10"/><circle cx="10" cy="17" r=".8"/><circle cx="14" cy="16" r=".6"/></svg></button>
+<div id="palette" role="group" aria-label="조각 선택">
+<button class="sample" aria-label="바나나 슬라이스" aria-pressed="false"><img alt=""></button>
+<button class="sample" aria-label="사과 젤리 큐브" aria-pressed="false"><img alt=""></button>
+<button class="sample" aria-label="장미 젤리" aria-pressed="false"><img alt=""></button>
+<button class="sample" aria-label="타바 스퀴시" aria-pressed="true"><img alt=""></button>
+<button class="sample" aria-label="석류 스트레스볼" aria-pressed="false"><img alt=""></button>
+<button class="sample" aria-label="타파 믹스" aria-pressed="false"><img alt=""></button>
+<button class="sample" aria-label="우유 슬라임과 초록 막대" aria-pressed="false"><img alt=""></button>
+<button class="sample" aria-label="스팽글 마시멜로" aria-pressed="false"><img alt=""></button>
+<button class="sample" aria-label="분홍 젤리 구슬" aria-pressed="false"><img alt=""></button>
+<button class="sample" aria-label="보라 반짝 모래" aria-pressed="false"><img alt=""></button>
+<button class="sample" aria-label="투명 워터비즈" aria-pressed="false"><img alt=""></button>
+<button class="sample" aria-label="연분홍 워터비즈" aria-pressed="false"><img alt=""></button>
+<button class="sample" aria-label="보석 클리어 슬라임" aria-pressed="false"><img alt=""></button>
+<button class="sample" aria-label="진주 분홍 클리어 슬라임" aria-pressed="false"><img alt=""></button>
+</div>
+<div id="colors" role="group" aria-label="타바 젤 색상">
+<button aria-label="민트" aria-pressed="true" style="--chip:#75d6bd"></button>
+<button aria-label="보라" aria-pressed="false" style="--chip:#b395e3"></button>
+<button aria-label="핑크" aria-pressed="false" style="--chip:#f598b7"></button>
+<button aria-label="하늘" aria-pressed="false" style="--chip:#85c9eb"></button>
+</div>
+<section id="maker" aria-label="크런치볼 만들기" hidden>
+<button id="makerBack" aria-label="만들기 닫기"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m14 5-7 7 7 7"/></svg></button>
+<div id="makerSteps" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15.5" r="4.2"/><circle cx="16" cy="14" r="4.6"/><circle cx="10.5" cy="6.5" r="3.7"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m4 5 9-2 3 9-6 4zM5 7l9-2"/><circle cx="17" cy="16" r="1.4"/><circle cx="13.7" cy="20" r="1.2"/><circle cx="20" cy="20" r="1"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m4 20 3-4m-1-2 8-9 5 5-8 9zm6-8 6 6m-1-5 3-3m-2-2 5 5m-13 4 2 2"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6c1 5 11 11 13 7 2-4-7-6-9-3-2 3 6 7 9 8M5 20c2-6 3-7 6-9m0-4 3-4 3 3-4 3"/></svg></div>
+<button id="makerAction" hidden></button><span id="makerHint" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M7 12V5a1.7 1.7 0 0 1 3.4 0v6-2a1.6 1.6 0 0 1 3.2 0v2-1a1.5 1.5 0 0 1 3 0v2a1.5 1.5 0 0 1 3 0v4c0 4-2.7 6-6 6h-1.5c-2.2 0-3.6-1-5-3l-3.5-5c-1-1.6.9-3.1 2.2-1.9L7 13z"/></svg></span>
+<div id="makerTray"><div id="makerSamples" role="group" aria-label="알갱이 선택"></div><button id="makerNext" aria-label="다음 단계"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></div>
+</section></main>
+<script src="./audio-unmute.js"></script>
+<script src="crunchball-crunch.js?v=squish1219" defer></script>
+<script src="crunchball-dents.js?v=shrink1223" defer></script>
+<script src="crunchball-water.js?v=shrink1223" defer></script>
+<script src="crunchball-pearl.js?v=squish1219" defer></script>
+<script src="crunchball-maker.js?v=back1215" defer></script>
+<script src="crunchball-toy.js?v=shrink1223" defer></script>
+<script>
+(()=>{const host=(()=>{try{return parent!==window?parent:null}catch(e){return null}})();
+ document.getElementById("home").onclick=()=>host&&host.closeBall?host.closeBall("home"):history.back();
+ const go=(photo,name)=>{try{if(host&&host.openPresetSlime){host.openPresetSlime({photo,texture:"jelly",finish:"clear",colors:[],strength:30,packs:[],name});}}catch(e){}};
+ document.getElementById("toApple").onclick=()=>go("img/applecrunch-slime.jpg","사과 크런치");
+ document.getElementById("toRose").onclick=()=>go("img/rosecrunch-slime.jpg","장미 크런치");})();
+</script>
+</body></html>

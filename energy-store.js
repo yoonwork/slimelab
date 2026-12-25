@@ -53,7 +53,10 @@
   async function creditAndFinish(row) {
     const {id, transactionId} = row;
     if (row.ok && jellyAmounts.has(id) && typeof transactionId === 'string' && transactionId.trim()) {
-      if (!window.SlimeJelly?.creditReceipt?.(transactionId, jellyAmounts.get(id))) throw new Error('Jelly delivery awaiting wallet');
+      if (!await window.SlimeJelly?.creditReceipt?.(transactionId, jellyAmounts.get(id))) throw new Error('Jelly delivery awaiting wallet');
+      if (!JSON.parse(localStorage.getItem(walletKey))?.jellyReceipts?.includes(transactionId)) {
+        throw new Error('Jelly receipt awaiting storage');
+      }
       try { await native.finishEnergy({transactionId}); } catch { setTimeout(retry, 30000); }
       return {ok: true, transactionId, amount: jellyAmounts.get(id)};
     }
@@ -100,20 +103,29 @@
         await recover();
         if (pendingApproval) return {ok: false, pending: true};
         // Reserve before opening native UI, including crash and Ask to Buy.
-        const previous = localStorage.getItem(limitKey);
-        localStorage.setItem(limitKey, day() + ':' + (todayCount() + 1));
+        const reservedDay = await IslandLife.serial(() => {
+          const count = todayCount();
+          if (count >= DAILY) return false;
+          const date = day();
+          localStorage.setItem(limitKey, date + ':' + (count + 1));
+          return date;
+        });
+        if (reservedDay === false) return {ok:false, limited:limited()};
         function release() {
-          if (previous === null) localStorage.removeItem(limitKey);
-          else localStorage.setItem(limitKey, previous);
+          return IslandLife.serial(() => {
+            if (day() === reservedDay) {
+              localStorage.setItem(limitKey, reservedDay + ':' + Math.max(0,todayCount()-1));
+            }
+          });
         }
         let row;
         try { row = await native.buyEnergy({id, price: pack.price}); }
         catch (err) {
-          if (err.code === 'NOT_FOUND' || err.code === 'BUSY') release();
+          if (err.code === 'NOT_FOUND' || err.code === 'BUSY') await release();
           if (err.code === 'NOT_FOUND') await refresh();
           throw err;
         }
-        if (row.cancelled) { release(); return {ok: false, cancelled: true}; }
+        if (row.cancelled) { await release(); return {ok: false, cancelled: true}; }
         if (row.pending) return {ok: false, pending: true};
         if (row.id !== id) throw new Error('Unexpected energy product');
         return await deliver(row) || {ok: false};
@@ -128,7 +140,7 @@
     refresh();
     retry();
     setTimeout(retry, 4000); // 젤리 지갑(jelly.js)이 나중에 준비돼요
-    native.addListener('energyChanged', retry).catch(() => {});
+    try { Promise.resolve(native.addListener('energyChanged', retry)).catch(() => {}); } catch (e) {} // 안드로이드는 약속(Promise)이 아닌 걸 돌려줘요
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(); retry(); } });
     window.addEventListener('online', () => { refresh(); retry(); });
   }

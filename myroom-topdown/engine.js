@@ -1,3 +1,4 @@
+if (window.roomPackGated) throw new Error('room pack'); // 12/15 아이폰: 테마 그림을 아직 안 받아 받기 화면을 띄웠으면 방을 그리지도 저장하지도 않아요
 // 14×14 정면 탑다운 방 엔진(핑크룸-자유배치 room.js·layout.js를 바탕으로 방향 전환·보관함·본앱 ID를 더했어요).
 // 저장: slimelab.topdown.<방>.v2 = {version:2, items:{id:{dx,dy,turn,stored}}}
 // 본앱 아이소 방 저장(slime-myroom-*, slime-lab.furniture-preview.*)과 시험방 저장은 읽기만 하고 덮어쓰지 않아요.
@@ -81,6 +82,53 @@ function fits(id, p, all) {
 }
 const saveKey = window.ROOM_SAVE_KEY || 'slimelab.topdown.' + roomKey + '.v2';
 let storage; try { storage = window.localStorage; } catch {}
+const bearId = 'gift:teddy', bearKey = saveKey + '.gift.teddy';
+const bearButton = document.querySelector('#room-bear');
+function registerBear() {
+  if (config[bearId]) return;
+  const [name, w, category, iw, ih] = SlimeHome.T['p-11'];
+  config[bearId] = {name, w, category, size:[iw, ih], x:192, y:240, product:bearId,
+    img:'../island/art/shop/p-11.webp', stored:true, turnable:true};
+  ids.push(bearId);
+}
+try { if (storage?.getItem(bearKey) === '1') registerBear(); } catch {}
+
+function adHost() { try { return parent !== window ? parent : null; } catch (e) { return null; } }
+function adOK() { const P = adHost(); try { return !!P && ((P.SlimePremium && P.SlimePremium.active) || (P.slimeGiftAd && P.slimeAdsAvailable && P.slimeAdsAvailable())); } catch (e) { return false; } }
+async function adGet() { const P = adHost(); if (!P) return 'none'; try { if (P.SlimePremium && P.SlimePremium.active) return 'open'; return P.slimeGiftAd ? await P.slimeGiftAd() : 'none'; } catch (e) { return 'none'; } }
+let adBusy = false, roomPage = 0;
+function syncBear() {
+  bearButton.hidden = !draft || !storage || !!config[bearId] || !adOK();
+  if (bearButton.hidden) return;
+  const host = adHost(), name = SlimeTr('곰 인형');
+  const action = host.SlimePremium?.active ? SlimeTr('받기') :
+    (host.I18N?.t('광고 보기') || (window.SlimeTrLang === 'ko' ? '광고 보기' : 'AD'));
+  bearButton.querySelector('span').textContent = name + ' · ' + action;
+  bearButton.disabled = adBusy;
+}
+bearButton.onclick = async () => {
+  syncBear();
+  if (bearButton.hidden || adBusy) return;
+  const session = editSession, page = roomPage;
+  adBusy = bearButton.disabled = true;
+  try {
+    if (await adGet() !== 'open' || page !== roomPage || !window.frameElement?.isConnected ||
+        !draft || session !== editSession || layoutRaw() !== editRaw) return;
+    try { storage.setItem(bearKey, '1'); } catch { return; }
+    registerBear();
+    current[bearId] = HOME(bearId);
+    draft[bearId] = HOME(bearId);
+    fillLists();
+    document.querySelector('#bagCats [data-cat="all"]')?.click();
+    bagGrid.querySelector('[data-id="gift:teddy"]')?.focus();
+  } finally {
+    adBusy = false;
+    syncBear();
+  }
+};
+addEventListener('pagehide', () => { roomPage++; });
+addEventListener('pageshow', syncBear);
+addEventListener('focus', syncBear);
 // Search the item's own mounting plane when an older visible sprite no longer fits at its saved anchor.
 function nearestLayoutFit(id, desired, all) {
   if (fits(id, desired, all)) return desired;
@@ -98,13 +146,27 @@ function nearestLayoutFit(id, desired, all) {
   }
   return best;
 }
-function readSaved() {
+function layoutRaw() {
+  try { return storage?.getItem(saveKey); } catch { return undefined; }
+}
+function protectedLayout() {
+  if (layoutRaw() === undefined) return true;
+  if (!window.ROOM_SUB) return MyRoomUpgrade.status(roomKey) === 'protected';
+  const raw = storage?.getItem(saveKey);
+  if (raw == null) return false;
+  const rec = readJSON(saveKey);
+  return !rec || rec.version !== 2 || rec.room !== roomKey || !rec.items ||
+    typeof rec.items !== 'object' || Array.isArray(rec.items) || (rec.edition && rec.edition !== 'sub-room');
+}
+let loadedRaw, editRaw, editSession = 0;
+function savedRecord(raw) {
+  if (window.previewingLayout || window.reviewingRoomUpdate || window.refreshingRoomDefault) return null;
+  try { return JSON.parse(raw); } catch { return null; }
+}
+function readSaved(raw = layoutRaw()) {
   const all = Object.fromEntries(ids.map(id => [id, HOME(id)]));
   const revised = [];
-  let rec = null;
-  if (!window.previewingLayout && !window.reviewingRoomUpdate && !window.refreshingRoomDefault) {
-    try { rec = JSON.parse(storage?.getItem(saveKey) || 'null'); } catch {}
-  }
+  const rec = savedRecord(raw);
   if (rec && rec.version !== 2) return {all, saved: false, future: rec.version > 2};
   // Manually hidden or moved furniture and named snapshots keep their space.
   const preserveSpacing = rec?.items && (rec.migratedFrom || window.MyRoomUpgrade.status(roomKey) === 'kept' ||
@@ -164,7 +226,13 @@ function drawDepth(id) {
   const host = config[id].surfaceOf;
   return host ? itemBox(host).bottom + .02 : itemBox(id).bottom;
 }
-const sorted = () => placed().sort((a,b) => backLayer(a) - backLayer(b) || drawDepth(a) - drawDepth(b));
+let orderLayout, walkOrder;
+function sorted() {
+  if (!draft && current === orderLayout && walkOrder) return walkOrder;
+  const order = placed().sort((a,b) => backLayer(a) - backLayer(b) || drawDepth(a) - drawDepth(b));
+  if (!draft) { orderLayout = current; walkOrder = order; }
+  return order;
+}
 const footprint = id => rects(id, state(id)).foot;
 function obstacleBounds() {
   return placed().filter(id => !config[id].layer).map(footprint);
@@ -187,7 +255,9 @@ function nearestCell(px, py) {
 }
 function resetWalker(x, y) {
   const at = nearestCell(x, y); if (!at) return false;
-  walker = createWalker({grid: {cols, rows, blocked}, initial: at, speed: 10});
+  // One tile takes 400 ms walking or 229 ms running, both longer than a short tap.
+  walker = createWalker({grid: {cols, rows, blocked}, initial: at, speed: 2.5,
+    onDirectionalStep: (state, dx, dy) => window.checkRoomDoor?.(state, dx, dy)});
   selectedSeat = null; previousPose = 'stand'; return true;
 }
 function imageFor(id) {
@@ -249,16 +319,53 @@ function drawChairBack(id) {
 }
 function drawGrid() {
   ctx.save(); ctx.strokeStyle = 'rgba(90,70,80,.22)'; ctx.lineWidth = .5; ctx.beginPath();
-  for (let i = 0; i <= 14; i++) {
-    const x = floor.left + i * floor.width / 14, y = floor.top + i * floor.height / 14;
-    ctx.moveTo(x, floor.top); ctx.lineTo(x, floorBottom); ctx.moveTo(floor.left, y); ctx.lineTo(floorRight, y);
+  for (let c = 0; c <= cols; c++) {
+    const x = floor.left + c * stepX;
+    ctx.moveTo(x, floor.top); ctx.lineTo(x, floorBottom);
+  }
+  for (let r = 0; r <= rows; r++) {
+    const y = floor.top + r * stepY;
+    ctx.moveTo(floor.left, y); ctx.lineTo(floorRight, y);
   }
   ctx.stroke(); ctx.restore();
 }
+// For unobstructed walking, restore just the previous sprite from the room bitmap.
+let walkingScene, sceneLayout, sceneSignature, lastAvatar;
 function draw(now, showGuide = true) {
   sceneTime = now;
+  const s = walker.state;
+  const wx = worldX(s.x), wy = worldY(s.y);
+  const foreground = !draft && s.pose === 'stand' && window.__noHide?.depth(wx, wy, wy) === Infinity;
+  const signature = foreground && [canvas.width, showGuide && canvas.dataset.guide, window.roomDoorRevision,
+    ...animated.map(id => playAmbient() && !state(id).stored && Math.floor(now / config[id].animation.intervalMs))].join('/');
   ctx.setTransform(renderScale, 0, 0, renderScale, 0, 0);
   ctx.imageSmoothingQuality = 'high';
+  if (foreground && sceneLayout === current && sceneSignature === signature && lastAvatar) {
+    ctx.save();
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.clearRect(...lastAvatar);
+    ctx.drawImage(walkingScene, ...lastAvatar, ...lastAvatar);
+    ctx.restore();
+    drawStandingAvatar(wx, wy, s);
+  } else {
+    lastAvatar = null;
+    drawRoom(now, showGuide, foreground, signature);
+  }
+  canvas.dataset.pose = s.pose; canvas.dataset.moving = s.moving ? '1' : '0';
+  canvas.dataset.cell = [Math.round(s.x), Math.round(s.y)].join(','); canvas.dataset.mode = draft ? 'edit' : 'walk';
+  canvas.dataset.seat = selectedSeat && s.pose !== 'stand' ? selectedSeat : '';
+}
+function drawStandingAvatar(x,y,s) {
+  ctx.fillStyle = roomKey === 'pink' ? '#693a3c35' : '#4a303035';
+  ctx.beginPath(); ctx.ellipse(x,y-1,6,1.7,0,0,2*Math.PI); ctx.fill();
+  paintAvatar(ctx, Math.round(x), Math.round(y), s.dir, s.phase, s.moving, s.pose);
+  const l = Math.max(0, Math.floor((x - spriteWidth * avatarScale / 2 - 2) * renderScale));
+  const t = Math.max(0, Math.floor((y - baseline * avatarScale - 2) * renderScale));
+  const r = Math.min(canvas.width, Math.ceil((x + spriteWidth * avatarScale / 2 + 2) * renderScale));
+  const b = Math.min(canvas.height, Math.ceil((y + (spriteHeight - baseline) * avatarScale + 2) * renderScale));
+  lastAvatar = [l,t,r-l,b-t];
+}
+function drawRoom(now, showGuide, foreground, signature) {
   sampleArt(art[R.room], worldWidth);
   ctx.drawImage(art[R.room], 0, 0, worldWidth, worldWidth);
   window.__roomSideEntry?.(ctx, art[R.room]); // 11/24 연구실로 가는 옆 입구
@@ -284,16 +391,29 @@ function draw(now, showGuide = true) {
     z = b.bottom + .04;
   }
   const list = order.filter(id => backLayer(id) === 0).map(id => ({id, z: drawDepth(id)}));
-  if (!draft) list.push({id: null, z: seated ? z : window.__noHide?.depth?.(x, y, z) ?? z}); // 11/24 사용자: 서 있는 미니미가 가구에 안 가려지게(no-hide.js)
-  list.sort((a, b) => a.z - b.z);
+  if (!draft) {
+    const depth = seated ? z : foreground ? Infinity : window.__noHide?.depth?.(x, y, z) ?? z;
+    const index = list.findIndex(piece => piece.z > depth);
+    list.splice(index < 0 ? list.length : index, 0, {id:null, z:depth});
+  }
   for (const e of list) {
     if (e.id) { placeFurniture(e.id); continue; }
     if (seated && s.pose === 'lie') { paintInBed(selectedSeat); continue; }
+    if (foreground) {
+      walkingScene ||= document.createElement('canvas');
+      if (walkingScene.width !== canvas.width || walkingScene.height !== canvas.height) {
+        walkingScene.width = canvas.width; walkingScene.height = canvas.height;
+      }
+      const brush = walkingScene.getContext('2d');
+      brush.globalCompositeOperation = 'copy'; brush.drawImage(canvas, 0, 0);
+      sceneLayout = current; sceneSignature = signature;
+      drawStandingAvatar(x,y,s); continue;
+    }
     if (!seated) { ctx.fillStyle = roomKey === 'pink' ? '#693a3c35' : '#4a303035'; ctx.beginPath(); ctx.ellipse(x, y - 1, 6, 1.7, 0, 0, 2 * Math.PI); ctx.fill(); }
     paintAvatar(ctx, Math.round(x), Math.round(y), s.dir, s.phase, s.moving, s.pose);
     if (seated) drawSeatForeground(selectedSeat);
   }
-  if (!draft && !seated) window.__noHide?.ghost?.(x, y, s);
+  if (!draft && !seated && !foreground) window.__noHide?.ghost?.(x, y, s);
   if (draft && selected && !state(selected).stored) {
     const b = itemBox(selected);
     ctx.save(); ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent'); ctx.lineWidth = 1;
@@ -302,9 +422,7 @@ function draw(now, showGuide = true) {
     }
     ctx.restore();
   }
-  canvas.dataset.pose = s.pose; canvas.dataset.moving = s.moving ? '1' : '0';
-  canvas.dataset.cell = [Math.round(s.x), Math.round(s.y)].join(','); canvas.dataset.mode = draft ? 'edit' : 'walk';
-  canvas.dataset.seat = seated ? selectedSeat : '';
+
 }
 function loop(now) {
   frame = 0; if (document.hidden) return;
@@ -353,6 +471,21 @@ function visit(id, x = worldX(walker.state.x), nearby = false) {
   for (const p of options) if (walker.go(p.c, p.r, pose)) { selectedSeat = id; hint.textContent = config[id].name + ' 쪽으로 걸어가요.'; wake(); return true; }
   hint.textContent = '이 자리까지 가는 길이 막혀 있어요.'; return false;
 }
+let restMarker, markerTimer;
+function markUnavailableSeat(id, x) {
+  const b = itemBox(id), k = canvas.offsetWidth / worldWidth;
+  restMarker ||= document.createElement('span');
+  restMarker.className = 'seat-unavailable';
+  restMarker.setAttribute('aria-hidden', 'true');
+  const left = Math.min(b.x + b.w, Math.max(b.x, x)) - stepX;
+  restMarker.style.left = canvas.offsetLeft + left * k + 'px';
+  restMarker.style.top = canvas.offsetTop + (b.bottom - stepY) * k + 'px';
+  restMarker.style.width = 2 * stepX * k + 'px';
+  restMarker.style.height = 2 * stepY * k + 'px';
+  canvas.after(restMarker);
+  clearTimeout(markerTimer);
+  markerTimer = setTimeout(() => restMarker.remove(), 750);
+}
 function walkTo(x, y) {
   if (!walker.go(gridX(x), gridY(y))) { hint.textContent = '걸어갈 수 있는 빈 바닥을 눌러 주세요.'; return false; }
   selectedSeat = null; hint.textContent = '바닥을 누르면 걸어가요.'; wake(); return true;
@@ -374,12 +507,16 @@ function fillLists() {
   picker.replaceChildren(...placed().map(id => new Option(label(id), id)));
   const stored = ids.filter(id => state(id).stored);
   // 보관함 썸네일 = 방에 놓일 때와 같은 그림(같은 그림 열쇠)
-  bagGrid.replaceChildren(...stored.map(id => {
+  const buttons = new Map(Array.from(bagGrid.children, b => [b.dataset.id, b]));
+  for (const [id, button] of buttons) if (!state(id).stored) button.remove();
+  let cursor = bagGrid.firstElementChild;
+  for (const id of stored) {
+    if (buttons.has(id)) { cursor = buttons.get(id).nextElementSibling; continue; }
     const b = document.createElement('button'), im = document.createElement('img'), t = document.createElement('span');
     b.type = 'button'; b.dataset.id = id; b.dataset.product = config[id].product; b.setAttribute('role', 'listitem');
-    im.src = IMAGES[config[id].img]; im.alt = ''; im.dataset.asset = config[id].img; t.textContent = label(id);
-    b.append(im, t); b.onclick = () => takeOut(id); return b;
-  }));
+    im.loading = 'lazy'; im.src = IMAGES[config[id].img]; im.alt = ''; im.dataset.asset = config[id].img; t.textContent = label(id);
+    b.append(im, t); b.onclick = () => takeOut(id); bagGrid.insertBefore(b, cursor);
+  }
   document.querySelector('#bagCount').textContent = stored.length + '개';
   // 가진 것 중 아직 탑다운 그림이 없는 가구(이름만 보여 줘요, 소유는 그대로)
   const miss = missingOwned();
@@ -390,6 +527,7 @@ function fillLists() {
 }
 function syncTools() {
   const ok = selected && !state(selected).stored;
+  for (const b of document.querySelectorAll('[data-dx],[data-dy]')) b.disabled = !ok;
   document.querySelector('#turn').disabled = !ok || !config[selected].turnable;
   document.querySelector('#store').disabled = !ok;
 }
@@ -410,21 +548,26 @@ function moveItem(dx, dy) {
   return setState(selected, {...p, dx: snapX(dx), dy: snapY(dy)}, config[selected].name + ' 위치를 바꿨어요.',
     layerOf(selected) === 'wall' ? '벽 장식은 벽 안의 빈 곳에 놓아 주세요.' : '가구가 겹치거나 방 밖으로 나가는 자리예요.');
 }
-function nudge(dx, dy) { const p = state(selected); moveItem(p.dx + dx * stepX, p.dy + dy * stepY); }
+function nudge(dx, dy) { if (!draft || !selected || state(selected).stored) return; const p = state(selected); moveItem(p.dx + dx * stepX, p.dy + dy * stepY); }
 function turnItem(id = selected) {
   if (!config[id].turnable) { hint.textContent = '이 가구는 방향이 하나예요.'; return false; }
   return setState(id, {...state(id), turn: config[id].views ? (Number(state(id).turn)+1)%4 : !state(id).turn}, config[id].name + ' 방향을 바꿨어요.', '돌리면 옆 가구와 겹쳐요. 조금 옮긴 뒤 돌려 주세요.');
 }
 function storeItem(id = selected) {
   if (!draft) return false;
-  draft[id] = {...state(id), stored: true};
+  draft = {...draft, [id]:{...state(id), stored:true}};
   for (const child of supportedBy.get(id) || []) draft[child] = {...draft[child], stored:true};
   if (selectedSeat === id) selectedSeat = null;
   hint.textContent = josa(config[id].name, '을', '를') + ' 보관함에 넣었어요.'; selected = null; fillLists(); wake(); return true;
 }
 // 꺼낼 때: 예전 자리 → 안 되면 방 가운데에서 가까운 빈 자리
 function takeOut(id) {
-  if (!draft || !id) return false;
+  if (!draft || !id || !state(id)?.stored) return false;
+  if (!geom[id]) {
+    const session = editSession;
+    return loadPiece(id).then(() => draft && session === editSession ? takeOut(id) : false)
+      .catch(() => { if (draft && session === editSession) hint.textContent = '방 그림을 불러오지 못했어요. 다시 열어 주세요.'; return false; });
+  }
   const c = config[id], g = geom[id], p0 = {...state(id), stored: false};
   if (c.surfaceOf && state(c.surfaceOf).stored) {
     hint.textContent = config[c.surfaceOf].name + '을 먼저 꺼내 주세요.'; return false;
@@ -434,23 +577,29 @@ function takeOut(id) {
     const mount = state(c.surfaceOf);
     tries.push({...p0, dx:mount.dx, dy:mount.dy});
   } else tries.push({...p0, dx:0, dy:0});
+  const boxes = ids.filter(o => o !== id && !draft[o].stored && layerOf(o) === layerOf(id))
+    .map(o => rects(o, draft[o]).box);
+  const clear = t => { const box = rects(id, t).box; return !boxes.some(other => overlaps(box, other)); };
+  function place(t) {
+    if (!setState(id, t, '', '')) return false;
+    selected = id; fillLists(); picker.value = id;
+    hint.textContent = josa(c.name, '을', '를') + ' 꺼냈어요. 끌어서 자리를 잡아 주세요.'; wake(); return true;
+  }
+  for (const t of tries) if (clear(t) && place(t)) return true;
   const target = layerOf(id) === 'wall' ? [(floor.left + floorRight) / 2, floor.top - 8] : design.spawn;
   const cand = [];
-  for (let dy = -60; dy <= 60; dy++) for (let dx = -60; dx <= 60; dx++) {
-    const x = c.x + dx * stepX, y = c.y + dy * stepY;
-    cand.push({dx: snapX(dx * stepX), dy: snapY(dy * stepY), d: (x - target[0]) ** 2 + (y - target[1]) ** 2});
+  const box = rects(id, {...p0, dx:0, dy:0}).box;
+  const x0 = Math.floor((g.zone[0] - box[0]) / stepX), x1 = Math.ceil((g.zone[2] - box[2]) / stepX);
+  const y0 = Math.floor((g.zone[1] - box[1]) / stepY), y1 = Math.ceil((g.zone[3] - box[3]) / stepY);
+  for (let dy = y0; dy <= y1; dy++) for (let dx = x0; dx <= x1; dx++) {
+    const x = dx * stepX, y = dy * stepY;
+    cand.push({...p0, dx:snapX(x), dy:snapY(y), distance:(c.x + x - target[0]) ** 2 + (c.y + y - target[1]) ** 2});
   }
-  cand.sort((a, b) => a.d - b.d);
-  // 그림 전체가 다른 가구 그림을 덮지 않는 자리를 먼저, 없으면 바닥만 안 겹치는 자리
-  const clear = t => !ids.some(o => o !== id && !draft[o].stored && layerOf(o) === layerOf(id) && overlaps(rects(id, t).box, rects(o, draft[o]).box));
-  const all = tries.concat(cand.map(q => ({...p0, dx: q.dx, dy: q.dy})));
-  for (const t of all.filter(clear).concat(all)) {
-    if (fits(id, t, draft)) {
-      if (!setState(id, t, '', '')) continue;
-      selected = id; fillLists(); picker.value = id;
-      hint.textContent = josa(c.name, '을', '를') + ' 꺼냈어요. 끌어서 자리를 잡아 주세요.'; wake(); return true;
-    }
-  }
+  cand.sort((a,b) => a.distance - b.distance);
+  const attempt = ({distance, ...pose}) => place(pose);
+  for (const t of cand) if (clear(t) && attempt(t)) return true;
+  for (const t of tries) if (place(t)) return true;
+  for (const t of cand) if (attempt(t)) return true;
   hint.textContent = '방에 빈 자리가 없어요. 다른 가구를 보관한 뒤 꺼내 주세요.'; return false;
 }
 function hitMask(im) {
@@ -468,7 +617,7 @@ function hitMask(im) {
   return hitMasks[im.dataset.key] = {data:alpha, width:w, height:h};
 }
 function pick(x, y) {
-  return sorted().reverse().find(id => {
+  return sorted().slice().reverse().find(id => {
     const b = itemBox(id), {img, flip} = imageFor(id);
     let u = (x - b.x) / b.w; const v = (y - b.y) / b.h;
     if (u < 0 || u >= 1 || v < 0 || v >= 1) return false;
@@ -484,7 +633,9 @@ canvas.onpointerdown = e => {
   if (!draft) {
     const host = config[id]?.surfaceOf;
     const target = host && config[host]?.seat ? host : id;
-    if (target && (config[target].seat || bedSpec(target))) visit(target, x);
+    if (target && (config[target].seat || bedSpec(target))) {
+      if (!visit(target, x)) markUnavailableSeat(target, x);
+    }
     else walkTo(x, y);
     return;
   }
@@ -494,21 +645,29 @@ canvas.onpointermove = e => { if (!drag || drag.pointer !== e.pointerId) return;
 const release = e => { if (drag?.pointer === e.pointerId) drag = null; };
 canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = release;
 function setEdit(on) {
+  syncBear();
+  restMarker?.remove();
+  document.querySelector('#home').disabled = on;
   document.querySelector('#keep-layout').hidden = on || !!window.ROOM_SUB;
   document.querySelector('#edit').hidden = on; document.querySelector('#actions').hidden = !on;
   document.querySelector('#visits').hidden = on; document.querySelector('#tools').hidden = !on; canvas.dataset.mode = on ? 'edit' : 'walk';
   if (!on) syncVisits(); wake();
 }
 function beginEdit() {
-  if (!walker || draft || window.reviewingRoomUpdate) return;
-  current = readSaved().all; draft = Object.fromEntries(ids.map(id => [id, {...current[id]}]));
-  resetWalker(worldX(walker.state.x), worldY(walker.state.y));
+  if (!walker || draft || window.reviewingRoomUpdate || protectedLayout()) return;
+  editRaw = storage?.getItem(saveKey);
+  if (editRaw !== loadedRaw) { location.reload(); return; }
+  editSession++;
+  draft = Object.fromEntries(ids.map(id => [id, {...current[id]}]));
   if (!selected || state(selected).stored) selected = placed().find(id => config[id].seat) || placed()[0];
   fillLists(); select(selected); setEdit(true); hint.textContent = '';
 }
 function finishEdit(msg) { drag = null; draft = null; resetWalker(worldX(walker.state.x), worldY(walker.state.y)); setEdit(false); hint.textContent = msg; }
 function save() {
   if (!draft) return false;
+  if (protectedLayout() || storage?.getItem(saveKey) !== editRaw) {
+    hint.textContent = '저장된 배치가 바뀌어 편집 중인 배치를 열어 뒀어요.'; return false;
+  }
   if (!ids.every(id => fits(id, draft[id], draft))) { hint.textContent = '겹친 가구가 있어요. 옮긴 뒤 저장해 주세요.'; return false; }
   const rec = {version: 2, room: roomKey, edition:R.edition, items: {},
     usesDefaultLayout: ids.every(id => same(draft[id], HOME(id)))};
@@ -522,7 +681,9 @@ function save() {
     if (window.previewingLayout) storage.removeItem(THUMB_KEY);
   } catch { hint.textContent = '이 브라우저에 배치를 저장할 수 없어요. 편집 중인 배치는 열어 뒀어요.'; return false; }
   window.previewingLayout = false; window.refreshingRoomDefault = false;
-  current = draft; finishEdit('가구 배치를 저장했어요.'); saveThumb(); return true;
+  loadedRaw = JSON.stringify(rec);
+  if (ids.some(id => !same(current[id], draft[id]))) { current = draft; window.__noHide?.invalidate(); }
+  finishEdit('가구 배치를 저장했어요.'); saveThumb(); return true;
 }
 // Both previews use a freshly rendered room without editor guides. When the
 // home image exceeds the storage quota, retain the small fallback on retries.
@@ -536,9 +697,21 @@ function captureRoom(side) {
   wake();
   return preview;
 }
-let thumbFormat;
-function saveThumb() {
-  if (!globalThis.THUMB_KEY || !current || draft || window.reviewingRoomUpdate || window.previewingLayout) return;
+let thumbFormat, thumbRequest = 0;
+function thumbAppearance() {
+  return JSON.stringify([R.edition || legacyEdition, window.RoomWardrobe?.look, window.RoomGrow?.n || 0,
+    storage.getItem('slimelab.island.wear.v1'), storage.getItem('slimelab.house.rooms.v1'),
+    storage.getItem('slimelab.house.lab.v1'), storage.getItem('slimelab.house.construction.v1'),
+    placed()]);
+}
+async function saveThumb(reuse = false) {
+  if (!globalThis.THUMB_KEY || !current || draft || window.reviewingRoomUpdate || window.previewingLayout || protectedLayout() || loadedRaw !== storage?.getItem(saveKey)) return;
+  const request = ++thumbRequest, raw = loadedRaw;
+  const appearance = thumbAppearance();
+  const signatureKey = THUMB_KEY + '.appearance';
+  if (reuse === true && storage.getItem(signatureKey) === appearance && storage.getItem(THUMB_KEY) &&
+      (window.ROOM_SUB ? storage.getItem(THUMB_KEY + '.revision') === MyRoomUpgrade.thumbSignature(roomKey, saveKey, THUMB_KEY)
+        : MyRoomUpgrade.currentThumb(roomKey))) return;
   for (const side of [720, 384]) {
     try {
       const preview = captureRoom(side);
@@ -547,8 +720,20 @@ function saveThumb() {
         probe.width = probe.height = 1;
         thumbFormat = probe.toDataURL('image/webp').startsWith('data:image/webp') ? 'image/webp' : 'image/jpeg';
       }
-      storage.setItem(THUMB_KEY, preview.toDataURL(thumbFormat, thumbFormat === 'image/webp' ? .9 : .86)); // 사파리는 webp를 못 만들어 PNG로 커져요
-      MyRoomUpgrade.markThumb(roomKey, R.edition || legacyEdition);
+      const quality = thumbFormat === 'image/webp' ? .9 : .86;
+      const url = preview.toBlob ? await new Promise((resolve,reject) => {
+        preview.toBlob(blob => {
+          if (!blob) { reject(Error('preview')); return; }
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result); reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        }, thumbFormat, quality);
+      }) : preview.toDataURL(thumbFormat, quality);
+      if (request !== thumbRequest || draft || raw !== storage.getItem(saveKey) || protectedLayout()) return;
+      storage.setItem(THUMB_KEY, url);
+      if (window.ROOM_SUB) storage.setItem(THUMB_KEY + '.revision', MyRoomUpgrade.thumbSignature(roomKey, saveKey, THUMB_KEY));
+      else MyRoomUpgrade.markThumb(roomKey, R.edition || legacyEdition);
+      storage.setItem(signatureKey, appearance);
       return;
     } catch { /* Try a smaller preview; the saved layout lives separately. */ }
   }
@@ -581,7 +766,7 @@ function syncVisits() {
 
 document.querySelector('#edit').onclick = beginEdit;
 document.querySelector('#keep-layout').onclick = async () => {
-  if (draft || !current || window.reviewingRoomUpdate || window.ROOM_SUB) return;
+  if (draft || !current || protectedLayout() || window.reviewingRoomUpdate || window.ROOM_SUB) return;
   const items = {};
   for (const id of ids) {
     const piece = config[id];
@@ -594,9 +779,16 @@ document.querySelector('#keep-layout').onclick = async () => {
     if (saved) hint.textContent = '보관한 마이룸에서 이 배치를 다시 열 수 있어요.';
   } catch { hint.textContent = '배치를 보관할 수 없어요. 다시 시도해 주세요.'; }
 };
-document.querySelector('#original-layout').onclick = () => {
+document.querySelector('#original-layout').onclick = async () => {
   if (!draft) return;
-  for (const id of ids) draft[id] = HOME(id);
+  const session = editSession, before = draft;
+  const missing = ids.filter(id => !config[id].stored && !geom[id]);
+  if (missing.length) {
+    try { await Promise.all(missing.map(loadPiece)); }
+    catch { hint.textContent = '방 그림을 불러오지 못했어요. 다시 열어 주세요.'; return; }
+    if (session !== editSession || draft !== before) return;
+  }
+  draft = Object.fromEntries(ids.map(id => [id, HOME(id)]));
   fillLists();
   hint.textContent = '원래 방 배치를 보고 있어요. 마음에 들면 배치 저장을 눌러 주세요.';
   wake();
@@ -635,7 +827,10 @@ function showUpdateChoice() {
     const button = document.querySelector('#' + id);
     button.hidden = false;
     button.onclick = () => {
-      try { change(); } catch { note.textContent = '배치를 저장할 수 없어요. 기존 배치를 유지했어요.'; return; }
+      try {
+        if (protectedLayout() || storage.getItem(saveKey) !== loadedRaw) throw Error('layout changed');
+        change();
+      } catch { note.textContent = '배치를 저장할 수 없어요. 기존 배치를 유지했어요.'; return; }
       open();
     };
     notice.hidden = false;
@@ -666,10 +861,35 @@ function showUpdateChoice() {
         note.textContent = '현재 방을 따로 보관하려면 먼저 배치 보관을 눌러 주세요.';
         back.textContent = '이전 배치로 돌아가기'; confirmed = true; return;
       }
-      try { MyRoomUpgrade.restore(roomKey); } catch { note.textContent = '이전 배치를 복원할 수 없어요.'; return; }
+      try {
+        if (protectedLayout() || storage.getItem(saveKey) !== loadedRaw) throw Error('layout changed');
+        MyRoomUpgrade.restore(roomKey);
+      } catch { note.textContent = '이전 배치를 복원할 수 없어요.'; return; }
       open();
     };
   }
+}
+
+const loadingArt = new Map();
+function loadArt(key) {
+  if (art[key]) return Promise.resolve();
+  if (!loadingArt.has(key)) {
+    const im = new Image();
+    im.src = IMAGES[key];
+    loadingArt.set(key, im.decode().then(() => { im.dataset.key = key; art[key] = im; })
+      .finally(() => loadingArt.delete(key)));
+  }
+  return loadingArt.get(key);
+}
+async function loadPiece(id) {
+  const piece = config[id];
+  await Promise.all([piece.img, piece.turnImg, piece.shade, ...Object.values(piece.views || {}),
+    ...seatOverlayAssets(piece), ...(piece.animation?.assets || [])].filter(Boolean).map(loadArt));
+  const c = config[id], im = art[c.img], h = c.h ?? (c.w * im.naturalHeight / im.naturalWidth), l = c.x - c.w / 2, t = c.y - h;
+  const box = [l, t - (c.hangerHeight || 0), l + c.w, c.y], inset = c.w * (c.inset ?? .08);
+  const floorTop = Math.min(c.y - 2, Math.max(design.frontWall ?? -Infinity, c.y - h * (c.depth ?? .33)));
+  geom[id] = {box, foot: c.footprint || (c.layer ? box : [l + inset, floorTop, l + c.w - inset, c.y]),
+    zone: c.zone || (c.layer === 'wall' ? WALL_ZONE : [floor.left, c.layer === 'rug' ? (design.rugTop ?? floor.top) : 3, floorRight, floorBottom])};
 }
 
 async function start() {
@@ -677,29 +897,26 @@ async function start() {
   new ResizeObserver(resizeBackingStore).observe(canvas);
   window.addEventListener('resize', resizeBackingStore);
   avatarImage = new Image(); avatarImage.src = AVATAR;
-  const need = new Set([R.room, ...ids.flatMap(id => [config[id].img, config[id].turnImg, ...Object.values(config[id].views || {}), ...seatOverlayAssets(config[id]), ...(config[id].animation?.assets || [])])].filter(Boolean));
-  for (const id of ids) if (config[id].shade) need.add(config[id].shade);
-  await Promise.all([sleeper.decode(), avatarImage.decode(), ...[...need].map(async k => { const im = new Image(); im.src = IMAGES[k]; await im.decode(); im.dataset.key = k; art[k] = im; })]);
+  loadedRaw = layoutRaw();
+  const saved = savedRecord(loadedRaw);
+  const needed = ids.filter(id => {
+    const pose = saved?.version === 2 && saved.items?.[id];
+    return pose && [pose.dx,pose.dy].every(Number.isSafeInteger) ? !pose.stored : !config[id].stored;
+  });
+  await Promise.all([sleeper.decode(), avatarImage.decode(), loadArt(R.room), ...needed.map(loadPiece)]);
   if (window.RoomGrow) art[R.room] = window.RoomGrow.image(art[R.room]);
-  for (const id of ids) {
-    const c = config[id], im = art[c.img], h = c.h ?? (c.w * im.naturalHeight / im.naturalWidth), l = c.x - c.w / 2, t = c.y - h;
-    const box = [l, t - (c.hangerHeight || 0), l + c.w, c.y], inset = c.w * (c.inset ?? .08);
-    const floorTop = Math.min(c.y - 2, Math.max(design.frontWall ?? -Infinity, c.y - h * (c.depth ?? .33)));
-    geom[id] = {box, foot: c.footprint || (c.layer ? box : [l + inset, floorTop, l + c.w - inset, c.y]),
-      zone: c.zone || (c.layer === 'wall' ? WALL_ZONE : [floor.left, c.layer === 'rug' ? (design.rugTop ?? floor.top) : 3, floorRight, floorBottom])};
-  }
-  current = readSaved().all;
+  current = readSaved(loadedRaw).all;
   resetWalker(...design.spawn);
   selected = sofaId; syncVisits();
-  document.querySelector('#edit').disabled = false; document.querySelector('#keep-layout').disabled = false; if (window.ROOM_SUB) document.querySelector('#keep-layout').hidden = true; canvas.dataset.ready = '1';
+  document.querySelector('#edit').disabled = document.querySelector('#keep-layout').disabled = protectedLayout(); if (window.ROOM_SUB) document.querySelector('#keep-layout').hidden = true; canvas.dataset.ready = '1';
   hint.textContent = ''; wake();
-  if (!window.ROOM_SUB) showUpdateChoice();
+  if (!window.ROOM_SUB && !protectedLayout()) showUpdateChoice();
   if (window.previewingLayout) {
     beginEdit();
     hint.textContent = '새 배치를 보고 있어요. 배치 저장을 누르면 이 배치를 사용해요.';
   } else setTimeout(() => {
-    if (window.requestIdleCallback) requestIdleCallback(saveThumb, {timeout: 400});
-    else saveThumb();
+    if (window.requestIdleCallback) requestIdleCallback(() => saveThumb(true), {timeout: 400});
+    else saveThumb(true);
   }, 300);
 }
 // 시험용 손잡이(화면 동작과 같은 함수를 불러요)

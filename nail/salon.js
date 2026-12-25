@@ -231,11 +231,18 @@ function setupOverviewGestures(){
   const id=nearest(p);
   if(id<0)return;
   const q=local(p,id),points=drag.nails.get(id);
-  if(!isPaintTool()){
+  if(!isPaintTool() && tool!=='stones'){
    if(!points)drag.nails.set(id,[q]);
   }else if(Math.abs(q.x)<.85&&Math.abs(q.y)<.8){
    if(points)points.push(q);else drag.nails.set(id,[q]);
   }
+ }
+ function isSwipe(p){
+  const distance=Math.hypot(p.x-drag.p.x,p.y-drag.p.y);
+  if(distance<=5)return false;
+  if(tool!=='color' || drag.id<0 || spaDesk())return true;
+  const id=nearest(p);
+  return (id>=0 && id!==drag.id) || distance>=Math.max(14,screenPlate(drag.id).w*.55);
  }
  function visitSegment(p){
   const a=drag.last,steps=Math.ceil(Math.hypot(p.x-a.x,p.y-a.y)/4);
@@ -247,27 +254,29 @@ function setupOverviewGestures(){
   if(lacquerTool())paintSettings.load=4;
   for(const [id,points] of nails){
    const q=points[0];
-   index=id;remember();const n=set[id];
+   index=id;if(!partToolSelected() && tool!=='stones')remember();const n=set[id];
    if(tool==='clip'){for(let j=0;j<n.wear.length;j++)n.wear[j]=Math.max(n.wear[j],.045);audio('tick');}
-   else if(tool==='color'){
+   else if(tool==='color'&&!colorPuff()){
     delete n.old;applyPolish(n);
     const topcoat=paintSettings.bottle>=0&&(n.color>=0||n.pattern||n.stamp);
     if(!topcoat){n.paint=[];n.marks=[];delete n.pattern;delete n.stamp;delete n.page;paintCache.delete(n); // 손 전체에서 쓸어 칠하면 그 색으로 싹 덮여요(파츠는 그대로)
-    for(let j=0;j<NN;j++){
-     const base=0;
-     for(let k=0;k<3;k++){const channel='rgb'[k];n[channel][j]=n[channel][j]*base+rgb[ci][k]*(1-base);}
-     n.a[j]=Math.max(base,.91);
-    }
+    // 12/12 아스트라: 손 전체로 칠할 때도 새 시어 병의 안쪽이 비친다.
+    const material=category===0 && paintSettings.bottle<0 ? brushMaterial() : null;
+    const slot=material ? PhotoFinish.slot(n,material) : 0;
+    const opacity=material ? 1-.74*material.sheer : Math.min(.91,sheerOpacity(ci));
+    n.materialId.fill(slot);
+    for(const [k,channel] of ['r','g','b'].entries())n[channel].fill(rgb[ci][k]);
+    n.a.fill(opacity);
     n.color=ci;}n.wet=true;
     if(paintSettings.bottle<0&&!reducedMotion.matches)
      materialMotion.set(n,{kind:'lacquer',start:performance.now(),stroke:{pts:points.map(p=>[p.x,p.y]),aspect:localAspect(),r:brushWidth()/2}});
     if(paintSettings.bottle>=0){
      const aspect=localAspect(),pts=[];
      for(let j=0;j<=24;j++)for(let i=0;i<=8;i++)pts.push([Math.max(-.5,Math.min(.5,(j%2?4-i:i-4)/8+.03*Math.sin(j*7.3+i*3.1))),j/24-.5+.012*Math.sin(i*5.7+j*2.9)]);
-     (n.paint||=[]).push({k:'glitter',kind:Math.floor(paintSettings.bottle/4),col:colors[ci],aspect,r:.09,alpha:.85,seed:Math.floor(Math.random()*0x1000000),pts});
+     (n.paint||=[]).push({k:'glitter',kind:Math.floor(paintSettings.bottle/4),...(paintSettings.bottle===0 && colorNames[ci]==='석류 루비'?{pearlDust:true,rubyDust:true}:{}),col:colors[ci],aspect,r:.09,alpha:.85,seed:Math.floor(Math.random()*0x1000000),pts});
     }
     audio('wet');}
-   else if(isPaintTool()){
+   else if(isPaintTool() || tool==='stones'){
     active={origin:q,last:q,start:performance.now()};
     for(let i=0;i<points.length;i++){
      const point=points[i];mark(n,point,active.last,i===0);
@@ -303,7 +312,7 @@ function setupOverviewGestures(){
   }
   if(!drag)return;
   e.stopImmediatePropagation();
-  if(!drag.moved && Math.hypot(p.x-drag.p.x,p.y-drag.p.y)<=5)return;
+  if(!drag.moved && !isSwipe(p))return;
   if(spaDesk()){
    if(!drag.moved)spaTouch(drag.p,true);
    spaTouch(p,false);
@@ -316,7 +325,7 @@ function setupOverviewGestures(){
   if(!drag)return;
   e.stopImmediatePropagation();
   const end=position(e);
-  if(e.type==='pointerup'&&!spaDesk()&&Math.hypot(end.x-drag.p.x,end.y-drag.p.y)>5){
+  if(e.type==='pointerup'&&!spaDesk()&&(drag.moved||isSwipe(end))){
    visitSegment(end);drag.moved=true;
   }
   const finished=drag;drag=null;cursor=null;requestDraw();
@@ -324,7 +333,7 @@ function setupOverviewGestures(){
   if(e.type!=='pointerup')return;
   if(finished.moved){if(!spaDesk() && pendingJewel===null && finished.nails.size)paint(finished.nails);}
   else tap(finished.p,finished.id);
-  if(finished.moved)saveDraft();
+  if(finished.moved)scheduleDraft();
  }
  for(const name of ['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(name,end,true);
 }
@@ -334,15 +343,32 @@ function setupSalon(){
  let pinch=null;
  cv.addEventListener('touchstart',e=>{
   if(e.touches.length!==2||!zoomed||!chosen||!['gem','sticker'].includes(tool))return;
-  remember();const [a,b]=e.touches;pinch={item:chosen,dist:Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)),angle:Math.atan2(b.clientY-a.clientY,b.clientX-a.clientX),rot:chosen.rot,scale:chosen.scale};
+  if(active?.grab?.priorIndex>=0)partTrash.finish({type:'pointercancel'},active.grab);
+  const addition=active?.grab?.priorIndex<0?active.grab:null;
+  if(!addition)remember();
+  const [a,b]=e.touches;pinch={addition,item:chosen,dist:Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)),angle:Math.atan2(b.clientY-a.clientY,b.clientX-a.clientX),rot:chosen.rot,scale:chosen.scale};
   active=null;cursor=null;paintingLayout(false);e.preventDefault();
  },{passive:false});
  cv.addEventListener('touchmove',e=>{
   if(!pinch||e.touches.length!==2)return;e.preventDefault();
   const [a,b]=e.touches,dx=b.clientX-a.clientX,dy=b.clientY-a.clientY;
-  pinch.item.scale=Math.min(1.3,Math.max(.08,pinch.scale*Math.hypot(dx,dy)/pinch.dist));pinch.item.rot=pinch.rot+Math.atan2(dy,dx)-pinch.angle;requestDraw();
+  const scale=pinch.scale*Math.hypot(dx,dy)/pinch.dist;
+  if(!pinch.item.stone){
+   const base=partScaleBase(pinch.item);
+   pinch.item.k=paintSettings.partK=Math.max(.4,Math.min(1.97,scale/base));
+   pinch.item.scale=base*pinch.item.k;
+   syncPartSize(true);
+  }else pinch.item.scale=Math.min(1.3,Math.max(.08,scale));
+  pinch.item.rot=pinch.rot+Math.atan2(dy,dx)-pinch.angle;requestDraw();
  },{passive:false});
- for(const name of ['touchend','touchcancel'])cv.addEventListener(name,()=>{if(pinch){pinch=null;update();}});
+ for(const name of ['touchend','touchcancel'])cv.addEventListener(name,()=>{
+  if(!pinch)return;
+  if(pinch.addition){
+   if(name==='touchcancel')partTrash.finish({type:'pointercancel'},pinch.addition);
+   else usedPart(pinch.item.id);
+  }
+  pinch=null;update();
+ });
  const stop=e=>e.stopImmediatePropagation();
  cv.addEventListener('pointerdown',e=>{
   if(cureUntil||quickGesture||active)return;

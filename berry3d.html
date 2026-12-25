@@ -12,8 +12,16 @@
     .bar .pixel-icon{width:22px;height:22px}
     .hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 24px);font:700 13px/1.2 'Galmuri11',system-ui,sans-serif;background:#fff;border:2px solid #ae387e;padding:6px 12px;white-space:nowrap;transition:opacity .5s;z-index:5;pointer-events:none}
     @font-face{font-family:'Galmuri11';font-weight:700;src:url('fonts/Galmuri11-Bold.woff2') format('woff2')}
+    /* 12/20 사용자 '물풍선도 합쳐줘 물풍선끼리': 여섯 물풍선을 한 화면에서 골라요 */
+    .hint{display:none}
+    #fruits{position:fixed;left:0;right:0;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 6px);display:flex;justify-content:center;gap:clamp(3px,1.200vw,8px);padding:0 10px;z-index:5;pointer-events:none;transition:opacity .25s,translate .3s}
+    #fruits .kcap{pointer-events:auto;display:grid;place-items:center;flex:0 1 58px;min-width:0;height:54px;padding:0 0 4px!important}#fruits i{display:block;width:32px;height:32px;border-radius:9px;background:url(img/berry-fruits.jpg) 0 0/600% 100%}
+    #fruits .kcap[aria-pressed=true]{border-image-source:url(img/mk/kc-pink.png)!important;border-image-slice:40 60 95 60 fill!important;background-color:#ff9fd0!important}
+    body.touching #fruits{opacity:0;translate:0 110px}body.touching #fruits .kcap{pointer-events:none}
+    @media (orientation:landscape) and (max-height:600px){#fruits{right:auto;left:max(12px,env(safe-area-inset-left));top:70px;bottom:8px;flex-direction:column;padding:0;justify-content:flex-start}#fruits .kcap{width:54px;flex:0 1 50px;height:auto;min-height:0}#fruits i{width:26px;height:26px}body.touching #fruits{translate:-90px 0}}
   </style>
-  <script src="i18n-strings.js"></script><script src="i18n.js"></script><script src="sound-setting.js"></script><script src="audio-unmute.js"></script><script src="soft-sound.js"></script><script src="orbit-zoom.js"></script>
+  <link rel="stylesheet" href="keycap-btn.css">
+  <script src="i18n-strings.js"></script><script src="i18n.js"></script><script src="sound-setting.js"></script><script src="audio-unmute.js"></script><script src="soft-sound.js"></script><script src="stretch-sound.js"></script><script src="orbit-zoom.js"></script>
 </head>
 <body>
   <canvas id="c"></canvas>
@@ -61,9 +69,10 @@ const FRUITS = {
   persimmon: { next: 'peach', icon: '🟠', RY: .88, pit: .05, taper: 0, cleft: 0, css: '#fff0e2', calyx: 1, cap: 1, capR: .1, M: [0, .08, 1.15, .04, .02, .2, .02, 0, .03], crown: [[.2, .14, .05], [.12, .08, .03], [.26, .18, .07]] }, // 홍시: 납작하고 말갛게 익은 주황, 넓은 네 장 꽃받침
   peach: { next: 'grape', icon: '🍑', RY: 1.1, pit: .1, taper: .1, cleft: .03, css: '#ffe7da', noCrown: 1, ramp: 1, cap: 1, capR: .1, M: [0, .05, 1, .3, .6, .2, .3, .3, .29], crown: [[.16, .1, .05], [.55, .3, .16], [.3, .17, .11]] },
   grape: { next: 'blueberry', icon: '🍇', RY: 1.12, pit: .1, taper: 0, cleft: 0, css: '#dcb0fc', cap: 1, M: [.5, 0, .5, .3, .2, .15, 0, .1, .95], crown: [[.06, .09, .02], [.03, .04, .01], [.1, .1, .05]] } };
-const FK = FRUITS[new URLSearchParams(location.search).get('fruit')] ? new URLSearchParams(location.search).get('fruit') : 'blueberry', FRT = FRUITS[FK];
+const FK = (() => { let k = new URLSearchParams(location.search).get('fruit'); if (!FRUITS[k]) try { k = localStorage.getItem('berry-fruit'); } catch (e) {} return FRUITS[k] ? k : 'blueberry'; })(), FRT = FRUITS[FK];
 document.documentElement.style.background = document.body.style.background = FRT.css;
-{ const b = document.createElement('button'); b.textContent = FRT.icon; b.setAttribute('aria-label', '다른 과일'); b.style.cssText = 'font-size:20px;padding:0 8px'; const bar = document.querySelector('.bar'); bar.insertBefore(b, bar.lastElementChild); b.onclick = () => { const q = new URLSearchParams(location.search); q.set('fruit', FRT.next); location.replace(location.pathname + '?' + q); }; }
+{ const row = document.createElement('div'), T = s => window.I18N && I18N.t ? I18N.t(s) : s; row.id = 'fruits'; row.setAttribute('role', 'group'); [['blueberry', '블루베리 물풍선'], ['strawberry', '딸기 물풍선'], ['tomato', '토마토 물풍선'], ['persimmon', '홍시 말랑이'], ['peach', '복숭아 물풍선'], ['grape', '포도 물풍선']].forEach(([k, name], i) => { const b = document.createElement('button'), e = document.createElement('i'); b.className = 'kcap'; b.dataset.fruit = k; b.setAttribute('aria-label', T(name)); b.setAttribute('aria-pressed', String(k === FK)); e.style.backgroundPosition = i * 20 + '% 0'; b.append(e); b.onclick = () => { if (k === FK) return; try { localStorage.setItem('berry-fruit', k); } catch (err) {} const q = new URLSearchParams(location.search); q.set('fruit', k); location.replace(location.pathname + '?' + q); }; row.append(b); }); document.body.append(row);
+  const touched = new Set(), show = () => document.body.classList.toggle('touching', touched.size > 0); cv.addEventListener('pointerdown', e => { touched.add(e.pointerId); show(); }); for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { touched.delete(e.pointerId); show(); }); addEventListener('blur', () => { touched.clear(); show(); }); }
 if (!FRT.bun) setTimeout(() => { const b = document.createElement('button'), T = s => window.I18N && I18N.t ? I18N.t(s) : s, paint = () => { b.textContent = T(U.uGl.value ? '반짝이' : '없음'); b.setAttribute('aria-pressed', String(!!U.uGl.value)); }; b.setAttribute('aria-label', '반짝이 켜고 끄기'); b.style.cssText = 'font-size:11px;padding:0 6px;white-space:nowrap'; const bar = document.querySelector('.bar'); bar.insertBefore(b, bar.lastElementChild); paint(); b.onclick = () => { U.uGl.value = U.uGl.value ? 0 : 1; try { localStorage.setItem('berry-glitter', String(U.uGl.value)); } catch (e) {} paint(); dirty = true; try { wake(); } catch (e) {} }; }, 0); /* U가 만들어진 뒤에 붙여요 */
 const RY = FRT.RY, rest = new Float64Array(3 * n), DC = [0, Math.cos(.3), Math.sin(.3)]; // 꼭지는 사진처럼 살짝 앞으로 기울어 안쪽이 보여요
 const crownY = d => d[1] * DC[1] + d[2] * DC[2], crownZ = d => -d[1] * DC[2] + d[2] * DC[1];
@@ -107,6 +116,7 @@ function keepVolume() { grad.fill(0); let V = 0;
     grad[i] += bcx; grad[i + 1] += bcy; grad[i + 2] += bcz; grad[j] += cy * az - cz * ay; grad[j + 1] += cz * ax - cx * az; grad[j + 2] += cx * ay - cy * ax; grad[k] += ay * bz - az * by; grad[k + 1] += az * bx - ax * bz; grad[k + 2] += ax * by - ay * bx; }
   V /= 6; let den = 0; for (let a = 0; a < 3 * n; a++) den += grad[a] * grad[a];
   if (den < 1e-9) return; const lam = (V0 - V) / den * 6; for (let a = 0; a < 3 * n; a++) x[a] += lam * grad[a]; }
+let RMAX2 = 2.9; // 막이 몸 가운데에서 멀어질 수 있는 한계(잡아당기는 동안은 넓어져요)
 function substep(h, drag = DRAG, visc = NU) { const h2 = h * h, kt = KT * h2, kb = BEND * h2, nu = visc * h, dm = 1 - drag * h;
   // 몸 전체가 제자리로 천천히 돌아오는 힘(가만 두면 바닥에서 미끄러져 나가지 않게)
   let cx = 0, cy = 0, cz = 0; for (let a = 0; a < 3 * n; a += 3) { cx += x[a]; cy += x[a + 1]; cz += x[a + 2]; } cx /= n; cy /= n; cz /= n;
@@ -120,10 +130,12 @@ function substep(h, drag = DRAG, visc = NU) { const h2 = h * h, kt = KT * h2, kb
   const t = xp; xp = x; x = xn; xn = t;
   // 손가락은 프레임 사이에서도 부드럽게 움직여요
   fingers.forEach(f => { const k = 1 - Math.exp(-h * 70); if (!f.on) return; f.d += (f.dT - f.d) * (1 - Math.exp(-h * 16)); for (let c = 0; c < 3; c++) { const tgt = f.p[c] + f.dir[c] * (f.d - FR), nx = f.c[c] + (tgt - f.c[c]) * k; f.dc[c] = nx - f.c[c]; f.c[c] = nx; } });
+  fingers.forEach(f => { const G = f.grab; if (!G) return; const k = 1 - Math.exp(-h * 22); for (let c = 0; c < 3; c++) G.d[c] += (G.dT[c] - G.d[c]) * k; // 잡은 자리가 손가락을 따라 쭉(물은 그만큼 그쪽으로 몰려요)
+    for (let m = 0; m < G.ids.length; m++) { const a = G.ids[m], w = G.ws[m], q = Math.min(.9, 1.2 * w); x[a] += (G.b[3 * m] + G.d[0] * w - x[a]) * q; x[a + 1] += (G.b[3 * m + 1] + G.d[1] * w - x[a + 1]) * q; x[a + 2] += (G.b[3 * m + 2] + G.d[2] * w - x[a + 2]) * q; } });
   collide(); keepVolume();
   // 아무리 세게 흔들어도 막이 튀어 나가지 않게 한 칸 움직임과 몸 크기를 묶어요
   const vm = 16 * h, vm2 = vm * vm; for (let a = 0; a < 3 * n; a += 3) { let ux = x[a] - xp[a], uy = x[a + 1] - xp[a + 1], uz = x[a + 2] - xp[a + 2], u2 = ux * ux + uy * uy + uz * uz; if (u2 > vm2) { const q = vm / Math.sqrt(u2); ux *= q; uy *= q; uz *= q; x[a] = xp[a] + ux; x[a + 1] = xp[a + 1] + uy; x[a + 2] = xp[a + 2] + uz; }
-    const rx = x[a] - cx, ry = x[a + 1] - cy, rz = x[a + 2] - cz, r2 = rx * rx + ry * ry + rz * rz; if (r2 > 2.9) { const q = 1.703 / Math.sqrt(r2); x[a] = cx + rx * q; x[a + 1] = cy + ry * q; x[a + 2] = cz + rz * q; xp[a] = x[a] - ux * .5; xp[a + 1] = x[a + 1] - uy * .5; xp[a + 2] = x[a + 2] - uz * .5; } } }
+    const rx = x[a] - cx, ry = x[a + 1] - cy, rz = x[a + 2] - cz, r2 = rx * rx + ry * ry + rz * rz; if (r2 > RMAX2) { const q = Math.sqrt(RMAX2 / r2); x[a] = cx + rx * q; x[a + 1] = cy + ry * q; x[a + 2] = cz + rz * q; xp[a] = x[a] - ux * .5; xp[a + 1] = x[a + 1] - uy * .5; xp[a + 2] = x[a + 2] - uz * .5; } } }
 // 처음 열 때 이미 바닥에 묵직하게 앉아 있는 모양으로
 { for (let s = 0; s < 400; s++) substep(1 / 280, 10, 0); xp.set(x); let cx = 0, cy = 0, cz = 0; for (let a = 0; a < 3 * n; a += 3) { cx += x[a]; cy += x[a + 1]; cz += x[a + 2]; } com0[0] = com[0] = cx / n; com0[1] = com[1] = cy / n; com0[2] = com[2] = cz / n; }
 const x0 = x.slice(); // 가만히 앉은 모양(눌린 만큼을 재는 기준)
@@ -402,7 +414,7 @@ function kickWater(px, pz, power, away) { const W = water; W.vx += -px * power *
 // ---- 소리(풍선 속 물을 출렁인 진짜 녹음): 페이지를 열 때 바로 받아 둬서 첫 터치부터 나요 ----
 // 03·04번은 낮고 묵직한 물, 01·02번은 밝게 찰랑이는 물. 세기·속도에 따라 고르고 빠르기·밝기를 바꿔요
 // 물풍선처럼 말랑하고 젖은 소리: jelly.html과 같은 녹음을 작게 틀어요(soft-sound.js). 낮게 내린 누름·뗌 소리는 통 천장을 치는 소리처럼 들려서 뺐어요
-SoftSound.setup({ level: .42, press: .42 });
+SoftSound.setup({ level: .42, press: .42 }); window.StretchSound && StretchSound.setup({ kind: 'water', level: .8 });
 // 진동은 손이 닿을 때와 물이 크게 부딪힐 때만 살짝
 const Hap = (() => { let H = null, lt = -1e9, sel = false; try { H = P0 && P0.Capacitor?.isNativePlatform?.() ? P0.Capacitor.Plugins?.Haptics : null; } catch (e) {} const q = p => { try { p && p.catch && p.catch(() => {}); } catch (e) {} };
   return { touch() { if (H) q(H.impact({ style: 'LIGHT' })); }, tick() { const t = performance.now(); if (!H || t - lt < 280) return; lt = t; if (!sel) { sel = true; q(H.selectionStart()); } q(H.selectionChanged()); }, end() { if (H && sel) { sel = false; q(H.selectionEnd()); } } }; })();
@@ -421,16 +433,33 @@ function pressOff(f) { if (!f.on) return; f.on = false; setPlate(); const pw = M
 // 잎은 손끝으로 튕길 수 있어요
 const leafTip = new THREE.Vector3(); function nearLeaf(e) { return false; leafTip.set(.48, .06, 0); leafMesh.localToWorld(leafTip); leafTip.project(camera); const r = cv.getBoundingClientRect(), px = (leafTip.x + 1) / 2 * r.width, py = (1 - leafTip.y) / 2 * r.height; return Math.hypot(e.clientX - px, e.clientY - py) < r.width * .16; }
 function flickLeaf(dx, dy, power) { lj.va += (dy > 0 ? -1 : 1) * 3.2 * power; lj.vb += (dx > 0 ? 1 : -1) * 2.2 * power; Hap.tick(); hint.style.opacity = 0; wake(); }
-orbit = SlimeOrbitZoom.create({ element: cv, hitTest: e => !!hitBall(e) || nearLeaf(e), onChange: () => { orbit.applyCamera(camera); uIVP.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse); wake(); } });
+orbit = SlimeOrbitZoom.create({ element: cv, hitTest: e => !!hitBall(e) || nearLeaf(e), onChange: () => { orbit.applyCamera(camera); uIVP.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse); fingers.forEach(f => { if (f.grab && f.le) aimGrab(f, f.le); }); wake(); } });
 orbit.captureCamera(camera, { x: 0, y: -.2, z: 0 }); orbit.applyCamera(camera);
-cv.addEventListener('pointerdown', e => { const h = hitBall(e), leaf = !h && nearLeaf(e); if ((!h && !leaf) || fingers.size >= 3) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (er) {} SoftSound.down(e); const f = { on: false, p: [0, 0, 0], dir: [0, 0, -1], d: 0, dT: .16, c: [0, 0, 0], dc: [0, 0, 0], t0: 0, lx: e.clientX, ly: e.clientY, sndT: 0 }; fingers.set(e.pointerId, f); if (h) { for (let c = 0; c < 3; c++) f.c[c] = h.p[c] - h.dir[c] * FR; pressOn(f, h); } else flickLeaf(0, 1, 1); });
+// ---- 잡아당기기: 꾹 누른 채 끌면 그 자리가 쭉 늘어나고, 놓으면 출렁~ 하고 돌아와요 ----
+let rmaxT = 0; const GRAB_PX = 16, GRAB_SIG = .72, GRAB_MAX = 5, gV = new THREE.Vector3();
+function startGrab(f, e) { const hh = hitBall(e); if (hh) f.p = hh.p; const A = f.p, s2 = GRAB_SIG * GRAB_SIG, ids = [], ws = [], b = [];
+  for (let a = 0; a < 3 * n; a += 3) { const d2 = (x[a] - A[0]) ** 2 + (x[a + 1] - A[1]) ** 2 + (x[a + 2] - A[2]) ** 2, w = Math.exp(-d2 / s2); if (w > .02) { ids.push(a); ws.push(w); b.push(x0[a] + com[0] - com0[0], x0[a + 1], x0[a + 2] + com[2] - com0[2]); } } // 늘어날 기준은 눌린 모양이 아니라 쉬는 모양
+  if (f.on) { f.on = false; setPlate(); } // 누르던 손끝은 빼고 잡기로
+  f.grab = { A: A.slice(), ids: Int32Array.from(ids), ws: Float32Array.from(ws), b: Float64Array.from(b), d: [0, 0, 0], dT: [0, 0, 0], sx: e.clientX, sy: e.clientY };
+  clearTimeout(rmaxT); RMAX2 = (1.703 + GRAB_MAX) ** 2; Hap.touch(); SoftSound.press(.5); window.StretchSound && StretchSound.grab(f); hint.style.opacity = 0; wake(); }
+function aimGrab(f, e) { const G = f.grab, r = cv.getBoundingClientRect(); if (!r.width || !r.height) return; f.le = { clientX: e.clientX, clientY: e.clientY }; gV.set(G.A[0], G.A[1], G.A[2]).project(camera);
+  const nx = Math.max(-.86, Math.min(.86, gV.x + (e.clientX - G.sx) / r.width * 2)), ny = Math.max(-.8, Math.min(.86, gV.y - (e.clientY - G.sy) / r.height * 2)); // 끝이 화면 밖으로 안 나가게
+  gV.set(nx, ny, gV.z).unproject(camera); let dx = gV.x - G.A[0], dy = gV.y - G.A[1], dz = gV.z - G.A[2]; const L = Math.hypot(dx, dy, dz);
+  if (L > 1e-6) { const k = GRAB_MAX * Math.tanh(L / GRAB_MAX) / L; dx *= k; dy *= k; dz *= k; } // 멀리 끌수록 막이 팽팽하게 버텨요
+  G.dT[0] = dx; G.dT[1] = dy; G.dT[2] = dz;
+  const st = Math.min(1, L / GRAB_MAX); window.StretchSound && StretchSound.pull(Math.min(1, L / 2.5), f); if (Math.abs(st - (G.snd || 0)) > .22) { G.snd = st; Hap.tick(); kickWater(dx * .4, dz * .4, .25, 1); } wake(); }
+function endGrab(f) { const G = f.grab; if (!G) return; f.grab = null; const L = Math.hypot(G.d[0], G.d[1], G.d[2]); kickWater(-G.d[0], -G.d[2], .3 + .6 * Math.min(1, L), 1); window.StretchSound && StretchSound.release(Math.min(1, L / 2.5), f); if (L > .3) { SoftSound.press(.4 + .4 * Math.min(1, L)); Hap.touch(); }
+  let any = false; fingers.forEach(q => { if (q !== f && q.grab) any = true; }); if (!any) { clearTimeout(rmaxT); rmaxT = setTimeout(() => { let still = false; fingers.forEach(q => { if (q.grab) still = true; }); if (!still) RMAX2 = 2.9; }, 1500); } wake(); } // 막이 다 돌아온 뒤에 한계를 되돌려요
+cv.addEventListener('pointerdown', e => { const h = hitBall(e), leaf = !h && nearLeaf(e); if ((!h && !leaf) || fingers.size >= 3) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (er) {} SoftSound.down(e); const f = { on: false, p: [0, 0, 0], dir: [0, 0, -1], d: 0, dT: .16, c: [0, 0, 0], dc: [0, 0, 0], t0: 0, lx: e.clientX, ly: e.clientY, x0: e.clientX, y0: e.clientY, sndT: 0 }; fingers.set(e.pointerId, f); if (h) { for (let c = 0; c < 3; c++) f.c[c] = h.p[c] - h.dir[c] * FR; pressOn(f, h); } else flickLeaf(0, 1, 1); });
 cv.addEventListener('pointermove', e => { const f = fingers.get(e.pointerId); if (!f) return; e.preventDefault(); const h = hitBall(e), now = performance.now(), sp = Math.hypot(e.clientX - f.lx, e.clientY - f.ly); f.lx = e.clientX; f.ly = e.clientY;
-  if (h) { if (!f.on) { for (let c = 0; c < 3; c++) f.c[c] = h.p[c] - h.dir[c] * FR; f.d = 0; pressOn(f, h); } else { f.p = h.p; f.dir = h.dir; setPlate(); }
+  if (f.grab) { aimGrab(f, e); SoftSound.move(e); return; }
+  if (f.on && Math.hypot(e.clientX - f.x0, e.clientY - f.y0) > GRAB_PX * (1 + Math.min(1.5, (simT - f.t0) * 1.5))) { startGrab(f, e); aimGrab(f, e); return; } // 오래 꾹 누르던 손이 살짝 떨린 건 잡기가 아니에요
+  if (h) { if (!f.on) { for (let c = 0; c < 3; c++) f.c[c] = h.p[c] - h.dir[c] * FR; f.d = 0; f.x0 = e.clientX; f.y0 = e.clientY; pressOn(f, h); } else { f.p = h.p; f.dir = h.dir; setPlate(); }
     SoftSound.move(e); if (sp > 6 && now - f.sndT > 190) { f.sndT = now; const q = Math.min(1, sp / 40); kickWater(h.p[0] - com0[0], h.p[2] - com0[2], q * .35, .5); if (q > .35) Hap.tick(); } wake(); }
   else { if (f.on) pressOff(f); if (sp > 5 && nearLeaf(e) && now - f.sndT > 160) { f.sndT = now; flickLeaf(e.movementX || 0, e.movementY || 0, Math.min(1, sp / 30)); } } });
-const up = e => { const f = fingers.get(e.pointerId); if (!f) return; pressOff(f); fingers.delete(e.pointerId); SoftSound.up(e); wake(); };
+const up = e => { const f = fingers.get(e.pointerId); if (!f) return; endGrab(f); pressOff(f); fingers.delete(e.pointerId); SoftSound.up(e); wake(); };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
-const letGo = () => { fingers.forEach(f => pressOff(f)); fingers.clear(); plate = null; wake(); }; addEventListener('blur', letGo);
+const letGo = () => { fingers.forEach(f => { endGrab(f); pressOff(f); }); fingers.clear(); plate = null; wake(); }; addEventListener('blur', letGo);
 document.addEventListener('visibilitychange', () => { letGo(); });
 // 돋보기·길게 누르기 메뉴·핀치 확대가 뜨지 않게
 ['touchstart', 'touchmove'].forEach(t => cv.addEventListener(t, e => e.preventDefault(), { passive: false })); ['contextmenu', 'selectstart', 'gesturestart', 'dblclick'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
@@ -460,7 +489,7 @@ function advance(dt) { simT += dt; acc += dt; let m = 0; while (acc >= H && m < 
   { const jd = Math.exp(-dt * 21); tilt.jx *= jd; tilt.jy *= jd; tilt.jz *= jd; hop *= Math.exp(-dt * 16); if (hop < .05) hop = 0; } if (Math.abs(tilt.jx) + Math.abs(tilt.jy) + Math.abs(tilt.jz) < .05) tilt.jx = tilt.jy = tilt.jz = 0;
   // 다 멈추면 그리기를 쉬어요
   let e2 = 0; for (let a = 0; a < 3 * n; a += 3) { const u = x[a] - xp[a], w = x[a + 1] - xp[a + 1], z = x[a + 2] - xp[a + 2]; e2 += u * u + w * w + z * z; }
-  let held = dimples.length > 0; fingers.forEach(f => { if (f.on) held = true; }); const W = water, still = !held && e2 / n < 1e-9 && Math.abs(W.vx) + Math.abs(W.vz) + Math.abs(W.v1) + Math.abs(W.v2) < .012 && Math.abs(W.sx - tilt.sx) + Math.abs(W.sz - tilt.sz) < .004 && Math.abs(lj.va) + Math.abs(lj.vb) < .01 && !tilt.jx && !tilt.jy && !tilt.jz; if (still) { awake = false; Hap.end(); } }
+  let held = dimples.length > 0; fingers.forEach(f => { if (f.on || f.grab) held = true; }); const W = water, still = !held && e2 / n < 1e-9 && Math.abs(W.vx) + Math.abs(W.vz) + Math.abs(W.v1) + Math.abs(W.v2) < .012 && Math.abs(W.sx - tilt.sx) + Math.abs(W.sz - tilt.sz) < .004 && Math.abs(lj.va) + Math.abs(lj.vb) < .01 && !tilt.jx && !tilt.jy && !tilt.jz; if (still) { awake = false; Hap.end(); } }
 function draw() { updateRender(); renderer.render(scene, camera); dirty = false; }
 let lastT = performance.now(), rafId = 0, alive = true;
 // 해상도 낮추기: 계속 움직이는 동안 24fps 밑으로 오래 머물 때만요. 절전 모드의 30fps나 쉬다 깨어난 틈은 느린 게 아니에요

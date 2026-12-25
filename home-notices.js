@@ -31,7 +31,7 @@
     const remaining = notice.at - Date.now();
     if (remaining > 0) return schedule(remaining);
     if (busy()) return schedule(Math.max(750, GAP - (Date.now() - quietAt)));
-    const aero = isAero(), solo = id === 'popular' || id === 'promo'; // 12/10 'promo'(home-promo.js 해 보기 창)도 모든 스킨에서 이 줄을 따라요
+    const aero = isAero(), solo = id === 'popular' || id === 'promo' || id === 'contest'; // 12/10 'promo'(home-promo.js 해 보기 창)도 모든 스킨에서 이 줄을 따라요
     if ((aero || solo) && !homeAvailable()) return schedule(750);
     if (solo && document.querySelector('.toast.show,.jelly-toast,.tg-toast:not([hidden])')) return schedule(750);
     pending.delete(id);

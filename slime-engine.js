@@ -17,6 +17,8 @@ export const FEEL={
 // height: 보이는 두께, lag: 끌림 지연(초), body: 넓은 골의 그늘과 윤기.
 FEEL.clear=Object.assign({},FEEL['glass-sea'],{gam:[1,1,1],beer:[0,0,0]});
 FEEL['cucumber']=FEEL['cloud']; FEEL['cookiecream']=FEEL['cloud']; FEEL['lavender']=FEEL['cloud']; FEEL['strawmilk']=FEEL['butter']; FEEL['foamcrunch']=FEEL['glass-sea']; FEEL.ocean=FEEL['glass-sea']; FEEL.stripeclear=Object.assign({},FEEL['glass-sea'],{creep:.12,tau:.06}); FEEL.pastelglitter=FEEL.glitter; // 새 사진 슬라임 3종은 닮은 슬라임의 손맛을 빌려요
+// 12/12 아스트라: 맑은 젤에 박힌 큐브는 짧게 끌려가요.
+FEEL.applecrunch={...FEEL.clear,carry:.38};
 export const PHOTO_BODY={
  cloud:{height:1.65,body:1,lag:.07,tauD:.18,dmax:.27,ke:6,kr:.45,beta:5,tauM:1.2,creep:.085,ss:1,relief:.7,floor:.72,ceil:1.22},
  butter:{height:1.8,body:1,lag:.085,ss:1,relief:.65,floor:.66,ceil:1.22},
@@ -28,6 +30,8 @@ export const PHOTO_BODY={
 };
 PHOTO_BODY.clear=Object.assign({},PHOTO_BODY['glass-sea'],{height:1.55});
 PHOTO_BODY['cucumber']=PHOTO_BODY['cloud']; PHOTO_BODY['cookiecream']=PHOTO_BODY['cloud']; PHOTO_BODY['lavender']=PHOTO_BODY['cloud']; PHOTO_BODY['strawmilk']=PHOTO_BODY['butter']; PHOTO_BODY['foamcrunch']=PHOTO_BODY['glass-sea']; PHOTO_BODY.ocean=PHOTO_BODY['glass-sea']; PHOTO_BODY.stripeclear=PHOTO_BODY['glass-sea']; PHOTO_BODY.pastelglitter=PHOTO_BODY.glitter;
+// 12/12 아스트라: 사진 속 큐브의 굴곡을 손끝에 살려요.
+PHOTO_BODY.applecrunch={...PHOTO_BODY['glass-sea'],relief:.52};
 const HEAD=`#version 300 es
 precision highp float; precision highp sampler2D; precision highp int;
 `;

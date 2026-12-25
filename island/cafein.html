@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
+<script src="../pack-gate.js" data-pack="islandin" data-mb="10" data-back="index.html"></script>
 <meta charset="utf-8"><script src="../compat.js"></script><script src="lang.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>숲속 카페 안 · SLIME LAB</title>
@@ -98,6 +99,8 @@ button{font:inherit;color:#7a1f55;-webkit-tap-highlight-color:transparent;touch-
   const scene = $('scene'), sbox = $('sbox'), view = $('view'), acts = $('acts'), sayEl = $('say'), face = $('talk').querySelector('.face');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const purse = () => { $('purse').querySelector('b').textContent = P.jelly(); };
+  window.addEventListener('storage', e => { if (e.key === P.TRIAL) purse(); });
+  document.addEventListener('slimejelly', purse);
   const st = () => { const s = P.load(), o = s.p[ID] || {}; return { s, o, done: Array.isArray(o.done) ? o.done : [], pk: o.pk && typeof o.pk === 'object' ? o.pk : {} }; };
   const say = (who, text) => { face.style.backgroundImage = 'url(' + (P.face[who] || P.face[HOST] || P.face.rabbit) + ')'; sayEl.textContent = tr(text); try { SlimeVoice.speak(sayEl, sayEl.textContent); } catch (e) {} };
   const btn = (label, fn, pink, html) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'key' + (pink ? ' pink' : ''); if (html) b.innerHTML = html; else b.textContent = tr(label); b.onclick = fn; return b; };

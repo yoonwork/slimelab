@@ -144,3 +144,44 @@ html.skin98 .trade-view .wordmark{color:#fff!important}
 html.skinaqua .trade-view #tradePanel .actions button{border-image:none!important;border:1.5px solid rgba(40,120,190,.5)!important;border-radius:16px!important;min-height:42px!important;color:#0b4f86!important;background:linear-gradient(180deg,#fff,#e3f5ff 48%,#bfe6fb 52%,#e9f9ff)!important}
 html.skinaqua .trade-view #tradePanel .actions button.primary{color:#fff!important;background:linear-gradient(180deg,#9fdcff,#4fb3ef 48%,#1f8fdc 52%,#5fc4ff)!important}
 html.skin98 body.trade-view .tabs button.selected,html.skin98 .tabs button.selected{background:#c2267a!important}
+
+/* 12/12 아스트라: 도안은 작업대 가운데에 놓고, 손가락이 닿는 칸과 투명 릴을 충분히 크게 보여요. */
+#filmPull{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#desk.wrapping #editorWrap{touch-action:none}
+#maker:not([data-step="0"]) .control-label.s0,#maker:not([data-step="1"]) #paperSide,#maker:not(.printed) #paperSide{display:none!important}
+#maker.printed[data-step="1"] :is(#bases,.color-line,#tools,#stickers,.width){display:none!important}
+#maker.printed[data-step="1"] #colors{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin:12px auto}
+#maker.printed[data-step="1"] #colors button{width:29px;height:29px;border-radius:50%;border:2px solid #9c778655}
+#maker.printed[data-step="1"] #colors button.selected{outline:2px solid #933666;outline-offset:2px}
+#maker #paperSide,#rollMore{border-radius:24px;background:white;min-height:37px;padding:6px 16px}
+#paperSide{display:block;margin:auto}#paper.backside{transform:scaleX(-1)!important}
+#maker .printed canvas{width:44px!important;height:44px!important}
+#maker[data-step="4"] #rollTools{display:flex;align-items:center;justify-content:center;gap:14px}
+#rollProgress{width:min(40%,160px);height:9px;accent-color:#b75585}
+#rollMore{font:600 18px system-ui}#rollCount{font-size:14px}
+#workspace:has(#maker:not([hidden])) .desk:is(.printed,.wrapping){height:clamp(242px,39dvh,405px)!important}
+body:not(.trade-view) #desk:is(.printed,.wrapping) #editorWrap{width:min(88%,36dvh,375px);left:50%;top:50%;transform:translate(-50%,-50%)}
+body:not(.trade-view) #desk:is(.printed,.wrapping,.wrapped){background-color:#d5cde0;background-image:radial-gradient(ellipse at 20% 12%,#f6eff999,transparent 65%),repeating-linear-gradient(43deg,#fff2 0 1px,transparent 1px 4px),repeating-linear-gradient(133deg,#9888a421 0 1px,transparent 1px 4px)}
+body:not(.trade-view) #desk:is(.printed,.wrapping,.wrapped)::before{display:none}
+body:not(.trade-view) #desk:is(.printed,.wrapping,.wrapped) :is(.desk-note,.phase){display:none}
+#desk.printed #editorWrap.uncut::before{inset:0;background:#fffdf7;transform:rotate(-3deg);box-shadow:1px 4px 8px #5243592e}
+#desk.printed #paper{filter:drop-shadow(1px 2px 1px #65435033)}
+#desk.wrapping #paper{transition:transform .06s linear}
+body:has(#desk.printed) #finished>p,#maker.printed .stepbox p{display:none}
+@media(orientation:landscape) and (min-width:600px) and (max-height:580px){
+ body:not(.trade-view) #workspace:not([hidden]){display:grid!important;grid-template-columns:1fr 1fr;align-items:start}
+ body:not(.trade-view) #workspace #desk:is(.printed,.wrapped,.wrapping){height:clamp(215px,64dvh,365px)!important;position:sticky;top:8px}
+ body:not(.trade-view) #desk:is(.printed,.wrapping) #editorWrap{width:min(86%,58dvh)}
+}
+#maker.printed[data-step="1"] .actions button{flex-basis:26%!important}
+@media(orientation:portrait){
+ body:not(.trade-view) #desk.printed:has(#stage:not([hidden])){height:clamp(345px,50dvh,535px);border-radius:16px}
+}
+
+@media(orientation:landscape) and (min-width:600px) and (max-height:580px){
+ body:not(.trade-view) .heading{padding:0 8px!important}
+ body:not(.trade-view) .heading h1{font-size:16px!important}
+ body:not(.trade-view) .tabs{margin:2px auto 5px!important}
+ body:not(.trade-view) #workspace #desk:is(.printed,.wrapped,.wrapping){height:clamp(180px,59dvh,320px)!important}
+ body:not(.trade-view) #desk:is(.printed,.wrapping) #editorWrap{width:min(86%,53dvh)}
+}

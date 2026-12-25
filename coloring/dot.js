@@ -283,6 +283,6 @@ document.addEventListener('pointerup', function () { if (muted()) return; try { 
 if (window.ResizeObserver) new ResizeObserver(function () { size(); }).observe(stage); else addEventListener('resize', size);
 
 fetch('art/gems.json').then(function (r) { return r.json(); }).then(function (G) { ALL = G.list.map(prep); gallery(); }).catch(function () {});
-window.__dot = { get cur() { return cur; }, tap: tap, mark: mark, view: function () { return { s: s, ox: ox, oy: oy, W: W, H: H }; },
+window.__dot = { get cur() { return cur; }, saveNow: saveNow, tap: tap, mark: mark, view: function () { return { s: s, ox: ox, oy: oy, W: W, H: H }; },
   fillAll: function () { if (!cur || cur.fin) return; var D = cur.D, rest = []; for (var i = 0; i < D.cells.length; i++) if (D.cells[i] >= 0 && !cur.done[i]) rest.push(i); rest.sort(function (a, b) { return D.cells[a] - D.cells[b] || a - b; }); rest.forEach(fill); after(); } };
 })();

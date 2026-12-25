@@ -1,0 +1,71 @@
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;touch-action:none;overscroll-behavior:none}
+body{--ink:#855666;color:var(--ink);font-family:system-ui,"Apple SD Gothic Neo",sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background-color:#f5e6dc;background-image:linear-gradient(121deg,#fffaf391,transparent 43%,#e5c5b740),repeating-linear-gradient(0deg,transparent 0 21px,#dbada632 21px 42px),repeating-linear-gradient(90deg,transparent 0 21px,#d3a09b38 21px 42px)}
+body:before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(3deg,#fff6 0 .6px,transparent .8px 2.5px),repeating-linear-gradient(91deg,#ad8b7e16 0 1px,transparent 1px 3px);opacity:.46}
+button{cursor:pointer;font:inherit;color:inherit;touch-action:none}button:focus-visible{outline:2px solid #a64c75!important;outline-offset:2px}
+[hidden]{display:none!important}.bar{position:absolute;z-index:3;top:max(10px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;justify-content:space-between;pointer-events:none}.bar div{display:flex;gap:4px}.bar button,.kcap{pointer-events:auto;display:grid;place-items:center;min-width:44px;min-height:44px}.bar svg,.kcap svg{width:19px;height:19px}.bar #clear{margin-right:5px}
+main{position:absolute;inset:calc(max(10px,env(safe-area-inset-top)) + 46px) max(10px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:2px}
+#field{position:relative;min-height:0;min-width:0}#scene,#held{width:100%;height:100%;display:block;touch-action:none}#held{position:fixed;inset:0;pointer-events:none;z-index:4}
+#supplies{min-width:0;width:min(100%,480px);justify-self:center;align-self:end;display:grid;gap:12px}
+#palette{justify-self:center;display:flex;gap:5px;align-items:center;padding:4px 9px;border-radius:28px;background:linear-gradient(#fff8ec,#f9e9dc);box-shadow:inset 0 2px 1px #fff,0 2px 1px #be9c8e,1px 4px 7px #77513c26}#palette>div{display:flex}
+#palette i{height:20px;width:1px;background:#d8c3b6}
+#pipe,#creamTools button{border:0;display:grid;place-items:center;background:none;color:#936877;padding:3px;border-radius:8px}
+#pipe{width:30px;height:32px}
+#pipe svg,#creamTools svg{width:20px;height:20px}
+#creamTools{justify-self:center;max-width:100%;border:1px solid #dbbeb5;border-radius:17px;background:linear-gradient(155deg,#fffaf2,#faece4);padding:3px 8px;box-shadow:inset 0 2px #fffc,0 2px 0 #c7a69b}
+.creamRow,#creamTips{display:flex;align-items:center;justify-content:center}
+.creamRow i{height:20px;width:1px;margin:0 4px;background:#dcc7bb}
+#creamTools button{width:32px;height:31px}
+#creamTools canvas{width:29px;height:29px}
+#creamColors{border-top:1px dashed #ddc7be}
+#creamColors button{height:28px;width:29px}
+#creamColors span{display:block;width:18px;height:18px;border-radius:50%;border:1px solid #7a595433;background:radial-gradient(at 35% 26%,#fffd,transparent 44%),var(--cream);box-shadow:inset -1px -2px 3px #75455230}
+#creamTools button[aria-pressed=true],#pipe[aria-pressed=true]{background:#f3dce3;box-shadow:inset 0 0 0 1.4px #b4778d}
+.swatch{border:0;background:none;display:grid;place-items:center;width:clamp(25px,7.6vw,35px);height:32px;padding:3px}.swatch span{display:block;width:22px;height:22px;border-radius:50%;background:var(--paint);box-shadow:inset 0 1px 1px #fff9,inset 0 -2px 3px #6c3d4729,0 1px 2px #82645355}.swatch[aria-pressed=true] span{outline:1.6px solid #936877;outline-offset:2px}
+#book{min-width:0;position:relative;margin:0 5px 4px}#tabs{display:flex;gap:4px;padding:0 8px;align-items:flex-end;height:34px;position:relative;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;overscroll-behavior-x:contain;scrollbar-width:none}
+#tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 46px;touch-action:pan-x;width:46px;height:28px;border:1px solid #bda49877;border-bottom:0;border-radius:10px 10px 0 0;box-shadow:inset 0 2px #ffffffa3;background:var(--tab);display:grid;place-items:center;padding:2px}.tab[aria-pressed=true]{height:32px;box-shadow:inset 0 3px #fffc,0 -2px 5px #79523818}.tab .sprite{width:25px;height:25px}
+#paper{position:relative;isolation:isolate;border:1px solid #d7bfb0;border-radius:13px 12px 15px 12px;padding:9px 10px 2px;background:linear-gradient(117deg,#fffdfa 0%,#fff9ed 55%,#f9ecd8 100%);box-shadow:inset 0 2px 1px white,0 2px 0 #ddc7b0,1px 4px 0 #fff4e0,2px 5px 0 #ceb39c,3px 7px 0 #f9ebd2,4px 8px 1px #b79984,5px 10px 9px #8b65503d}
+#paper:before{content:"";position:absolute;z-index:-1;inset:0;border-radius:inherit;background-image:radial-gradient(#c3957636 .6px,transparent .8px);background-size:6px 6px;opacity:.48}
+#perforations{height:6px;background:radial-gradient(ellipse 2px 2px at center,#b59c87 45%,#d9c2aa 72%,transparent);background-size:14px 6px;opacity:.62;margin:0 5px 3px}
+#slots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center;justify-items:center}
+.slot{position:relative;width:100%;aspect-ratio:1.14;display:grid;place-items:center;border:0;padding:0;background:none;transform:rotate(var(--tilt))}
+.sprite{background-image:var(--sheet);background-size:var(--bs,600% 400%);background-position:var(--pos);display:block;width:100%;height:100%;pointer-events:none}
+.slot .sprite{width:87%;height:auto;aspect-ratio:1;filter:drop-shadow(.5px 1.25px .7px #6f504d75)}
+.slot.pin-stone .sprite{scale:.62}
+.slot[aria-pressed=true]{border-radius:12px;background:#efd4de65;outline:1.5px solid #b47991;outline-offset:-3px}
+#pagebar #brush,#pagebar #fill{position:absolute;display:grid;place-items:center;width:38px;height:23px;border:1px solid #cfb7b1;border-radius:8px;background:#fff8ed}
+#pagebar #brush{left:13px}#pagebar #fill{right:13px}
+#brush svg,#fill svg{width:17px;height:17px}
+#pagebar #brush[aria-pressed=true],#pagebar #fill[aria-pressed=true]{background:#f4d9e2;border-color:#bc839c;color:#83546a}
+.slot.empty .sprite{filter:none;background:#e7d7be8a;mask-image:var(--sheet);mask-size:var(--bs,600% 400%);mask-position:var(--pos);-webkit-mask-image:var(--sheet);-webkit-mask-size:var(--bs,600% 400%);-webkit-mask-position:var(--pos);box-shadow:none}
+.slot.empty:after{content:"";position:absolute;inset:0;background:linear-gradient(140deg,transparent 25%,#fffb 48%,transparent 65%);opacity:.45;pointer-events:none}
+#paper.lift{animation:lift .34s ease-out;transform-origin:var(--origin,50%) 100%}@keyframes lift{30%{transform:perspective(300px) rotateX(3deg) translateY(-2px)}}
+#pagebar{display:flex;align-items:center;justify-content:center;gap:8px;height:24px;border-top:1px dashed #dbc9b4;margin:4px 5px 0}#pagebar button{border:0;background:transparent;font:600 22px/1 Georgia,serif;color:#987668;width:39px;height:24px;padding:0}#counter{font:600 10px/1 ui-monospace,monospace;letter-spacing:.15em;color:#9c8072}
+#bin{position:absolute;right:2px;bottom:5px;border-radius:15px;background:#fff3e9e8;border:1px dashed #ad7684;display:grid;place-items:center;width:52px;height:52px;color:#946b71}#bin.hot{background:#f9c6c7;transform:scale(1.08)}#bin svg{width:23px}
+#modal{position:fixed;inset:0;display:grid;place-items:center;background:#51303f55;z-index:6;padding:20px}#panel{width:min(395px,100%);max-height:80%;overflow:auto;touch-action:pan-y;background:#fff5ed;border:2px solid #b38486;border-radius:12px;padding:12px;box-shadow:0 5px 0 #b6959b}#gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;touch-action:pan-y}#gallery button{display:block;width:100%;padding:2px;border:1px solid #d2b7a8;border-radius:8px;background:white;touch-action:pan-y}#gallery img{width:100%;display:block;border-radius:6px}#gallery .del{padding:3px;width:32px;margin:2px auto 0}#gallery .del svg{height:15px}.panelhead,#confirm{display:flex;align-items:center;justify-content:space-between;gap:12px}.panelhead{margin-bottom:10px}#confirm{justify-content:center}#confirm button{font-weight:700}
+@media (orientation:landscape) and (min-aspect-ratio:6/5){main{grid-template-columns:minmax(0,1fr) minmax(270px,.95fr);grid-template-rows:minmax(0,1fr);align-items:center;gap:8px}#field{height:100%}#supplies{align-self:center;width:min(100%,465px);gap:12px}.slot{max-height:clamp(32px,13vh,64px)}.slot .sprite{width:min(84%,12vh)}#book{margin-right:6px}}
+@media(max-height:690px) and (orientation:portrait){#supplies{gap:7px}.slot{aspect-ratio:1.45}.slot .sprite{width:69%}#tabs{height:28px}.tab{height:23px}.tab[aria-pressed=true]{height:27px}}
+
+#sizeBar{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:99px;background:#fff8f2ee;border:1px solid #e3c9c9;box-shadow:0 4px 12px #8a5a5a22;z-index:5}
+#sizeBar input{width:min(52vw,220px);accent-color:#c98a9a}
+#sizeBar i,#sizeBar b{display:block;border-radius:50%;background:#e7a7b5}
+#sizeBar i{width:8px;height:8px}#sizeBar b{width:16px;height:16px}
+#sizeBar[hidden]{display:none}
+
+/* 12/14 사용자 "이상하잖아": iOS 기본 막대는 줄이 안 보이고 흰 알약만 보여요 → 줄·동그란 손잡이 직접 그리기 */
+#sizeBar input{-webkit-appearance:none;appearance:none;background:transparent;height:44px}
+#sizeBar input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#f3d3db,#d98fa3)}
+#sizeBar input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:#fff;border:2px solid #c98a9a;box-shadow:0 2px 5px #7a3d4d33}
+
+/* 12/16 아이패드: 단추·스티커 서랍도 화면에 맞게 크게(폰은 그대로) */
+@media (min-width:700px) and (min-height:700px){
+  .bar{zoom:1.45}
+  main{top:calc(max(10px,env(safe-area-inset-top)) + 76px);left:max(18px,env(safe-area-inset-left));right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom))}
+  #supplies{zoom:1.5;width:min(100%,520px)}
+}
+@media (min-width:700px) and (min-height:700px) and (orientation:landscape) and (min-aspect-ratio:6/5){
+  main{grid-template-columns:minmax(0,1fr) minmax(0,.8fr)}
+  #supplies{zoom:1.3;width:min(100%,480px)}
+  .slot{max-height:none}.slot .sprite{width:87%}
+}

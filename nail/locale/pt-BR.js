@@ -54,7 +54,7 @@ NailStrings["pt-BR"] = [
   "Canela|Citrino|Prata|Corrente de prata|Corrente grumet de prata|Estrela de quatro pontas|Bebê|Lapidação Asscher|Sorvete|Azul-água|Conta|Alpaca",
   "Âmbar|Náutilo|Ovelha|Gelo|Esmeralda|Lapidação esmeralda|Verde-claro|Rosa-claro|Peixe tropical|Laranja|Pato|Opala",
   "Branco opala|Waffle|Grande|Coroa|Leite|Encolhido|Pedra preciosa|Circular|Engaste redondo dourado|Vidro|Conta de vidro|Conta de prata",
-  "Trio de contas de prata|Lírio-do-vale|Prateado|Via Láctea|Sereia|Nácar|Furta-cor|Ameixa|Toranja|Ametista|Peônia|Pequeno",
+  "Trio de contas de prata|Lírio-do-vale|Prateado|Via Láctea|Nadadeira caudal|Nácar|Furta-cor|Ameixa|Toranja|Ametista|Peônia|Pequeno",
   "De bolinhas|Pintado|Azeviche|Pedrinha de gelatina|Jujuba|Pedaço|Sonolento|Laranja|Bengala|Azaleia|Perolado|Pérola redonda",
   "Uva verde|Flor de cerejeira|Rosa cereja|Verde|Chocolate|Gota de chocolate|Cheesecake|Cornalina|Pipa|Capivara|Bala|Bolinho",
   "Lapidação|Bolo|Elefante|Coral|Cosmos|Coala|Almofada|Biscoito|Cubo|Rachado|Crepe|Cristal",
@@ -62,6 +62,6 @@ NailStrings["pt-BR"] = [
   "Gema transparente|Lapidação triangular|Verde-azulado|Azul|Azul|Parfait|Pastel|Abacaxi|Octógono|Estrela de oito pontas|Roxo|Peridoto",
   "Pinguim|Embrulhado|Pudim|Azul|Balão|Princesa|Pêssego|Azul-celeste|Azul-celeste|Gema azul-celeste|Nácar azul-celeste|Branco",
   "Howlita|Engaste dourado de coração|Aro de coração|Rosa-choque|Cavalo-marinho|Água-viva|Hamster|Gema de âmbar|Contas variadas|Branco|Diamante negro|Peixe-palhaço",
-  "Espessa|Normal|Fina|Foto da mão finalizada|Galho de cerejeira em flor|Biscoito recheado de creme|Bolacha-do-mar|Três pérolas|Três pérolas creme|Três pérolas em tons pastel|Sorvete de máquina|Cauda de sereia",
+  "Espessa|Normal|Fina|Foto da mão finalizada|Galho de cerejeira em flor|Biscoito recheado de creme|Bolacha-do-mar|Três pérolas|Três pérolas creme|Três pérolas em tons pastel|Sorvete de máquina|Cauda de peixe",
   "Vidro do mar|OVNI|Unha do polegar|Unha do indicador|Unha do dedo médio|Unha do anelar|Unha do mindinho|Desenho · {0}|Ímã · {0}|Lixa · {0}|Divisória de enfeites"
 ].join('|');

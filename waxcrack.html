@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5e6d9">
+<title>왁뿌볼 · 슬라임랩</title>
+<meta name="claude:search" content="투명 고무공 안의 왁스 판을 눌러 갈라지게 하고 속의 버터슬라임을 당겨 늘리는 3D 장난감. 누르고 쥐면 왁스가 갈라지고 바삭 소리가 난다. 크림색 탁자 위 말랑한 공, 색 4가지. 스트레스볼, ASMR 왁스 크래킹 장난감.">
+<style>
+*{box-sizing:border-box}
+html,body,main{margin:0;width:100%;height:100%;overflow:hidden}
+body{background:#f6e8db;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+main{position:relative;isolation:isolate}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+header{position:absolute;left:max(5vw,env(safe-area-inset-left));right:max(5vw,env(safe-area-inset-right));top:max(62px,calc(env(safe-area-inset-top) + 12px));display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+.brand{width:65px;height:65px;transform:rotate(-10deg);filter:drop-shadow(1px 3px 0 #ad97856b) drop-shadow(2px 6px 5px #a5796926)}
+button{appearance:none;border:0;cursor:pointer;touch-action:manipulation;display:grid;place-items:center;padding:0}
+button:focus-visible{outline:3px solid #537994;outline-offset:5px}
+.reset{pointer-events:auto;width:52px;height:52px;border-radius:50%;background:radial-gradient(ellipse at 35% 12%,white,#fffaf2 64%,#f0ded2 95%);color:#a26d66;border:1px solid #fff9f1;box-shadow:inset 0 -3px 2px #e7d1c1,0 2px 0 #b99b87,2px 5px 7px #a4856f3b}
+.reset svg{width:27px;height:27px}
+.reset:active{transform:translateY(2px)}
+.palette{position:absolute;left:50%;bottom:max(7.5vh,calc(env(safe-area-inset-bottom) + 18px));transform:translateX(-50%);display:flex;align-items:center;gap:7px;border-radius:60px;padding:12px 16px 14px;background:linear-gradient(160deg,#fffefa,#fffaf3 53%,#faf1e8);border:1px solid #fffcf3;box-shadow:inset 0 -3px 2px #e8d6c6,inset 0 2px 1px #fff,0 2px 0 #c3a998,2px 7px 9px #976d5229,5px 13px 19px #9d6c581a}
+.swatch{position:relative;width:51px;height:51px;background:none;border-radius:50%;transition:transform .18s}
+.swatch:active{transform:scale(.92)}
+.swatch::before{content:"";position:absolute;inset:0;border:2px solid transparent;border-radius:50%;transition:border-color .18s}
+.swatch[aria-pressed=true]::before{border-color:var(--ring)}
+.marble{width:37px;height:37px;border-radius:50%;background:linear-gradient(148deg,var(--body) 55%,var(--inner) 56%);box-shadow:inset 1px 2px 3px #fff8,inset -1px -2px 3px #59433522,0 1px 2px #765d4936}
+@media(max-width:520px){header{top:max(62px,calc(env(safe-area-inset-top) + 12px));left:22px;right:22px}.brand{width:53px;height:53px}.reset{width:46px;height:46px}.palette{gap:4px;padding:9px 12px 11px;bottom:max(7vh,calc(env(safe-area-inset-bottom) + 14px))}.swatch{width:48px;height:48px}.marble{width:35px;height:35px}}
+@media(max-height:510px){header{top:14px}.brand{width:44px;height:44px}.palette{bottom:12px;padding:5px 10px}.swatch{width:42px;height:42px}.marble{width:31px;height:31px}}
+.homebtn{transform:none;filter:none;pointer-events:auto;display:grid;place-items:center;border:1px solid #ad977844;border-radius:50%;background:#fff8ebcc;color:#6b5a4a;width:46px!important;height:46px!important;padding:0}.homebtn svg{width:21px;height:21px}
+[hidden]{display:none!important}
+.modes{pointer-events:auto;display:flex;align-items:center;position:absolute;left:50%;transform:translateX(-50%);padding:3px;border-radius:30px;background:#fffaf4e8;box-shadow:inset 0 0 0 1px #c6b6ac66,0 2px 4px #94786b1a}
+.modes button{width:49px;height:39px;border-radius:23px;background:transparent;color:#95857b}
+.modes button[aria-pressed=true]{color:#76585c;background:#f2e2df;box-shadow:inset 0 0 0 1px #d8bebb}
+.modes svg{width:27px;height:26px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.tray-palette{gap:clamp(1px,.75vw,6px);padding:9px 12px 11px}
+.tray-palette .swatch{width:clamp(35px,10.8vw,48px);height:44px}
+.tray-palette .swatch::before{inset:2px;border-radius:50%;border-width:1.5px}
+.tray-palette .swatch[aria-pressed=true]::before{border-color:#b88d92}
+.tray-dot{width:29px;height:29px;border-radius:50%;background:radial-gradient(ellipse at 33% 22%,#fffd 0,transparent 32%),var(--wax);box-shadow:inset -1px -2px 3px #896f702a,inset 0 1px 1px #fffa,0 1px 2px #785a6a34}
+@media(max-height:510px){.tray-palette{padding:3px 10px 5px}.tray-palette .swatch{height:38px}}
+</style>
+</head>
+<body>
+<main>
+<canvas id="toy" aria-label="투명 고무막 속 왁스와 버터슬라임. 손가락마다 누른 자국이 남고, 당기면 늘어난 모양이 남습니다. 빈 곳을 끌어 회전합니다." tabindex="0"></canvas>
+<canvas id="tray" aria-label="왁스 쟁반. 눌러 깨고 문질러 섞기" tabindex="0" hidden></canvas>
+<header>
+<button id="home" class="brand homebtn" aria-label="홈으로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9"/></svg></button>
+<div class="modes" role="group" aria-label="왁스크랙 모드">
+<button data-mode="ball" aria-label="공" aria-pressed="true"><svg viewBox="0 0 30 28" aria-hidden="true"><circle cx="15" cy="14" r="9.5"/><path d="M9 12a6.5 6.5 0 0 1 5-4.5"/></svg></button>
+<button data-mode="tray" aria-label="쟁반" aria-pressed="false"><svg viewBox="0 0 30 28" aria-hidden="true"><ellipse cx="15" cy="12.5" rx="12" ry="5.8"/><path d="M3 12.5l1.4 4.3c2.6 5.4 18.6 5.4 21.2 0l1.4-4.3M8 12.2c2.5-2.6 9-3.1 13-1.3"/></svg></button>
+</div>
+<button class="reset" aria-label="새 왁스로 다시 하기"><svg viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M6.1 11.1a8.6 8.6 0 1 1-.5 6.5M5.8 5.8v5.9h6" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</header>
+<div class="palette" role="group" aria-label="왁스 색상"></div>
+<div class="palette tray-palette" role="group" aria-label="쟁반 왁스 색상" hidden></div>
+</main>
+<script src="./audio-unmute.js"></script>
+<script type="module" src="./waxcrack-toy.js"></script>
+<script>document.getElementById("home").onclick=()=>{const h=parent!==window?parent:null;h&&h.closeBall?h.closeBall("home"):history.back()};</script>
+</body>
+</html>

@@ -4,7 +4,21 @@ const MicroParts = (() => {
     const jars = '캐비어 비즈|작은 진주|원형 스톤|컷 스톤|하트·별·달|스팽글|꽃과 잎|나비와 클로버|작은 과일|곰과 발바닥|메탈 포일|조개와 오팔|체인과 스터드|거품과 구름'.split('|');
     const counts = [16,6,12,48,18,16,14,10,9,9,24,11,12,10];
     const starts = counts.map((_, i) => counts.slice(0,i).reduce((a,b) => a+b,0));
-    const atlas = imageEl(location.protocol === 'file:' ? microPrintAtlas : 'art/micro/parts.webp');
+    const atlas=new Image();
+    let atlasLoad;
+    function prepareAtlas(){
+        if(!atlasLoad)atlasLoad=(async()=>{
+            if(location.protocol==='file:'){
+                await loadArtScript('art/micro/print.js');atlas.src=microPrintAtlas;
+            }else atlas.src='art/micro/parts.webp';
+            await atlas.decode();
+        })().catch(error=>{atlasLoad=null;throw error;});
+        return atlasLoad;
+    }
+    function atlasReady(){
+        if(!atlasLoad)prepareAtlas().catch(()=>{});
+        return atlas.naturalWidth>0;
+    }
     const tiles = new WeakMap(), drops = new WeakMap(), sprites = [];
     const points = new Map();
     let jar = 0, mode = 0, gesture = null, recent = [], variant = null, cueTimer;
@@ -16,7 +30,7 @@ const MicroParts = (() => {
     const order = () => [...new Set([...recent,...jars.keys()])];
     const jarIcon = i => '<i aria-hidden="true" class="micro-jar" style="background-position:'+((i%7)*100/6)+'% '+(i<7?0:100)+'%"></i>';
     function useJar(i) {
-        jar = i; variant = null;
+        tool='micro';jar = i; variant = null;
         recent = [i,...recent.filter(x => x!==i)];
         try { localStorage.setItem('slimelab.micro.recent',JSON.stringify(recent)); } catch {}
         update();
@@ -52,8 +66,13 @@ const MicroParts = (() => {
         g.drawImage(sprite(id),-size/2,-size/2,size,size);
         g.restore();
     }
+    function pickAt(n,q,aspect,visible){
+        if(!n.micro?.p.length||!atlasReady()||!contains(n,q.x,q.y))return;
+        return n.micro.p.findLast(p=>Math.hypot(p[1]/unit-q.x,(p[2]/unit-q.y)*aspect)<=p[3]/unit*.71
+            && visible(g=>stamp(g,p,aspect)));
+    }
     function draw(g,n,aspect,still) {
-        if(!atlas.naturalWidth||!n.micro?.p.length)return;
+        if(!n.micro?.p.length||!atlasReady())return;
         const p=n.micro.p, now=performance.now();
         const flying=still?null:drops.get(n);
         if(flying)for(const [item,at] of flying)if(now-at>=220)flying.delete(item);
@@ -175,7 +194,7 @@ const MicroParts = (() => {
         clearTimeout(cueTimer);cueTimer=setTimeout(()=>{el.classList.remove('micro-wet');refreshCue();},1600);
     }
     function down(e){
-        if(category!==9||cureUntil||placing||!$('dialog').hidden)return;
+        if(category!==9||tool==='partErase'||cureUntil||placing||!$('dialog').hidden)return;
         const pos=position(e),i=zoomed?index:nearest(pos);
         if(!gesture&&i<0)return;
         e.stopImmediatePropagation();cv.setPointerCapture(e.pointerId);
@@ -246,7 +265,7 @@ const MicroParts = (() => {
         for(const name of ['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(name,end,true);
         atlas.addEventListener('load',requestDraw);
     }
-    function open(){category=9;group=1;tool='micro';sub='';chosen=null;audio('click');update();}
+    function open(){atlasReady();category=9;group=1;tool='micro';sub='';chosen=null;audio('click');update();}
     // Fixed flakes stay in the pigment. Only exposed surface facets need a live pass.
     function exposed(n){return !(n.pattern||n.stamp||n.page||n.items.length||n.marks.length);}
     function surfaceLight(c,n,p,tilt,shimmer){
@@ -275,5 +294,5 @@ const MicroParts = (() => {
             c.restore();
         }
     }
-    return {title,jarIcon,open,controls,setup,draw,read,glints,held,exposed,surfaceLight,edgeRelief};
+    return {title,jarIcon,open,prepareAtlas,controls,setup,draw,read,glints,held,exposed,surfaceLight,edgeRelief,pickAt,stamp};
 })();

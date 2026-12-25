@@ -1,0 +1,15 @@
+Stretch / release sounds for stretch-sound.js (12/17). Cut into short clips, loudness-normalized, AAC 64k mono.
+goo1    "Slime 2" Pixabay https://pixabay.com/sound-effects/slime-2-30099/ (Pixabay Content License), 1.9-5.3s
+goo2    same file, 5.3-9.5s
+goo3    "flarp_goopy" https://freesound.org/s/833469/ (CC0), 8.95-10.45s
+snap1   "flarp_goopy" https://freesound.org/s/833469/ (CC0), 1.9-2.32s
+snap2   "Gooey Squish" Pixabay https://pixabay.com/sound-effects/gooey-squish-14820/ (Pixabay Content License)
+snap3   "Wet Squelch" by Universfield Pixabay https://pixabay.com/sound-effects/wet-squelch-276679/ (Pixabay Content License)
+water1  "Water Balloon" Pixabay https://pixabay.com/sound-effects/water-balloon-312580/ (Pixabay Content License)
+water2-4 "Balloon in filled bath.wav" by belittleleague https://freesound.org/s/441131/ (CC0)
+Pixabay Content License: use inside the app is allowed, no attribution required; the sounds are not sold or redistributed on their own.
+squishy kind uses ../real/bed_foam_rub (Dry Sponge Rubbing, freesound 50579, CC0) and ../real/lift_foam_01-04 (see tools/sound/SOURCES.md)
+jel1 "Gel squish" Mixkit sfx 1886 (Mixkit Sound Effects Free License), 0.30-0.50s
+jel3,jel5 "Soap squish short" Mixkit sfx 1884, 0.13-0.43s, 1.04-1.20s
+jel4 "Soap squish" Mixkit sfx 1883, 0-0.36s
+Mixkit Sound Effects Free License: use inside apps/games allowed, not redistributed on their own.

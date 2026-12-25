@@ -1,11 +1,11 @@
 /* 슬라임 젤리 (사용자 11/13): 광고 한 번을 건너뛰는 쿠폰이에요. 1개 = 보상형 광고 한 번.
-   지갑은 예전 '광고 패스'와 같아요(localStorage 'slime-ad-pass', monetization.js가 광고 자리에서 한 개 쓰고 바로 열어 줘요).
+   잔액은 연구소·섬과 같은 지갑(IslandLife)에 저장해요.
    받는 방법: 처음 켤 때 선물 · 친구 초대(서로, 친구 10명까지) · 3시간마다 +1(하루 3번). (알림 켜기 보상은 앱 심사 위험 때문에 뺐어요 — 사용자 11/14)
    숫자는 서버 /config 에서 가져와요(앱 심사 없이 바꿔요). 서버를 못 가져오면 아래 기본값. 초대 코드만 서버(랭킹 서버 /invite/*)가 맡고 나머진 이 기기에만 저장해요('slime-jelly'). */
 (() => {
  'use strict';
  if (window.SlimeJelly) return;
- const KEY = 'slime-jelly', PASS = 'slime-ad-pass', CFG_KEY = 'slime-jelly-cfg';
+ const KEY = 'slime-jelly', CFG_KEY = 'slime-jelly-cfg';
  const cap = window.Capacitor, native = !!cap?.isNativePlatform?.(), SHARE = native ? cap.Plugins?.Share : null;
  const API = (() => { try { if (location.protocol === 'http:' && /^(127\.0\.0\.1|localhost)$/.test(location.hostname) && localStorage.getItem('slime-jelly-api')) return localStorage.getItem('slime-jelly-api'); } catch (e) {} return 'https://slime-lab-ranking.slimelab.workers.dev'; })();
  const DEF = { welcome: 10, inviteReward: 10, inviteMax: 10, giftN: 3, giftGapHours: 3, giftReward: 1 };
@@ -14,15 +14,28 @@
  const dayKey = d => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
  const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
- let rec = lsGet(KEY, {}) || {}; const save = () => lsSet(KEY, rec);
+ let rec = lsGet(KEY, {}) || {};
  const clamp = o => { const r = {}; Object.keys(DEF).forEach(k => { const v = Math.floor(+(o && o[k])); r[k] = Number.isFinite(v) && v >= 0 ? Math.min(v, k === 'giftGapHours' ? 24 : 100) : DEF[k]; }); if (!r.inviteMax) r.inviteMax = DEF.inviteMax; return r; };
  let cfg = clamp((lsGet(CFG_KEY, {}) || {}).jelly);
 
  // ── 지갑 ──
- const count = () => { try { return Math.max(0, +localStorage.getItem(PASS) || 0); } catch (e) { return 0; } };
- function add(n) { try { localStorage.setItem(PASS, count() + n); } catch (e) {} refresh(); document.dispatchEvent(new CustomEvent('slimejelly', { detail: { count: count() } })); }
- // 11/17 마이룸 가구 가게: 젤리를 써요(모자라면 아무것도 안 하고 false)
- function spend(n) { n = Math.floor(+n); if (!(n > 0) || count() < n) return false; try { localStorage.setItem(PASS, count() - n); } catch (e) { return false; } refresh(); document.dispatchEvent(new CustomEvent('slimejelly', { detail: { count: count() } })); return true; }
+ const count = IslandLife.jellyCount;
+ const add = n => Number.isSafeInteger(n) && n > 0 && IslandLife.serial(() => IslandLife.changeJelly(n));
+ const spend = n => Number.isSafeInteger(n) && n > 0 && IslandLife.serial(() => IslandLife.changeJelly(-n));
+ document.addEventListener('slimejelly', refresh);
+ window.addEventListener('storage', e => {
+   if (e.key === 'slime-starter-trial-v2') {
+     let previous;
+     try { previous = JSON.parse(e.oldValue); } catch {}
+     if (previous?.jelly !== count()) document.dispatchEvent(new CustomEvent('slimejelly', {detail: {count: count()}}));
+   }
+   if (e.key === KEY) { rec = lsGet(KEY, {}); refresh(); }
+ });
+ async function award(prepare) {
+   const next = await IslandLife.claimJelly(KEY, prepare);
+   if (next) { rec = next; refresh(); }
+   return !!next;
+ }
 
  // ── 작은 알림 글자 ──
  function toast(msg) { try { const t = document.createElement('div'); t.className = 'jelly-toast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.classList.add('on'), 20); setTimeout(() => { t.classList.remove('on'); setTimeout(() => t.remove(), 300); }, 2400); } catch (e) {} }
@@ -37,26 +50,41 @@
  async function loadCfg() { // 하루에 한 번만 가져와요
   const c = lsGet(CFG_KEY, {}) || {}; if (c.t && Date.now() - c.t < 864e5) return;
   const r = await call('/config'); if (r && r.ok && r.jelly) { cfg = clamp(r.jelly); lsSet(CFG_KEY, { t: Date.now(), jelly: cfg }); }
+  if (r && r.ok) try { if (r.ads && typeof r.ads === 'object') localStorage.setItem('slime-ad-remote', JSON.stringify(r.ads)); else localStorage.removeItem('slime-ad-remote'); } catch (e) {} /* 12/13 광고 종류별 원격 켜고 끄기(monetization.js remoteOn) */
  }
 
  // ── 3시간마다 선물 ──
  const gapMs = () => cfg.giftGapHours * 3600e3;
- function giftState() {
-  const g = rec.gift || {}, today = dayKey(Date.now()), n = g.day === today ? (g.n || 0) : 0, at = (g.at && g.at <= Date.now()) ? g.at : 0, left = Math.max(0, at + gapMs() - Date.now());
+ function giftState(record = rec) {
+  const g = record.gift || {}, today = dayKey(Date.now()), n = g.day === today ? (g.n || 0) : 0, at = (g.at && g.at <= Date.now()) ? g.at : 0, left = Math.max(0, at + gapMs() - Date.now());
   return { n, left, ready: n < cfg.giftN && left <= 0 };
  }
- function claimGift() {
-  const s = giftState(); if (!s.ready) return false;
-  rec.gift = { day: dayKey(Date.now()), n: s.n + 1, at: Date.now() }; save(); add(cfg.giftReward); toast(ptn('젤리 {n}개를 받았어요!', { n: cfg.giftReward })); return true;
+ async function claimGift() {
+   if (await award(record => {
+     const s = giftState(record);
+     if (!s.ready) return;
+     record.gift = { day: dayKey(Date.now()), n: s.n + 1, at: Date.now() };
+     return cfg.giftReward;
+   })) toast(ptn('젤리 {n}개를 받았어요!', { n: cfg.giftReward }));
  }
 
  // ── 11/26 스스로 광고 보고 젤리 받기(11/13에 정한 +2, 하루 5번) ──
  const PREM_DAY = 10, AD_JELLY = 2; let adBusy = false; /* 11/26 사용자: 광고는 하루 한도 없이 계속, 프리미엄은 광고 없이 하루 10번 */
  const isPrem = () => { try { return !!(window.SlimePremium && SlimePremium.active); } catch (e) { return false; } }, volOK = () => { try { return !!(window.slimeVoluntaryAd && window.slimeVoluntaryAdsAvailable && window.slimeVoluntaryAdsAvailable()); } catch (e) { return false; } }, vol = () => isPrem() && adUsed() >= PREM_DAY && volOK() /* 11/26 프리미엄이 하루 10번을 다 쓰면: 본인이 누를 때만 광고 보고 더 받기 */, adLeft = () => !isPrem() || adUsed() < PREM_DAY || volOK();
- const adUsed = () => { const a = rec.ad || {}; return a.day === dayKey(Date.now()) ? (a.n || 0) : 0; };
+ const legacyPremium = isPrem();
+ const adUsed = (record = rec) => { const a = record.ad || {}; return a.day === dayKey(Date.now()) ? (a.free ?? (legacyPremium ? a.n || 0 : 0)) : 0; };
  const adsOn = () => { try { return !!(window.slimeGiftAd && window.slimeAdsAvailable && window.slimeAdsAvailable()); } catch (e) { return false; } };
  // 젤리 팩(돈으로 사기): 스토어에 상품이 등록돼 있을 때만 나와요
- let packKey = '', buying = false;
+ let packKey = '', buying = false, packRetry = null, lastStoreQuery = Date.now();
+ function storeUpdated() { lastStoreQuery = Date.now(); }
+ document.addEventListener('visibilitychange', () => { if (!document.hidden) storeUpdated(); });
+ window.addEventListener('online', storeUpdated);
+ function retryEmptyStore() {
+   const store = window.SlimeStore;
+   if (!store || store.jellyPacks().length || packRetry || Date.now() - lastStoreQuery < 15000) return;
+   storeUpdated();
+   packRetry = store.refresh().then(render).finally(() => { packRetry = null; });
+ }
  function renderPacks() {
   const box = sheet && sheet.querySelector('.jelly-packs'); if (!box) return;
   let packs = []; try { packs = window.SlimeStore && SlimeStore.jellyPacks ? SlimeStore.jellyPacks() : []; } catch (e) {}
@@ -74,29 +102,45 @@
  }
  async function adGift() {
   if (adBusy || !adLeft() || !adsOn()) return; adBusy = true; render();
-  let r = 'none'; try { r = await (vol() ? window.slimeVoluntaryAd() : window.slimeGiftAd()); } catch (e) {}
-  adBusy = false;
-  if (r === 'open' && adLeft()) { rec.ad = { day: dayKey(Date.now()), n: adUsed() + 1 }; save(); add(AD_JELLY); toast(ptn('젤리 {n}개를 받았어요!', { n: AD_JELLY })); }
-  else if (r === 'none') toast(T('잠시 후 다시 해 주세요'));
-  render();
+  const voluntary = vol(), freePremium = isPrem() && !voluntary;
+  try {
+    const r = await (voluntary ? window.slimeVoluntaryAd() : window.slimeGiftAd(!freePremium));
+    if (r === 'open') {
+      let amount;
+      if (await award(record => {
+        const day = dayKey(Date.now()), used = adUsed(record);
+        if (freePremium && !isPrem()) return;
+        const units = freePremium ? PREM_DAY - used : 1;
+        if (units <= 0) return;
+        const total = record.ad?.day === day ? record.ad.n || 0 : 0;
+        record.ad = {day, n:total + units, free:freePremium ? PREM_DAY : used};
+        amount = units * AD_JELLY;
+        return amount;
+      })) toast(ptn('젤리 {n}개를 받았어요!', { n: amount }));
+    } else if (r === 'none') toast(T('잠시 후 다시 해 주세요'));
+  } catch {} finally { adBusy = false; render(); }
  }
 
  // ── 친구 초대 ──
  let inv = null; // {code, used, max, redeemed}
  // 코드를 넣은 보상은 어느 길(코드 넣기 성공 · 이미 넣었다는 응답 · 서버 기록 확인)로 와도 한 번만 줘요
- function grantRedeem(n) {
-  const cur = lsGet(KEY, {}) || {}; if (cur.redeemed || rec.redeemed) { rec.redeemed = true; return false; }
-  rec.redeemed = true; save(); add(n); toast(ptn('젤리 {n}개를 받았어요!', { n })); return true;
+ async function grantRedeem(n) {
+   if (!await award(record => { if (!record.redeemed) { record.redeemed = true; return n; } })) return false;
+   toast(ptn('젤리 {n}개를 받았어요!', { n })); return true;
  }
  async function loadInvite() {
   const id = installId(); if (!id) return null;
   const r = await call('/invite/code', { installId: id });
   if (r && r.ok) {
    inv = r;
-   if (r.redeemed) grantRedeem(cfg.inviteReward); /* 서버엔 코드를 넣은 기록이 있는데 이 기기는 아직 못 받았다면(응답이 끊겼던 경우) 한 번 지급 */
+   if (r.redeemed) await grantRedeem(cfg.inviteReward); /* 서버엔 코드를 넣은 기록이 있는데 이 기기는 아직 못 받았다면(응답이 끊겼던 경우) 한 번 지급 */
    // 내 코드를 넣은 친구 몫: 서버가 '지금까지 몇 명'만 알려 주고, 받은 만큼은 이 기기가 기억해요(응답이 끊겨도 다음에 다시 받아요)
-   const fresh = (r.used || 0) - (rec.invClaimed || 0);
-   if (fresh > 0) { rec.invClaimed = r.used; save(); const n = fresh * cfg.inviteReward; add(n); toast(ptn('젤리 {n}개를 받았어요!', { n })); }
+   let n;
+   if (await award(record => {
+     const fresh = (r.used || 0) - (record.invClaimed || 0);
+     if (fresh <= 0) return;
+     record.invClaimed = r.used; n = fresh * cfg.inviteReward; return n;
+   })) toast(ptn('젤리 {n}개를 받았어요!', { n }));
   }
   return inv;
  }
@@ -107,8 +151,8 @@
   try {
    const id = installId(); if (!id) { toast(T('잠시 후 다시 해 주세요')); return false; }
    const r = await call('/invite/redeem', { installId: id, code });
-   if (r && r.ok) { grantRedeem(r.reward || cfg.inviteReward); return true; }
-   if (r && r.error === 'already_redeemed') { if (grantRedeem(cfg.inviteReward)) return true; } // 서버는 처리했는데 응답이 끊겼던 경우(이 기기에선 아직 못 받음)
+   if (r && r.ok) { await grantRedeem(r.reward || cfg.inviteReward); return true; }
+   if (r && r.error === 'already_redeemed') { if (await grantRedeem(cfg.inviteReward)) return true; } // 서버는 처리했는데 응답이 끊겼던 경우(이 기기에선 아직 못 받음)
    toast(T(ERR[r && r.error] || '잠시 후 다시 해 주세요')); return false;
   } finally { redeemBusy = false; }
  }
@@ -148,7 +192,8 @@
  function miniTiles(row) {
   let jt = row.querySelector('.mini-jelly');
   if (!jt) { jt = document.createElement('button'); jt.type = 'button'; jt.className = 'mini-tile mini-jelly'; jt.setAttribute('aria-label', T('슬라임 젤리')); jt.innerHTML = ICO_JELLY + '<span class="mt"></span><b class="mdot" hidden></b>'; jt.onclick = () => open(); row.appendChild(jt); }
-  jt.querySelector('.mt').textContent = 'JELLY'; /* 11/14 개수는 안 보여요 */ { const md = jt.querySelector('.mdot'), h = !dot(); if (md.hidden !== h) md.hidden = h; } /* 11/16 같은 값이면 안 건드려요(홈 지켜보기와 맞물려 멈추지 않게) */
+  const label = T('젤리') + ' ' + count();
+  if (jt.querySelector('.mt').textContent !== label) { jt.querySelector('.mt').textContent = label; jt.setAttribute('aria-label', label); } { const md = jt.querySelector('.mdot'), h = !dot(); if (md.hidden !== h) md.hidden = h; } /* 11/16 같은 값이면 안 건드려요(홈 지켜보기와 맞물려 멈추지 않게) */
   const pm = document.querySelector('.native-home-buttons .premium-home');
   if (pm && !row.querySelector('.mini-pm')) { const t = document.createElement('button'); t.type = 'button'; t.className = 'mini-tile mini-pm'; t.setAttribute('aria-label', 'PREMIUM'); t.innerHTML = ICO_CROWN + '<span class="mt">PREMIUM</span>'; t.onclick = () => pm.click(); row.appendChild(t); }
  }
@@ -160,13 +205,23 @@
   if (sheet) render();
  }
  const fmt = ms => { const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0'); };
- function render() {
+ function renderGift() {
   if (!sheet) return;
   const g = giftState(), q = s => sheet.querySelector(s);
-  q('.jelly-bal b').textContent = count();
   const gb = q('[data-act=gift]'); gb.disabled = !g.ready; gb.textContent = g.ready ? '+' + cfg.giftReward : T('받기');
   q('[data-row=gift] small').textContent = g.n >= cfg.giftN ? ptn('하루 {n}번까지', { n: cfg.giftN }) : g.ready ? ptn('하루 {n}번까지', { n: cfg.giftN }) + ' · ' + g.n + '/' + cfg.giftN : ptn('{t} 뒤에 받아요', { t: fmt(g.left) });
-  { const row = q('[data-row=ad]'), n = adUsed(); row.hidden = !adsOn(); row.querySelector('span').textContent = T('슬라임 젤리'); const pr = isPrem() && !vol(), im = row.querySelector('img'), src = 'img/emo/' + (pr ? 'crown' : 'tv') + '.png'; if (im.getAttribute('src') !== src) { im.src = src; im.alt = pr ? '광고 없애기' : 'AD'; } row.querySelector('small').textContent = pr ? ptn('하루 {n}번까지', { n: PREM_DAY }) + ' · ' + n + '/' + PREM_DAY : ''; const ab = q('[data-act=ad]'); ab.textContent = '+' + AD_JELLY; ab.disabled = adBusy || !adLeft(); }
+  clearTimeout(tick);
+  const midnight = new Date(); midnight.setHours(24, 0, 0, 0);
+  const untilMidnight = Math.max(1, midnight.getTime() - Date.now());
+  const waiting = g.n < cfg.giftN && g.left > 0 && untilMidnight > 1000;
+  tick = waiting ? setTimeout(renderGift, 1000) : setTimeout(render, untilMidnight);
+ }
+ function render() {
+  if (!sheet) return;
+  const q = s => sheet.querySelector(s);
+  q('.jelly-bal b').textContent = count();
+  renderGift();
+  { const row = q('[data-row=ad]'), n = adUsed(); row.hidden = !adsOn(); row.querySelector('span').textContent = T('슬라임 젤리'); const pr = isPrem() && !vol(), im = row.querySelector('img'), src = 'img/emo/' + (pr ? 'crown' : 'tv') + '.png'; if (im.getAttribute('src') !== src) { im.src = src; im.alt = pr ? '광고 없애기' : 'AD'; } row.querySelector('small').textContent = pr ? ptn('하루 {n}번까지', { n: PREM_DAY }) + ' · ' + n + '/' + PREM_DAY : ''; const ab = q('[data-act=ad]'); ab.textContent = '+' + (pr ? Math.max(0, PREM_DAY - n) : 1) * AD_JELLY; ab.disabled = adBusy || !adLeft(); }
   renderPacks();
   const iv = q('.jelly-invite'); iv.hidden = !installId();
   if (inv) { q('.jelly-code strong').textContent = inv.code; q('.jelly-used').textContent = ptn('초대한 친구 {n}/{m}명', { n: inv.used, m: inv.max || cfg.inviteMax }); }
@@ -182,13 +237,13 @@
    '<div class="jelly-invite"><div class="jelly-code"><div><b class="jelly-ttl"></b><br><small class="jelly-desc"></small><br><small class="jelly-used"></small></div><strong>------</strong></div>' +
    '<button class="jelly-btn" data-act="share" style="width:100%"></button><div class="jelly-enter"><input size="6" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="jelly-btn" data-act="redeem"></button></div></div>' +
    '<button class="jelly-btn jw-close" data-act="close"></button></div>';
-  packKey = ''; try { window.SlimeStore && SlimeStore.refresh && SlimeStore.refresh().then(() => render()); } catch (e) {}
+  packKey = ''; retryEmptyStore();
   const q = s => sheet.querySelector(s);
-  q('h2').textContent = T('슬라임 젤리'); q('.jw-tb span').textContent = T('슬라임 젤리'); q('.jw-tb [data-act=close]').setAttribute('aria-label', T('닫기')); q('.jelly-sub').textContent = T('젤리 1개로 광고 한 번을 건너뛰어요'); q('.jelly-bal span').textContent = T('내 젤리');
+  q('h2').textContent = T('슬라임 젤리'); q('.jw-tb span').textContent = T('슬라임 젤리'); q('.jw-tb [data-act=close]').setAttribute('aria-label', T('닫기')); q('.jelly-sub').textContent = ''; q('.jelly-sub').style.display = 'none'; /* 12/16: 12/01부터 젤리로 광고 건너뛰기가 없어서 틀린 설명을 숨김 */ q('.jelly-bal span').textContent = T('내 젤리');
   q('[data-row=gift] b').textContent = T('3시간마다 선물');
   q('.jelly-ttl').textContent = T('친구 초대'); q('.jelly-desc').textContent = ptn('친구가 내 코드를 넣으면 서로 +{n}', { n: cfg.inviteReward });
   q('[data-act=share]').textContent = T('친구에게 보내기'); q('.jelly-enter input').placeholder = T('친구 코드 6글자'); q('.jelly-enter input').setAttribute('aria-label', T('친구 코드 6글자')); q('[data-act=redeem]').textContent = T('코드 넣기'); q('.jw-close').textContent = T('닫기');
-  const close = () => { clearInterval(tick); sheet.remove(); sheet = null; document.removeEventListener('keydown', esc); refresh(); try { pill && pill.focus({ preventScroll: true }); } catch (e) {} }, esc = e => { if (e.key === 'Escape') close(); };
+  const close = () => { clearTimeout(tick); sheet.remove(); sheet = null; document.removeEventListener('keydown', esc); refresh(); try { pill && pill.focus({ preventScroll: true }); } catch (e) {} }, esc = e => { if (e.key === 'Escape') close(); };
   sheet.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches && e.target.matches('.jw-tb [data-act=close]')) { e.preventDefault(); close(); } });
   sheet.addEventListener('click', async e => {
    if (e.target === sheet) return close();
@@ -199,7 +254,7 @@
    else if (a === 'share') { if (inv) shareCode(inv.code); else toast(T('인터넷에 연결해 주세요')); }
    else if (a === 'redeem') { const v = q('.jelly-enter input').value.trim(); if (v.length === 6 && await redeem(v)) { q('.jelly-enter input').value = ''; render(); } else if (v.length !== 6) toast(T('코드를 찾지 못했어요')); }
   });
-  document.addEventListener('keydown', esc); document.body.append(sheet); render(); tick = setInterval(render, 1000); try { (q('[data-act=gift]:not(:disabled)') || q('.jw-close')).focus({ preventScroll: true }); } catch (e) {}
+  document.addEventListener('keydown', esc); document.body.append(sheet); render(); try { (q('[data-act=gift]:not(:disabled)') || q('.jw-close')).focus({ preventScroll: true }); } catch (e) {}
   loadInvite().then(() => render());
   try { cap?.Plugins?.Haptics?.impact?.({ style: 'LIGHT' }); } catch (e) {}
  }
@@ -211,18 +266,13 @@
   setInterval(refresh, 15000); setTimeout(refresh, 1500); setTimeout(refresh, 4000); refresh();
  }
  // 처음 켰을 때 선물 한 번(이 버전을 처음 연 모든 사람에게). 홈이 보이면 알려요
- function welcome() { if (rec.welcome) return; rec.welcome = true; save(); add(cfg.welcome); setTimeout(() => toast(ptn('젤리 {n}개를 선물로 받았어요!', { n: cfg.welcome })), 1200); }
+ async function welcome() { if (rec.welcome || !await award(record => { if (!record.welcome) { record.welcome = true; return cfg.welcome; } })) return; setTimeout(() => toast(ptn('젤리 {n}개를 선물로 받았어요!', { n: cfg.welcome })), 1200); }
  function init() { buildPill(); loadCfg().then(() => { welcome(); refresh(); }); }
  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
  // 산 젤리 넣기: 영수증마다 한 번만(중간에 꺼져도 이어서)
- const RC = 'slime-jelly-receipts', PEND = 'slime-jelly-pending';
  function creditReceipt(tx, n) {
-  const list = lsGet(RC, []); let rows = Array.isArray(list) ? list : [];
-  const settle = p => { if (!rows.includes(p.tx)) { if (count() < p.target) localStorage.setItem(PASS, p.target); rows = rows.concat(p.tx).slice(-400); localStorage.setItem(RC, JSON.stringify(rows)); } localStorage.removeItem(PEND); };
-  const old = lsGet(PEND, null); if (old && old.tx) settle(old);
-  if (rows.includes(tx)) return true;
-  const p = { tx, target: count() + n }; localStorage.setItem(PEND, JSON.stringify(p)); settle(p);
-  refresh(); document.dispatchEvent(new CustomEvent('slimejelly', { detail: { count: count() } })); return rows.includes(tx);
+   return typeof tx === 'string' && !!tx.trim() && Number.isSafeInteger(n) && n > 0 &&
+     IslandLife.serial(() => IslandLife.changeJelly(n, {receipt: tx}));
  }
  window.SlimeJelly = { creditReceipt, get count() { return count(); }, add, spend, open, get cfg() { return cfg; } };
 })();

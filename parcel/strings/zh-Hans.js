@@ -15,6 +15,7 @@ const strings = {
   "route": "路线",
   "sent": "已寄 {n} / {total}",
   "resume": "继续",
+  "adReward": "看广告 {reward}",
   "retry": "重新开始",
   "map": "路线图",
   "album": "明信片册",

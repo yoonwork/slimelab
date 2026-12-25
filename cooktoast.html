@@ -50,7 +50,7 @@ html.skinaero #result .nb { background: #237f6e; border-color: #15566b; color: w
   <canvas id="c"></canvas>
   <div class="bar"><button id="back" aria-label="홈으로">⌂</button><button id="snd" aria-label="소리">♫</button></div>
   <div class="hint off" id="hint">빵부터 올려요</div>
-  <div class="over" id="over" role="dialog" aria-modal="true"><div class="card box"><div id="result"></div><button id="again">다시 하기</button></div></div>
+  <div class="over" id="over" role="dialog" aria-modal="true"><div class="card box"><div id="result"></div><button id="again">다시 하기</button><button id="extraTime" hidden></button></div></div>
 <div id="pause" class="over" role="dialog" aria-modal="true" aria-labelledby="pTitle"><div class="box card"><h2 id="pTitle">샌드위치 가게</h2><p id="pHelp" style="display:none"><span>빵부터 올려요</span><span>주문표 재료를 올리고, 소스 병은 빵 위에서 지그재그!</span><span>식빵을 덮고 주문표로 끌면(톡 눌러도) 완성!</span></p><button id="resume" class="primary">시작</button><button id="leave" hidden>나가기</button></div></div><div id="live" role="status" aria-live="polite"></div><script src="pixel-icons.js"></script>
 <script>
 { const I = window.PixelIcons; if (I) I.apply(document.getElementById('back'), 'home'); SlimeSound.button(document.getElementById('snd'));
@@ -186,7 +186,45 @@ function sideStack(x, yb, w, layers, sauces, u = 1) { // yb = 아래 끝
 
 // ---------- 게임 상태 ----------
 function newPlate() { return { bot: null, top: null, layers: [], strokes: [], sauce: {}, pop: 0 }; }
-function startDay(d) { dayBase = total; day = d; coins = 0; made = 0; timeLeft = DAY_LEN; tickets = []; plates = [0, 1, 2, 3].map(newPlate); grill = [null, null]; held = null; fx = []; dayOver = false; spawnT = .6; banner = null; /* 11/18 '날짜 대신 점수': 1일째·목표 배너 없음 */ helper = { mood: '', t: 0, say: '', sayT: 0 }; $('over').classList.remove('on'); }
+let extraTimeUsed = false;
+function adHost() { try { return parent !== window ? parent : null; } catch (e) { return null; } }
+function adOK() { const P = adHost(); try { return !!P && ((P.SlimePremium && P.SlimePremium.active) || (P.slimeGiftAd && P.slimeAdsAvailable && P.slimeAdsAvailable())); } catch (e) { return false; } }
+async function adGet() { const P = adHost(); if (!P) return 'none'; try { if (P.SlimePremium && P.SlimePremium.active) return 'open'; return P.slimeGiftAd ? await P.slimeGiftAd() : 'none'; } catch (e) { return 'none'; } }
+let adBusy = false;
+
+let resultVersion = 0;
+const extraTime = $('extraTime');
+function canContinueCooking() { return alive && dayOver && !extraTimeUsed && $('over').classList.contains('on'); }
+function showExtraTime() {
+  extraTime.hidden = !canContinueCooking() || !adOK();
+  extraTime.disabled = adBusy;
+  if (!extraTime.hidden) {
+    const premium = adHost().SlimePremium?.active;
+    extraTime.textContent = (premium ? T('이어하기') : T('📺 광고 보고 이어하기')) + ' +30' + T('초');
+  }
+}
+window.addEventListener('focus', showExtraTime);
+async function continueCooking() {
+  showExtraTime();
+  if (adBusy || extraTime.hidden) return;
+  const version = resultVersion;
+  adBusy = true;
+  extraTime.disabled = true;
+  const result = await adGet();
+  adBusy = false;
+  if (result === 'open' && version === resultVersion && canContinueCooking()) {
+    extraTimeUsed = true;
+    timeLeft = 30;
+    dayOver = false;
+    paused = false;
+    last = 0;
+    $('over').classList.remove('on');
+    saveHQ();
+    kick();
+  }
+  showExtraTime();
+}
+function startDay(d) { resultVersion++; extraTimeUsed = false; dayBase = total; day = d; coins = 0; made = 0; timeLeft = DAY_LEN; tickets = []; plates = [0, 1, 2, 3].map(newPlate); grill = [null, null]; held = null; fx = []; dayOver = false; spawnT = .6; banner = null; /* 11/18 '날짜 대신 점수': 1일째·목표 배너 없음 */ helper = { mood: '', t: 0, say: '', sayT: 0 }; $('over').classList.remove('on'); }
 function reset() { total = 0; nextId = 1; tut = 0; startDay(1); hint(); }
 const goal = () => 50 + (day - 1) * 30;
 const maxTickets = () => day < 2 ? 2 : 3;
@@ -265,7 +303,7 @@ function endDay() { // 11/18 사용자 '날짜 대신 점수': 이번 판 점수
   dayOver = true; held = null; pid = null; const before = best, score = coins, nb = score > 0 && score > before;
   if (score > best) { best = score; try { localStorage.setItem(BEST_KEY, best); } catch (e) {} }
   $('result').innerHTML = `<div class="rl">${T('점수')}</div><div class="sc">${score}</div>` + (nb ? `<div class="nb">${T('새 기록!')}</div>` : `<div class="bs">${T('최고')} ${best}</div>`) + `<div class="mk">${T('만든 개수')} ${made}</div>`;
-  $('pause').classList.remove('on'); $('over').classList.add('on'); score > 0 ? coinSnd() : sadSnd(); try { saveHQ(); } catch (e) {}
+  $('pause').classList.remove('on'); $('over').classList.add('on'); showExtraTime(); score > 0 ? coinSnd() : sadSnd(); try { saveHQ(); } catch (e) {}
 }
 
 // ---------- 그리기 ----------
@@ -442,21 +480,22 @@ function drawBin(){L.cells.forEach((r,i)=>{const [x,y,w,h]=r;if(i===0){const z=M
 function drawGrill(){if(held?.over==='trash'){const r=L.trash;g.strokeStyle=aeroKitchen?kitchenColors.low:'#d32b65';g.lineWidth=3;g.strokeRect(...r);}}
 function drawBubble(){let s=helper.sayT>0&&helper.say?helper.say:'',tip=false;if(!s&&tipMsg&&!held&&!dayOver&&!paused&&tut<4){s=tipMsg;tip=true;}if($('live').textContent!==s)$('live').textContent=s;if(!s)return;let fs=12;g.font=`700 ${fs}px Galmuri11, monospace`;while(fs>10&&g.measureText(s).width>450){fs--;g.font=`700 ${fs}px Galmuri11, monospace`;}const w=Math.min(476,g.measureText(s).width+28),h=fs+10,x=386-w/2,y=45;rr(x,y+3,w,h,6,kitchenColors.shadow);rr(x,y,w,h,6,kitchenColors.edge);rr(x+2,y+2,w-4,h-4,5,tip?kitchenColors.pale:'#fff');txt(s,386,y+h/2+1,helper.mood==='sad'&&!tip? (aeroKitchen?'#8e401c':'#7a5a9a') : kitchenColors.label,'center',fs,null);} /* 11/19 안내 말풍선은 도마 4칸을 가리지 않는 판 위쪽 가운데 띠에 표시 */
 function draw(){if(!HQ.ready)return;g.setTransform(HQ.scale,0,0,HQ.scale,0,0);g.clearRect(0,0,BW,BH);g.imageSmoothingEnabled=false;g.drawImage(HQ.background,0,0,BW,BH);drawHud();tickets.forEach((t,i)=>drawTicket(t,L.tickets[i],i));drawBoard();drawBin();drawGrill();drawFx();drawBubble();drawHeld();drawBanner();cx.setTransform(1,0,0,1,0,0);cx.imageSmoothingEnabled=false;cx.drawImage(buf,0,0,cv.width,cv.height);cv.dataset.state=JSON.stringify({day,coins,made,time:Math.ceil(timeLeft),paused,dayOver,tickets:tickets.map(t=>({items:t.items,sauces:t.sauces})),plates:plates.map(p=>({bread:!!p.bot,closed:!!p.top,layers:p.layers,sauces:plateSauces(p)}))});}
-function saveHQ(){try{localStorage.setItem(SAVE,JSON.stringify({v:1,day,dayBase,coins,total,made,timeLeft,tickets,plates,nextId,tut,dayOver,best,spawnT}));}catch{}}
-function restoreHQ(){try{const a=JSON.parse(localStorage.getItem(SAVE));if(!a||a.v!==1||!Number.isFinite(a.timeLeft)||a.timeLeft<0||a.timeLeft>DAY_LEN||!Array.isArray(a.plates)||a.plates.length!==4||!Array.isArray(a.tickets)||a.tickets.length>3)return false;for(const p of a.plates)if(!Array.isArray(p.layers)||!Array.isArray(p.strokes)||p.layers.some(k=>!TOP[k]))return false;({day,dayBase,coins,total,made,timeLeft,tickets,plates,nextId,tut,dayOver,best,spawnT}=a);held=null;fx=[];banner=null;return true;}catch{return false;}}
+function saveHQ(){try{localStorage.setItem(SAVE,JSON.stringify({v:1,day,dayBase,coins,total,made,timeLeft,tickets,plates,nextId,tut,dayOver,best,spawnT,extraTimeUsed}));}catch{}}
+function restoreHQ(){try{const a=JSON.parse(localStorage.getItem(SAVE));if(!a||a.v!==1||!Number.isFinite(a.timeLeft)||a.timeLeft<0||a.timeLeft>DAY_LEN||!Array.isArray(a.plates)||a.plates.length!==4||!Array.isArray(a.tickets)||a.tickets.length>3)return false;for(const p of a.plates)if(!Array.isArray(p.layers)||!Array.isArray(p.strokes)||p.layers.some(k=>!TOP[k]))return false;({day,dayBase,coins,total,made,timeLeft,tickets,plates,nextId,tut,dayOver,best,spawnT}=a);extraTimeUsed=a.extraTimeUsed===true;held=null;fx=[];banner=null;return true;}catch{return false;}}
 function pauseGame(){if(!HQ.ready)return;held=null;pid=null;paused=true;saveHQ();if(!dayOver){$('pause').classList.add('on');$('resume').textContent=T('이어하기');$('pHelp').hidden=true;}draw();}
 function frame(now){rafId=0;if(!alive||document.hidden)return;const dt=Math.min(.05,last?(now-last)/1000:.016);last=now;if(!paused){step(dt);draw();if(now-HQ.savedAt>1000){saveHQ();HQ.savedAt=now;}}if(!paused)rafId=requestAnimationFrame(frame);}
 async function bootHQ(){paused=true;try{await Promise.all([HQ.background.decode(),HQ.atlas.decode(),document.fonts.load('700 11px Galmuri11')]);HQ.ready=true;const restored=restoreHQ();if(restored&&dayOver){endDay();paused=true;}else{$('pause').classList.add('on');$('resume').textContent=restored?T('이어하기'):T('시작');$('pHelp').hidden=!!restored;}draw();}catch(e){$('live').textContent='그림을 불러오지 못했어요.';console.error(e);}}
 /* 11/19 iOS에서 '시작하기'를 두세 번 눌러야 되던 것: 손가락을 뗄 때(touchend) 바로 실행하고, 뒤따르는 click은 무시해요 */
 const tap=(el,fn)=>{let tt=0;el.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault();tt=performance.now();fn();},{passive:false});el.onclick=()=>{if(performance.now()-tt<700)return;fn();};};
-const leave=()=>{saveHQ();try{if(parent!==window&&parent.closeBall){parent.closeBall('home');return;}}catch{}history.back();};
+tap(extraTime, continueCooking);
+const leave=()=>{resultVersion++;saveHQ();try{if(parent!==window&&parent.closeBall){parent.closeBall('home');return;}}catch{}history.back();};
 tap($('resume'),()=>{if(!$('pause').classList.contains('on'))return;$('pause').classList.remove('on');document.activeElement?.blur();paused=false;last=0;saveHQ();kick();});
 $('back').onclick=()=>{if(dayOver){leave();return;}pauseGame();$('leave').hidden=false;}; /* 홈: 게임 중엔 '이어하기 / 나가기' 작은 창, 끝난 화면에선 바로 나가요 */
 tap($('leave'),leave);
 tap($('again'),()=>{if(!$('over').classList.contains('on'))return;try{parent!==window&&parent.slimeAdBreak&&parent.slimeAdBreak('retry')}catch(e){}total=0;startDay(1);paused=false;last=0;saveHQ();kick();});
 /* 11/19 iOS 길게 누르기(확대경·메뉴)가 끌기를 끊지 않게 */
 for(const t of ['touchstart','touchmove'])cv.addEventListener(t,e=>{if(e.cancelable)e.preventDefault();},{passive:false});
-window.addEventListener('pagehide',saveHQ);window.addEventListener('keydown',e=>{if(e.key==='Escape')pauseGame();});
+window.addEventListener('pagehide',()=>{resultVersion++;saveHQ();});window.addEventListener('keydown',e=>{if(e.key==='Escape')pauseGame();});
 cv.addEventListener('pointerup',()=>{saveHQ();});
 
 resize(); reset();

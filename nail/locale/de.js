@@ -54,7 +54,7 @@ NailStrings["de"] = [
   "Zimt|Citrin|Silber|Silberkette|Silberpanzerkette|Kreuzstern|Baby|Asscherschliff|Eiscreme|Aquablau|Perle|Alpaka",
   "Bernstein|Perlboot|Schaf|Eis|Smaragd|Smaragdschliff|Hellgrün|Blassrosa|Tropenfisch|Orange|Ente|Opal",
   "Opalweiß|Waffel|Groß|Krone|Milch|Zusammengerollt|Edelstein|Rund|Runde Goldfassung|Glas|Glasperle|Silberperle",
-  "Drei Silberperlen|Maiglöckchen|Silberfarben|Milchstraße|Meerjungfrau|Perlmutt|Perlmuttglanz|Pflaumenfarben|Grapefruit|Amethyst|Pfingstrose|Klein",
+  "Drei Silberperlen|Maiglöckchen|Silberfarben|Milchstraße|Schwanzflosse|Perlmutt|Perlmuttglanz|Pflaumenfarben|Grapefruit|Amethyst|Pfingstrose|Klein",
   "Gepunktet|Gefleckt|Gagat|Geleestein|Geleebohne|Stück|Schläfrig|Orange|Stock|Azalee|Perlglanz|Perle",
   "Grüne Traube|Kirschblüte|Kirschrosa|Grün|Schokolade|Schokostückchen|Käsekuchen|Karneol|Drachenform|Wasserschwein|Bonbon|Cupcake",
   "Schliff|Kuchen|Elefant|Korallenrot|Kosmee|Koala|Kissen|Keks|Würfel|Rissig|Crêpe|Kristall",
@@ -62,6 +62,6 @@ NailStrings["de"] = [
   "Klarer Edelstein|Trillionschliff|Petrol|Blau|Blau|Parfait|Pastell|Ananas|Achteck|Achtzackiger Stern|Violett|Peridot",
   "Pinguin|Verpackt|Pudding|Blau|Ballon|Prinzessschliff|Pfirsich|Himmelblau|Himmelblau|Himmelblauer Edelstein|Himmelblaues Perlmutt|Weiß",
   "Howlith|Goldene Herzfassung|Herzring|Knallrosa|Seepferdchen|Qualle|Hamster|Bernstein|Gemischte Perlen|Weiß|Schwarzer Diamant|Clownfisch",
-  "Dick|Normal|Dünn|Foto der fertig gestalteten Hand|Kirschblütenzweig|Creme-Doppelkeks|Sanddollar|Drei Perlen|Drei cremefarbene Perlen|Drei pastellfarbene Perlen|Softeis|Meerjungfrauenflosse",
+  "Dick|Normal|Dünn|Foto der fertig gestalteten Hand|Kirschblütenzweig|Creme-Doppelkeks|Sanddollar|Drei Perlen|Drei cremefarbene Perlen|Drei pastellfarbene Perlen|Softeis|Fischschwanz",
   "Meerglas|UFO|Daumennagel|Nagel des Zeigefingers|Nagel des Mittelfingers|Nagel des Ringfingers|Nagel des kleinen Fingers|Vorlage · {0}|Magnet · {0}|Feile · {0}|Anhängerfach"
 ].join('|');

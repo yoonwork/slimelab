@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
+<script src="../pack-gate.js" data-pack="coloring" data-mb="3"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>보석 컬러링</title>
 <script src="../compat.js"></script><script src="../i18n-strings.js"></script><script src="../i18n.js"></script>
@@ -66,10 +67,13 @@ html:not([lang=ko]) .key{overflow:hidden;text-overflow:ellipsis;padding:0 1px}
  .pot{flex:0 0 54px;height:64px}.pot canvas{width:50px;height:43px}
  #done{flex-direction:row}#doneKeys{flex-direction:column;justify-content:center}
 }
+#reward{line-height:1.1;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}#reward small{display:flex;align-items:center;gap:3px;font-size:10px}#reward strong{font-size:12px}
+#reward{max-width:30%;white-space:normal}
+
 </style></head><body>
 <div id="pick" class="view"><div class="bar"><button class="key" id="out">뒤로</button><h1>보석 컬러링</h1><button class="key" data-mute>소리</button></div><div id="list"></div></div>
 <div id="play" class="view" hidden>
- <div class="bar"><button class="key" id="back">목록</button><h1 id="name"></h1><div class="prog"><i id="pI"></i><s id="pS"></s></div><button class="key" data-mute>소리</button></div>
+ <div class="bar"><button class="key" id="back">목록</button><h1 id="name"></h1><button type="button" class="key" id="reward" hidden><small><svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="5" width="16" height="12" rx="3"/><path d="m7 2 3 3 3-3M8 8l5 3-5 3z"/></svg><span>광고 보기</span></small><strong>자동 찾기</strong></button><div class="prog"><i id="pI"></i><s id="pS"></s></div><button class="key" data-mute>소리</button></div>
  <div id="stage"><canvas id="cv"></canvas></div>
  <div id="panel"><div id="tools">
   <button class="key" data-tool="pen">펜</button><button class="key" data-tool="pen3">3칸</button><button class="key" data-tool="tweezer">핀셋</button><button class="key" data-tool="roller">롤러</button><button class="key" data-tool="hand">옮기기</button><button class="key" id="find">찾기</button><button class="key" id="shape">네모</button><button class="key" id="ab">AB</button>
@@ -77,4 +81,72 @@ html:not([lang=ko]) .key{overflow:hidden;text-overflow:ellipsis;padding:0 1px}
 </div>
 <div id="done" class="view" hidden><canvas id="dc"></canvas><div id="doneKeys"><button class="key on" id="photo">사진 저장</button><button class="key" id="look">보기</button><button class="key" id="again">다시</button><button class="key" id="dback">목록</button></div></div>
 <script src="app.js"></script><script src="gem.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const button = $('reward');
+  function adHost() { try { return parent !== window ? parent : null; } catch (e) { return null; } }
+  function adOK() { const P = adHost(); try { return !!P && ((P.SlimePremium && P.SlimePremium.active) || (P.slimeGiftAd && P.slimeAdsAvailable && P.slimeAdsAvailable())); } catch (e) { return false; } }
+  async function adGet() { const P = adHost(); if (!P) return 'none'; try { if (P.SlimePremium && P.SlimePremium.active) return 'open'; return P.slimeGiftAd ? await P.slimeGiftAd() : 'none'; } catch (e) { return 'none'; } }
+  let adBusy = false;
+
+  const play = $('play'), tray = $('tray');
+  const labels = {en:'Auto-find', ja:'自動で探す', 'zh-Hans':'自动查找', 'zh-Hant':'自動尋找',
+    fr:'Repérage auto', es:'Búsqueda auto', de:'Auto-Suche', pt:'Busca auto', id:'Cari otomatis', vi:'Tự tìm'};
+  const lang = window.I18N?.lang || 'ko';
+  const label = window.I18N?.t('자동 찾기') || '자동 찾기';
+  button.querySelector('strong').textContent = lang === 'ko' || label !== '자동 찾기' ? label : labels[lang] || labels.en;
+  let screen = 0, unlocked = false, enabled = false, selected = null;
+  function hasGems() {
+    return !play.hidden && !!tray.querySelector('.pot:not(.end)');
+  }
+  function refresh() {
+    button.hidden = !hasGems() || (!unlocked && !adOK());
+    button.disabled = adBusy;
+    button.querySelector('small').hidden = unlocked;
+    if (!unlocked && !button.hidden) button.querySelector('small span').hidden = !!adHost().SlimePremium?.active;
+    button.classList.toggle('on', enabled);
+    if (unlocked) button.setAttribute('aria-pressed', String(enabled));
+    else button.removeAttribute('aria-pressed');
+  }
+  function findSelected() {
+    selected = tray.querySelector('.pot.on');
+    if (enabled && hasGems() && selected && !selected.classList.contains('end')) $('find').click();
+  }
+  button.onclick = async () => {
+    refresh();
+    if (adBusy || button.hidden) return;
+    if (!unlocked) {
+      const request = screen, firstPot = tray.firstElementChild;
+      adBusy = true;
+      refresh();
+      const result = await adGet();
+      adBusy = false;
+      if (result !== 'open' || request !== screen || firstPot !== tray.firstElementChild || !hasGems()) {
+        refresh();
+        return;
+      }
+      unlocked = true;
+    }
+    enabled = !enabled;
+    findSelected();
+    refresh();
+  };
+  new MutationObserver(() => {
+    if (selected !== tray.querySelector('.pot.on')) findSelected();
+    refresh();
+  }).observe(tray, {attributes:true, attributeFilter:['class'], childList:true, subtree:true});
+  new MutationObserver(() => {
+    screen++;
+    unlocked = enabled = false;
+    selected = null;
+    refresh();
+  }).observe(play, {attributes:true, attributeFilter:['hidden']});
+  addEventListener('pagehide', () => { screen++; });
+
+  addEventListener('focus', refresh);
+  document.addEventListener('visibilitychange', refresh);
+  refresh();
+})();
+</script>
 </body></html>

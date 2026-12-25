@@ -76,6 +76,7 @@ html.skinaero .aero-stage > .aero-key:active { background:rgba(14,103,151,.16)!i
 .aero-progress i { display:block; background:linear-gradient(#cbff8a,#8de534 50%,#5bc528); border-radius:50px; }
 .aero-stage .aero-caption { background:linear-gradient(#def7ff,#b4e6fb 65%,#b6e8fb); border-radius:2cqw; font-size:2.6cqw; }
 .aero-stage .aero-notice { background:#f68a31; border:1px solid #fff; border-radius:50%; pointer-events:none; }
+.aero-stage .aero-dday { inset-inline-end:auto; display:flex; align-items:center; justify-content:center; padding:0; box-sizing:border-box; background:linear-gradient(#ff9a5c,#f0562a); border:1px solid #fff; border-radius:3cqw; box-shadow:0 1px 3px rgba(0,50,110,.5); font:700 2.7cqw/1 Galmuri11,system-ui,sans-serif; color:#fff; pointer-events:none; }
 .aero-stage .aero-pause { border-radius:50%; font-size:3.8cqw; }
 .aero-stage .aero-muted { border-radius:50%; background:#16426c; color:white; font-size:3cqw; }
 .aero-stage [hidden] { display:none!important; }
@@ -136,3 +137,18 @@ html.skinaero .aero-stage > .aero-room-tag svg{width:4.6cqw;height:4.6cqw;flex:n
 html.skinaero .aero-stage > .aero-room-tag b{font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis}
 
 html.skinaero .aero-stage > button.aero-key.aero-pic{background-position:center!important;background-size:contain!important;background-repeat:no-repeat!important;image-rendering:pixelated}
+/* 12/23 이어서 만지기: 바다 위 유리 카드 */
+html.skinaero .aero-stage > button.aero-key:is(.aero-last,.aero-contest){display:flex!important;align-items:center;gap:2.4cqw;padding:1.4cqw 1.8cqw 1.4cqw 1.4cqw!important;border-radius:4cqw!important;color:#0c4a80!important;text-align:start;overflow:hidden;
+ background:linear-gradient(180deg,rgba(255,255,255,.94),rgba(214,243,255,.9) 48%,rgba(166,222,247,.92))!important;box-shadow:inset 0 0 0 .3cqw rgba(255,255,255,.95),0 .8cqw 2.2cqw rgba(6,66,118,.35)!important}
+html.skinaero .aero-stage > button.aero-key:is(.aero-last,.aero-contest)[hidden]{display:none!important}
+:is(.aero-last,.aero-contest) .th{flex:none;width:11.4cqw;height:11.4cqw;border-radius:2.8cqw;background:#fff center/cover no-repeat;box-shadow:0 0 0 .25cqw rgba(255,255,255,.9),0 .3cqw .8cqw rgba(6,66,118,.3)}
+:is(.aero-last,.aero-contest) .nm{flex:1;min-width:0;font-size:3.5cqw;font-weight:800;line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere}
+:is(.aero-last,.aero-contest) .go{flex:none;width:8cqw;height:8cqw;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(#8fe0ff,#2f9fe6 55%,#1f86d2);box-shadow:inset 0 .4cqw .5cqw rgba(255,255,255,.75),0 .2cqw .6cqw rgba(6,66,118,.35)}
+:is(.aero-last,.aero-contest) .go:before{content:"";border-left:2.5cqw solid #fff;border-top:1.6cqw solid transparent;border-bottom:1.6cqw solid transparent;margin-left:.6cqw}
+
+/* 12/23 이번 주 대회 카드 */
+.aero-contest .th{display:grid;place-items:center}.aero-contest .rt{flex:1;min-width:0;display:flex;flex-direction:column;gap:.7cqw}.aero-contest .nm{flex:none;font-size:3.7cqw}.aero-contest .tg{font-size:2.5cqw;font-style:normal;font-weight:800;line-height:1;color:#e8582c}
+.aero-contest .pz{display:none}
+html.skinaero .aero-two .aero-stage > button.aero-key.aero-contest{left:2.55%!important;width:49.5%!important}
+html.skinaero .aero-two .aero-stage > button.aero-key.aero-last{left:54%!important;width:43.5%!important}
+.aero-two .aero-contest .nm{font-size:3.3cqw}

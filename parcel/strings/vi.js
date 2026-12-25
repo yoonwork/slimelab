@@ -15,6 +15,7 @@ const strings = {
   "route": "Tuyến",
   "sent": "Đã gửi {n} / {total}",
   "resume": "Chơi tiếp",
+  "adReward": "Xem quảng cáo · {reward}",
   "retry": "Chơi lại",
   "map": "Bản đồ tuyến",
   "album": "Tập bưu thiếp",

@@ -110,6 +110,8 @@ button{font:inherit;color:#7a1f55;-webkit-tap-highlight-color:transparent;touch-
   const pct = (x, y) => ({ left: (x / W * 100) + '%', top: (y / H * 100) + '%' });
   $('title').textContent = tr(p.name);
   const purse = () => { $('purse').querySelector('b').textContent = P.jelly(); };
+  window.addEventListener('storage', e => { if (e.key === P.TRIAL) purse(); });
+  document.addEventListener('slimejelly', purse);
   purse();
 
   // ── 그림 층: 처음 그림 + 단계마다 (가린 그림, 다 드러난 그림) ──
@@ -269,14 +271,14 @@ button{font:inherit;color:#7a1f55;-webkit-tap-highlight-color:transparent;touch-
     const row = document.createElement('div'); row.className = 'photos';
     const a = photoFrame(false, tr('처음')), b = photoFrame(true, tr('지금')); row.append(a, b);
     const close = document.createElement('button'); close.type = 'button'; close.className = 'key pink'; close.textContent = tr('좋아!'); close.style.minWidth = '140px';
-    close.onclick = () => { ov.remove(); done && done(); };
+    close.onclick = () => { removeEventListener('resize', size); ov.remove(); done && done(); };
     ov.append(row, close); document.body.append(ov);
     const size = () => {
       const land = innerWidth > innerHeight, availH = innerHeight * (land ? .7 : .62), availW = innerWidth - 60;
       let h = Math.min(availH, (availW / 2 - 14) * H / W); const w = h * W / H;
       for (const f of [a, b]) Object.assign(f.querySelector('.mini').style, { width: w + 'px', height: h + 'px' });
     };
-    size(); addEventListener('resize', size, { once: true });
+    size(); addEventListener('resize', size);
   }
   function noteView(done) {
     quiet(); acts.replaceChildren(); talking = null;

@@ -1,4 +1,6 @@
 import {Stage,draw,preview,outline} from './graphics.js';
+import {nextAudioTake} from '../../balloon-touch.js';
+import {patterns,patternOf,patternDrawing,fillRegion,wraps,setWraps} from './patterns.js';
 const C=window.PaperCore,$=id=>document.getElementById(id),T=s=>{const v=window.I18N?.t(s)||s;return window.I18N&&I18N.lang!=='ko'&&/[가-힣]/.test(v)?window.SLIME_STRINGS?.en?.[s]||v:v;}; /* 아직 번역이 없는 말은 한국어 대신 영어로 */
 const acEvents=new AbortController(),on=(o,n,f,opts={})=>o.addEventListener(n,f,{...opts,signal:acEvents.signal});
 // 사진 모양 고르기 화면에서 새로 쓰는 말(이 장난감 안에서만 보태요. 공용 말 표의 개수는 그대로)
@@ -7,7 +9,9 @@ const acEvents=new AbortController(),on=(o,n,f,opts={})=>o.addEventListener(n,f,
 for(const el of document.querySelectorAll('[data-t]'))el.textContent=T(el.dataset.t);
 PixelIcons.apply($('home'),'home');SlimeSound.button($('sound'));
 const thumb=new URLSearchParams(location.search).has('thumb');
-let disposed=false,qrReject=null,importJob=0,qrTimer=0,raf=0,lastTime=0,toastTimer=0,tab='make',phase='draw',phaseTime=0,strip=-1,current=C.blank(1,0)/* 새 스퀴시는 빈 종이로 시작해요(사용자 11/11: 그림이 이미 그려져 있었어요) */,fromShelf=false,currentId=null,selectedOffer=null,friendIndex=0,friendDrawing=null,/* 가짜 친구는 없어요(사용자 11/11): 친구 코드를 넣어야 친구 스퀴시가 나와요 */tradeDone=false,tradeBusy=false,storageLocked=false,collection=[],tool=0,ink=8,stroke=null,pointer=null,worker=null,shareBusy=false;
+let disposed=false,qrReject=null,importJob=0,qrTimer=0,raf=0,lastTime=0,toastTimer=0,tab='make',phase='draw',phaseTime=0,current=C.blank(1,0),fromShelf=false,currentId=null,selectedOffer=null,friendIndex=0,friendDrawing=null,/* 가짜 친구는 없어요(사용자 11/11): 친구 코드를 넣어야 친구 스퀴시가 나와요 */tradeDone=false,tradeBusy=false,storageLocked=false,collection=[],tool=0,ink=8,stroke=null,pointer=null,worker=null,shareBusy=false;
+// 12/12 아스트라: 도안은 앞뒷면을 따로 칠하고 손가락이 이동한 거리만큼 감는다.
+let back=false,fillHistory=[],pull=null,turnFraction=0,rollBack=false;
 const downs=new Map();let stage,tradeReaction=null;
 const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false;
 let tapY=0;on(document,'pointerdown',e=>{tapY=e.clientY;},{capture:true,passive:true});
@@ -16,7 +20,40 @@ function active(){try{if(parent!==window&&(parent.document.hidden||parent.__slim
 function plugins(){try{return window.Capacitor?.Plugins||window.parent?.Capacitor?.Plugins||{};}catch{return {};}}
 let lastHaptic=-1000;function haptic(){if(!active()||thumb||performance.now()-lastHaptic<100)return;lastHaptic=performance.now();try{const h=plugins().Haptics;if(h)h.impact({style:'LIGHT'}).catch(()=>{});else navigator.vibrate?.(8);}catch{}}
 // 새 소리를 만들지 않고 실제 바스락 녹음만 작게 틀어요.
-const sound=(()=>{let ctx=null,buffers=[],soft=[],loading=null,previous=-1000;const sources=new Set(),abort=new AbortController();function init(){if(loading||thumb)return;loading=(async()=>{try{ctx=new (window.AudioContext||window.webkitAudioContext)();/* 진짜 녹음(CC0, sfx/real/LICENSE.txt): 세게 누르면 테이프·비닐 바스락, 살살 누르면 종이 뭉치는 소리 */const get=async f=>{const r=await fetch(`sfx/real/${f}.m4a`,{signal:abort.signal});if(!(r.ok||r.status===0))throw Error();return ctx.decodeAudioData(await r.arrayBuffer());};const all=await Promise.all([...[1,2,3,4,5,6,7,8].map(n=>get('wrap_0'+n)),...[1,2,3].map(n=>get('paper_0'+n))]);buffers=all.slice(0,8);soft=all.slice(8);}catch{}})();}function stop(){for(const s of sources){try{s.stop();}catch{}}sources.clear();}return {init,play(power=.55){if(!active()||!SlimeSound.on()||thumb)return;init();ctx?.resume().catch(()=>{});const now=performance.now();if(!buffers.length||now-previous<95||sources.size>=3)return;previous=now;try{const s=ctx.createBufferSource(),g=ctx.createGain();const set=power<.5&&soft.length?soft:buffers;s.buffer=set[Math.floor(Math.random()*set.length)];s.playbackRate.value=.9+Math.random()*.2;g.gain.value=Math.min(.9,.22+.6*power);/* 전에는 너무 작았어요 */s.connect(g);g.connect(ctx.destination);sources.add(s);s.onended=()=>{sources.delete(s);s.disconnect();g.disconnect();};s.start();}catch{}},stop,dispose(){abort.abort();stop();ctx?.close().catch(()=>{});buffers=[];}};})();
+const sound=(()=>{
+ const groups={wrap:[],paper:[],peel:[],stretch:[]},previous=new Map(),times=new Map();
+ const sources=new Set(),abort=new AbortController();
+ let ctx=null,started=false;
+ function init(){
+   if(started||thumb)return;
+   started=true;
+   try{ctx=new (window.AudioContext||window.webkitAudioContext)();}catch{return;}
+   // 12/12 아스트라: 비닐 바스락과 종이 소리에 풍선의 당김·떼기 녹음을 섞는다.
+   for(const [group,file,count] of [['wrap','wrap',8],['paper','paper',3],['peel','peel_slime',4],['stretch','lift_slime',6]]){
+     for(let i=1;i<=count;i++){
+       fetch('sfx/real/'+file+'_0'+i+'.m4a',{signal:abort.signal})
+         .then(r=>r.arrayBuffer()).then(bytes=>ctx.decodeAudioData(bytes))
+         .then(buffer=>{if(!abort.signal.aborted)groups[group].push(buffer);}).catch(()=>{});
+     }
+   }
+ }
+ function play(power=.55,kind=power<.5?'paper':'wrap'){
+   if(!active()||!SlimeSound.on()||thumb)return;
+   init();ctx?.resume().catch(()=>{});
+   const list=groups[kind],now=performance.now(),gap=kind==='stretch'?185:95;
+   if(!list.length||now-(times.get(kind)??-Infinity)<gap||sources.size>=4)return;
+   const index=nextAudioTake(list.length,previous.get(kind));
+   previous.set(kind,index);times.set(kind,now);
+   const source=ctx.createBufferSource(),gain=ctx.createGain();
+   source.buffer=list[index];source.playbackRate.value=.9+Math.random()*.2;
+   gain.gain.value=Math.min(.9,.22+.6*power);
+   source.connect(gain);gain.connect(ctx.destination);sources.add(source);
+   source.onended=()=>{sources.delete(source);source.disconnect();gain.disconnect();};
+   source.start();
+ }
+ function stop(){for(const s of sources){try{s.stop();}catch{}}sources.clear();}
+ return {init,play,stop,dispose(){abort.abort();stop();ctx?.close().catch(()=>{});}};
+})();
 const unSound=SlimeSound.onChange(v=>{if(!v)sound.stop();});
 try{collection=C.read(localStorage);}catch{storageLocked=true;tell('저장된 보관함을 읽지 못했어요. 기존 데이터는 유지돼요');}
 function persist(next){if(storageLocked)throw Error('storage');C.write(localStorage,next);collection=next;}
@@ -27,20 +64,31 @@ let slotBusy=false;async function moreSlot(){if(slotBusy)return false;slotBusy=t
 function updateCount(){try{$('count').textContent=collection.length+' / '+Math.max(slots(),collection.length);}catch{}}
 function markSaved(){try{const on=!!currentId&&collection.some(r=>r.id===currentId),b=$('save');b.classList.toggle('primary',!on);b.textContent=T(on?'보관했어요!':'보관하기');}catch{}}
 function save(){try{if(currentId&&collection.some(r=>r.id===currentId)){tell('보관했어요!');return;}if(collection.length>=slots()&&slots()<C.LIMIT.items){if(confirm(T('보관함이 가득 찼어요. 광고를 보고 한 칸 늘릴까요?')))moreSlot().then(ok=>{if(ok)save();});return;}const r={id:uid(),d:C.validate(current)};persist([...collection,r]);currentId=r.id;tell('보관했어요!');$('delete').hidden=false;markSaved();}catch{tell('보관함이 가득 찼거나 저장할 수 없어요');}}
-function redraw(){const blankSheet=ownMode&&current.shape!==8; /* 직접 그리기: 아직 모양이 없으면 네모 종이 한 장 */draw(blankSheet?{...current,shape:0}:current,$('paper'));const c=$('paper'),g=c.getContext('2d');g.save();g.scale(c.width/256,c.height/256);
- if(phase==='draw'&&!cutDone&&!blankSheet&&!ownStroke){g.setLineDash([7,6]);g.lineWidth=1.6;g.strokeStyle='#c2267a';g.stroke(outline(current));}
+function redraw(){const blankSheet=ownMode&&current.shape!==8; /* 직접 그리기: 아직 모양이 없으면 네모 종이 한 장 */draw(blankSheet?{...current,shape:0}:current,$('paper'),step===4&&(!!patternOf(current)||wraps(current)>0),false,false,step===4?rollBack:back);const c=$('paper'),g=c.getContext('2d');g.save();g.scale(c.width/256,c.height/256);
+ if(phase==='draw'&&(!patternOf(current)||step===2)&&!cutDone&&!blankSheet&&!ownStroke){g.setLineDash([7,6]);g.lineWidth=1.6;g.strokeStyle='#c2267a';g.stroke(outline(current));}
  if(ownStroke&&ownStroke.length>=4){g.setLineDash([]);g.lineWidth=2.6;g.lineCap=g.lineJoin='round';g.strokeStyle='#c2267a';g.beginPath();g.moveTo(ownStroke[0],ownStroke[1]);for(let i=2;i<ownStroke.length;i+=2)g.lineTo(ownStroke[i],ownStroke[i+1]);g.stroke();}
- g.restore();$('undo').disabled=current.strokes.length===0;}
+ g.restore();$('undo').disabled=patternOf(current)?!fillHistory.length:current.strokes.length===0;}
 const shapeNames=['사각형','구름','만두','하트','토끼','곰','고양이','별','직접 그린 모양'];
 let ownMode=false,ownStroke=null,ownPtr=null,lastOwn=null,ownBtn=null,shapeChosen=false,paperAct=null,photoMode='sticker',photoSrc=null,shapeBeforeCut=null; /* 직접 그리기·사진으로 만들기 상태 */
 function selectButtons(id,index){[...$(id).children].forEach((b,i)=>{b.classList.toggle('selected',i===index);b.setAttribute('aria-pressed',String(i===index));});}
 // 아이폰: 버튼 속 그림(캔버스)을 누르면 click이 안 와서(바깥 화면이 캔버스 터치를 막아요) 손을 뗄 때 바로 눌러요. 뒤따르는 click은 한 번 거르고요
 function button(parent,label,fn){const b=document.createElement('button');b.setAttribute('aria-label',T(label));b.title=T(label);let down=null,lastTap=-1000;on(b,'pointerdown',e=>{down={id:e.pointerId,x:e.clientX,y:e.clientY};});on(b,'pointercancel',()=>{down=null;});on(b,'pointerup',e=>{const d=down;down=null;if(!d||d.id!==e.pointerId||disposed||b.disabled||Math.abs(e.clientX-d.x)+Math.abs(e.clientY-d.y)>14)return;lastTap=performance.now();fn();});b.onclick=()=>{if(disposed||performance.now()-lastTap<700)return;fn();};parent.append(b);return b;}
-for(let i=0;i<8;i++){const b=button($('shapes'),shapeNames[i],()=>{if(phase!=='draw')return;current.shape=i;delete current.outline;ownMode=false;ownStroke=null;ownPtr=null;shapeChosen=true;shapeBeforeCut=null;paperAct=current.photo&&current.photo[4]===1?'frame':null;if(current.photo&&current.photo[4]===2)current.photo=null;selectButtons('shapes',i);showStep();});const c=preview(C.blank(i,1),96);b.append(c);}
+function leavePattern(){
+ if(patternOf(current)){current=C.blank(1,current.color);back=false;fillHistory=[];}
+}
+for(const pattern of patterns){
+ const b=button($('shapes'),pattern.icon,()=>{
+   if(phase!=='draw')return;
+   current=patternDrawing(pattern,current.color);ownMode=false;ownStroke=null;ownPtr=null;back=false;fillHistory=[];
+   shapeChosen=true;photoSrc=shapeBeforeCut=paperAct=null;updateControls();
+ });
+ b.classList.add('printed');b.append(preview(patternDrawing(pattern),120));
+}
+for(let i=0;i<8;i++){const b=button($('shapes'),shapeNames[i],()=>{if(phase!=='draw')return;leavePattern();current.shape=i;delete current.outline;ownMode=false;ownStroke=null;ownPtr=null;shapeChosen=true;shapeBeforeCut=null;paperAct=current.photo&&current.photo[4]===1?'frame':null;if(current.photo&&current.photo[4]===2)delete current.photo;selectButtons('shapes',i+patterns.length);showStep();});const c=preview(C.blank(i,1),96);b.append(c);}
 // 직접 그리기(사용자 11/11): 종이 위에 손가락으로 한 바퀴 그리면 그게 스퀴시 모양이 돼요
 const ownIcon=d=>{const x=C.blank(8,1);x.outline=d;return preview(x,96);};
 const SAMPLE_OWN=(()=>{const p=[];for(let i=0;i<64;i++){const a=i/64*6.2832;const r=82+16*Math.sin(a*3+.6)+8*Math.cos(a*2);p.push(128+Math.cos(a)*r,128+Math.sin(a)*r*.9);}return C.outlineFromStroke(p).outline;})();
-ownBtn=button($('shapes'),'직접 그리기',()=>{if(phase!=='draw')return;shapeChosen=true;ownMode=true;paperAct='own';shapeBeforeCut=null;if(current.photo&&current.photo[4]===2)current.photo=null;if(lastOwn&&current.shape!==8){current.shape=8;current.outline=lastOwn.slice();}selectButtons('shapes',8);showStep();tell(current.shape===8?'내 모양이 생겼어요! 다시 그려도 돼요':'손가락으로 빙 둘러 모양을 그려요');});
+ownBtn=button($('shapes'),'직접 그리기',()=>{if(phase!=='draw')return;leavePattern();shapeChosen=true;ownMode=true;paperAct='own';shapeBeforeCut=null;if(current.photo&&current.photo[4]===2)delete current.photo;if(lastOwn&&current.shape!==8){current.shape=8;current.outline=lastOwn.slice();}selectButtons('shapes',8+patterns.length);showStep();tell(current.shape===8?'내 모양이 생겼어요! 다시 그려도 돼요':'손가락으로 빙 둘러 모양을 그려요');});
 ownBtn.classList.add('draw-own');ownBtn.append(ownIcon(SAMPLE_OWN));{const t=document.createElement('span');t.textContent=T('직접 그리기');ownBtn.append(t);}
 function setOwnIcon(o){const old=ownBtn.querySelector('canvas');if(old)old.replaceWith(ownIcon(o||SAMPLE_OWN));}
 const OWN_HINT={small:'조금 더 크게 빙 둘러 그려 주세요',cross:'선이 꼬였어요. 겹치지 않게 한 바퀴만 그려 주세요',thin:'조금 더 통통하게 그려 주세요'};
@@ -68,12 +116,20 @@ for(const [i,label] of ['눈과 입','볼터치','별 스티커','꽃 스티커'
 selectButtons('tools',0);selectButtons('colors',8);
 // 만드는 순서(사용자 11/11): 재료 고르기 → 그리기 → 자르기 → 솜 넣기 → 테이프 붙이기
 let step=0,cutDone=false,cutSeen=new Set(),stuffN=0;const STEPS=['고르기','그리기','자르기','솜 넣기','테이프'],STUFF_MAX=8,SECT=16;
-function resetSteps(){paintFlow=null;try{$('maker').classList.remove('drawn-in');}catch(e){}step=0;cutDone=false;cutSeen=new Set();stuffN=0;ownMode=false;ownStroke=null;ownPtr=null;paperAct=null;shapeChosen=false;shapeBeforeCut=null;photoSrc=null;pinch.clear();$('paper').style.transform='';showStep();}
-function showStep(){const m=$('maker');m.dataset.step=String(step);$('steps').replaceChildren(...STEPS.map((n,i)=>[n,i]).filter(([,i])=>i!==1).map(([n,i],k)=>{const e=document.createElement('span');e.textContent=(k+1)+' '+T(n);e.className=i===step?'on':i<step?'done':'';return e;}));
+function resetSteps(){back=false;fillHistory=[];pull=null;turnFraction=0;paintFlow=null;try{$('maker').classList.remove('drawn-in');}catch(e){}step=0;cutDone=false;cutSeen=new Set();stuffN=0;ownMode=false;ownStroke=null;ownPtr=null;paperAct=null;shapeChosen=false;shapeBeforeCut=null;photoSrc=null;pinch.clear();$('paper').style.transform='';showStep();}
+function showStep(){
+ const pattern=patternOf(current),wrapping=step===4;
+ $('desk').classList.toggle('printed',!!pattern);$('desk').classList.toggle('wrapping',wrapping);
+ $('maker').classList.toggle('printed',!!pattern);$('paper').classList.toggle('backside',!!pattern&&back&&step===1);
+ $('paperSide').lastElementChild.textContent=back?'2 / 2':'1 / 2';
+ $('paperSide').setAttribute('aria-label',T('돌려 보기')+' '+(back?'2 / 2':'1 / 2'));$('rollMore').setAttribute('aria-label',T('테이프 붙이기'));
+ $('filmPull').hidden=!wrapping;
+ if(wrapping){updateRoll();}else{pull=null;turnFraction=0;rollBack=false;}
+ const m=$('maker');m.dataset.step=String(step);$('steps').replaceChildren(...STEPS.map((n,i)=>[n,i]).filter(([,i])=>i!==1||pattern).map(([n,i],k)=>{const e=document.createElement('span');e.textContent=(k+1)+' '+T(n);e.className=i===step?'on':i<step?'done':'';return e;}));
  $('prevStep').hidden=step===0;$('nextStep').hidden=step>=2;$('cutBar').style.width=(cutDone?100:cutSeen.size/SECT*100)+'%';$('stuffBar').style.width=(stuffN/STUFF_MAX*100)+'%';
  $('editorWrap').classList.toggle('uncut',!cutDone);{const sp=document.querySelector('.s3.stepbox p');if(sp)sp.textContent=T(current.color===9?'휴지를 뭉쳐서 톡톡 넣어요':'톡톡 눌러서 솜을 넣어요');}photoRow();$('phaseText').textContent=T([ownMode&&paperAct==='own'?'손가락으로 빙 둘러 모양을 그려요':'재료와 모양을 골라요','그림 그리는 종이','점선을 따라 잘라요','솜을 넣어요','테이프를 붙여요'][step]);redraw();}
-on($('nextStep'),'click',()=>{if(phase!=='draw'||step>=2)return;if(step===0&&ownMode&&current.shape!==8){tell('먼저 종이에 모양을 그려 주세요');return;}ownStroke=null;ownPtr=null;pinch.clear();endStroke();step++;if(step===1)step=2; /* 11/27 사용자 '2 그리기 빼주고': 그리기 단계는 건너뛰어요(그림은 그림판에서) */ /* 11/26 사용자 '이미 다 그려 왔기 때문에 안 그려도': 그려 온 그림은 그리기 단계를 건너뛰어요 */showStep();sound.init();sound.play(.3);});
-on($('prevStep'),'click',()=>{if(phase!=='draw'||step===0)return;endStroke();step--;if(step===1)step=0;if(step<3){stuffN=0;$('paper').style.transform='';}if(step<2){cutDone=false;cutSeen=new Set();}showStep();});
+on($('nextStep'),'click',()=>{if(phase!=='draw'||step>=2)return;if(step===0&&ownMode&&current.shape!==8){tell('먼저 종이에 모양을 그려 주세요');return;}ownStroke=null;ownPtr=null;pinch.clear();endStroke();step++;if(step===1&&!patternOf(current))step=2;if(step===2)back=false; /* 11/27 사용자 '2 그리기 빼주고': 그리기 단계는 건너뛰어요(그림은 그림판에서) */ /* 11/26 사용자 '이미 다 그려 왔기 때문에 안 그려도': 그려 온 그림은 그리기 단계를 건너뛰어요 */showStep();sound.init();sound.play(.3);});
+on($('prevStep'),'click',()=>{if(phase!=='draw'||step===0)return;endStroke();if(step===4){setWraps(current,0);turnFraction=0;}step--;if(step===1&&!patternOf(current))step=0;if(step<3){stuffN=0;$('paper').style.transform='';}if(step<2){cutDone=false;cutSeen=new Set();}showStep();});
 for(const [i,label] of ['종이','휴지'].entries()){const b=button($('mats'),label,()=>{if(phase!=='draw')return;current.color=i?9:0;if(i&&current.shape===0&&!current.strokes.length)current.shape=2; /* 휴지는 호빵처럼 둥근 모양이 기본 */ selectButtons('mats',i);updateControls();});b.textContent=T(label);}
 {const mat=new URLSearchParams(location.search).get('mat'); /* 홈 만들기: 종이 스퀴시 / 휴지 스퀴시 따로(사용자 11/11). 보관함에서 연 게 아닐 때만 재료를 맞춰요 */ if((mat==='tissue'||mat==='paper')&&!currentId){const want=mat==='tissue'?1:0;if((current.color===9?1:0)!==want)setTimeout(()=>{const bs=document.querySelectorAll('#mats button');if(bs[want])bs[want].click();},0);}}
 on($('editorWrap'),'pointermove',e=>{if(phase!=='draw'||step!==2||cutDone||!(e.buttons||e.pointerType==='touch'))return;const r=$('editorWrap').getBoundingClientRect(),dx=(e.clientX-r.left)/r.width-.5,dy=(e.clientY-r.top)/r.height-.5;if(Math.hypot(dx,dy)<.2)return;const k=Math.floor((Math.atan2(dy,dx)+Math.PI)/(2*Math.PI)*SECT)%SECT;if(cutSeen.has(k))return;cutSeen.add(k);sound.init();sound.play(.45);haptic();
@@ -107,7 +163,7 @@ on($('width'),'input',()=>{if(tool===9&&current.photo){current.photo[3]=Math.max
 on(window,'paperphoto',()=>{if(disposed)return;redraw();if(phase==='play'&&stage&&current.photo){stage.clear();stage.add(current);}});
 // ---- 사진으로 만들기(사용자 11/11): 고른 사진이 종이 한 장을 꽉 채워요. 네모 안에 넣기(고른 모양 안을 채우고 끌기·두 손가락·크게/작게로 맞춰요) 또는 사진 모양대로(배경을 빼고 물건 모양으로 잘라요). 사진은 기기 안에만 있고 공유 코드에는 안 실려요 ----
 function jpegUnder(c,limit=60000){let cv=c;for(let t=0;t<4;t++){for(const q of [.8,.7,.6,.5]){const u=cv.toDataURL('image/jpeg',q);if(u.length<=limit)return u;}const n=document.createElement('canvas');n.width=Math.max(1,Math.round(cv.width*.75));n.height=Math.max(1,Math.round(cv.height*.75));n.getContext('2d').drawImage(cv,0,0,n.width,n.height);cv=n;}return null;}
-function fillPhoto(im,w,h){const k=Math.min(1,384/Math.max(1,Math.min(w,h)),512/Math.max(1,w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);photoSrc=c;applyFill(true);if(frameAfter){frameAfter=false;cutPhoto();}else setTimeout(()=>{try{$('photoFill').scrollIntoView({block:'center',behavior:'smooth'});}catch{}},60);} /* 사진 단추(네모 안에 넣기·사진 모양대로·작게·크게)가 화면에 보이게 */
+function fillPhoto(im,w,h){const k=Math.min(1,384/Math.max(1,Math.min(w,h)),512/Math.max(1,w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);if(patternOf(current)){leavePattern();shapeChosen=false;}photoSrc=c;applyFill(true);if(frameAfter){frameAfter=false;cutPhoto();}else setTimeout(()=>{try{$('photoFill').scrollIntoView({block:'center',behavior:'smooth'});}catch{}},60);} /* 사진 단추(네모 안에 넣기·사진 모양대로·작게·크게)가 화면에 보이게 */
 function applyFill(fresh){if(!photoSrc)return false;const u=jpegUnder(photoSrc);if(!u){tell('사진을 불러오지 못했어요');return false;}
  if(shapeBeforeCut){current.shape=shapeBeforeCut[0];if(shapeBeforeCut[1])current.outline=shapeBeforeCut[1].slice();else delete current.outline;ownMode=current.shape===8;shapeBeforeCut=null;}
  else if(fresh&&!shapeChosen&&current.shape!==8){current.shape=0;delete current.outline;} /* 처음엔 네모 */
@@ -154,7 +210,7 @@ const FM=160;let FR=null,frJob=0,frameAfter=false;
 /* 11/26 사용자 '이미 그렸는데 왜 다시 그려·모양 바꾸는 것도 이상하고·종이랑 휴지 앞에서 골랐는데': 그림판에서 넘어온 그림은 모양이 잡히는 대로 바로 넘어가요.
    quick(만들기 화면에서 재료까지 골랐을 때)이면 자르기·솜·테이프도 건너뛰어 바로 완성. 어느 길로 모양이 잡혔든(자동·이대로 만들기·따라 그리기) 여기로 와요 */
 let paintFlow=null;
-function paintDone(){if(!paintFlow||FR)return;if(!(current.photo&&current.photo[4]===2)){paintFlow=null;return;} /* 11/26 검토: 모양을 못 만들었으면 다음 사진에 남지 않게 */const q=paintFlow.quick;paintFlow=null;$('maker').classList.add('drawn-in');if(q){cutDone=true;stuffN=STUFF_MAX;step=4;showStep();setTimeout(()=>{if(!disposed&&phase==='draw'&&step===4)$('wrap').click();},700);}}
+function paintDone(){if(!paintFlow||FR)return;if(!(current.photo&&current.photo[4]===2)){paintFlow=null;return;} /* 11/26 검토: 모양을 못 만들었으면 다음 사진에 남지 않게 */const q=paintFlow.quick;paintFlow=null;$('maker').classList.add('drawn-in');if(q){cutDone=true;stuffN=STUFF_MAX;step=4;showStep();setTimeout(()=>{if(!disposed&&phase==='draw'&&step===4){setWraps(current,4);inflate();}},700);}}
 function cutPlugin(){try{const P=window.parent!==window?window.parent:null,Cp=(P&&P.Capacitor)||window.Capacitor;if(!Cp||!Cp.isNativePlatform||!Cp.isNativePlatform())return null;return (Cp.Plugins&&Cp.Plugins.SlimeCutout)||(Cp.registerPlugin?Cp.registerPlugin('SlimeCutout'):null);}catch{return null;}}
 function alphaMask(img,M){const c=document.createElement('canvas');c.width=c.height=M;const g=c.getContext('2d',{willReadFrequently:true}),w=img.naturalWidth||img.width,h=img.naturalHeight||img.height,sc=M/Math.max(w,h);g.drawImage(img,(M-w*sc)/2,(M-h*sc)/2,w*sc,h*sc);const d=g.getImageData(0,0,M,M).data,n=M*M,ob=new Uint8Array(n);for(let i=0;i<n;i++)ob[i]=d[i*4+3]>128?1:0;
  const m=mainBlob(ob,M);let cnt=0;for(let i=0;i<n;i++)cnt+=m[i];return {m,frac:cnt/(w*sc*h*sc)};}
@@ -206,27 +262,91 @@ on($('toWax'),'click',()=>{const saved=!!currentId&&collection.some(r=>r.id===cu
 function toWaxGo(){try{const c=document.createElement('canvas');c.width=c.height=512;draw(current,c,true);localStorage.setItem('papersquishy-wax',JSON.stringify({img:c.toDataURL('image/png'),hex:C.colors[current.color],t:Date.now()}));}catch{}
  const url='waxdip3d.html?from=paper',P=window.parent!==window?window.parent:null;try{if(P&&P.openBall){try{P.ToyCount?.flush();}catch{}P.openBall(url);return;}}catch{}location.href=url;}
 on($('addSlot'),'click',()=>{if(slots()>=C.LIMIT.items){tell('보관함이 이미 가장 커요');return;}moreSlot();});
-function updateControls(){if(current.shape===8&&current.outline){ownMode=true;lastOwn=current.outline.slice();setOwnIcon(lastOwn);}selectButtons('shapes',ownMode?8:current.shape);selectButtons('bases',current.color);selectButtons('mats',current.color===9?1:0);showStep();}
+function updateControls(){const pattern=patternOf(current);if(!pattern&&current.shape===8&&current.outline){ownMode=true;lastOwn=current.outline.slice();setOwnIcon(lastOwn);}selectButtons('shapes',pattern?patterns.indexOf(pattern):patterns.length+(ownMode?8:current.shape));selectButtons('bases',current.color);selectButtons('mats',current.color===9?1:0);showStep();}
 function point(e){const r=$('paper').getBoundingClientRect();return [Math.max(0,Math.min(255,Math.round((e.clientX-r.left)/r.width*256))),Math.max(0,Math.min(255,Math.round((e.clientY-r.top)/r.height*256)))];}
 function pointCount(){return current.strokes.reduce((n,s)=>n+s[3].length/2,0);}
-on($('paper'),'pointerdown',e=>{if(phase!=='draw'||pointer!==null||step!==1)return;const p=point(e);if(!$('paper').getContext('2d').isPointInPath(outline(current),...p))return;if(current.strokes.length>=C.LIMIT.strokes||pointCount()>=C.LIMIT.points){tell('그림을 충분히 그렸어요! 되돌리기로 공간을 만들 수 있어요');return;}e.preventDefault();sound.init();pointer=e.pointerId;$('paper').setPointerCapture(pointer);stroke=[tool,tool===4?8:ink,tool>=4?18:Number($('width').value),p];current.strokes.push(stroke);redraw();haptic();});
+on($('paper'),'pointerdown',e=>{if(phase!=='draw'||pointer!==null||step!==1)return;const p=point(e);
+ const pattern=patternOf(current);if(pattern){
+   e.preventDefault();const entry=fillRegion(current,pattern,back,back?256-p[0]:p[0],p[1],ink,$('paper').getContext('2d'));
+   if(entry){fillHistory.push(entry);if(fillHistory.length>96)fillHistory.shift();redraw();sound.play(.32);haptic();}return;
+ }if(!$('paper').getContext('2d').isPointInPath(outline(current),...p))return;if(current.strokes.length>=C.LIMIT.strokes||pointCount()>=C.LIMIT.points){tell('그림을 충분히 그렸어요! 되돌리기로 공간을 만들 수 있어요');return;}e.preventDefault();sound.init();pointer=e.pointerId;$('paper').setPointerCapture(pointer);stroke=[tool,tool===4?8:ink,tool>=4?18:Number($('width').value),p];current.strokes.push(stroke);redraw();haptic();});
 on($('paper'),'pointermove',e=>{if(pointer!==e.pointerId||!stroke||stroke[0]>3)return;const ce=e.getCoalescedEvents?.(),events=ce&&ce.length?ce:[e];for(const ev of events){const p=point(ev),a=stroke[3];if(a.length>=1200||pointCount()>=C.LIMIT.points)break;if(Math.hypot(p[0]-a[a.length-2],p[1]-a[a.length-1])>=1.5)a.push(...p);}redraw();});
 function endStroke(){stroke=null;pointer=null;}
 on($('paper'),'pointerup',endStroke);on($('paper'),'pointercancel',endStroke);on($('paper'),'lostpointercapture',endStroke);
-on($('undo'),'click',()=>{current.strokes.pop();redraw();});
+on($('paperSide'),'click',()=>{back=!back;showStep();haptic();});
+on($('undo'),'click',()=>{if(patternOf(current)){const entry=fillHistory.pop();if(entry)entry.s[1]=entry.old;}else current.strokes.pop();redraw();});
 function ensureStage(){if(stage)return true;try{stage=new Stage($('stage'));return true;}catch{tell('장난감을 열지 못했어요');return false;}}
 function showStage(){ $('editorWrap').hidden=true;$('stage').hidden=false;if(!ensureStage())return false;stage.resize();return true;}
-function showFinished(d=current,id=currentId){setTimeout(markSaved,0);stage?.setTrade(false);$('desk').classList.remove('trading');if(!showStage())return;phase='play';current=C.validate(d);currentId=id;stage.clear();stage.add(current);$('maker').hidden=true;$('finished').hidden=false;$('tradePanel').hidden=true;$('friendBubble').hidden=true;$('tradeButtons').hidden=true;$('phaseText').textContent=T('종이 스퀴시');$('deskNote').textContent=T('꾹 누르고 천천히 놓아 보세요');$('delete').hidden=!currentId;$('backShelf').hidden=!(fromShelf&&currentId);}
-function makeNew(){fromShelf=false;resetSteps();if(current.strokes.length&&!currentId&&!confirm(T('새 그림을 만들까요? 보관하지 않은 그림은 사라져요')))return;{const n=C.blank(current.shape,current.color);if(current.shape===8&&current.outline)n.outline=current.outline.slice();current=n;}currentId=null;phase='draw';changeTab('make');updateControls();}
-function makeView(){stage?.setTrade(false);$('desk').classList.remove('trading');if(phase==='play'){showFinished();return;}$('editorWrap').hidden=false;$('stage').hidden=true;$('maker').hidden=false;$('finished').hidden=true;$('tradePanel').hidden=true;$('friendBubble').hidden=true;$('tradeButtons').hidden=true;$('phaseText').textContent=T('그림 그리는 종이');$('deskNote').textContent=T('나만의 작은 종이 친구');updateControls();}
-function changeTab(next){if(next==='trade'&&tab==='trade'){try{window.PSMeet&&window.PSMeet.home()}catch(e){}return;}if(phase==='tape'||phase==='inflate'){tell('테이프 감기가 끝날 때까지 기다려 주세요');return;}endStroke();stage?.release();downs.clear();tradeReaction=null;tradeBusy=false;tab=next;document.body.classList.toggle('trade-view',next==='trade');$('tradeSceneLabels').hidden=next!=='trade';document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('selected',b.dataset.tab===next);b.setAttribute('aria-pressed',String(b.dataset.tab===next));});$('collection').hidden=next!=='collection';$('workspace').hidden=next==='collection';if(next!=='trade'){try{window.PSTrade&&window.PSTrade.leave()}catch(e){}try{window.PSMeet&&window.PSMeet.leave()}catch(e){}}if(next==='make')makeView();else if(next==='collection')shelf();else{/* 시안 11/25: 말랑이 거래 놀이 */$('maker').hidden=true;$('finished').hidden=true;/* 11/27 먼저 '누구랑 바꿀까?'(랜덤으로 만나기·동물 친구·코드) */if(window.PSMeet)window.PSMeet.enter();else if(window.PSTrade)window.PSTrade.enter();else window.PSTradeWant=1;}}
+function showFinished(d=current,id=currentId){setTimeout(markSaved,0);stage?.setTrade(false);$('desk').classList.remove('trading');if(!showStage())return;phase='play';current=C.validate(d);currentId=id;stage.clear();stage.add(current);$('desk').classList.toggle('printed',!!patternOf(current));$('desk').classList.remove('wrapping');$('desk').classList.toggle('wrapped',!!wraps(current));$('maker').hidden=true;$('finished').hidden=false;$('tradePanel').hidden=true;$('friendBubble').hidden=true;$('tradeButtons').hidden=true;$('phaseText').textContent=T('종이 스퀴시');$('deskNote').textContent=T('꾹 누르고 천천히 놓아 보세요');$('delete').hidden=!currentId;$('backShelf').hidden=!(fromShelf&&currentId);}
+function makeNew(){fromShelf=false;resetSteps();if(current.strokes.length&&!currentId&&!confirm(T('새 그림을 만들까요? 보관하지 않은 그림은 사라져요')))return;{const pattern=patternOf(current);const n=pattern?patternDrawing(pattern,current.color):C.blank(current.shape,current.color);if(current.shape===8&&current.outline)n.outline=current.outline.slice();current=n;}currentId=null;phase='draw';changeTab('make');updateControls();}
+function makeView(){$('desk').classList.remove('wrapped');stage?.setTrade(false);$('desk').classList.remove('trading');if(phase==='play'){showFinished();return;}$('editorWrap').hidden=false;$('stage').hidden=true;$('maker').hidden=false;$('finished').hidden=true;$('tradePanel').hidden=true;$('friendBubble').hidden=true;$('tradeButtons').hidden=true;$('phaseText').textContent=T('그림 그리는 종이');$('deskNote').textContent=T('나만의 작은 종이 친구');updateControls();}
+function changeTab(next){if(next==='trade'&&tab==='trade'){try{window.PSMeet&&window.PSMeet.home()}catch(e){}return;}if(phase==='inflate')return;pull=null;endStroke();stage?.release();downs.clear();tradeReaction=null;tradeBusy=false;tab=next;document.body.classList.toggle('trade-view',next==='trade');$('tradeSceneLabels').hidden=next!=='trade';document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('selected',b.dataset.tab===next);b.setAttribute('aria-pressed',String(b.dataset.tab===next));});$('collection').hidden=next!=='collection';$('workspace').hidden=next==='collection';if(next!=='trade'){try{window.PSTrade&&window.PSTrade.leave()}catch(e){}try{window.PSMeet&&window.PSMeet.leave()}catch(e){}}if(next==='make')makeView();else if(next==='collection')shelf();else{/* 시안 11/25: 말랑이 거래 놀이 */$('maker').hidden=true;$('finished').hidden=true;/* 11/27 먼저 '누구랑 바꿀까?'(랜덤으로 만나기·동물 친구·코드) */if(window.PSMeet)window.PSMeet.enter();else if(window.PSTrade)window.PSTrade.enter();else window.PSTradeWant=1;}}
 // 11/15 사용자 '스퀴시 만들기에서 가지고 노는 탭이 없다': '가지고 놀기'는 마지막에 보관한 스퀴시를 바로 꾹꾹(보관함에서 다른 걸 고를 수도 있어요)
-function playTab(){if(phase==='tape'||phase==='inflate'){tell('테이프 감기가 끝날 때까지 기다려 주세요');return;}if(phase==='draw'&&current&&current.strokes&&current.strokes.length&&tab==='make'){changeTab('collection');return;} /* 그리던 그림은 지우지 않고, 보관함에서 골라 놀게 해요 */if(!collection.length){tell('먼저 하나 만들어서 보관해 주세요');changeTab('make');return;}const r=collection[collection.length-1];current=C.validate(r.d);currentId=r.id;phase='play';fromShelf=true;changeTab('make');document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('selected',b.dataset.tab==='play');b.setAttribute('aria-pressed',String(b.dataset.tab==='play'));});}
+function playTab(){if(phase==='inflate')return;if(phase==='draw'&&(patternOf(current)?fillHistory.length||step>0:current.strokes.length)&&tab==='make'){changeTab('collection');return;} /* 그리던 그림은 지우지 않고, 보관함에서 골라 놀게 해요 */if(!collection.length){tell('먼저 하나 만들어서 보관해 주세요');changeTab('make');return;}const r=collection[collection.length-1];current=C.validate(r.d);currentId=r.id;phase='play';fromShelf=true;changeTab('make');document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('selected',b.dataset.tab==='play');b.setAttribute('aria-pressed',String(b.dataset.tab==='play'));});}
 for(const b of document.querySelectorAll('[data-tab]'))on(b,'click',()=>b.dataset.tab==='play'?playTab():b.dataset.tab==='make'&&tab==='make'&&phase==='play'?makeNew() /* 11/26 완성 화면에서 '새로 만들기' 버튼을 뺐으니, 완성된 걸 보는 중에 '만들기' 탭을 누르면 새로 만들어요 */:changeTab(b.dataset.tab));
 on($('new'),'click',makeNew);
 on($('backShelf'),'click',()=>{if(phase!=='play')return;fromShelf=false;stage?.release();current=C.blank(1,current.color===9?9:0);currentId=null;phase='draw';resetSteps();changeTab('collection');}); /* 보관함으로: 목록으로 돌아가고 만들기는 빈 종이로 */on($('save'),'click',save);
-on($('wrap'),'click',()=>{if(phase!=='draw'||step!==4)return;endStroke();sound.init();sound.play();phase='tape';phaseTime=0;strip=-1;$('tape').replaceChildren();$('maker').inert=true;$('phaseText').textContent=T('테이프를 붙이고 있어요…');haptic();});
-function shelf(){const root=$('shelf');root.replaceChildren();$('count').textContent=collection.length+' / '+Math.max(slots(),collection.length);$('empty').hidden=collection.length>0;for(const r of collection){const b=button(root,'저장된 스퀴시',()=>{current=C.validate(r.d);currentId=r.id;phase='play';fromShelf=true;changeTab('make');}); /* 보관함에서 누르면 바로 꾹 누르는 화면(사용자 11/11) */b.append(preview(r.d));const s=document.createElement('small');s.textContent=r.d.sparkle?'✦ '+T('희귀 반짝이'):T(shapeNames[r.d.shape]);b.append(s);}}
+// 12/12 아스트라: 릴과 종이 사이의 테이프가 손을 따라 팽팽해지고, 한 바퀴마다 막 한 겹이 남는다.
+function updateRoll(){
+ const canvas=$('filmPull'),g=canvas.getContext('2d'),turns=wraps(current);
+ g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,256,256);
+ const x=pull?pull.x:211,y=pull?pull.y:174;
+ const anchorX=136+26*Math.sin(turnFraction*Math.PI*2),anchorY=76+(turns%4)*30;
+ const dx=x-anchorX,dy=y-anchorY,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
+ g.save();g.beginPath();g.moveTo(anchorX+nx*8,anchorY+ny*8);g.lineTo(x+nx*10,y+ny*10);
+ g.lineTo(x-nx*10,y-ny*10);g.quadraticCurveTo((x+anchorX)/2-nx*9,(y+anchorY)/2-ny*9+(pull?0:8),anchorX-nx*8,anchorY-ny*8);g.closePath();
+ const shine=g.createLinearGradient(anchorX,anchorY,x+.01,y);for(const [t,col] of [[0,'#ffffff22'],[.42,'#e9f7ff55'],[.48,'#ffffffd0'],[.55,'#effaff36'],[1,'#fffafa80']])shine.addColorStop(t,col);
+ g.fillStyle=shine;g.fill();g.strokeStyle='#8695b188';g.lineWidth=.8;g.stroke();g.restore();
+ g.save();g.translate(x,y);g.rotate(-.5+turnFraction*.13);g.scale(.73,1);
+ function ring(oy,outer,inner,color){g.beginPath();g.arc(0,oy,outer,0,2*Math.PI);g.arc(0,oy,inner,0,2*Math.PI,true);g.fillStyle=color;g.fill('evenodd');}
+ for(let j=10;j>0;j--)ring(j,19,9,j%3?'#c7c3ab':'#dddccd');
+ ring(0,19,9,'#f4efdb');for(let r=11;r<19;r+=1.6){g.beginPath();g.arc(0,0,r,0,6.29);g.strokeStyle='#a69d7d52';g.lineWidth=.45;g.stroke();}
+ g.beginPath();g.arc(0,0,9,0,6.29);g.strokeStyle='#94795f';g.lineWidth=2;g.stroke();g.restore();
+ $('wrap').textContent=turns?'✓':'↻';$('wrap').setAttribute('aria-label',T(turns?'다음':'테이프 붙이기'));
+ $('rollMore').disabled=turns>=maxWraps;$('rollCount').textContent=String(turns);$('rollProgress').value=turnFraction;
+ const angle=pull?turnFraction*2*Math.PI:0,cos=Math.cos(angle),reverse=cos<0;
+ if(reverse!==rollBack){rollBack=reverse;redraw();}
+ const across=Math.sqrt(cos*cos+.16*Math.sin(angle)**2);
+ $('paper').style.transform='scale('+(1.035*across*(reverse?-1:1))+',1.035) skewY('+(3*Math.sin(angle))+'deg)';
+}
+const maxWraps=12;
+function addTurn(){
+ const turns=wraps(current);
+ if(turns>=maxWraps)return;
+ setWraps(current,turns+1);redraw();sound.play(.85);haptic();$('rollMore').disabled=turns+1>=maxWraps;
+}
+function rollPoint(e){
+ const r=$('editorWrap').getBoundingClientRect();
+ return [(e.clientX-r.left)*256/r.width,(e.clientY-r.top)*256/r.height];
+}
+on($('editorWrap'),'pointerdown',e=>{
+ if(step!==4||phase!=='draw'||pull||wraps(current)>=maxWraps)return;
+ const [x,y]=rollPoint(e);pull={id:e.pointerId,x,y};e.preventDefault();
+ try{$('editorWrap').setPointerCapture(e.pointerId);}catch{}
+ sound.play(.55,'peel');updateRoll();
+});
+on($('editorWrap'),'pointermove',e=>{
+ if(pull?.id!==e.pointerId)return;
+ const [x,y]=rollPoint(e),dist=Math.hypot(x-pull.x,y-pull.y);
+ if(dist<1)return;
+ pull.x=x;pull.y=y;turnFraction+=Math.min(dist,100)/245;
+ if(turnFraction>=1){turnFraction-=1;addTurn();}else if(dist>2)sound.play(.42,'stretch');
+ if(wraps(current)>=maxWraps){pull=null;turnFraction=0;}updateRoll();
+});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])on($('editorWrap'),event,e=>{
+ if(pull?.id!==e.pointerId)return;pull=null;sound.play(.46,'peel');updateRoll();
+});
+on($('rollMore'),'click',()=>{if(phase==='draw'&&step===4){turnFraction=0;addTurn();updateRoll();}});
+function inflate(){
+ $('tape').replaceChildren();pull=null;
+ if(!showStage()){$('editorWrap').hidden=false;$('stage').hidden=true;$('maker').inert=false;phase='draw';return;}
+ stage.clear();stage.add(current,{flat:true}).target=1;phase='inflate';phaseTime=0;
+ $('maker').inert=true;$('phaseText').textContent=T('폭신하게 부풀어요…');
+}
+on($('wrap'),'click',()=>{if(phase!=='draw'||step!==4)return;
+ if(!wraps(current)){addTurn();updateRoll();}else inflate();
+});
+function shelf(){const root=$('shelf');root.replaceChildren();$('count').textContent=collection.length+' / '+Math.max(slots(),collection.length);$('empty').hidden=collection.length>0;for(const r of collection){const b=button(root,'저장된 스퀴시',()=>{current=C.validate(r.d);currentId=r.id;phase='play';fromShelf=true;changeTab('make');}); /* 보관함에서 누르면 바로 꾹 누르는 화면(사용자 11/11) */b.append(preview(r.d));const s=document.createElement('small');s.textContent=r.d.sparkle?'✦ '+T('희귀 반짝이'):patternOf(r.d)?.icon||T(shapeNames[r.d.shape]);b.append(s);}}
 on($('delete'),'click',()=>{if(!currentId||!confirm(T('이 스퀴시를 삭제할까요?')))return;try{persist(collection.filter(r=>r.id!==currentId));fromShelf=false;currentId=null;current=C.blank();phase='draw';resetSteps();changeTab('collection');}catch{tell('보관함이 가득 찼거나 저장할 수 없어요');}});
 function check(){const d=C.blank(0,5);d.strokes=[[0,8,22,[74,130,112,170,184,88]]];return d;} /* 초록 V = 좋아 (사용자 참고 사진처럼 X · + · V) */
 function sign(yes){const d=C.blank(0,yes?11:10);d.strokes=yes?[[0,8,21,[128,78,128,177]],[0,8,21,[78,128,178,128]]]:[[0,8,21,[85,85,173,173]],[0,8,21,[85,173,173,85]]];return d;}
@@ -303,7 +423,7 @@ on($('stage'),'pointermove',e=>{if(!spin||spin.id!==e.pointerId||!stage)return;c
 for(const ev of ['pointerup','pointercancel'])on($('stage'),ev,e=>{if(spin&&spin.id===e.pointerId)spin=null;});
 on($('stage'),'pointerdown',e=>{if(phase==='inflate'||!stage||downs.size>=4)return;const hit=stage.hit(e);if(tab==='make'&&phase==='play'&&(spinMode||!hit)){e.preventDefault();try{$('stage').setPointerCapture(e.pointerId);}catch{}spin={id:e.pointerId,x:e.clientX,y:e.clientY};return;}if(!hit)return;e.preventDefault();$('stage').setPointerCapture(e.pointerId);downs.set(e.pointerId,{role:hit.item.role,start:performance.now()});stage.dent(hit,e.pointerId);sound.play(.8);haptic();});
 on($('stage'),'pointermove',e=>{if(!downs.has(e.pointerId)||!stage)return;const hit=stage.hit(e);if(hit){stage.dent(hit,e.pointerId);sound.play(.35);}});
-function release(e,cancel=false){const d=downs.get(e.pointerId);stage?.release(e.pointerId);downs.delete(e.pointerId);if(!d)return;sound.play(.3);if(!cancel&&tab==='trade'){const h=stage.hit(e);if(h&&h.item.role===d.role&&(d.role==='yes'||d.role==='no'))choose(d.role==='yes');else if(h&&h.item.role===d.role&&d.role==='more')askMore();}}
+function release(e,cancel=false){const d=downs.get(e.pointerId);stage?.release(e.pointerId);downs.delete(e.pointerId);if(!d)return;sound.play(.43,tab==='make'&&wraps(current)?'peel':undefined);if(!cancel&&tab==='trade'){const h=stage.hit(e);if(h&&h.item.role===d.role&&(d.role==='yes'||d.role==='no'))choose(d.role==='yes');else if(h&&h.item.role===d.role&&d.role==='more')askMore();}}
 on($('stage'),'pointerup',e=>release(e));on($('stage'),'pointercancel',e=>release(e,true));on($('stage'),'lostpointercapture',e=>release(e,true));
 on($('stage'),'keydown',e=>{if((e.key===' '||e.key==='Enter')&&stage?.items[0]){e.preventDefault();stage.items[0].dents.push({id:-2,x:0,y:0,depth:.55,held:false});sound.play();haptic();}});
 function buildCard(){const {code,drawing}=C.encode(current);$('outCode').value=code;const qr=qrcode(0,'M');qr.addData(code,'Byte');qr.make();const n=qr.getModuleCount(),scale=Math.floor(720/(n+8)),side=(n+8)*scale,lines=code.match(/.{1,96}/g);const cv=$('card');cv.width=1000;cv.height=1160+lines.length*17;const x=cv.getContext('2d');x.fillStyle='#fff9f0';x.fillRect(0,0,cv.width,cv.height);x.fillStyle='#eac8d7';x.fillRect(0,0,1000,18);x.fillStyle='#865a71';x.font='bold 28px Galmuri11, sans-serif';x.textAlign='center';x.fillText(T('종이 스퀴시'),500,68);x.font='14px Galmuri11, sans-serif';x.fillText('SLIME LAB  ✦  '+T('공유 카드'),500,102);x.save();x.shadowColor='#9b758a44';x.shadowBlur=15;x.shadowOffsetY=8;x.drawImage(preview(drawing,512),350,115,300,260);x.restore();const left=Math.floor((1000-side)/2),top=340;x.fillStyle='#ffffff';x.fillRect(left,top,side,side);x.fillStyle='#251d2a';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(qr.isDark(r,c))x.fillRect(left+(c+4)*scale,top+(r+4)*scale,scale,scale);x.font='12px monospace';x.textAlign='left';lines.forEach((s,i)=>x.fillText(s,60,1130+i*17));return code;}
@@ -319,11 +439,10 @@ function receive(code){let d;try{d=C.decode(code);}catch{$('importStatus').textC
 on($('importCode'),'click',()=>receive($('inCode').value));on($('photo'),'click',()=>$('photoFile').click());
 function imageDimensions(a){const v=new DataView(a);if(v.byteLength>24&&v.getUint32(0)===0x89504e47&&v.getUint32(4)===0x0d0a1a0a)return [v.getUint32(16),v.getUint32(20)];if(v.byteLength>4&&v.getUint16(0)===0xffd8){let i=2;while(i+9<v.byteLength){if(v.getUint8(i)!==255)throw Error();const marker=v.getUint8(i+1);if(marker===0xda||marker===0xd9)break;const len=v.getUint16(i+2);if(len<2)throw Error();if([0xc0,0xc1,0xc2,0xc3,0xc5,0xc6,0xc7,0xc9,0xca,0xcb,0xcd,0xce,0xcf].includes(marker))return [v.getUint16(i+7),v.getUint16(i+5)];i+=len+2;}}throw Error();}
 on($('photoFile'),'change',async()=>{const file=$('photoFile').files[0];$('photoFile').value='';if(!file||worker)return;const photoJob=++importJob;let bitmap,url;const photoButton=$('photo');photoButton.disabled=true;try{if(file.size>12*1024*1024)throw Error();const [w,h]=imageDimensions(await file.arrayBuffer());if(w<21||h<21||w*h>16000000||w>10000||h>10000)throw Error();$('importStatus').textContent=T('그림 준비 중…');if(window.createImageBitmap)bitmap=await createImageBitmap(file);else{url=URL.createObjectURL(file);bitmap=new Image();bitmap.src=url;await bitmap.decode();}if(disposed)return;const bw=bitmap.width,bh=bitmap.height,ratio=Math.min(1,1600/Math.max(bw,bh)),cv=document.createElement('canvas');cv.width=Math.round(bw*ratio);cv.height=Math.round(bh*ratio);const ctx=cv.getContext('2d',{willReadFrequently:true});ctx.drawImage(bitmap,0,0,cv.width,cv.height);const pixels=ctx.getImageData(0,0,cv.width,cv.height);const code=await new Promise((resolve,reject)=>{qrReject=reject;worker=new Worker('img/papersquishy/qr-worker.js');const timer=qrTimer=setTimeout(()=>{worker?.terminate();worker=null;qrReject=null;reject(Error());},8000);worker.onmessage=e=>{clearTimeout(timer);worker?.terminate();worker=null;qrReject=null;e.data?resolve(e.data):reject(Error());};worker.onerror=()=>{clearTimeout(timer);worker?.terminate();worker=null;qrReject=null;reject(Error());};worker.postMessage({pixels:pixels.data,width:cv.width,height:cv.height},[pixels.data.buffer]);});if(!disposed&&photoJob===importJob)receive(code);}catch{if(!disposed&&photoJob===importJob)$('importStatus').textContent=T('사진에서 QR을 찾지 못했어요');}finally{bitmap?.close?.();if(url)URL.revokeObjectURL(url);photoButton.disabled=false;}});
-function suspend(){stage?.release();downs.clear();endStroke();sound.stop();cancelAnimationFrame(raf);raf=0;lastTime=0;}
+function suspend(){pull=null;if(step===4&&phase==='draw')updateRoll();stage?.release();downs.clear();endStroke();sound.stop();cancelAnimationFrame(raf);raf=0;lastTime=0;}
 function wake(){if(active()&&!raf)raf=requestAnimationFrame(frame);else if(!active())suspend();}
 function frame(time){raf=0;if(!active())return;const dt=Math.min(.04,lastTime?(time-lastTime)/1000:1/60);lastTime=time;
- if(phase==='tape'){phaseTime+=dt;const n=Math.min(4,Math.floor(phaseTime/.46));if(n!==strip){strip=n;const i=document.createElement('i');i.style.top=(17+n*13)+'%';$('tape').append(i);sound.play(.65);haptic();}if(phaseTime>2.65){$('tape').replaceChildren();if(showStage()){stage.clear();stage.add(current,{flat:true}).target=1;phase='inflate';phaseTime=0;$('phaseText').textContent=T('폭신하게 부풀어요…');}else{phase='draw';$('editorWrap').hidden=false;$('stage').hidden=true;$('maker').inert=false;}}}
- else if(phase==='inflate'){phaseTime+=dt;if(phaseTime>1.65){$('maker').inert=false;showFinished();haptic();}}
+ if(phase==='inflate'){phaseTime+=dt;if(phaseTime>1.65){$('maker').inert=false;showFinished();haptic();}}
  if(tab==='trade')animateTrade(dt);
  if(stage&&!$('stage').hidden&&!$('workspace').hidden)stage.frame(dt,time);raf=requestAnimationFrame(frame);
 }
@@ -335,7 +454,7 @@ function dispose(){if(disposed)return;disposed=true;suspend();clearTimeout(toast
 window.slimeDispose=dispose;
 on($('home'),'click',()=>{dispose();try{if(parent!==window&&parent.closeBall){parent.closeBall('home');return;}}catch{}location.href='index.html';});
 window.PS={changeTab,C,T,preview,Stage,sound,haptic,tell,persist,uid,reducedMotion,get collection(){return collection},showCode(id){selectedOffer=id;showMyCode();},dropCurrent(ids){if(currentId&&ids.includes(currentId)){current=C.blank(1,0);currentId=null;phase='draw';fromShelf=false;try{resetSteps()}catch(e){}}}};
-if(thumb){document.body.classList.add('thumb');showStage();phase='play';stage?.clear();stage?.add(C.preset(0,true),{y:.45,scale:1.12});stage?.add(sign(false),{x:-1.25,y:-1.5,scale:.48,role:'no'});stage?.add(sign(true),{x:1.25,y:-1.5,scale:.48,role:'yes'});}else {updateControls();sound.init();if(new URLSearchParams(location.search).get('tab')==='collection')setTimeout(()=>{try{changeTab('collection')}catch(e){}},0); /* 11/26 홈 '내 보관함'에서 바로 */
+if(thumb){document.body.classList.add('thumb');showStage();phase='play';stage?.clear();stage?.add(C.preset(0,true),{y:.45,scale:1.12});stage?.add(sign(false),{x:-1.25,y:-1.5,scale:.48,role:'no'});stage?.add(sign(true),{x:1.25,y:-1.5,scale:.48,role:'yes'});}else {const entry=new URLSearchParams(location.search);if(!entry.has('from')&&entry.get('mat')!=='tissue')current=patternDrawing(patterns[0]);updateControls();sound.init();if(new URLSearchParams(location.search).get('tab')==='collection')setTimeout(()=>{try{changeTab('collection')}catch(e){}},0); /* 11/26 홈 '내 보관함'에서 바로 */
 if(new URLSearchParams(location.search).get('tab')==='trade')setTimeout(()=>{try{changeTab('trade')}catch(e){}},0);}
 wake();
 /* 그림판에서 넘어온 그림: 사진으로 만들기와 같은 길(사진 모양대로 오려서 종이 한 장으로)로 열어요 */

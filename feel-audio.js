@@ -24,7 +24,7 @@
           this.beds[m.id] = { d, a, n, sr: m.sr, env, ref: ref / env.length, h };
         } else if (m.t === 'drop') { delete this.beds[m.id]; this.lay.forEach(l => { if (l.bedId === m.id) { l.bed = null; l.gr.length = 0; l.g = 0; } }); }
         else if (m.t === 'use') this.lay.forEach((l, i) => { const id = m.ids[i], b = this.beds[id] || null; if (b !== l.bed) { l.bed = b; l.bedId = id; l.gr.length = 0; l.g = 0; l.next = 0; if (b) l.pos = b.a + Math.random() * b.n; } });
-        else if (m.t === 'set') { for (let i = 0; i < 2; i++) { const l = this.lay[i]; l.tg = m.g[i]; l.adv = m.adv; l.pit = m.pit; l.len = m.len; l.jit = m.jit; } this.hold = m.hold; this.idle = 0; }
+        else if (m.t === 'set') { for (let i = 0; i < 2; i++) { const l = this.lay[i]; l.tg = m.g[i]; l.adv = m.adv; l.pit = m.pit; l.len = m.len; l.jit = m.jit; l.real = !!m.real; l.ease = m.ease || null; l.cap = m.cap || 0; } this.hold = m.hold; this.idle = 0; }
         else if (m.t === 'off') this.idle = 1e9;
       }
       spawn(l, b, k, ph) {
@@ -39,8 +39,15 @@
         for (const l of this.lay) {
           const b = l.bed; if (!b) continue;
           const tg = live ? l.tg : 0; if (tg === 0 && l.g < 2e-4) { l.g = 0; while (l.gr.length) l.free.push(l.gr.pop()); l.next = 0; continue; }
-          const g0 = l.g, g1 = tg + (g0 - tg) * Math.exp(-dt / (!live ? .012 : tg > g0 ? .012 : .03)); l.g = g1;
+          const g0 = l.g, g1 = tg + (g0 - tg) * Math.exp(-dt / (l.ease ? l.ease[!live ? 2 : tg > g0 ? 0 : 1] : !live ? .012 : tg > g0 ? .012 : .03)); l.g = g1;
           const k = b.sr / sampleRate;
+          if (l.real) { // 12/22 사용자 '더 진짜루': 녹음을 잘게 자르지 않고 그대로 이어서 틀어요. 손이 움직이기 시작하면 소리가 막 시작되는 자리로 옮겨 가서 손과 딱 맞아요
+            const d = b.d, end = b.a + b.n; let p = l.pos; if (p < b.a || p >= end) p = b.a;
+            if (g0 < 1e-3 && live) { const E = b.env, M = b.env.length; let i = Math.random() * M | 0, q = 0; for (; q < M; q++, i++) { const u = i % M, v = E[u]; if (v > b.ref * .8 && v > 1.5 * E[(u + M - 2) % M]) break; } p = b.a + Math.min(b.n - 1, Math.max(0, (i % M) * b.h - b.h * .5)); l.gr.length = 0; }
+            const cap = l.cap, inc = l.pit * l.adv * k * (cap ? 1 + .035 * Math.sin(this.wob = (this.wob || 0) + dt * 5.3) + .02 * Math.sin(this.wob * 2.7) : 1), gs = (g1 - g0) / N; let g = g0; l.v = l.v || inc; // cap: 튀는 봉우리만 둥글게(보통 소리는 그대로)
+            for (let i = 0; i < N; i++, g += gs) { l.v += (inc - l.v) * .002; const i0 = p | 0, v0 = (d[i0] + (d[i0 + 1] - d[i0]) * (p - i0)) * g, a0 = v0 < 0 ? -v0 : v0, v = cap && a0 > cap ? (v0 < 0 ? -1 : 1) * (cap + (a0 - cap) / (1 + (a0 - cap) / cap)) : v0; L[i] += v; if (R !== L) R[i] += v; p += l.v; if (p >= end) p -= b.n; }
+            l.pos = p; continue;
+          }
           if (live && tg > 0) { l.pos += l.adv * N * k; if (l.pos >= b.a + b.n) l.pos -= b.n; l.next -= N; const hop = l.len * sampleRate / 4;
             if (!l.gr.length) { for (let i = 1; i < 4; i++) this.spawn(l, b, k, WN * i / 4); l.next = hop; this.spawn(l, b, k, 0); } // 첫 조각부터 꽉 차게
             while (l.next <= 0) { this.spawn(l, b, k, 0); l.next += hop * (.7 + Math.random() * .6); } } // 간격도 흔들어서 일정한 떨림이 안 생겨요
@@ -63,7 +70,7 @@
   const hooks = api => { // 소리 잠금 풀기: 누르는 모든 순간에 깨워요(전화·알람 뒤에도)
     ['pointerdown', 'touchstart', 'touchend', 'pointerup', 'mousedown', 'click', 'keydown'].forEach(t => G.addEventListener(t, api._wake, { capture: true, passive: true }));
   };
-  try { const P = G.parent; if (P && P !== G && P.FeelAudio && P.FeelAudio._host) { G.FeelAudio = P.FeelAudio; hooks(P.FeelAudio); G.addEventListener('pagehide', () => { try { P.FeelAudio.stop(); } catch (e) {} }); return; } } catch (e) {}
+  try { const P = G.parent; if (P && P !== G && P.FeelAudio && P.FeelAudio._host) { const H = P.FeelAudio, mark = c => { if (c) G.__feelCtx = c; return c; }; /* 이 창이 앱 엔진을 직접 쓰는지 적어 둬요: 쓰는 중이면 앱에 돌아왔을 때 엔진을 갈아 끼우지 않아요(갈면 이 창만 조용해져요, 12/20) */ G.FeelAudio = Object.assign(Object.create(H), { shared: () => { const s = H.shared(); mark(s && s.context); return s; }, output: () => { const o = H.output(); mark(o && o.context); return o; } }); hooks(H); G.addEventListener('pagehide', () => { try { P.FeelAudio.stop(); } catch (e) {} }); return; } } catch (e) {}
 
   const SRC = (document.currentScript && document.currentScript.src) || 'feel-audio.js', BASE = SRC.replace(/[^/]*$/, '') + 'sfx/real/';
   /* 귀로 맞출 표. 숫자는 시작값이고 귀로 확인 전이에요. dB는 폰 스피커 가중 크기(tools/sound/measure.py).
@@ -71,7 +78,7 @@
      pit 음높이(느림~빠름) / adv 녹음이 흐르는 빠르기(느림~빠름) / len 조각 길이 초(느림~빠름) / lp 고음 막는 곳 Hz(느림~빠름) / shelf 세게 누르면 저음 dB / heavy 세게 누르면 음이 낮아지는 정도 */
   const MATERIALS = {
     slime: { beds: ['bed_slime_slow', 'bed_slime_fast'], press: 'press_slime', lift: 'lift_slime', pressDb: -18, liftDb: -27, rubDb: -18, drop: 12, x: [.38, .78], pit: [.92, 1.06], adv: [.7, 1.3], len: [.14, .06], lp: [3000, 14000], shelf: 4, heavy: .1 },
-    cloud: { beds: ['bed_cloud_soft', 'bed_cloud_fast'], press: 'press_cloud', lift: 'lift_cloud', pressDb: -20, liftDb: -36, rubDb: -24, drop: 13, x: [.45, .85], pit: [.97, 1.04], adv: [.8, 1.2], len: [.16, .09], lp: [3000, 14000], shelf: 2, heavy: .04 },
+    cloud: { beds: ['bed_cloud_soft', 'bed_cloud_fast'], press: 'press_cloud', lift: 'lift_cloud', pressDb: -25, liftDb: -38, rubDb: -30, drop: 13, x: [.45, .85], pit: [.94, 1.0], adv: [.8, 1.2], len: [.16, .09], lp: [2000, 6500], shelf: -4, heavy: .04 }, // 12/25 솜인데 비닐 구기는 소리처럼 크고 거칠어서 낮고 부드럽게
     foam: { beds: ['bed_foam_rub'], press: 'press_foam', lift: 'lift_foam', pressDb: -30, liftDb: -44, rubDb: -27, drop: 7, x: [0, 1], pit: [.97, 1.03], adv: [.85, 1.15], len: [.15, .1], lp: [4500, 11000], shelf: 0, heavy: 0 }, // 문지르기 -40은 폰에서 안 들려서 말랑이가 겨우 들릴 만큼 올렸어요(누름보다는 작게)
     sugar: { beds: ['bed_sugar'], press: 'sugar', lift: null, pressDb: -20, liftDb: -30, rubDb: -26, drop: 12, x: [0, 1], pit: [.96, 1.08], adv: [.8, 1.3], len: [.1, .06], lp: [6000, 16000], shelf: 0, heavy: 0 },
     sand: { beds: ['bed_sand'], press: 'sand_press', lift: null, pressDb: -26, pressLp: 6500, liftDb: -30, rubDb: -22, drop: 8, x: [0, 1], pit: [.95, 1.05], adv: [.8, 1.2], len: [.14, .08], lp: [5000, 9000], shelf: 0, heavy: .03 }, // 맨손으로 모래 파는 현장 녹음
@@ -81,13 +88,33 @@
      cookie 두쫀쿠(구름 녹음을 더 작게) / custard·crust 브륄레 커스터드·깨진 설탕 껍질(껍질은 누름 소리 없이 깨질 때만) / corn 옥수수 젤 알(커스터드와 같은 크기) */
   MATERIALS.cookie = Object.assign({}, MATERIALS.cloud, { rubDb: -30 });
   MATERIALS.stretch = Object.assign({}, MATERIALS.slime, { rubDb: -17, drop: 11, x: [.3, .9], pit: [.78, 1.3], adv: [.45, 1.05], len: [.17, .07], lp: [1500, 7500], shelf: 0, heavy: 0 }); // 쭉 늘어나는 소리: s가 늘어난 정도라서 많이 늘수록 음이 올라가고 가늘어져요
+  /* 내 슬라임·크런치볼(mineslime, 12/20 사용자 '소리도 최고의 소리 진짜로'): 손 빠르기를 따라 끊기지 않고 이어지는 진짜 슬라임 녹음. 질감마다 달라요 */
+  MATERIALS.mine = Object.assign({}, MATERIALS.slime, { pressDb: -14, liftDb: -21, rubDb: -14, drop: 11, x: [.34, .76], pit: [.86, 1.08], adv: [.6, 1.3], len: [.16, .06], lp: [2600, 13000], shelf: 5, heavy: .14 });
+  MATERIALS.mineButter = Object.assign({}, MATERIALS.mine, { pit: [.74, .92], lp: [1500, 5200], x: [.6, 1], shelf: 7 }); // 버터: 낮고 묵직하게
+  MATERIALS.mineCloud = Object.assign({}, MATERIALS.cloud, { pressDb: -15, liftDb: -27, rubDb: -17, drop: 11 }); // 구름: 폭신하게 사각사각
+  MATERIALS.mineGlit = Object.assign({}, MATERIALS.mine, { beds: ['bed_slime_slow', 'bed_sugar'], x: [.2, 1], rubDb: -16 }); // 글리터: 찐득한데 가루가 사르르
+  MATERIALS.mineSand = Object.assign({}, MATERIALS.sand, { pressDb: -17, rubDb: -15, drop: 9 });
+  MATERIALS.mineCrunch = Object.assign({}, MATERIALS.mine, { beds: ['bed_slime_slow', 'bed_beads'], x: [.06, .55], press: 'press_beads', pressDb: -17, liftDb: -25, rubDb: -17, pit: [.9, 1.02], adv: [.7, 1.2], lp: [5000, 12000] }); /* 12/22 진짜 구슬 봉지 녹음 */ // 알갱이 소리가 앞에 나오게 슬라임은 뒤에서
   MATERIALS.custard = Object.assign({}, MATERIALS.slime, { pressDb: -24, liftDb: -32, rubDb: -26 });
   MATERIALS.crust = Object.assign({}, MATERIALS.sugar, { press: 'none', rubDb: -32 });
   MATERIALS.corn = Object.assign({}, MATERIALS.slime, { pressDb: -26, liftDb: -32, rubDb: -26 });
+  MATERIALS.sauce = Object.assign({}, MATERIALS.slime, { beds: ['bed_slime_slow'], rubDb: -21, drop: 10, pit: [.8, .9], adv: [.6, 1.1], len: [.16, .08], lp: [2400, 3900], shelf: 4, heavy: .08 }); // 음식 봉지 속 걸쭉한 양념·노른자(12/21 '떡볶이 소리 별로'): 낮고 끈적하게 쯔왑쯔왑, 고음은 막아요
+  /* 12/22 사용자 '무료 소리 찾아서': 음식 봉지마다 제 소리(CC0 진짜 녹음, sfx/real/LICENSE.txt)
+     bagSauce 떡볶이·마라탕 = 토마토소스 젓는 소리 → 빨라지면 비닐봉지 속 슬라임 / bagGel 눈 모찌 = 손으로 젤 뭉개는 소리 / bagHoney 꿀 = 같은 젤을 낮고 느리게 */
+  // real: 녹음을 자르지 않고 그대로 이어 틀어요. 음 높이·빠르기도 거의 안 건드려요(12/22 사용자 '더 진짜루')
+  const REAL = { real: 1, pit: [.98, 1.03], adv: [.88, 1.12], lp: [9000, 17000], shelf: 2, heavy: .03, drop: 9 };
+  MATERIALS.bagSauce = Object.assign({}, MATERIALS.slime, REAL, { beds: ['bed_sauce', 'bed_bag'], press: 'press_bag', pressDb: -15, liftDb: -23, rubDb: -14, x: [.35, .9] });
+  MATERIALS.bagGel = Object.assign({}, MATERIALS.slime, REAL, { beds: ['bed_gel'], press: 'press_gel', pressDb: -16, liftDb: -25, rubDb: -14 });
+  MATERIALS.bagHoney = Object.assign({}, MATERIALS.slime, REAL, { beds: ['bed_honey'], press: 'press_honey', pressDb: -16, liftDb: -24, rubDb: -14, adv: [.8, 1.02], lp: [7000, 13000] });
+  Object.assign(MATERIALS.mine, REAL, { rubDb: -14, shelf: 4, heavy: .06, lp: [5600, 11500] }); // 12/25 오래 그으면 비닐처럼 들리던 높은 소리만 덜어요
+  Object.assign(MATERIALS.mineGlit, REAL); Object.assign(MATERIALS.mineButter, { real: 1, adv: [.85, 1.05], lp: [2600, 6500] });
+  Object.assign(MATERIALS.mineCrunch, REAL, { x: [.04, .45], rubDb: -15, pressDb: -20 });
+  MATERIALS.mineStar = Object.assign({}, MATERIALS.mineCrunch, { x: [.10, .60], rubDb: -11.5, pressDb: -17 }); // 12/25 따끔한 별: 찐득한 살이 앞, 빨라지면 진짜 구슬 바스락이 올라와요
   const V0 = 12, V1 = 1400, GRAIN_TRIM = .67; // 손 빠르기 pt/초: 이보다 느리면 조용, 이 빠르기면 최대. 조각이 겹치면 3.5dB쯤 커져서 고리 재생과 크기를 맞춰요
   const clamp = v => v > 0 ? (v < 1 ? v : 1) : 0, mix = (a, b, t) => a + (b - a) * t, dB = v => Math.pow(10, v / 20), now = () => performance.now();
   const smooth = (a, b, v) => { const t = clamp((v - a) / Math.max(1e-3, b - a)); return t * t * (3 - 2 * t); };
-  let ctx = null, master = null, shelf = null, lp = null, rubPan = null, idx = null, idxP = null, node = null, mode = '', alive = false, enabled = true, known = null, lastError = '', lastPlay = '';
+  for (const k of ['mine', 'mineGlit', 'mineButter', 'mineCloud', 'mineCrunch', 'mineStar']) Object.assign(MATERIALS[k], { ease: [.026, .05, .058], cap: .26, top: -9 }); // 12/25 '소리가 갑자기 켜지고 꺼져요': 슬라임만 부드럽게 켜고 끄고, 봉우리는 -6dB 아래로
+  let ctx = null, master = null, outG = null, shelf = null, lp = null, rubPan = null, idx = null, idxP = null, node = null, mode = '', alive = false, enabled = true, known = null, lastError = '', lastPlay = '';
   let curMat = '', aliveAt = 0, lastSet = 0, loopOff = 0, loopStop = 0, pend = null, lastShot = {}, voices = [], liftV = null, used = [];
   const bufs = {}, loading = {}, loops = [null, null], ptrs = new Map(), bedsSent = {};
 
@@ -97,8 +124,9 @@
   function recoverLater() { clearTimeout(resumeTimer); if (active()) resumeTimer = setTimeout(resume, 300); }
   // 다른 앱으로 넘기거나 제어센터를 열 때 '딩' 하는 피아노 같은 소리(사용자 11/12, 녹화 분석: 켜질 때 꽉 찬 크기의 딱 소리 뒤에 한 음이 길게 울렸어요).
   // 소리를 갑자기 끊고 켜서 생긴 거라, 꺼질 땐 먼저 소리를 0으로 줄이고 나서 멈추고, 켜질 땐 0에서 천천히 올려요
-  const fadeOut = () => { try { if (master && ctx && ctx.state === 'running') { const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(0, t + .04); } } catch (e) {} };
-  const fadeIn = () => { try { if (master && ctx) { const t = ctx.currentTime, g0 = master.gain.value; if (g0 >= .999) return; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(g0, t); master.gain.linearRampToValueAtTime(1, t + .18); } } catch (e) {} }; /* 현재 크기에서 1까지 올려요(70ms 안에 다시 켜져도 0에 갇히지 않게) */
+  let faded = false; // 줄여 놓은 소리는 꼭 다시 올려요: 아이폰은 줄이는 도중에 엔진이 멈춰서 값이 아직 1로 보이고, 돌아오면 그대로 0까지 내려가 앱을 껐다 켤 때까지 조용했어요(12/20)
+  const fadeOut = () => { faded = true; const c = ctx, m = outG; if (!m || !c) return; const zero = () => { try { const t = c.currentTime; m.gain.cancelScheduledValues(0); m.gain.value = 0; m.gain.setValueAtTime(0, t); } catch (e) {} }; /* 엔진이 이미 멈췄으면 바로 0: 줄이던 나머지가 앱에 돌아온 순간 '띵' 하고 튀어나왔어요(12/20) */ try { if (c.state !== 'running') return zero(); const t = c.currentTime; m.gain.cancelScheduledValues(t); m.gain.setValueAtTime(m.gain.value, t); m.gain.linearRampToValueAtTime(0, t + .02); setTimeout(() => { if (faded && c === ctx && !active()) zero(); }, 35); } catch (e) {} };
+  const fadeIn = () => { try { if (outG && ctx) { const t = ctx.currentTime, g0 = faded ? 0 : outG.gain.value; if (g0 >= .999) return; if (ctx.state === 'running') faded = false; outG.gain.cancelScheduledValues(t); outG.gain.setValueAtTime(g0, t); outG.gain.linearRampToValueAtTime(1, t + .18); } } catch (e) {} }; /* 현재 크기에서 1까지 올려요(70ms 안에 다시 켜져도 0에 갇히지 않게) */
   function lifecycle() { clearTimeout(resumeTimer); if (!active()) { lost = true; pend = null; stop(); voices.forEach(v => { try { v.s.stop(); v.s.disconnect(); } catch (e) {} }); voices = []; fadeOut(); const c0 = ctx; setTimeout(() => { if (!active() && c0 && c0 === ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); }, 70); } else { fadeIn(); resume(); recoverLater(); } }
   document.addEventListener('visibilitychange', lifecycle);
   document.addEventListener('slimeappstate', lifecycle);
@@ -112,7 +140,7 @@
   function audio() {
     if (ctx) return ctx; const C = G.AudioContext || G.webkitAudioContext; if (!C) return null;
     try { ctx = new C({ latencyHint: 'interactive' }); } catch (e) { try { ctx = new C(); } catch (e2) { lastError = 'context: ' + (e2.name || e2.message || e2); return null; } }
-    master = ctx.createGain(); { const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -8; lim.ratio.value = 8; lim.attack.value = .003; lim.release.value = .15; master.connect(lim); lim.connect(ctx.destination); } /* 여러 소리가 겹쳐도 찌그러져 딱 소리가 나지 않게 */ shelf = ctx.createBiquadFilter(); shelf.type = 'lowshelf'; shelf.frequency.value = 320; shelf.gain.value = 0;
+    master = ctx.createGain(); { const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -8; lim.ratio.value = 8; lim.attack.value = .003; lim.release.value = .15; outG = ctx.createGain(); master.connect(lim); const cap = ctx.createWaveShaper(); { const n = 1025, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = 2 * i / (n - 1) - 1, a = Math.abs(x); c[i] = a < .5 ? x : Math.sign(x) * (.5 + .1 * Math.tanh((a - .5) / .1)); } cap.curve = c; } /* 12/25: 아주 큰 순간만 둥글게 눌러 -3dB를 안 넘어요 */ lim.connect(cap); cap.connect(outG); outG.connect(ctx.destination); } /* 켜고 끄는 건 맨 끝(outG)에서: 다듬는 장치(lim) 안에 남은 0.01초 소리까지 막아요 */ /* 여러 소리가 겹쳐도 찌그러져 딱 소리가 나지 않게 */ shelf = ctx.createBiquadFilter(); shelf.type = 'lowshelf'; shelf.frequency.value = 320; shelf.gain.value = 0;
     lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 12000; lp.Q.value = .4; rubPan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
     shelf.connect(lp); if (rubPan) { lp.connect(rubPan); rubPan.connect(master); } else lp.connect(master);
     ctx.onstatechange = () => { if (ctx.state === 'running') flush(); else { lost = true; recoverLater(); } };
@@ -161,7 +189,7 @@
     const sorted = ready.map(n => [Math.abs((idx.clips[n].rank == null ? .5 : idx.clips[n].rank) - st), n]).sort((p, q) => p[0] - q[0]).slice(0, 3).filter(p => p[1] !== lastShot[bank + ':']); const pick = (sorted[Math.random() * sorted.length | 0] || [0, ready[0]])[1];
     lastShot[bank] = t; lastShot[bank + ':'] = pick;
     const b = bufs[pick], s = a.createBufferSource(), g = a.createGain(), clip = idx.clips[pick], target = o.db == null ? -18 : o.db;
-    const p = panNode(o.x); s.buffer = b; s.playbackRate.value = o.rate || 1; let head = s; if (o.lp) { const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; f.Q.value = .4; s.connect(f); head = f; } g.gain.value = Math.min(dB(-.5 - clip.peak), dB(target - clip.loud)) * (p && b.numberOfChannels < 2 ? 1.4142 : 1); head.connect(g); if (p) { g.connect(p); p.connect(master); } else g.connect(master); // 봉우리가 터지지 않는 만큼만 키워요. 모노가 패너를 지나면 3dB 작아져서 채워요
+    const p = panNode(o.x); s.buffer = b; s.playbackRate.value = o.rate || 1; let head = s; if (o.lp) { const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; f.Q.value = .4; s.connect(f); head = f; } g.gain.value = Math.min(dB((o.top == null ? -.5 : o.top) - clip.peak), dB(target - clip.loud)) * (p && b.numberOfChannels < 2 ? 1.4142 : 1); head.connect(g); if (p) { g.connect(p); p.connect(master); } else g.connect(master); // 봉우리가 터지지 않는 만큼만 키워요. 모노가 패너를 지나면 3dB 작아져서 채워요
     const v = { s, g }; voices.push(v); s.onended = () => { const i = voices.indexOf(v); if (i >= 0) voices.splice(i, 1); }; if (voices.length > 6) fade(voices[0], .02); s.start(a.currentTime, b._skip || 0); lastPlay = bank + ' ' + Math.round(now()); return v;
   }
   function fade(v, sec) { try { const t = ctx.currentTime; v.g.gain.setTargetAtTime(0, t, sec / 3); v.s.stop(t + sec + .05); } catch (e) {} }
@@ -176,7 +204,7 @@
     const g = [0, 0]; if (s > 0) for (let i = 0; i < n; i++) { const r = idx && idx.beds[m.beds[i]]; g[i] = dB(want - (r ? r.loud : -20)) * (i ? Math.sin(xf * Math.PI / 2) : Math.cos(xf * Math.PI / 2)); }
     const pit = mix(m.pit[0], m.pit[1], s) * (1 - m.heavy * clamp((p - .3) / .7)), now_ = a.currentTime;
     lp.frequency.setTargetAtTime(mix(m.lp[0], m.lp[1], Math.pow(s, 1.6)) * (1 - .35 * clamp((p - .3) / .7)), now_, .03); shelf.gain.setTargetAtTime(m.shelf * clamp((p - .3) / .7), now_, .05); if (rubPan) rubPan.pan.setTargetAtTime(x || 0, now_, .05);
-    if (mode === 'worklet') { g[0] *= GRAIN_TRIM; g[1] *= GRAIN_TRIM; node.port.postMessage({ t: 'set', g, adv: mix(m.adv[0], m.adv[1], s), pit, len: mix(m.len[0], m.len[1], s), jit: mix(.06, .012, s), hold: hold / 1000 }); lastPlay = mat + ' rub ' + Math.round(now()); return; }
+    if (mode === 'worklet') { if (!m.real) { g[0] *= GRAIN_TRIM; g[1] *= GRAIN_TRIM; } node.port.postMessage({ t: 'set', g, adv: mix(m.adv[0], m.adv[1], s), pit, len: mix(m.len[0], m.len[1], s), jit: mix(.06, .012, s), real: !!m.real, ease: m.ease, cap: m.cap, hold: hold / 1000 }); lastPlay = mat + ' rub ' + Math.round(now()); return; }
     for (let i = 0; i < 2; i++) { // 고리 재생: 오디오 스레드 대신 화면 쪽 타이머가 손이 멈춘 걸 봐요
       const name = m.beds[i], bb = name && bufs[name]; if (!name || !bb) continue; let l = loops[i];
       if (!l || l.name !== name) { if (l) killLoop(i); const src = a.createBufferSource(), gn = a.createGain(), r = idx.beds[name] || {}, st = r.loopStart || 0, en = r.loopEnd || bb.duration; src.buffer = bb; src.loop = true; src.loopStart = st; src.loopEnd = en; gn.gain.value = 0; src.connect(gn); gn.connect(shelf); src.start(now_, st + Math.random() * (en - st)); l = loops[i] = { src, gn, name }; }
@@ -200,7 +228,7 @@
       if (e && e.isPrimary) ptrs.clear(); const pr = pressureOf(e, o); ptrs.set(id, { x: e ? e.clientX : 0, y: e ? e.clientY : 0, t, t0: now(), v: 0, gap: 16, p: pr, mat });
       if (liftV) { fade(liftV, .03); liftV = null; }
       const st = o.strength != null ? o.strength : mix(.4, 1, clamp(pr / .7)), x = o.x != null ? o.x : e && G.innerWidth ? (e.clientX / G.innerWidth * 2 - 1) * .3 : 0;
-      shot(m.press, { strength: st, db: m.pressDb - (1 - clamp(st)) * 9 - (ptrs.size > 1 ? 5 : 0), x, lp: m.pressLp, rate: (1 - m.heavy * .6 * pr) * (.97 + Math.random() * .06) });
+      shot(m.press, { strength: st, db: m.pressDb - (1 - clamp(st)) * 9 - (ptrs.size > 1 ? 5 : 0), x, top: m.top, lp: m.pressLp, rate: (1 - m.heavy * .6 * pr) * (.97 + Math.random() * .06) });
       return;
     }
     const q = ptrs.get(id);

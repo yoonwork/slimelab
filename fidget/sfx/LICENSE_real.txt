@@ -49,3 +49,27 @@ crunch_cookie_01-09  "200088_RossJuterbock_Breaking Crackerbread.wav" by RossJut
 --- Climbing tower (waxclimb3d.html) star pickup and ordinary landing, added 2026-11-11 evening (CC0 1.0, each licence checked on its own page 2026-11-11 just before download; Freesound public HQ previews; one event each, cut and faded, filtered, loudness normalized to the clips they replace, mono, AAC 64k) ---
 star_ting_01-02  "small wine glass.wav" by Tairblenn https://freesound.org/people/Tairblenn/sounds/549899/ (CC0 1.0)
 land_soft_01-02  "Hacky Sack2.aif" by timgormly https://freesound.org/people/timgormly/sounds/162795/ (CC0 1.0)
+
+--- 12/16 fidget board: real recordings replacing synthesized sounds (all CC0 1.0, each Freesound page checked for CC0 and for no synth/AI tags on 2026-12-16; HQ public previews, cut into short clips, filtered, loudness-matched; WAV 32k for short grains, AAC 64k for longer) ---
+zipr_*    zipper teeth   "Zipper Unzip 3 (Slow) .wav" by RutgerMuller https://freesound.org/s/51176/, "Zipper.aif" by Tee_Hee_Tummy_Tums https://freesound.org/s/263039/
+velcro_*  velcro         "Velcro" by WeeJee_vdH https://freesound.org/s/267713/, "Velcro_Rip.aif" by kbnevel https://freesound.org/s/119862/, "Velcro Pull 01" by Rudmer_Rotteveel https://freesound.org/s/536231/, "Velcro" by paulocorona https://freesound.org/s/334991/
+cloth_*   fabric swish   "foley cloth rustle.wav" by martian https://freesound.org/s/19291/, "Clothes Rustling 1" by WasabiWielder https://freesound.org/s/334219/, "Fabric Rustles.wav" by Kawgrim https://freesound.org/s/584866/
+cord_*    corduroy       "Stroking_Corduroy_Chair.WAV" by AmberdeMeillon https://freesound.org/s/443050/
+spin_loop fidget spinner "Fidget spinner1" by supersnd https://freesound.org/s/400685/ (0.6–2.3 s, crossfaded loop)
+bongo_*   hand drum      "Bongo1.wav", "Bongo2.wav", "Bongo4.wav" by menegass https://freesound.org/s/99751/ https://freesound.org/s/99752/ https://freesound.org/s/99754/
+horn_*    bike horn      "Bicycle Horn" by AntumDeluge https://freesound.org/s/188039/, "Honk! (Vintage Bicycle Horn)" by Breviceps https://freesound.org/s/468441/
+twang_*   rubber band    "Rubber band twang" by JoMungus https://freesound.org/s/718596/, "Plucking an Elastic Band" by dsebeste https://freesound.org/s/355041/
+tick_*    wind-up timer  "Egg-Timer_Spring_Wind-up.wav" by LamaMakesMusic https://freesound.org/s/403518/
+squeak_*  crank squeak   "Squeak_two.wav" by majorasflask https://freesound.org/s/137030/
+xylo_01   xylophone note "Xylophone - F#5 (Xylo_Medium_G5_ff_01_far.wav)" (VSCO-2 CE) https://freesound.org/s/374705/
+glock_01  glockenspiel   "Glockenspiel - F#6 (glock_medium_G6.wav)" by sgossn (VSCO-2 CE) https://freesound.org/s/373369/
+piano_01  piano note     "Piano C.wav" by pinkyfinger https://freesound.org/s/68441/
+
+--- 12/18 fidget board: more real recordings (Mixkit Sound Effects Free License — free for commercial use in apps, no attribution required; https://mixkit.co/license/#sfxFree). Downloaded public previews 2026-12-18, cut short, faded, peak-normalized to -3 dBFS, WAV 32k mono ---
+spray_01-02  spray bottle      Mixkit #3215 "Spray water or liquid" (0.10–0.55 s, 1.00–1.45 s)
+spray_03     spray bottle      Mixkit #1890 "Air freshener spray" (0.10–0.68 s)
+tapepeel_01  masking tape peel Mixkit #3102 "Duct tape bandage" (1.34–1.98 s)
+tapein_01    tape measure      Mixkit #839 "Tape measurement retract" (0.44–0.84 s)
+wheel_01     caster wheel      Mixkit #2819 "Toy car plastic wheels" (0.02–0.48 s)
+erase_01     doodle board      Mixkit #3085 "Chalkboard eraser" (0–1.4 s)
+wind_01      pinwheel          Mixkit #1461 "Short wind swoosh" (0.08–0.62 s)

@@ -1,7 +1,7 @@
 // 11/24 사용자: 상점에서 나무·울타리·길·가구를 사서 섬을 꾸며요. 그림은 지피티(art/shop/시트-번호.webp).
 // 저장 slimelab.island.decor.v1 = {own:{물건:개수}, put:[[물건,칸x,칸y,돌림]]}. 값은 연구소 젤리.
 (function () {
-  const KEY = 'slimelab.island.decor.v1', TRIAL = 'slime-starter-trial-v2';
+  const KEY = 'slimelab.island.decor.v1';
   // [id, 이름, 값, 너비(세상 크기), 칸 가로, 칸 세로, 종류: g=바닥 n=밟을 수 있음 b=막힘, 돌린 그림]
   const CATS = [
     ['나무', 13, [['01-1', '동그란 초록나무', 60, 78, 1, 1, 'b'], ['01-2', '하트 나무', 100, 78, 1, 1, 'b'], ['01-3', '벚나무', 160, 80, 1, 1, 'b'], ['01-4', '목련', 180, 76, 1, 1, 'b'], ['01-5', '라일락', 180, 74, 1, 1, 'b'], ['01-6', '자작나무', 120, 72, 1, 1, 'b'], ['01-7', '단풍나무', 160, 78, 1, 1, 'b'], ['01-8', '은행나무', 160, 78, 1, 1, 'b'], ['01-9', '수양버들', 220, 84, 1, 1, 'b'], ['01-10', '소나무', 90, 64, 1, 1, 'b'], ['01-11', '올리브나무', 220, 76, 1, 1, 'b'], ['01-12', '야자수', 140, 74, 1, 1, 'b']]],
@@ -58,29 +58,51 @@
   function asset(id){return id.startsWith('mark-')?'art/crops/sign-'+id.slice(5)+'.webp':id.startsWith('field/')?'art/crops/'+id.slice(6)+'.webp':'art/shop/'+id+'.webp';}
   const imgs = {}, pic = (id) => imgs[id] || (imgs[id] = Object.assign(new Image(), { src: asset(id), onload: () => { try { window.SlimeDecor && window.SlimeDecor.onload && window.SlimeDecor.onload(); } catch (e) {} } }));
   const parse = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
-  const ZONE = window.SLIME_DECOR_ZONE === 'gh' ? 'gh' : 'put'; let st = load(), cells = null, snapshot=localStorage.getItem(KEY); const here = () => st[ZONE];
+  const ZONE = window.SLIME_DECOR_ZONE === 'gh' ? 'gh' : 'put'; let snapshot, readable, st = load(), cells = null; const here = () => st[ZONE];
   function load() { // 이상한 줄만 버려요
-    const v = parse(KEY), own = {}, put = [], gh = [], flowers = {};
+    let v;
+    readable = false;
+    try {
+      snapshot = localStorage.getItem(KEY);
+      v = snapshot === null ? {} : JSON.parse(snapshot);
+      const record = o => o && typeof o === 'object' && !Array.isArray(o);
+      readable = record(v) && (v.own === undefined || record(v.own)) &&
+        (v.flowers === undefined || record(v.flowers)) &&
+        (v.put === undefined || Array.isArray(v.put)) && (v.gh === undefined || Array.isArray(v.gh));
+    } catch (e) {}
+    const own = {}, put = [], gh = [], flowers = {};
     if (v && typeof v === 'object') { for (const k in v.own || {}) if (ITEM.has(k) && Number.isSafeInteger(v.own[k]) && v.own[k] > 0) own[k] = k==='05-8'?v.own[k]:Math.min(999, v.own[k]); for (const k in v.flowers || {}) if (/^[1-7]$/.test(k) && Number.isSafeInteger(v.flowers[k]) && v.flowers[k] > 0) flowers[k] = Math.min(999, v.flowers[k]); const used = {}; for (const [key, out] of [['put', put], ['gh', gh]]) for (const p of Array.isArray(v[key]) ? v[key] : []) if (Array.isArray(p) && ITEM.has(p[0]) && Number.isInteger(p[1]) && Number.isInteger(p[2]) && Math.abs(p[1]) < 99 && Math.abs(p[2]) < 99) { used[p[0]] = (used[p[0]] || 0) + 1; if (used[p[0]] <= (own[p[0]] || 0) && ITEM.get(p[0]).kind !== 'w' && (key === 'put' || ITEM.get(p[0]).gh)) out.push(p[0][0] === 's' ? [p[0], p[1], p[2], p[3] ? 1 : 0, Number.isSafeInteger(p[4]) ? p[4] : today()] : [p[0], p[1], p[2], p[3] ? 1 : 0]); } }
     return { own, put, gh, flowers };
   }
   window.addEventListener('storage',e=>{if(e.key===KEY&&!away)window.SlimeDecor.reload();});
   let away = false; // 다른 섬 구경 중: 내 저장은 그대로 두고 보여 주기만
-  function save() { cells = null; if (away) return true; if(localStorage.getItem(KEY)!==snapshot)return false;try { const raw=JSON.stringify(st);localStorage.setItem(KEY,raw);snapshot=raw;return true; } catch (e) { return false; } }
-  const left = (id) => (st.own[id] || 0) - st.put.filter((p) => p[0] === id).length - st.gh.filter((p) => p[0] === id).length - Math.max(0, Math.min(indoor(id), (st.own[id] || 0) - st.put.filter((p) => p[0] === id).length - st.gh.filter((p) => p[0] === id).length));
-  // 지금 방에 놓아 둔 개수(같은 물건을 방과 섬에 두 번 놓지 않게)
-  function indoor(id) { try { const th = (parse('slimelab.myroom.theme.v1') || {}).room || ({ 98: 'classic', aqua: 'aqua', aero: 'aero' })[localStorage.getItem('slime-skin')] || 'pink'; return [th, 'sub1', 'sub2', 'sub3', 'sub4'].reduce((a, r) => { const it = (parse('slimelab.topdown.' + r + '.v2') || {}).items || {}; return a + Object.keys(it).filter((k) => k.startsWith('home:' + id + ':') && it[k] && !it[k].stored).length; }, 0); } catch (e) { return 0; } }
+  function save() { cells = null; if (away) return true; if (!readable) return false; try { if(localStorage.getItem(KEY)!==snapshot)return false; const raw=JSON.stringify(st);localStorage.setItem(KEY,raw);snapshot=raw;return true; } catch (e) { return false; } }
+  function remaining() {
+    const counts = { ...st.own };
+    const used = id => { if (counts[id] > 0) counts[id]--; };
+    for (const p of st.put) used(p[0]);
+    for (const p of st.gh) used(p[0]);
+    const theme = parse('slimelab.myroom.theme.v1')?.room || ({98:'classic', aqua:'aqua', aero:'aero'})[localStorage.getItem('slime-skin')] || 'pink';
+    for (const room of [theme, 'sub1', 'sub2', 'sub3', 'sub4']) {
+      const items = parse('slimelab.topdown.' + room + '.v2')?.items || {};
+      for (const [key, item] of Object.entries(items)) {
+        const match = /^home:([^:]+):/.exec(key);
+        if (match && item && !item.stored) used(match[1]);
+      }
+    }
+    return counts;
+  }
+  const left = id => remaining()[id] || 0;
   const rect = (p) => { const t = ITEM.get(p[0]), side = p[3] && t.turn; return { c: p[1], r: p[2] - (side ? 0 : t.fd - 1), w: side ? 1 : t.fw, h: side ? 1 : t.fd }; };
   function grid() { if (cells) return cells; cells = { b: new Map(), n: new Map(), g: new Map() }; here().forEach((p, i) => { const R = rect(p), k = ITEM.get(p[0]).kind; for (let a = 0; a < R.w; a++) for (let b = 0; b < R.h; b++) cells[k === 'r' ? 'g' : k].set((R.c + a) + ',' + (R.r + b), i); }); return cells; }
-  function buy(id) { if (away) return false; // 물건을 먼저 적고 젤리를 빼요. 실패하면 둘 다 되돌려요
-    const t = ITEM.get(id), v = parse(TRIAL) || (localStorage.getItem(TRIAL)===null?IslandLife.initialWallet():null); if (!t || (id!=='05-8'&&(st.own[id]||0)>=999) || (isBuilding(id)&&st.own[id]) || !v || !Number.isSafeInteger(v.jelly) || v.jelly < t.price) return false;
-    if(localStorage.getItem(KEY)!==snapshot){st=load();cells=null;snapshot=localStorage.getItem(KEY);return false;}
+  function buy(id) { if (away || !readable) return false; // 물건을 먼저 적고 젤리를 빼요. 실패하면 둘 다 되돌려요
+    const t = ITEM.get(id);
+    if (!t || (id!=='05-8'&&(st.own[id]||0)>=999) || (isBuilding(id)&&st.own[id])) return false;
+    if(localStorage.getItem(KEY)!==snapshot){st=load();cells=null;return false;}
     st.own[id] = (st.own[id] || 0) + 1;
-    const next={...v,jelly:v.jelly-t.price,revision:Math.max(Date.now(),(v.revision||0)+1)};
     const entries=[[KEY,st]];
     if(id==='13-2'){const ledger=IslandLife.state();ledger.cafeBuilt=ledger.day;entries.push(['slimelab.island.life.v1',ledger]);}
-    entries.push([TRIAL,next]);
-    if(IslandLife.commit(entries)){snapshot=localStorage.getItem(KEY);return true;}
+    if(IslandLife.changeJelly(-t.price,{records:entries})){snapshot=localStorage.getItem(KEY);return true;}
     if(!--st.own[id])delete st.own[id];return false;
   }
   function fits(p, free, skip) { // free(c,r,막힘) = 섬에서 놓아도 되는 칸인지
@@ -108,7 +130,7 @@
     g.globalAlpha = 1; g.imageSmoothingEnabled = false;
   }
   window.SlimeDecor = {
-    reload(){st=load();cells=null;snapshot=localStorage.getItem(KEY);}, asset, CATS, BUILD, ITEM, isBuilding, pic, buy, left, rect, fits, at, paint, get put() { return here(); }, get own() { return st.own; },
+    reload(){st=load();cells=null;}, asset, CATS, BUILD, ITEM, isBuilding, pic, buy, left, remaining, rect, fits, at, paint, get put() { return here(); }, get own() { return st.own; },
     blocks: (c, r) => grid().b.has(c + ',' + r),
     ground(g,v,transform){
       for(const kind of ['g','r'])for(const p of here()){

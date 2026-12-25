@@ -13,31 +13,36 @@
   function reloadOK() { try { return Date.now() - (+sessionStorage.getItem(RL_KEY) || 0) > 60000; } catch (e) { return true; } }
   function reloadSoon(force) { if (reloadWait || disposed || (!force && !reloadOK())) return; reloadWait = true; var t0 = performance.now();
     setTimeout(function wait() { if (disposed) { reloadWait = false; return; } var n = performance.now(); if ((touching > 0 && n - lastTouch < 10000) || n - lastUp < 300 || (window.slimeBusy && n - t0 < 10000 && window.slimeBusy())) { setTimeout(wait, 150); return; } try { sessionStorage.setItem(RL_KEY, String(Date.now())); } catch (e) {} window.location.reload(); }, 50); }
-  window.slimeAudioUses = function (c) { return !!c && usedCtx === c; };
+  window.slimeAudioUses = function (c) { return !!c && (usedCtx === c || window.__feelCtx === c); };
   function active() { try { return !disposed && !document.hidden && window.__slimeNativeActive !== false && (!top || (!top.document.hidden && top.__slimeNativeActive !== false)); } catch (e) { return false; } }
   window.slimeAudioActive = active;
   function scope(c, destination) {
     var output = c.createGain(), sources = new Map(), closed = false;
     output.connect(destination);
-    function stop() { sources.forEach(function (end, s) { try { s.stop(); } catch (e) {} end(); }); sources.clear(); }
+    function stop(keep) { sources.forEach(function (end, s) { if (keep === true && (s.loop || s.__on)) return; try { s.stop(); } catch (e) {} end(); }); } /* keep: 문지르는 소리처럼 크기만 조절하며 계속 도는 소리는 남겨요. 앱을 나갈 때 꺼 버리면 장난감이 다시 켜지 않아서 돌아온 뒤 조용했어요(12/20) */
     function close() { if (!closed) { closed = true; stop(); output.disconnect(); } return Promise.resolve(); }
     var proxy = new Proxy(c, { get: function (_, key) {
       if (key === 'destination') return output;
       if (key === 'state') return closed ? 'closed' : c.state;
       if (key === 'close') return close;
       if (key === 'resume') return function () { return !closed && active() ? c.resume() : Promise.resolve(); };
-      if (key === 'suspend') return function () { stop(); return Promise.resolve(); };
+      if (key === 'suspend') return function () { stop(!active()); return Promise.resolve(); };
       if (key === 'decodeAudioData') return function (data, ok, no) { return c.decodeAudioData(data).then(function (b) { if (closed) throw new Error('disposed'); if (ok) ok(b); return b; }).catch(function (e) { if (no) no(e); else throw e; }); };
       if (key === 'createBufferSource' || key === 'createOscillator') return function () {
-        var source = c[key](), start = source.start.bind(source);
-        function end() { sources.delete(source); source.removeEventListener('ended', end); source.disconnect(); try { delete source.start; } catch (e) {} }
-        source.start = function () { if (closed || !active()) { end(); return; } sources.set(source, end); return start.apply(null, arguments); };
+        var source = c[key](), start = source.start.bind(source), halt = source.stop.bind(source); source.stop = function () { source.__on = false; return halt.apply(null, arguments); }; // __on: 끌 때를 정하지 않은 소리(모터처럼 계속 도는 것)
+        function end() { sources.delete(source); source.removeEventListener('ended', end); source.disconnect(); try { delete source.start; delete source.stop; } catch (e) {} }
+        source.start = function () { if (closed || !active()) { end(); return; } sources.set(source, end); if (key === 'createOscillator') source.__on = true; return start.apply(null, arguments); };
         source.addEventListener('ended', end, { once: true });
         return source;
       };
       var value = c[key]; return typeof value === 'function' ? value.bind(c) : value;
     } });
-    scopes.push({ stop: stop, close: close }); return proxy;
+    // 앱을 나갈 때: 뚝 끊지 않고 먼저 소리를 줄인 다음 멈춰요. 엔진이 이미 멈춰 있으면 바로 0(돌아온 순간 남은 소리가 '띵' 튀지 않게, 12/20)
+    var low = false;
+    function zero() { try { var t = c.currentTime; output.gain.cancelScheduledValues(0); output.gain.value = 0; output.gain.setValueAtTime(0, t); } catch (e) {} }
+    function leave() { if (closed || low) return; low = true; try { if (c.state !== 'running') { zero(); stop(true); return; } var t = c.currentTime; output.gain.cancelScheduledValues(t); output.gain.setValueAtTime(output.gain.value, t); output.gain.linearRampToValueAtTime(0, t + .02); setTimeout(function () { if (!low) return; zero(); stop(true); }, 35); } catch (e) { stop(true); } }
+    function back() { if (closed || !low) return; low = false; stop(true); try { var t = c.currentTime; output.gain.cancelScheduledValues(0); output.gain.setValueAtTime(0, t); output.gain.linearRampToValueAtTime(1, t + .12); } catch (e) { output.gain.value = 1; } }
+    scopes.push({ stop: stop, close: close, leave: leave, back: back }); return proxy;
   }
   var P = function () {
     if (disposed) throw new Error('disposed');
@@ -45,10 +50,10 @@
     var c = arguments.length ? new C(arguments[0]) : new C(), resume = c.resume.bind(c);
     c.resume = function () { return active() ? resume().then(function () { if (!active() && c.state === 'running') return c.suspend(); }) : Promise.resolve(); }; all.push(c); c.__realClose = c.close && c.close.bind(c); return c;
   };
-  function suspend() { scopes.forEach(function (s) { s.stop(); }); if (!active()) all.forEach(function (c) { if (c.state === 'running') c.suspend().catch(function () {}); }); }
+  function suspend() { var on = active(); scopes.forEach(function (s) { on ? s.back() : s.leave(); }); if (!on) all.forEach(function (c) { if (c.state === 'running') c.suspend().catch(function () {}); }); }
   window.slimeAudioDispose = function () { disposed = true; scopes.forEach(function (s) { s.close(); }); scopes.length = 0; all.forEach(function (c) { if (c.state !== 'closed') c.close().catch(function () {}); }); };
   document.addEventListener('slimeappstate', suspend);
-  document.addEventListener('visibilitychange', function () { if (!active()) suspend(); });
+  document.addEventListener('visibilitychange', suspend);
   if (top) { var parentState = function () { suspend(); }; top.document.addEventListener('slimeappstate', parentState); top.document.addEventListener('visibilitychange', parentState); var dispose = window.slimeAudioDispose; window.slimeAudioDispose = function () { top.document.removeEventListener('slimeappstate', parentState); top.document.removeEventListener('visibilitychange', parentState); dispose(); }; }
   window.addEventListener('pagehide', function (e) { if (!e.persisted) window.slimeAudioDispose(); });
   window.slimeSetActive = function (on) { window.__slimeNativeActive = !!on; document.dispatchEvent(new Event('slimeappstate')); if (on) wake(); for (var f of document.querySelectorAll('iframe')) { try { f.contentWindow.slimeSetActive && f.contentWindow.slimeSetActive(on); } catch (e) {} } };
@@ -75,7 +80,57 @@
     if (top) { try { top.__slimeAudioWake(ev); } catch (e) {} } }
   window.__slimeAudioWake = wake;
   // 화면 녹화를 켜거나 이어폰을 바꾸면 아이폰이 소리 장치(빠르기)를 바꿔요. 그때 소리 엔진을 한 번 쉬었다 다시 켜서 새 장치에 맞춰요(소리가 이상하게 들리던 것, 사용자 11/12)
-  window.__slimeAudioRoute = function () { all.forEach(function (c) { if (c.state !== 'running') return; try { var p = c.suspend(); if (p && p.then) p.then(function () { return active() ? c.resume() : null; }).catch(function () {}); } catch (e) {} }); if (top) { try { top.__slimeAudioRoute && top.__slimeAudioRoute(); } catch (e) {} } };
+  function routeLocal() {
+    if (!active()) return;
+    all.forEach(function (c) {
+      if (c.state === 'closed') return;
+      try {
+        if (c.state === 'running') c.suspend().then(function () { if (active()) return c.resume(); }).catch(function () {});
+        else c.resume().catch(function () {});
+      } catch (e) {}
+    });
+  }
+  window.__slimeAudioRouteLocal = routeLocal;
+  window.__slimeAudioRoute = function () { routeLocal(); if (top) { try { top.__slimeAudioRoute(); } catch (e) {} } };
+
+  // Keep capture ownership and the recovery timer in the host, which outlives each toy.
+  var micSessions = new Map(), micCount = 0, micTimer;
+  window.__slimeAcquireMic = function (owner) {
+    if (top && top.__slimeAcquireMic) return top.__slimeAcquireMic(owner);
+    clearTimeout(micTimer);
+    micCount++;
+    var held = new Set(), released = false;
+    [window, owner].forEach(function (w) {
+      try {
+        var session = w.navigator.audioSession;
+        if (!session || held.has(session)) return;
+        var entry = micSessions.get(session);
+        if (!entry) {
+          entry = { previous: session.type, count: 0 };
+          session.type = 'play-and-record';
+          micSessions.set(session, entry);
+        }
+        entry.count++; held.add(session);
+      } catch (e) {}
+    });
+    return function () {
+      if (released) return;
+      released = true;
+      held.forEach(function (session) {
+        var entry = micSessions.get(session);
+        if (--entry.count) return;
+        micSessions.delete(session);
+        try { session.type = entry.previous === 'auto' || entry.previous === 'play-and-record' ? 'playback' : entry.previous; } catch (e) {} /* 아이폰은 앱 창과 장난감 창의 세션이 하나라서, 먼저 바꾼 '녹음' 값을 원래 값으로 잘못 기억했어요. 그러면 마이크를 꺼도 녹음 상태로 남아 소리가 안 났어요(12/20) */
+      });
+      if (--micCount) return;
+      micTimer = setTimeout(function () {
+        routeLocal();
+        document.querySelectorAll('iframe').forEach(function (frame) {
+          try { frame.contentWindow.__slimeAudioRouteLocal?.(); } catch (e) {}
+        });
+      }, 250);
+    };
+  };
   document.addEventListener('visibilitychange', function () { if (document.hidden) away = true; else wake(); });
   ['pageshow', 'focus'].forEach(function (t) { window.addEventListener(t, wake); });
   ['pointerdown', 'touchend'].forEach(function (t) { document.addEventListener(t, wake, { capture: true, passive: true }); });

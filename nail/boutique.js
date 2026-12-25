@@ -12,13 +12,24 @@ function sprites(name,count){
 }
 const handArt=sprites('hand',8), roomArt=sprites('room',8);
 const propArt=sprites('prop',30), faceArt=sprites('face',10), stampArt=sprites('stamp',12);
-const printArt=Object.fromEntries(Object.entries(printSources).map(([name,url])=>[name,imageEl(url)]));
+const printArt={},printGems=[];
 const charmFaces=faceArt.slice();
 charmFaces[4]=imageEl(asset('hamster-charm'));
 charmFaces[9]=imageEl('art/tool-14.webp');
 const extraGems=[...charmFaces,...propArt.slice(18,27)];
 gems.push(...extraGems);
-const printGems=[...thumbArt.slice(1,13),...Array.from({length:10},(_,i)=>printArt[i===4?'hamsterCharm':i===9?'rabbitCharm':'face'+i]),...Array.from({length:9},(_,i)=>printArt['prop'+(18+i)])];
+let printReady;
+function preparePrint(){
+    if(!printReady)printReady=(async()=>{
+        await Promise.all([loadArtScript('album-art.js'),loadArtScript('boutique-print.js').then(()=>loadArtScript('pose-print.js'))]);
+        for(const [name,url] of Object.entries(printSources))printArt[name]=imageEl(url);
+        printGems.splice(0,printGems.length,...thumbArt.slice(1,13),
+            ...Array.from({length:10},(_,i)=>printArt[i===4?'hamsterCharm':i===9?'rabbitCharm':'face'+i]),
+            ...Array.from({length:9},(_,i)=>printArt['prop'+(18+i)]));
+        await Promise.all([...Object.values(printArt),...printGems].map(im=>im.decode()));
+    })().catch(error=>{printReady=null;throw error;});
+    return printReady;
+}
 const cleanLook=()=>({toneVersion:2,hand:0,room:0,rings:Array(5).fill(null),bracelet:null});
 let look=cleanLook(), collection=0, pendingJewel=null;
 const collectionFaces=[9,2,8,5,6,7];

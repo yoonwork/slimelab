@@ -658,7 +658,7 @@ function openPlay(fromSeal){
 $('#flipBtn').onclick = () => { if (!squish) return; S.tap(); squish.flip(); S.crinkle(.4, D.feel(work.fill).snd); const r = $('#rot'); if (r && squish.isBack) r.value = squish.isBack() ? 180 : 0; };
 { const r = $('#rot'); let lastV = 0; r.addEventListener('input', () => { if (!squish || !squish.setRot) return; const v = +r.value; squish.setRot(v * Math.PI / 180); if (Math.abs(v - lastV) > 25){ lastV = v; S.crinkle(.12, D.feel(work.fill).snd); } }); }
 $('#toBox').onclick = () => { S.tap(); shelf = 'box'; openPick(); };
-$('#again').onclick = () => { S.tap(); shelf = 'pat'; openPick(); };
+$('#again').onclick = () => { S.tap(); (go => { try { const P = window.parent; if (P !== window && P.slimeAgain) return P.slimeAgain(go); } catch (e) {} go(); })(() => { shelf = 'pat'; openPick(); }); };
 
 /* 시험용 손잡이 */
 window.__paperdiy = { get work(){ return work; }, get step(){ return stepI; }, get cur(){ return cur; }, STEP, C, go, openPlay, startNew, openPick, get T(){ return T; } };

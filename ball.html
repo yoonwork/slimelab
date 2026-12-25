@@ -264,7 +264,7 @@ const Hap = (() => {
     { name: '우유', a: [250, 250, 252], b: [236, 238, 244], swirl: .2 },
     { name: '크렘 브륄레', a: [255, 232, 142], b: [248, 208, 108], swirl: .14, brulee: true }, // 바닐라 커스터드 속 + 캐러멜 유리 껍질
   ];
-  const TOPPINGS = [{ name: '없음', id: 'none' }, ...(window.CRAFT_PACKS || []).map(p => ({ name: p.name.replace(/ 패키지$/, ''), id: 'pack', pack: p }))]; // 칩에는 '도넛'처럼 짧게
+  const TOPPINGS = [{ name: '없음', id: 'none' }, ...(window.CRAFT_PACKS || []).filter(p => p.cover /* 한 장씩 있는 묶음(따끔한 별)은 왁뿌볼 칸이 없어요 */).map(p => ({ name: p.name.replace(/ 패키지$/, ''), id: 'pack', pack: p }))]; // 칩에는 '도넛'처럼 짧게
   const MINE = (() => { if (!new URLSearchParams(location.search).has('mine')) return null; try { const r = JSON.parse(localStorage.getItem('clear-slime-draft') || 'null'); return r && Array.isArray(r.parts) ? r : null; } catch (e) { return null; } })();
   if (MINE) {
     // 앱(index.html buildMaterial)과 같은 색 계산: 물감 13가지(7~12 파스텔)와 '내 색'(#rrggbb), 클리어는 색 그대로, 밀키는 진하기만큼 흰색과 섞어요

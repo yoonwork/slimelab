@@ -179,7 +179,7 @@
         if (!could) { s.events.push({kind:'gone',it}); return true; }
         s.misses=(s.misses||0)+1;
         s.peak=Math.max(s.peak,s.misses);
-        s.hearts=Math.max(0,HEARTS-s.misses);
+        s.hearts=Math.max(0,s.hearts-1);
         s.events.push({kind:'miss',it,hearts:s.hearts});
         if (!s.hearts && s.status==='run') { s.status='lost'; s.lostBy='hearts'; s.events.push({kind:'heartout'}); } // 12/4 사용자 '시간이랑 하트': 세 번 놓치면 끝
         return true;
@@ -202,6 +202,11 @@
         if(hurry!==undefined && !s.items.some(it=>!it.held && it.p<GAP*.95)) { const it=extra(s, hurry); it.extra=true; s.items.push(it); }
         for(const it of [...s.items]) {
             it.age+=dt;
+            if(it.held) continue;
+            if(it.returnTime>0){
+                it.returnTime=Math.max(0,it.returnTime-dt);
+                continue;
+            }
             it.p=Math.min(1,it.p+dt*s.speed*(it.kind==='ice'?1.12:1));
             if(it.kind==='switch' && it.p>.48 && !it.switched && !it.held && it.type!==urgent(s,.5)) {
                 const other=s.stream.slice(s.cursor).find(next=>next.type!==it.type && next.qty===1);

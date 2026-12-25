@@ -63,17 +63,55 @@ stage.addEventListener('pointerup',e=>release(e));stage.addEventListener('pointe
 stage.addEventListener('lostpointercapture',()=>{if(input){game.endPour();input=null;setSelected(null);}});
 function keyboard(k){if(k==='pause'){openMenu();return;}if(game.paused||game.over)return;const before=capture();if(atlas[k]!==undefined)setSelected(k);else if(k==='pan'){if(selected==='batter'&&game.beginPour()){game.pan.r=.78;game.endPour();setSelected(null);}else if(game.pan.phase==='side1')game.flip();else if(game.pan.phase==='side2')game.plate();}else if(k==='plate'&&selected){if(selected==='syrup'&&game.stack.length)game.tops.syrup=.7;else game.topping(selected);setSelected(null);}else if(k==='serve')serve();else if(k==='trash')game.discard(game.pan.phase==='empty'?'plate':'pan');after(before);}
 function serve(){const r=game.serve();if(r){play('paper',.4);announce(`${r.stars}점 별, ${r.earned} 코인. 다음 주문을 준비해요.`);try{const kept=Number(localStorage.getItem(BEST_KEY))||0;if(game.best>kept)localStorage.setItem(BEST_KEY,String(game.best));}catch{}}else announce('주문에 맞게 팬케이크를 먼저 쌓아 주세요.');}
-const menuOpen=()=>$('menu').classList.contains('on');function closeMenu(){const ae=document.activeElement;if(ae&&ae!==document.body&&($('menu').contains(ae)||ae.classList?.contains('hit')))ae.blur();$('menu').classList.remove('on');dirty=true;} /* v4: 닫힐 때 눌렀던 버튼의 포커스를 풀어 테두리 잔상이 안 남게 */
-function openMenu(resumeOnly=false,home=false){$('menu').classList.toggle('home-only',home&&!game.over);$('menu').classList.toggle('end-only',game.over);$('menu').classList.remove('retry-only','next-only');$('retry').classList.toggle('primary',game.over);$('menu').classList.toggle('resume-only',resumeOnly&&!game.over);$('resume').textContent=T('이어서 하기');$('retry').hidden=resumeOnly&&!game.over;if(input&&stage.hasPointerCapture(input.id))stage.releasePointerCapture(input.id);input=null;setSelected(null);game.pause();save();$('menuTitle').textContent=T('팬케이크 굽기');$('resume').hidden=game.over;$('next').hidden=true;$('result').hidden=!game.over;if(game.over){const nb=game.coins>0&&game.coins>=game.best&&game.coins>game.bestBefore;$('result').innerHTML=`<div class="rl">${T('점수')}</div><div class="sc">${game.coins}</div>`+(nb?`<div class="nb">${T('새 기록!')}</div>`:`<div class="bs">${T('최고')} ${game.best}</div>`);} /* 11/18 날짜 대신 이번 판 점수 + 최고 기록 */$('instructions').hidden=true /* 12/09 사용자 규칙: 앱 안에 사용법 글 금지 — 숨겨요(원래: game.over) */;dirty=true;if(!menuOpen()){$('menu').classList.add('on');}}
+function adHost() { try { return parent !== window ? parent : null; } catch (e) { return null; } }
+function adOK() { const P = adHost(); try { return !!P && ((P.SlimePremium && P.SlimePremium.active) || (P.slimeGiftAd && P.slimeAdsAvailable && P.slimeAdsAvailable())); } catch (e) { return false; } }
+async function adGet() { const P = adHost(); if (!P) return 'none'; try { if (P.SlimePremium && P.SlimePremium.active) return 'open'; return P.slimeGiftAd ? await P.slimeGiftAd() : 'none'; } catch (e) { return 'none'; } }
+let adBusy = false;
+
+let resultVersion = 0;
+const extraTime = $('extraTime');
+function canContinueCooking() { return !disposed && game.over && !game.extraTimeUsed && menuOpen(); }
+function showExtraTime() {
+  extraTime.hidden = !canContinueCooking() || !adOK();
+  extraTime.disabled = adBusy;
+  if (!extraTime.hidden) {
+    const premium = adHost().SlimePremium?.active;
+    extraTime.textContent = (premium ? T('이어하기') : T('📺 광고 보고 이어하기')) + ' +30' + T('초');
+  }
+}
+window.addEventListener('focus', showExtraTime);
+async function continueCooking() {
+  showExtraTime();
+  if (adBusy || extraTime.hidden) return;
+  const version = resultVersion;
+  adBusy = true;
+  extraTime.disabled = true;
+  const result = await adGet();
+  adBusy = false;
+  if (result === 'open' && version === resultVersion && canContinueCooking()) {
+    game.extraTimeUsed = true;
+    game.time = 30;
+    game.over = false;
+    game.paused = false;
+    ended = false;
+    last = 0;
+    closeMenu();
+    save();
+  }
+  showExtraTime();
+}
+extraTime.onclick = continueCooking;
+const menuOpen=()=>$('menu').classList.contains('on');function closeMenu(){resultVersion++;const ae=document.activeElement;if(ae&&ae!==document.body&&($('menu').contains(ae)||ae.classList?.contains('hit')))ae.blur();$('menu').classList.remove('on');dirty=true;} /* v4: 닫힐 때 눌렀던 버튼의 포커스를 풀어 테두리 잔상이 안 남게 */
+function openMenu(resumeOnly=false,home=false){$('menu').classList.toggle('home-only',home&&!game.over);$('menu').classList.toggle('end-only',game.over);$('menu').classList.remove('retry-only','next-only');$('retry').classList.toggle('primary',game.over);$('menu').classList.toggle('resume-only',resumeOnly&&!game.over);$('resume').textContent=T('이어서 하기');$('retry').hidden=resumeOnly&&!game.over;if(input&&stage.hasPointerCapture(input.id))stage.releasePointerCapture(input.id);input=null;setSelected(null);game.pause();save();$('menuTitle').textContent=T('팬케이크 굽기');$('resume').hidden=game.over;$('next').hidden=true;$('result').hidden=!game.over;if(game.over){const nb=game.coins>0&&game.coins>=game.best&&game.coins>game.bestBefore;$('result').innerHTML=`<div class="rl">${T('점수')}</div><div class="sc">${game.coins}</div>`+(nb?`<div class="nb">${T('새 기록!')}</div>`:`<div class="bs">${T('최고')} ${game.best}</div>`);} /* 11/18 날짜 대신 이번 판 점수 + 최고 기록 */$('instructions').hidden=true /* 12/09 사용자 규칙: 앱 안에 사용법 글 금지 — 숨겨요(원래: game.over) */;dirty=true;if(!menuOpen()){$('menu').classList.add('on');}showExtraTime();}
 $('resume').onclick=()=>{game.paused=false;last=0;closeMenu();save();};
 $('retry').onclick=async()=>{if(!game.over&&!$('menu').classList.contains('end-only')){closeMenu();if(!await koConfirm(T('진행 중인 하루를 다시 시작할까요?'),T('다시 하기'),T('취소'))){openMenu();return;}}if(game.over){try{parent!==window&&parent.slimeAdBreak&&parent.slimeAdBreak('retry')}catch(e){}}game.retry();flight=null;ended=false;firstCue=true;closeMenu();save();};
 $('next').onclick=()=>{game.next();flight=null;ended=false;firstCue=true;closeMenu();save();};
 PixelIcons.apply($('back'),'home');SlimeSound.button($('snd'));sound=SlimeSound.on();SlimeSound.onChange(v=>sound=v);
 // v3: 홈 → '이어서 하기 / 나가기' 작은 창(사용자 11/18). 하루가 끝난 화면에서는 바로 나가요
-function exitGame(){game.pause();save();try{if(parent!==window&&parent.closeBall){parent.closeBall('home');return;}}catch{}if(history.length>1)history.back();else openMenu(true);}
+function exitGame(){resultVersion++;game.pause();save();try{if(parent!==window&&parent.closeBall){parent.closeBall('home');return;}}catch{}if(history.length>1)history.back();else openMenu(true);}
 $('back').onclick=()=>{if(game.over){exitGame();return;}openMenu(false,true);};$('exit').onclick=exitGame;
 
-window.addEventListener('pagehide',()=>{game.pause();save();});
+window.addEventListener('pagehide',()=>{resultVersion++;game.pause();save();});
 window.slimeDispose=()=>{game.pause();save();disposed=true;cancelAnimationFrame(raf);try{ac?.close();}catch{}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!game.over)openMenu(true);});
 window.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!menuOpen())openMenu();else if(!game.over){game.paused=false;last=0;closeMenu();save();}});

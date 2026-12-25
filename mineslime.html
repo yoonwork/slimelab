@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fbf3f6">
+<title>말랑볼</title>
+<link rel="stylesheet" href="keycap-btn.css"><link rel="stylesheet" href="skin-inner.css">
+<style>
+/* 12/19 사용자 '인터페이스 원래 우리 스타일로': 만들기·2D 놀기와 같은 도트 키캡(keycap-btn.css) + 갈무리 글씨 + 도트 아이콘 */
+@font-face{font-family:'Galmuri11';font-weight:700;font-display:swap;src:url('fonts/Galmuri11-Bold.woff2') format('woff2')}
+*{box-sizing:border-box}
+html,body,main{width:100%;height:100%;margin:0;overflow:hidden}
+body{background:#fbf3f6;color:#7a1f55;font-family:'Galmuri11',system-ui,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+main{position:relative;background:radial-gradient(ellipse at 30% 16%,#fffdfd 0%,#fbf4f6 52%,#f1e3e9 100%)}
+#stage{position:absolute;inset:0;width:100%;height:100%;touch-action:none;outline:none}
+button{appearance:none;cursor:pointer;touch-action:manipulation;margin:0;font:700 16px/1 'Galmuri11',system-ui,sans-serif}
+button:focus-visible{outline:2px solid #e6409a!important;outline-offset:2px}
+[hidden]{display:none!important}
+#top,#bottom{position:absolute;left:0;right:0;z-index:2;display:flex;pointer-events:none;transition:opacity .25s,translate .34s cubic-bezier(.3,.9,.3,1)}
+#top{top:calc(env(safe-area-inset-top) + 10px);padding:0 clamp(10px,3.600vw,40px);gap:clamp(3px,1.200vw,8px);align-items:flex-start}
+#bottom{bottom:calc(env(safe-area-inset-bottom) + 12px);flex-direction:column;align-items:center;gap:9px}
+#top button,#bottom button{pointer-events:auto}
+.touching #top{translate:0 -150px;opacity:0}.touching #bottom{translate:0 210px;opacity:0}.touching :is(#top,#bottom) button{pointer-events:none}
+#top button:not(#home),#bottom{transition:opacity .25s,translate .34s cubic-bezier(.3,.9,.3,1)}.dipping #top button:not(#home),.dipping #bottom,.dipping #bottom button{opacity:0;pointer-events:none}
+.kcap{display:grid;place-items:center;flex:none;height:49px;white-space:nowrap}#home,#soft,#reset{width:clamp(42px,12.600vw,56px);padding:2px 0 0!important}
+.kcap svg{display:block;width:22px;height:22px;shape-rendering:crispEdges}
+#save,#wax,#gum,#air{padding:2px 9px 0!important}#wax,#gum,#air{display:flex;align-items:center;justify-content:center;gap:6px}#wax svg,#gum svg,#air svg{width:18px;height:18px}
+#soft{margin-left:auto}#coats{display:flex;flex-direction:column;gap:6px}#make{width:clamp(42px,12.600vw,56px);padding:2px 0 0!important}
+#wax,#gum,#air{border-image-source:url(img/mk/kc-lav.png)!important;color:#4a2a7a!important;background-color:#d9c4ff!important}:is(#wax,#gum,#air):active{border-image-source:url(img/mk/kc-lav-dn.png)!important}
+#save,.kcap[aria-pressed=true]{color:#fff!important;text-shadow:0 1px 0 #b0306f!important;border-image-source:url(img/mk/kc-pink.png)!important;border-image-slice:40 60 95 60 fill!important;background-color:#ff9fd0!important}
+#save:active,.kcap[aria-pressed=true]:active{border-image-source:url(img/mk/kc-pink-dn.png)!important;border-image-slice:40 60 45 60 fill!important}
+.kcap[aria-pressed=true] svg{filter:drop-shadow(0 1px 0 #b0306f)}
+:is(#wax,#gum,#air)[aria-pressed=true]{border-image-source:url(img/mk/kc-pink.png)!important;border-image-slice:40 60 95 60 fill!important;background-color:#ff9fd0!important;color:#fff!important}:is(#wax,#gum,#air)[aria-pressed=true]:active{border-image-source:url(img/mk/kc-pink-dn.png)!important}
+#shapes{display:flex;justify-content:center;gap:clamp(2px,.9vw,7px);width:100%;max-width:calc(100vw - 20px)}
+#shapes .kcap{flex:0 1 clamp(40px,12.400vw,58px);min-width:0;width:auto;padding:2px 0 0!important}#flat{font-size:15px}.slang #shapes #check{display:none}#shapes i{display:block;width:30px;height:30px;background:url(img/slang-shapes.png) 0 0/700% 100% no-repeat}
+#fills{display:flex;gap:6px;box-sizing:border-box;min-height:calc(clamp(28px,8.300vw,40px) + 20px);max-width:calc(100vw - 20px);overflow-x:auto;scrollbar-width:none;padding:7px 8px;background:#fff8fcf0;border:3px solid #a3245f;border-radius:14px;box-shadow:0 4px 0 #f3a9cf}#fills::-webkit-scrollbar{display:none}
+#cores{display:flex;gap:5px;width:100%;max-width:min(420px,calc(100vw - 20px))}#cores[hidden]{display:none}#cores .kcap{flex:1 1 0;min-width:0;height:66px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0 0 3px!important;font-size:13px}#cores i{width:26px;height:26px;background:none center/100% 100% no-repeat;image-rendering:pixelated}
+#feels{display:none!important}/* 12/21 사용자 '이런 없애줘': 질감 구슬 줄 숨김(슬라임은 원래 질감 그대로) */#fills button{flex:none}#fills .top{width:clamp(38px,11vw,50px);height:clamp(38px,11vw,50px);background-size:3300% 100%}
+#steps{order:3;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;max-width:min(420px,calc(100vw - 20px))}#steps .kcap{width:clamp(64px,20vw,88px);padding:2px 0 0!important}#next{color:#fff!important;border-image-source:url(img/mk/kc-pink.png)!important;border-image-slice:40 60 95 60 fill!important;background-color:#ff9fd0!important}#next:disabled{opacity:.45}
+#scoops{display:flex;gap:4px}#scoops i{width:clamp(22px,6.800vw,30px);height:clamp(22px,6.800vw,30px);border:2px solid #a3245f;border-radius:6px;background:#fff8fc 0 0/3200% 100% no-repeat;image-rendering:pixelated}
+.making :is(#coats,#make,#soft,#shapes){display:none!important}#dice{display:none}.making #dice{display:inline-flex;align-items:center;justify-content:center;margin-left:auto;width:auto;min-width:74px;padding:0 12px 4px!important}.making #reset{margin-left:0}.rolling :is(#steps,#cores,#fills,#dice,#reset){pointer-events:none}.rolling #dice{opacity:.6}
+#feels{display:flex;gap:clamp(3px,1.200vw,10px);padding:7px 8px;background:#fff8fcf0;border:3px solid #a3245f;border-radius:14px;box-shadow:0 4px 0 #f3a9cf}
+:is(#feels,#fills) button{position:relative;width:clamp(28px,8.300vw,40px);height:clamp(28px,8.300vw,40px);padding:0;border:0;border-radius:6px;background:none center/100% 100% no-repeat;image-rendering:pixelated!important}
+:is(#feels,#fills) button:active{transform:translateY(2px)}
+:is(#feels,#fills) button[aria-pressed=true]{background-color:#ffb8da;box-shadow:0 0 0 2px #a3245f}
+html.skin98 .kcap[aria-pressed=true],html.skin98 #save{background:#000080!important;color:#fff!important;border-image:none!important}
+html.skinaqua .kcap[aria-pressed=true],html.skinaqua #save{background:linear-gradient(180deg,#9fdcff 0%,#4fb3ef 48%,#1f8fdc 52%,#5cc4ff 100%)!important;color:#fff!important;border-image:none!important}
+html:is(.skin98,.skinaqua) :is(#wax,#gum,#air){border-image:none!important}html.skin98 :is(#feels,#fills){border:0;border-radius:0;background:#c0c0c0;box-shadow:inset -2px -2px #000,inset 2px 2px #fff}html.skinaqua :is(#feels,#fills){border:1.500px solid #2878be8c;background:#f2fbffe6;box-shadow:0 3px 8px #1e6eb440}
+/* 12/20 사용자 '가로모드는 어때': 폰을 눕히면 단추가 양옆으로 비켜요 */
+@media (orientation:landscape) and (max-height:600px){#top{padding:0 max(12px,env(safe-area-inset-left))}#top .kcap{height:46px}#soft{margin-right:0}
+#bottom{left:auto;right:max(12px,env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 64px);bottom:10px;flex-direction:row;align-items:flex-start;gap:8px}
+#fills,#feels{display:grid;grid-template-columns:repeat(2,40px);gap:5px;max-height:100%;overflow:hidden auto;padding:7px}:is(#feels,#fills) button,#fills .top{width:40px;height:40px}
+#shapes{flex-direction:column;width:50px;gap:3px;height:100%;justify-content:flex-start}#shapes .kcap{flex:0 1 46px;width:50px;height:auto;min-height:0}#shapes svg{width:18px;height:18px}
+#cores{flex-direction:column;width:72px;gap:4px}#cores .kcap{flex:0 1 58px;min-height:0;width:72px}#steps{order:3;flex-direction:column;justify-content:flex-start;width:64px;gap:10px}#steps .kcap{width:64px}#back{order:3}#scoops{display:grid;grid-template-columns:repeat(2,28px);gap:5px;order:2}#scoops i{width:28px;height:28px}}
+</style>
+</head>
+<body><main>
+<canvas id="stage" aria-label="내가 만든 슬라임"></canvas>
+<div id="top"><button class="kcap" id="home" aria-label="홈으로"><svg data-px="home"></svg></button><button class="kcap" id="save" aria-label="보관함에 담기" hidden><span>저장</span></button><div id="coats"><button class="kcap" id="wax" aria-label="왁뿌볼" aria-pressed="false"><svg data-px="wax"></svg><span>왁뿌볼</span></button><button class="kcap" id="gum" aria-label="고무공" aria-pressed="false"><svg data-px="gum"></svg><span>고무공</span></button><button class="kcap" id="air" aria-label="공기 빼기" aria-pressed="false" hidden><svg data-px="air"></svg><span>공기 빼기</span></button></div><button class="kcap" id="make" aria-label="크런치볼 만들기" hidden><svg data-px="make"></svg></button><button class="kcap" id="dice" aria-label="랜덤"><span>랜덤</span></button><button class="kcap" id="soft" aria-label="스르륵 돌아오기" aria-pressed="false"><svg data-px="soft"></svg></button><button class="kcap" id="reset" aria-label="처음 모양으로"><svg data-px="reset"></svg></button></div>
+<div id="bottom">
+<div id="feels" role="group" aria-label="질감" hidden><button data-feel="ours" aria-label="우리 슬라임" aria-pressed="false"></button><button data-feel="clear" aria-label="투명" aria-pressed="false"></button><button data-feel="milk" aria-label="밀크" aria-pressed="false"></button><button data-feel="butter" aria-label="버터" aria-pressed="false"></button><button data-feel="cloud" aria-label="구름" aria-pressed="false"></button><button data-feel="glitter" aria-label="글리터" aria-pressed="false"></button><button data-feel="metal" aria-label="메탈" aria-pressed="false"></button><button data-feel="holo" aria-label="홀로그램" aria-pressed="false"></button><button data-feel="glow" aria-label="야광" aria-pressed="false"></button></div>
+<div id="steps" hidden><button class="kcap" id="back" aria-label="뒤로"><svg data-px="prev"></svg></button><div id="scoops" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><button class="kcap" id="next" aria-label="다음"><svg data-px="next"></svg><svg data-px="done"></svg></button></div>
+<div id="cores" role="group" aria-label="속" hidden></div>
+<div id="fills" role="group" aria-label="속 알갱이" hidden></div>
+<div id="shapes" role="group" aria-label="모양"><button class="kcap" id="flat" aria-label="2D" hidden>2D</button><button class="kcap" data-shape="ball" aria-label="공" aria-pressed="true"><svg data-px="ball"></svg></button><button class="kcap" data-shape="heart" aria-label="하트" aria-pressed="false"><svg data-px="heart"></svg></button><button class="kcap" data-shape="star" aria-label="별" aria-pressed="false"><svg data-px="star"></svg></button><button class="kcap" data-shape="cloud" aria-label="구름" aria-pressed="false"><svg data-px="cloud"></svg></button><button class="kcap" data-shape="donut" aria-label="도넛" aria-pressed="false"><svg data-px="donut"></svg></button><button class="kcap" data-shape="pad" aria-label="넓적" aria-pressed="false"><svg data-px="pad"></svg></button><button class="kcap" data-shape="sheet" aria-label="화면 가득" aria-pressed="false"><svg data-px="sheet"></svg></button><button class="kcap" id="check" aria-label="체크 배경" aria-pressed="false"><svg data-px="check"></svg></button></div>
+</div>
+</main>
+<script>/* 도트 아이콘과 질감 구슬: 글꼴·이미지 없이 점으로 그려요 */
+{const G={'prev':['00000000000','00001100000','00011100000','00111100000','01111111110','11111111110','01111111110','00111100000','00011100000','00001100000','00000000000'],'next':['00000000000','00000110000','00000111000','00000111100','01111111110','01111111111','01111111110','00000111100','00000111000','00000110000','00000000000'],'done':['00000000000','00000000011','00000000111','00000001110','11000011100','11100111000','01111110000','00111100000','00011000000','00000000000','00000000000'],'air':['00000000000','00111100000','01000010000','00000010000','11111100000','00000000000','11111111100','00000000010','00000000010','00000001100','00000000000'],'gum':['00001110000','00011011000','00001110000','00111111100','01100000110','11001100011','11011000011','11000000011','11000000011','01100000110','00111111100'],'make':['00000000000','00001110000','00001110000','00001110000','01111111110','01111111110','01111111110','00001110000','00001110000','00001110000','00000000000'],'home':['00000100000','00001110000','00011111000','00111111100','01111111110','11111111111','00111111100','00110001100','00110001100','00110001100','00110001100'],'ball':['00011111000','00111111100','01100111110','01001111110','11111111111','11111111111','11111111111','01111111110','01111111110','00111111100','00011111000'],'heart':['01110001110','11111011111','11011111111','10111111111','11111111111','11111111111','01111111110','00111111100','00011111000','00001110000','00000100000'],'star':['00000100000','00001110000','00001110000','11111111111','11111111111','01111111110','00111111100','00111111100','01111111110','01110001110','11000000011'],'cloud':['00000000000','00000111000','00011111100','00111111110','01111111110','11111111111','11111111111','11111111111','01111111110','00000000000','00000000000'],'donut':['00011111000','01111111110','01111111110','11110001111','11100000111','11100000111','11100000111','11110001111','01111111110','01111111110','00011111000'],'pad':['00000000000','00000000000','00000000000','00111111100','01111111110','11111111111','11111111111','01111111110','00111111100','00000000000','00000000000'],'sheet':['11110001111','11110001111','11000000011','11000000011','00000000000','00000000000','00000000000','11000000011','11000000011','11110001111','11110001111'],'check':['11111111111','11110001111','11110001111','11110001111','10001110001','10001110001','10001110001','11110001111','11110001111','11110001111','11111111111'],'wax':['00011111000','01100100110','01000100010','10000110001','10000011001','10001110001','10011000001','10001100001','01000100010','01100110110','00011111000'],'reset':['00011110011','00111111011','01100001111','11000011111','11000000000','11000000000','11000000011','11000000011','01100000110','00111111100','00011111000'],'soft':['00000100000','00001110000','00011111000','00111111100','00000100000','00000000000','00000100000','00011111000','00110001100','01100000110','11100000111']};
+document.querySelectorAll('[data-px]').forEach(e=>{let d='';G[e.dataset.px].forEach((r,y)=>[...r].forEach((v,x)=>{if(v==='1')d+=`M${x} ${y}h1v1h-1z`}));e.setAttribute('viewBox','0 0 11 11');e.setAttribute('aria-hidden','true');e.innerHTML=`<path d="${d}" fill="currentColor"/>`});
+const N=15,R=7.4,line='#8c1c52',C={ours:['#ffb3da','#ff7fbf','#5fc3ee'],clear:['#d8f3ff','#a9e0fa','#7cc6ec'],milk:['#ffc4dc','#ff9fc6','#ee7bab'],butter:['#fff0a8','#ffd95e','#eab53a'],cloud:['#ffffff','#e3ecff','#b9cdf7'],glitter:['#fbf3ff','#ead9ff','#cdb2f2'],metal:['#f5f3fa','#b7b4c6','#807c94'],holo:['#ffd0ea','#c9f5e3','#b9c8ff'],glow:['#eaff9a','#8df56a','#37b85a']};
+if (!document.getElementById('feels').hidden) document.querySelectorAll('[data-feel]').forEach(b=>{const f=b.dataset.feel,c=C[f],cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d');
+for(let y=0;y<N;y++)for(let x=0;x<N;x++){const u=x-7,v=y-7,r=Math.hypot(u,v);if(r>R)continue;const k=u+v;let p=r>R-1.1?line:k<-4?c[0]:k<4?c[1]:c[2];
+if(p!==line){if(f==='metal')p=[c[0],c[2],c[1],c[0],c[2],c[1]][Math.floor((y+x*.5)/3.2)%6];if(f==='holo')p=['#ffc0e4','#fff0a6','#b8ffd6','#aeddff','#dcc0ff'][Math.floor((x+y)/4.5)%5];if(f==='cloud'&&(Math.hypot(u+2.5,v-2)<2.6||Math.hypot(u-1.5,v-1)<3||Math.hypot(u-4,v-2.5)<2))p='#fff';else if(f==='cloud')p=c[2];
+if(f==='glitter'){const q={'4,8':'#ff5fa8','8,4':'#ffc933','10,8':'#49c6f5','7,11':'#8f6bff','5,5':'#fff','9,10':'#ff9fd0','6,8':'#ffc933','11,6':'#ff5fa8'}[x+','+y];if(q)p=q}
+if(f==='ours'){const q=Math.sin(u*.55+Math.sin(v*.6)*1.7+v*.35);p=q>.62?'#fff':q>-.05?'#ff8fc8':q>-.55?'#b9a6f2':'#62c8f0'}if(f==='glow'&&r>5)p='#1d8a55'}
+if(x>=4&&x<=5&&y===3||x===3&&y>=4&&y<=5||x===4&&y===4)p='#fff';g.fillStyle=p;g.fillRect(x,y,1,1)}
+b.style.backgroundImage=`url(${cv.toDataURL()})`})}</script>
+<script src="./audio-unmute.js"></script>
+<script src="feel-audio.js?v=1225g"></script>
+<script src="feel-materials.js"></script>
+<script src="feel.js"></script>
+<script src="crunchball-crunch.js?v=mine1219"></script>
+<script>{let h=null;try{h=parent!==window?parent:null}catch(e){}const flat=document.getElementById('flat');flat.hidden=!/[?&]back=play/.test(location.search)||!(h&&h.closeBall);
+flat.onclick=()=>{if(h.slimeLeave3D)h.slimeLeave3D('play');else{h.__noAdBreak=1;h.closeBall()}};
+if(/[?&]toy=crunch/.test(location.search))document.title='크런치볼';
+try{for(const c of ['skin98','skinaqua','skinaero'])if(h&&h.document.documentElement.classList.contains(c))document.documentElement.classList.add(c)}catch(e){} // 고른 스킨도 그대로
+const lang=(h&&h.I18N&&h.I18N.lang)||'ko',say=(id,t,d)=>{document.getElementById(id).querySelector('span').textContent=t[lang]||t[lang.slice(0,2)]||d};
+say('wax',{ko:'왁뿌볼',ja:'ワックス',zh:'蜡球','zh-TW':'蠟球',es:'Cera',fr:'Cire',de:'Wachs',pt:'Cera',id:'Lilin',vi:'Sáp'},'Wax');say('gum',{ko:'고무공',ja:'ゴムボール',zh:'橡胶球','zh-TW':'橡膠球',es:'Goma',fr:'Balle',de:'Gummi',pt:'Borracha',id:'Karet',vi:'Cao su'},'Rubber');say('air',{ko:'공기 빼기',ja:'くうきぬき',zh:'抽气','zh-TW':'抽氣',es:'Sin aire',fr:'Sans air',de:'Luft raus',pt:'Sem ar',id:'Vakum',vi:'Hút khí'},'No air');say('dice',{ko:'랜덤',ja:'ランダム',zh:'随机','zh-TW':'隨機',es:'Azar',fr:'Hasard',de:'Zufall',pt:'Aleatório',id:'Acak',vi:'Ngẫu nhiên'},'Random');say('save',{ko:'저장',ja:'ほぞん',zh:'保存','zh-TW':'儲存',es:'Guardar',fr:'Garder',de:'Sichern',pt:'Salvar',id:'Simpan',vi:'Lưu'},'Save');
+const save=document.getElementById('save');save.hidden=flat.hidden||!h.slimeSaveNow;save.onclick=()=>h.slimeSaveNow(window.slimeFeel&&window.slimeFeel()); // 원래 2D 놀기 화면으로(화면만 바꾸는 거라 광고 X)
+document.getElementById('home').onclick=()=>h&&h.closeBall?h.closeBall('home'):history.back()}</script>
+<script type="module" src="mineslime.js?v=1225g"></script>
+<script>/* 12/24 만들기 챌린지: 남의 슬라임 만져 보고 하트 주기 / 내 슬라임 내기 (make-challenge.js 의 hand) */
+if(/[?&]chal=1/.test(location.search)){let H=null;try{H=parent!==window&&parent.SlimeMake?parent.SlimeMake.hand:null}catch(e){}
+if(H&&H.mode){const $=id=>document.getElementById(id),mk=(t,c)=>{const e=document.createElement(t);if(c)e.className=c;return e},root=document.documentElement;root.classList.add('chal','chal-'+H.mode);
+$('home').onclick=()=>H.back();$('home').setAttribute('aria-label',H.T('닫기'));
+const row=mk('div','chrow'),key=mk('button','kcap chkey'),st=$('stage');key.type='button';
+const svg=(n,on)=>{const i=mk('span','chh');i.innerHTML=H.heart(n,on);return i};
+if(H.mode==='enter'){const b=mk('span');b.textContent=H.T('내기');key.append(b);if(H.needAd()){const a=mk('i','chad');a.textContent='AD';key.append(a)}
+key.disabled=true;const rd=setInterval(()=>{if(window.slimeFeel&&window.slimeSnapshot){clearInterval(rd);key.disabled=false}},120); /* 슬라임이 다 뜬 뒤에만 */
+key.onclick=async()=>{if(key.disabled)return;key.disabled=true;let ok=false;try{const on=document.querySelector('#shapes [aria-pressed=true]');ok=await H.enter((window.slimeFeel?window.slimeFeel():{}).mine,on?on.dataset.shape:'ball')}finally{if(!ok)key.disabled=false}};$('bottom').prepend(key)}
+else{const top=mk('div','chtop'),hs=mk('div','chhs');const w=H.who();if(w)top.append(w);if(H.mode==='vote')top.append(hs);$('top').insertBefore(top,$('coats'));
+const nav=(d,id)=>{const b=mk('button','kcap');b.type='button';b.innerHTML=$(id).querySelector('svg').outerHTML;b.setAttribute('aria-label',H.T(d<0?'이전':'다음'));b.onclick=()=>H.move(d);return b},n=mk('b');n.textContent=(H.i+1)+' / '+H.total;row.append(nav(-1,'back'),n,nav(1,'next'));$('bottom').append(row);
+if(H.mode==='vote'){key.setAttribute('aria-label',H.T('하트'));$('bottom').append(key);
+const paint=pop=>{hs.replaceChildren(...Array.from({length:H.hearts},(_,i)=>svg(24,i<H.left())));const can=H.touched();key.classList.toggle('lock',!can);key.classList.toggle('on',H.on());key.setAttribute('aria-pressed',H.on());key.setAttribute('aria-disabled',!can);key.replaceChildren(svg(40,can&&(H.on()||H.left()>0)));if(pop){key.classList.remove('pop');void key.offsetWidth;key.classList.add('pop')}};
+let t0=0,sum=0,tm=0;const got=()=>{if(!H.touched()){H.touch();paint(true)}}; /* 진짜로 1.2초쯤 만져야 하트를 줄 수 있어요 */
+st.addEventListener('pointerdown',()=>{if(H.touched()||t0)return;t0=performance.now();tm=setTimeout(got,1200-sum)});for(const e of ['pointerup','pointercancel'])st.addEventListener(e,()=>{if(!t0)return;clearTimeout(tm);sum=Math.min(1150,sum+performance.now()-t0);t0=0});
+key.onclick=()=>{if(!H.touched())return;if(H.toggle())paint(true);else{hs.classList.remove('no');void hs.offsetWidth;hs.classList.add('no')}};paint()}}
+const c=mk('style');c.textContent=`.chal :is(#save,#dice,#flat,#make,#coats,#feels,#steps){display:none!important}.chal:not(.chal-enter) #shapes{display:none!important}.chal #top{justify-content:space-between}
+.chtop{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:7px;padding-top:4px}.chtop .mk-who{display:flex;gap:5px;max-width:100%;font-size:15px;line-height:1.2}.chtop .mk-who i{font-style:normal;font-family:system-ui,sans-serif}.chtop .mk-who b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chhs{display:flex;gap:7px;line-height:0}.chhs.no{animation:chno .3s steps(6)}@keyframes chno{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}.chh{display:block;line-height:0}
+.chrow{display:flex;align-items:center;gap:18px}.chrow .kcap{width:62px;height:58px;display:grid;place-items:center}.chrow .kcap svg{width:22px;height:22px}.chrow b{min-width:74px;text-align:center;font-size:17px}
+#bottom .chkey{position:relative;min-width:190px;height:70px;display:grid;place-items:center;font-size:21px;color:#fff!important;text-shadow:0 2px 0 #b0306f!important;background:#ff9fd0 content-box!important;border-image-source:url(img/mk/kc-pink.png)!important;border-image-slice:40 60 95 60 fill!important}#bottom .chkey:active{border-image-source:url(img/mk/kc-pink-dn.png)!important;border-image-slice:40 60 45 60 fill!important}#bottom .chkey:disabled{opacity:.6}
+#bottom .chkey.lock{background:#f7eef2 content-box!important;border-image-source:url(img/mk/kc-white.png)!important;border-image-slice:40 60 85 60 fill!important}#bottom .chkey svg{width:46px!important;height:auto!important}.chkey.pop .chh{animation:chpop .32s steps(5)}@keyframes chpop{0%{transform:scale(.5)}60%{transform:scale(1.35)}}
+.chad{position:absolute;inset-inline-end:14px;top:4px;font:800 10px/13px system-ui,sans-serif;font-style:normal;color:#c2267a;background:#fff;padding:0 4px;text-shadow:none}
+.skin98 #bottom .chkey{border-image-source:url(img/mk/kc-pink-98.png)!important}.skinaqua #bottom .chkey,.skinaero #bottom .chkey{border-image-source:url(img/mk/kc-pink-aqua.png)!important}.skin98 #bottom .chkey.lock{border-image-source:url(img/mk/kc-white-98.png)!important}.skinaqua #bottom .chkey.lock,.skinaero #bottom .chkey.lock{border-image-source:url(img/mk/kc-white-aqua.png)!important}`;document.head.append(c)}}
+/* 만들기 7일 동안은 내 슬라임을 만지다가 바로 낼 수 있어요 */
+else if(/[?&]mine=1/.test(location.search)&&!/[?&](toy|fill|wax)=/.test(location.search)){let H=null;try{H=parent!==window&&parent.SlimeMake?parent.SlimeMake.hand:null}catch(e){}
+if(H&&H.canEnter()){const b=document.createElement('button');b.type='button';b.className='kcap chgo';const s=document.createElement('span');s.textContent=H.T('슬라임 챌린지');b.append(s);b.onclick=()=>{if(!window.slimeWork)return;const on=document.querySelector('#shapes [aria-pressed=true]');H.from(window.slimeWork(),on?on.dataset.shape:'ball')};document.getElementById('bottom').prepend(b);
+const c=document.createElement('style');c.textContent=`#bottom .chgo{min-width:170px;height:56px;padding:0 10px;display:grid;place-items:center;font-size:16px;color:#fff!important;text-shadow:0 2px 0 #b0306f!important;background:#ff9fd0 content-box!important;border-image-source:url(img/mk/kc-pink.png)!important;border-image-slice:40 60 95 60 fill!important}.skin98 #bottom .chgo{border-image-source:url(img/mk/kc-pink-98.png)!important}.skinaqua #bottom .chgo,.skinaero #bottom .chgo{border-image-source:url(img/mk/kc-pink-aqua.png)!important}`;document.head.append(c)}}</script>
+</body></html>

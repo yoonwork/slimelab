@@ -42,8 +42,10 @@
 (()=>{const T=window.PixelText,I=window.PixelIcons;if(!T)return;
  const px=(el,t)=>{if(el&&T.can(t))el.innerHTML=T.svg(t)};
  document.querySelectorAll('[data-px]').forEach(el=>px(el,el.dataset.px));
- {const h=document.getElementById('hint'),L=(()=>{try{const I=window.I18N||(parent!==window&&parent.I18N);if(I&&I.lang)return I.lang}catch(e){}return /^ko/i.test(navigator.language)?'ko':''})();if(h&&L&&L!=='en'){ /* 영어 'PRESS AND RUB!' 대신 그 나라 말 한 줄만, 도트 글꼴(갈무리)로 */
-   let tx='꾹 누르고 문질러 보세요';try{const I=window.I18N||(parent!==window&&parent.I18N);if(L!=='ko'&&I&&I.t)tx=I.t(tx)}catch(e){}
+ {const h=document.getElementById('hint'),L=(()=>{try{const I=window.I18N||(parent!==window&&parent.I18N);if(I&&I.lang)return I.lang}catch(e){}return /^ko/i.test(navigator.language)?'ko':''})();// 12/12 아스트라: 사과는 기존 힌트 한 줄에 큐브의 손맛을 알려요.
+   let apple = false; try { apple = parent.__slimePhoto === 'img/applecrunch-slime.jpg'; } catch (e) {}
+   if(h&&L&&(apple||L!=='en')){ /* 영어 'PRESS AND RUB!' 대신 그 나라 말 한 줄만, 도트 글꼴(갈무리)로 */
+   let tx=apple?'꾹 쥐면 젤리 큐브가 바삭바삭':'꾹 누르고 문질러 보세요';try{const I=window.I18N||(parent!==window&&parent.I18N);if(L!=='ko'&&I&&I.t)tx=I.t(tx)}catch(e){}
    if(!document.getElementById('galmuriFace')){const st=document.createElement('style');st.id='galmuriFace';st.textContent="@font-face{font-family:'Galmuri11';font-weight:700;src:url('fonts/Galmuri11-Bold.woff2') format('woff2')}";document.head.appendChild(st)}
    const sm=document.createElement('span');sm.style.cssText="display:block;font:700 13px/1.25 'Galmuri11',ui-monospace,system-ui,sans-serif;color:#ae387e;text-align:center";sm.textContent=tx;h.innerHTML='';h.appendChild(sm);h.setAttribute('aria-label',tx)}}
  px(document.getElementById('flat'),'2D');px(document.getElementById('charms'),'+ CHARMS');px(document.getElementById('save'),'SAVE');
@@ -94,12 +96,19 @@ const milky = SLIME && (SLIME.finish === 'milky' || SLIME.look || SLIME.material
 // TINT.src는 이름표일 뿐 읽지 않아요(손맛 이름을 여기서 뽑아요). import 한 줄로 두면 이 파일이 없을 때 3D 전체가 멈춰서, 못 읽으면 예전 젤로 열려요
 let tintLib = null, TINT = null; try { if (SLIME && !(P0 && P0.__slimePhoto)) { tintLib = await import('./slime-tint.js'); TINT = tintLib.tintPlan(SLIME); } } catch (e) { console.warn('slime tint off:', e); TINT = null; }
 const PHOTO_SRC = (() => { try { return (P0 && P0.__slimePhoto) || (TINT && TINT.src) || null; } catch (e) { return null; } })();
+// 12/12 아스트라: 같은 사진 주소로 여는 목록·저장·미스터리 모두 사과 작업대를 써요.
+// 12/14 사용자: 길게 늘어나는 사과 몸 말고, 다른 사진 슬라임처럼 꾹 눌러 몽글하게 → 끔
+const appleCrunch = PHOTO_SRC === 'img/applecrunch-slime.jpg';
+let appleBody = null;
 // 진짜 사진과 직접 만든 결 지도를 구분해요.
 const CRAFT = !!SLIME && !(P0 && P0.__slimePhoto), OPTICS = CRAFT && window.SlimeOptics ? SlimeOptics.plan(SLIME) : null;
 const craftU = OPTICS ? SlimeOptics.uniforms(THREE,OPTICS) : null;
 const reducedSpark = matchMedia('(prefers-reduced-motion: reduce)');
 // 슬라임마다 손맛: relax 자국이 메워지는 빠르기, mix 옆으로 퍼짐, drag 끌린 무늬가 돌아오는 빠르기, gloss 젖은 윤기, rub 문지를 때 파이는 정도
-const PHOTO_FEEL = { cloud: { relax: .55, mix: 6, drag: .5, gloss: .22, rub: .45 }, butter: { relax: .03, mix: 1.2, drag: .03, gloss: .4, rub: .6 }, glitter: { relax: .5, mix: 4, drag: .07, gloss: .95, rub: .6 } /* 문지르면 사진이 엿가락처럼 늘어져 보여서(사용자 11/12) 덜 끌리고 빨리 돌아오게 */, icing: { relax: .08, mix: 2, drag: .08, gloss: .55, rub: .55 }, starpearl: { relax: .05, mix: 1.2, drag: .05, gloss: .9, rub: .6 }, chocovanilla: { relax: .12, mix: 2.5, drag: .08, gloss: .6, rub: .6 }, 'glass-sea': { relax: .35, mix: 6, drag: .3, gloss: 1.15, rub: .5 } }; PHOTO_FEEL.clear = { relax: .14, mix: 4.5, drag: .28, gloss: .8, rub: .5 }; PHOTO_FEEL['cucumber'] = PHOTO_FEEL['cloud']; PHOTO_FEEL['cookiecream'] = PHOTO_FEEL['cloud']; PHOTO_FEEL['lavender'] = PHOTO_FEEL['cloud']; PHOTO_FEEL['strawmilk'] = PHOTO_FEEL['butter']; PHOTO_FEEL['foamcrunch'] = PHOTO_FEEL['glass-sea']; PHOTO_FEEL.ocean = PHOTO_FEEL['glass-sea']; PHOTO_FEEL.stripeclear = PHOTO_FEEL['glass-sea']; PHOTO_FEEL.pastelglitter = PHOTO_FEEL.glitter;
+const PHOTO_FEEL = { cloud: { relax: .55, mix: 6, drag: .5, gloss: .22, rub: .45 }, butter: { relax: .03, mix: 1.2, drag: .03, gloss: .4, rub: .6 }, glitter: { relax: .5, mix: 4, drag: .07, gloss: .95, rub: .6 } /* 문지르면 사진이 엿가락처럼 늘어져 보여서(사용자 11/12) 덜 끌리고 빨리 돌아오게 */, icing: { relax: .08, mix: 2, drag: .08, gloss: .55, rub: .55 }, starpearl: { relax: .05, mix: 1.2, drag: .05, gloss: .9, rub: .6 }, chocovanilla: { relax: .12, mix: 2.5, drag: .08, gloss: .6, rub: .6 }, 'glass-sea': { relax: .35, mix: 6, drag: .3, gloss: 1.15, rub: .5 } }; PHOTO_FEEL.clear = { relax: .14, mix: 4.5, drag: .28, gloss: .8, rub: .5 }; PHOTO_FEEL['cucumber'] = PHOTO_FEEL['cloud']; PHOTO_FEEL['cookiecream'] = PHOTO_FEEL['cloud']; PHOTO_FEEL['lavender'] = PHOTO_FEEL['cloud']; PHOTO_FEEL['strawmilk'] = PHOTO_FEEL['butter']; PHOTO_FEEL['foamcrunch'] = PHOTO_FEEL['glass-sea']; 
+// 12/12 아스트라: 사진 엔진을 쓰지 않는 기기에서도 맑은 젤처럼 밀려요.
+PHOTO_FEEL.applecrunch = PHOTO_FEEL['glass-sea']; PHOTO_FEEL.rosecrunch = PHOTO_FEEL['glass-sea'];
+PHOTO_FEEL.ocean = PHOTO_FEEL['glass-sea']; PHOTO_FEEL.stripeclear = PHOTO_FEEL['glass-sea']; PHOTO_FEEL.pastelglitter = PHOTO_FEEL.glitter;
 const cv = document.getElementById('c');
 // 시험용 진단 스위치(부모 창): SLIME_3D_DIAG = { noAA, noTrans, noNormals, transMSAA(0/4), noExtras(기포·반짝이·그림자 숨김), noDyn(문지를 때 점 수 줄이기 끔), noParts(단단한 파츠 끄고 원본 사진) } 무엇이 무거운지 하나씩 빼서 재요
 const DIAG = (() => { try { return (P0 && P0.SLIME_3D_DIAG) || {}; } catch (e) { return {}; } })();
@@ -248,7 +257,7 @@ function updateParts(dt, n = 1) { if (SIM) { const d = SIM.trackTake(); if (d) f
       const hh = (a, b) => fold(a, b) + hfAt(a, b), c = CELL; parts.setPart(i, x / PIW + .5, (z - PZC) / PIH + .5, hh(x, z), undefined, (hh(x + c, z) - hh(x - c, z)) / (2 * c), (hh(x, z + c) - hh(x, z - c)) / (2 * c)); }
   let moved = false; for (let k = 0; k < n; k++) if (parts.update(dt / n)) moved = true; return moved; }
 function pressPart(id, x, z) { if (parts) parts.press(x / PIW + .5, (z - PZC) / PIH + .5, .14, 1, id); }
-function makeSim(tier) { return ENG.createSlimeEngine(THREE, renderer, { image: simRelief || simTex.image, texture: simTex, name: simName, view: simView, pxPerWu: innerHeight / (simView.zmax - simView.zmin), PIW, PIH, PZC, tier, optics: TINT ? OPTICS : null, photoFeel: true, mixColors: TINT ? TINT.colors.length > 1 : ['pastelglitter','chocovanilla','icing','stripeclear','cloud','glitter','starpearl','ocean','cucumber','cookiecream','lavender','strawmilk','foamcrunch'].includes(simName), over: Object.assign({}, simOver, DIAG.simFeel) }); } // 물들인 슬라임은 색 없는 결 지도로 굴곡을 재요(마블 색 띠를 접힘으로 착각하지 않게)
+function makeSim(tier) { return ENG.createSlimeEngine(THREE, renderer, { image: simRelief || simTex.image, texture: simTex, name: simName, view: simView, pxPerWu: innerHeight / (simView.zmax - simView.zmin), PIW, PIH, PZC, tier, optics: TINT ? OPTICS : null, photoFeel: true, mixColors: TINT ? TINT.colors.length > 1 : ['pastelglitter','chocovanilla','icing','stripeclear','cloud','glitter','starpearl','ocean','cucumber','cookiecream','lavender','strawmilk','foamcrunch','applecrunch'].includes(simName), over: Object.assign({}, simOver, DIAG.simFeel) }); } // 물들인 슬라임은 색 없는 결 지도로 굴곡을 재요(마블 색 띠를 접힘으로 착각하지 않게)
 function visibleRect() { camera.updateMatrixWorld(); let xmin = 1e9, xmax = -1e9, zmin = 1e9, zmax = -1e9; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ndc.set(a, b); ray.setFromCamera(ndc, camera); if (!ray.ray.intersectPlane(plane, hitP)) continue; xmin = Math.min(xmin, hitP.x); xmax = Math.max(xmax, hitP.x); zmin = Math.min(zmin, hitP.z); zmax = Math.max(zmax, hitP.z); } return { xmin, xmax, zmin, zmax }; }
 function startSim(t) { if (DIAG.noSim) return false; const st = window.__slimeST = ENG.selfTest(THREE, renderer); if (st !== 'ok') { console.warn('slime engine off:', st); return false; }
   simTex = t; simName = (/img\/(.+?)-slime/.exec(PHOTO_SRC) || [])[1] || 'butter'; let E = null;
@@ -271,8 +280,18 @@ const texLoad = (src, ok, p, fail) => TINT ? tintLib.makeTinted(TINT).then(r => 
 function crispPhoto(t) { try { const im = t.image, W = im && (im.naturalWidth || im.width), Hh = im && (im.naturalHeight || im.height); if (!W || !Hh || W * Hh > 2600000 || (typeof TINT !== 'undefined' && TINT)) return; const c = document.createElement('canvas'); c.width = W; c.height = Hh; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, W, Hh); const id = g.getImageData(0, 0, W, Hh), d = id.data, src = new Uint8ClampedArray(d), row = W * 4, K = .7, LIM = 26;
     for (let y = 1; y < Hh - 1; y++) { let i = y * row + 4; for (let x = 1; x < W - 1; x++, i += 4) for (let k = 0; k < 3; k++) { const j = i + k, v = src[j], avg = (src[j - 4] + src[j + 4] + src[j - row] + src[j + row] + (src[j - row - 4] + src[j - row + 4] + src[j + row - 4] + src[j + row + 4]) * .5) / 6; let e = (v - avg) * K; if (e > LIM) e = LIM; else if (e < -LIM) e = -LIM; /* 밝은 테두리(헤일로)가 생기지 않게 한도 */ d[j] = v + e; } }
     g.putImageData(id, 0, 0); t.image = c; t.needsUpdate = true; window.__crisp = W + "x" + Hh; } catch (e) { window.__crisp = "fail " + e; } }
-const loadPhoto = src => texLoad(/^img\/[\w-]+\.jpe?g$/.test(src) ? src + '?v=1110' : src, /* 사진을 바꿔서 예전 사진이 폰에 남아 있으면 잠깐 보였어요. 저장 주소는 그대로, 읽을 때만 새 번호 */ async t => { crispPhoto(t); if (!TINT) photoTint(t.image); t.colorSpace = THREE.NoColorSpace; t.anisotropy = ANISO; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;
+// 12/12 아스트라: 새 RGBA 사진은 기존 누름 엔진의 결 지도와 사과 메시가 함께 사용해요.
+const loadPhoto = src => texLoad(appleCrunch ? 'img/applecrunch-mound.webp' : /^img\/[\w-]+\.jpe?g$/.test(src) ? src + '?v=1110' : src, /* 사진을 바꿔서 예전 사진이 폰에 남아 있으면 잠깐 보였어요. 저장 주소는 그대로, 읽을 때만 새 번호 */ async t => { crispPhoto(t); if (!TINT) photoTint(t.image); t.colorSpace = THREE.NoColorSpace; t.anisotropy = ANISO; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;
     const im = t.image, ar = im && im.width ? im.width / im.height : .667; PIH = PIW / ar;
+    if (appleCrunch) {
+      try {
+        const {createAppleBody} = await import('./applecrunch-body.js');
+        appleBody = await createAppleBody(scene, im);
+        if (!running) { appleBody.dispose(); appleBody = null; return; }
+        jelly.visible = false;
+        resize();
+      } catch (e) { window.jellyFail('장난감을 열지 못했어요'); return; }
+    }
     if (!DIAG.noSim) { try { ENG = await import('./slime-engine.js'); if (startSim(t)) { await startParts(); photoReady = true; return; } } catch (e) { console.warn('slime engine off:', e); } }
     Object.assign(T3, PHOTO_FEEL[(/img\/(.+?)-slime/.exec(PHOTO_SRC) || [])[1]] || { drag: .12, gloss: .6 });
     // 옛 방식도 사진 7종만 복원 속도를 맞춰요.
@@ -446,19 +465,25 @@ function load(name) { return fetch(name).then(r => r.arrayBuffer()).then(b => ac
 // 누르는 소리 7개: 01 말랑, 03·05 탱탱(살짝 닿을 때 .35에도 나요) / 02·04 바삭 퍼티(.6부터) / 06·07 철썩(쑥 깊이 눌린 순간에만. 닿는 순간에는 세기를 알 수 없어서 안 나요). 떼는 '쪽' 4개는 손을 뗄 때만
 const TOUCH_SLIME = [['sfx/real/touch_slime_01.m4a',.26,0],['sfx/real/touch_slime_02.m4a',.259,.6],['sfx/real/touch_slime_03.m4a',.259,0],['sfx/real/touch_slime_04.m4a',.273,.6],['sfx/real/touch_slime_05.m4a',.265,0],['sfx/real/touch_slime_06.m4a',.299,'deep'],['sfx/real/touch_slime_07.m4a',.277,'deep']];
 const PEEL_SLIME = [['sfx/real/peel_slime_01.m4a',.283],['sfx/real/peel_slime_02.m4a',.345],['sfx/real/peel_slime_03.m4a',.324],['sfx/real/peel_slime_04.m4a',.263]];
+// 12/12 아스트라: 누름 녹음과 낮고 끈적한 젤 마찰 녹음을 따로 재생해요.
+const applePress = [['wax-crackle-2.wav', .72], ['sfx/real/press_foam_03.m4a', .65], ['wax-crackle-4.wav', .72]];
+const rubLoop = appleCrunch ? 'sfx/real/bed_slime_slow.m4a' : 'slime-asmr.m4a';
 function audioPrep() { if (ac) return; try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
-  ['slime-squish-1.wav', 'slime-squish-2.wav', 'slime-squish-3.wav'].forEach(load); loopBuf = load('slime-asmr.m4a'); TOUCH_SLIME.concat(PEEL_SLIME).forEach(c => load(c[0])); }
+  if (appleCrunch) applePress.forEach(c => load(c[0]));
+  ['slime-squish-1.wav', 'slime-squish-2.wav', 'slime-squish-3.wav'].forEach(load); loopBuf = load(rubLoop); TOUCH_SLIME.concat(PEEL_SLIME).forEach(c => load(c[0])); }
 function audio() { audioPrep(); if (!ac) return;
   if (ac.state !== 'running') { try { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
   if (!loopWait) { loopWait = true; // 반죽 소리 연결은 예전처럼 첫 터치 때 만들어요(엔진이 있으면 같은 필터)
-    loopBuf.then(() => { if (!bufs['slime-asmr.m4a']) return; loopGain = ac.createGain(); loopGain.gain.value = 0; loopGain.connect(ac.destination);
-      loopSrc = ac.createBufferSource(); loopSrc.buffer = bufs['slime-asmr.m4a']; loopSrc.loop = true; if (SIM) { loopLP = ac.createBiquadFilter(); loopLP.type = 'lowpass'; loopLP.frequency.value = SIM.F.snd.lp[0]; loopSrc.connect(loopLP).connect(loopGain); } else loopSrc.connect(loopGain); loopSrc.start(); }); }
+    loopBuf.then(() => { if (!bufs[rubLoop]) return; loopGain = ac.createGain(); loopGain.gain.value = 0; loopGain.connect(ac.destination);
+      loopSrc = ac.createBufferSource(); loopSrc.buffer = bufs[rubLoop]; loopSrc.loop = true; if (SIM) { loopLP = ac.createBiquadFilter(); loopLP.type = 'lowpass'; loopLP.frequency.value = SIM.F.snd.lp[0]; loopSrc.connect(loopLP).connect(loopGain); } else loopSrc.connect(loopGain); loopSrc.start(); }); }
 }
 audioPrep();
 const lastSq = {};
 // when: 'up' 손을 뗄 때(새 '쪽'과 섞어요) / 'deep' 쑥 깊이 눌린 순간(철썩도 섞여요) / 없으면 닿는 순간. 아직 못 푼 새 소리는 빼요(그때는 예전 소리). 음높이·크기는 예전 그대로 같은 길을 지나요
+// 12/12 아스트라: 당기는 동안에는 끈적한 젤 녹음 위에 큐브 크래클을 얹어요.
 function squish(v, low, when) { if (!soundOn || !ac) return; const up = when === 'up';
-  const pool = [1, 2, 3].map(n => ['slime-squish-' + n + '.wav', 1]).concat((up ? PEEL_SLIME : TOUCH_SLIME).filter(c => (c[2] === 'deep' ? when === 'deep' : v >= (c[2] || 0)) && bufs[c[0]]));
+  const crisp = appleCrunch && !up ? applePress.filter(c => bufs[c[0]] && (when !== 'stretch' || c[0].startsWith('wax-'))) : [];
+  const pool = crisp.length ? crisp : [1, 2, 3].map(n => ['slime-squish-' + n + '.wav', 1]).concat((up ? PEEL_SLIME : TOUCH_SLIME).filter(c => (c[2] === 'deep' ? when === 'deep' : v >= (c[2] || 0)) && bufs[c[0]]));
   const kind = up ? 'up' : 'press'; let k = Math.random() * pool.length | 0; for (let n = 0; n < 2 && (pool[k][0] === lastSq.any || pool[k][0] === lastSq[kind]); n++) k = (k + 1) % pool.length; // 같은 소리가 연달아 안 나게(바로 앞 소리, 그리고 지난번 누름·지난번 뗌과 다르게)
   const b = bufs[pool[k][0]]; if (!b) return; lastSq.any = lastSq[kind] = pool[k][0];
   const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = ((low ? .8 : .95) + Math.random() * .1) * (SIM ? SIM.F.snd.sq : 1); g.gain.value = v * pool[k][1]; s.connect(g).connect(ac.destination); s.start(); }
@@ -472,9 +497,20 @@ const HapT = (() => { let H = null; try { H = window.parent.Capacitor?.isNativeP
 function pop() { try { window.parent.Capacitor?.Plugins?.Haptics?.impact({ style: 'LIGHT' }); } catch (e) {} }
 function quiet() { loopG = 0; if (loopGain) loopGain.gain.setTargetAtTime(0, ac.currentTime, .07); }
 const hint = document.getElementById('hint');
-cv.addEventListener('pointerdown', e => { audio(); try { cv.setPointerCapture(e.pointerId); } catch (err) {} hint.style.opacity = 0; const p = toSurface(e); if (!p) return;
+// 12/12 아스트라: 덩어리 바깥은 손가락·소리·진동 입력에서 제외해요.
+cv.addEventListener('pointerdown', e => { if (appleCrunch && !appleBody?.down(e)) return; audio(); try { cv.setPointerCapture(e.pointerId); } catch (err) {} hint.style.opacity = 0; const p = toSurface(e); if (!p) return;
   touches.set(e.pointerId, { x: p.x, z: p.z, depth: 0, hold: 0 }); pressPart(e.pointerId, p.x, p.z); HapT.begin(); if (SIM) { SIM.touch(e.pointerId, 'down', p.x, p.z); squish(.35); pop(); return; } stamp(p.x, p.z, .22, 0, 0); if (PM) pull(p.x, p.z, 0, 0, .1); squish(.9); try { window.parent.Capacitor?.Plugins?.Haptics?.impact({ style: 'LIGHT' }); } catch (err) {} });
 cv.addEventListener('pointermove', e => { const d = touches.get(e.pointerId); if (!d) return; const p = toSurface(e); if (!p) return; pressPart(e.pointerId, p.x, p.z);
+  if (appleCrunch) {
+    appleBody.move(e);
+    d.rubDistance = (d.rubDistance || 0) + Math.hypot(p.x - d.x, p.z - d.z);
+    const now = performance.now();
+    if (d.rubDistance >= .46 && now - (d.lastCrunch || 0) >= 165) {
+      squish(.43, false, 'stretch');
+      d.rubDistance = 0;
+      d.lastCrunch = now;
+    }
+  }
   if (SIM) { SIM.touch(e.pointerId, 'move', p.x, p.z); d.x = p.x; d.z = p.z; return; } // 반죽·파츠·소리는 엔진 쪽에서 프레임마다
   const mx = p.x - d.x, mz = p.z - d.z, dist = Math.hypot(mx, mz); if (dist < .005) return;
   // 지나간 길을 촘촘히 눌러요(빨리 그어도 끊기지 않게)
@@ -484,13 +520,14 @@ cv.addEventListener('pointermove', e => { const d = touches.get(e.pointerId); if
   BUB.forEach(b => { const r2 = (b.home.x - d.x) ** 2 + (b.home.z - d.z) ** 2; if (r2 < 1.1) { const w = 1 - r2 / 1.1; b.home.x += mx * w * .9; b.home.z += mz * w * .9; if (b.r < .1 && w > .4) { b.stretch = Math.min(2.2, b.stretch + dist * 2); b.ang = Math.atan2(-mz, mx); } } });
   d.x = p.x; d.z = p.z;
   if (dist > .01) { knead(dist * 4); HapT.tick(); } });
-const release = e => { const d = touches.get(e.pointerId); if (!d) return; touches.delete(e.pointerId); if (parts) parts.release(e.pointerId);
+const release = e => { const d = touches.get(e.pointerId); if (!d) return; touches.delete(e.pointerId); appleBody?.up(e.pointerId); if (parts) parts.release(e.pointerId);
   if (SIM) { SIM.sampleV(d.x, d.z, simS); const dent = Math.min(1, Math.max(0, -simS.e) / .16); SIM.touch(e.pointerId, 'up'); setTimeout(() => squish(.5 + .4 * dent, true, 'up'), 50); /* 깊이 눌렀다 뗄수록 찰지게 */ }
   else { if (waves.length > 6) waves.shift(); squish(.5, true, 'up'); }
   if (!touches.size) { quiet(); HapT.end(); } };
 ['pointerup', 'pointercancel'].forEach(n => cv.addEventListener(n, release));
 // 손가락을 댄 채 앱이 내려가면 떼는 신호가 안 올 때가 있어요. 그대로면 돌아왔을 때 계속 눌려 있어서, 내려갈 때 소리 없이 다 떼요(엔진 속 손가락·파츠까지)
-function releaseAll() { for (const id of touches.keys()) if (parts) parts.release(id); touches.clear(); if (SIM) for (const [id, f] of SIM.fingers) if (!f.lift) SIM.touch(id, 'up'); quiet(); HapT.end(); frame.dirty = true; }
+if (appleCrunch) cv.addEventListener('lostpointercapture', release);
+function releaseAll() { appleBody?.release(); for (const id of touches.keys()) if (parts) parts.release(id); touches.clear(); if (SIM) for (const [id, f] of SIM.fingers) if (!f.lift) SIM.touch(id, 'up'); quiet(); HapT.end(); frame.dirty = true; }
 cv.addEventListener('touchend', () => { if (ac && ac.state !== 'running') { try { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} } }, { passive: true }); // 아이폰은 손을 뗄 때도 소리 장치를 깨울 수 있어요
 
 // ---- 엔진이 도는 사진 슬라임: 파츠는 반죽 흐름을 타고, 소리·진동은 손가락이 반죽을 얼마나 밀고 미끄러지는지에서 나와요 ----
@@ -585,7 +622,9 @@ function frame(now) {
   glints.forEach(g => { const u = g.userData, a = Math.max(0, Math.sin(clock * u.sp + u.ph)) ** 6; g.position.set(u.x, surfaceY(u.x, u.z, clock) + .05, u.z); g.scale.setScalar(u.s * (.4 + a)); g.material.opacity = a; });
   if (JT.frames < 30) renderer.transmissionStaticVersion++;
   // 반죽·파츠·빛이 멈춰 있으면 안 그려요(발열·배터리). 엔진이 없는 슬라임도 같아요(처음 30프레임은 굴절 배경 준비로 그려요). 사진이 뜨기 전에도 안 그려요
-  const want = craftRedraw || frame.shown < 3 || (SIM ? SIM.dirty || frame.dirty : need || frame.dirty || JT.frames < 30);
+  // 12/12 아스트라: 복원 중에도 윤곽과 그림자를 함께 다시 그려요.
+  const appleRedraw = appleBody?.frame(dtR, SIM);
+  const want = appleRedraw || craftRedraw || frame.shown < 3 || (SIM ? SIM.dirty || frame.dirty : need || frame.dirty || JT.frames < 30);
   if (want && !document.hidden && (!PHOTO_SRC || photoReady)) { renderer.render(scene, camera); JT.drawn = (JT.drawn || 0) + 1; if (SIM) frame.dirty = false; }
   JT.render += performance.now() - t2; JT.frames++;
   if (photoReady && frame.shown < 3 && ++frame.shown === 3) document.getElementById('load').classList.add('off'); // 그려진 뒤에 가림막 걷기 (흰 화면 X)
@@ -600,6 +639,8 @@ function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRati
   camera.position.set(0, 6.4, 5.4); camera.lookAt(0, 0, -.7); camera.fov = w / h < .74 ? 52 : 40; /* 듀오 안쪽 화면(0.70)도 폰처럼 넓게: 펼쳐도 파츠가 잘리지 않게 */
   if (PHOTO_SRC) { const V = Math.min(PIH, PIW / (w / h)) * .93, tilt = .16, d = V / (2 * Math.tan(THREE.MathUtils.degToRad(15))); camera.fov = 30; camera.position.set(0, TH + d * Math.cos(tilt), PZC + d * Math.sin(tilt)); camera.lookAt(0, TH, PZC); } // 사진은 거의 위에서 봐요: 비스듬히 보면 사진이 옆으로 늘어나 보였어요
   camera.updateProjectionMatrix(); frame.dirty = true; /* 크기를 바꾸면 캔버스가 비워져서 다시 그려요 */
+  // 12/12 아스트라: 화면 회전 뒤에도 덩어리와 터치 좌표가 같은 축척을 써요.
+  if (appleBody) { appleBody.resize(); appleBody.view(visibleRect()); }
   if (SIM) { const v = visibleRect(); if (!SIM.covers(v) && (v.xmin !== simView.xmin || v.zmin !== simView.zmin || v.xmax !== simView.xmax || v.zmax !== simView.zmax)) rebuildSim(); } }
 frame.touchAt = performance.now(); ['pointerdown', 'pointermove'].forEach(t => addEventListener(t, () => { frame.touchAt = performance.now(); }, { passive: true }));
 addEventListener('resize', resize); resize(); requestAnimationFrame(frame);
@@ -618,7 +659,7 @@ window.jellyLayout = () => { const v = new THREE.Vector3(); return charms.filter
 window.slimeBack = () => document.getElementById('back').click(); // 안드로이드 뒤로가기도 ⌂와 같게
 // 닫을 때·백그라운드일 때 정리
 let running = true, rafId = 0;
-window.slimeDispose = () => { running = false; cancelAnimationFrame(rafId); try { loopSrc && loopSrc.stop(); ac && ac.close(); } catch (e) {} try { parts && parts.dispose(); } catch (e) {} try { SIM && SIM.dispose(); } catch (e) {} renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) {} };
+window.slimeDispose = () => { running = false; cancelAnimationFrame(rafId); appleBody?.dispose(); try { loopSrc && loopSrc.stop(); ac && ac.close(); } catch (e) {} try { parts && parts.dispose(); } catch (e) {} try { SIM && SIM.dispose(); } catch (e) {} renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) {} };
 document.addEventListener('visibilitychange', () => { if (document.hidden) { releaseAll(); ac && ac.suspend(); } else { frame.dirty = true; if (ac) ac.resume(); } });
 addEventListener('pagehide', () => { if (running) releaseAll(); }); // 닫힌 뒤(slimeDispose)에는 건드리지 않아요
 // GPU가 화면을 놓치면(메모리 부족 등) three.js가 복구를 기다려요. 3초 안에 돌아오지 않으면 빈 화면 대신 짧게 알리고 돌아가요.

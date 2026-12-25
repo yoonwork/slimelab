@@ -34,6 +34,7 @@
   window.SlimeGC = {
     get on() { return !!plug(); },
     get signedIn() { return !!P.__gcOk && !!plug(); },
+    rankOnly(id, score) { try { P.SlimeRank && P.SlimeRank.report(id, score); } catch (e) {} }, // 게임 센터에 없는 판(기간제 게임)
     async submit(id, score, options = {}) {
       try { P.SlimeRank && P.SlimeRank.report(id, score); } catch (e) {} // 닉네임 랭킹(아이폰·안드로이드)에도 올려요
       if (!plug() || !Number.isFinite(score) || !(score > 0)) return false;

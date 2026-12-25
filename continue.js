@@ -67,7 +67,6 @@
 .sc-in h2{margin:2px 0 6px;font-size:22px}
 .sc-sub{font-size:12px;opacity:.75}
 .sc-big{font-size:40px;margin:4px 0}
-.sc-near{display:inline-block;background:#ffe57a;border:2px solid #7a1f55;padding:3px 8px;font-size:13px;margin:4px 0 10px}
 .sc-ring{width:54px;height:54px;margin:0 auto 8px;border-radius:50%;display:flex;align-items:center;justify-content:center}
 .sc-ring span{width:40px;height:40px;border-radius:50%;background:#fff7fb;display:flex;align-items:center;justify-content:center;font-size:20px}
 .sc-col{display:flex;flex-direction:column;gap:8px}
@@ -90,17 +89,16 @@
     if (adLeft <= 0 && !jellyOK) return Promise.resolve(false); /* 누를 게 없으면 창을 안 띄워요 */
     style();
     open = new Promise(done => {
-      const score = +o.score || 0, best = +o.best || 0, gap = best - score;
+      const score = +o.score || 0;
       const d = document.createElement('div'); d.className = 'sc-dim'; d.setAttribute('role', 'dialog');
       d.innerHTML = `<div class="sc-win"><div class="sc-bar">SLIME LAB<i></i></div><div class="sc-in">
-<h2></h2><div class="sc-sub"></div><div class="sc-big"></div>${gap > 0 ? '<div class="sc-near"></div>' : ''}
+<h2></h2><div class="sc-sub"></div><div class="sc-big"></div>
 <div class="sc-ring"><span></span></div><div class="sc-col">
 ${adLeft > 0 ? '<button class="sc-k p" data-a="ad"><img src="img/emo/' + (prem ? 'crown' : 'tv') + '.png" alt=""><b></b><span class="sc-cnt"></span></button>' : ''}
 ${jellyOK ? '<button class="sc-k' + (adLeft > 0 ? '' : ' p') + '" data-a="jelly"><img src="img/research/jelly.webp" alt="" style="object-fit:contain"><b></b><span class="sc-cnt"></span></button>' : ''}</div>
 <button class="sc-free" data-a="no"></button></div></div>`;
       const q = s => d.querySelector(s);
       q('h2').textContent = T('아까워요!'); q('.sc-sub').textContent = T('점수'); q('.sc-big').textContent = fmt(score);
-      if (gap > 0) q('.sc-near').textContent = T('최고 기록까지 {n}점!').replace('{n}', fmt(gap));
       const adB = q('[data-a=ad]'), jB = q('[data-a=jelly]');
       const adLabel = () => { if (!adB) return; adB.querySelector('b').textContent = T(prem ? '이어하기' : '광고 보고 이어하기'); adB.querySelector('.sc-cnt').textContent = ''; }; /* 12/09 산 사람은 남은 횟수(10/10) 없이 */
       adLabel();
@@ -114,21 +112,34 @@ ${jellyOK ? '<button class="sc-k' + (adLeft > 0 ? '' : ' p') + '" data-a="jelly"
       /* 5초 동그라미: 화면이 가려지거나 광고 중이면 멈춰요 */
       const ring = q('.sc-ring'), num = q('.sc-ring span');
       let left = SECS * 1000, last = performance.now(), busy = false, raf = 0, fin = false;
-      const paint = () => { const p = Math.max(0, left / (SECS * 1000)); ring.style.background = `conic-gradient(#ff6fae 0 ${p * 100}%,#f5d3e3 ${p * 100}% 100%)`; num.textContent = Math.max(1, Math.ceil(left / 1000)); };
-      const step = now => { if (fin) return true; const dt = now - last; if (dt > 0) { last = now; if (!busy && !document.hidden) left -= Math.min(dt, 100); } paint(); if (left <= 0) { end(false); return true; } return false; };
-      const tick = now => { if (!step(now)) raf = requestAnimationFrame(tick); }; /* 12/09 렉 검사: 타이머가 tick을 불러 rAF 고리가 250ms마다 하나씩 늘던 것 → 타이머는 step만 */
-      const end = r => { if (fin) return; fin = true; cancelAnimationFrame(raf); clearInterval(iv); d.remove(); open = null; done(r); };
-      const iv = setInterval(() => { if (!fin) step(performance.now()); }, 250); /* rAF가 멈춘 화면에서도 시간이 가요 */
+      let percent = -1, seconds = -1, visible = !document.hidden;
+      const paint = () => {
+        const pct = Math.round(Math.max(0, left) / (SECS * 10));
+        const sec = Math.max(1, Math.ceil(left / 1000));
+        if (pct !== percent) { percent = pct; ring.style.background = `conic-gradient(#ff6fae 0 ${pct}%,#f5d3e3 ${pct}% 100%)`; }
+        if (sec !== seconds) { seconds = sec; num.textContent = sec; }
+      };
+      const step = now => {
+        if (fin) return;
+        if (visible && !busy) { left -= Math.max(0, now - last); paint(); }
+        last = Math.max(now, last);
+        if (left <= 0) end(false);
+      };
+      const visibility = () => { step(performance.now()); visible = !document.hidden; };
+      const tick = now => { step(now); if (!fin) raf = requestAnimationFrame(tick); };
+      const end = r => { if (fin) return; fin = true; cancelAnimationFrame(raf); clearInterval(iv); document.removeEventListener('visibilitychange', visibility); d.remove(); open = null; done(r); };
+      document.addEventListener('visibilitychange', visibility);
+      const iv = setInterval(() => step(performance.now()), 250);
       paint(); raf = requestAnimationFrame(tick);
       if (adB) adB.onclick = async () => {
-        if (busy || early()) return; busy = true; adB.disabled = true; if (jB) jB.disabled = true; let r = 'open';
+        if (busy || early()) return; step(performance.now()); if (fin) return; busy = true; adB.disabled = true; if (jB) jB.disabled = true; let r = 'open';
         try { r = await ad(); } catch (e) { r = 'open'; }
         busy = false; last = performance.now(); adB.disabled = false; if (jB) jB.disabled = !jellyOK;
         if (r === 'open') { end('ad'); return; }
         if (r === 'skip') { adB.querySelector('b').textContent = T('광고를 끝까지 보면 이어할 수 있어요'); adB.querySelector('.sc-cnt').textContent = ''; left = Math.max(left, 3000); setTimeout(adLabel, 2200); }
         else if (r === 'none' || r === 'busy') { adB.querySelector('b').textContent = T('잠시 후 다시 해 주세요'); adB.querySelector('.sc-cnt').textContent = ''; left = Math.max(left, 3000); setTimeout(adLabel, 2200); } /* 11/26 검토: 광고를 못 받으면 알려줘요 */
       };
-      if (jB) jB.onclick = () => { if (busy || jB.disabled) return; let ok = false; try { ok = P.SlimeJelly.spend(cost); } catch (e) {} if (ok) end('jelly'); else jB.disabled = true; };
+      if (jB) jB.onclick = async () => { if (busy || jB.disabled) return; busy = true; let ok = false; try { ok = await P.SlimeJelly.spend(cost); } catch (e) {} busy = false; if (ok) end('jelly'); else jB.disabled = true; };
       q('[data-a=no]').onclick = () => { if (!busy && !early()) end(false); };
     });
     return open;

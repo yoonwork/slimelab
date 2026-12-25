@@ -41,3 +41,17 @@ https://freesound.org/people/Oldome/sounds/855116/
 wax-click-17..24 and wax-crackle-5..6: Egg shell crunching by greenlinker
 https://freesound.org/people/greenlinker/sounds/757512/
 30 ms single clicks; bursts 4.47-4.79 and 1.15-1.45 s.
+
+--- Tower platform recordings (www/sfx/real/, downloaded 2026-12-18) ---
+Mixkit Sound Effects Free License (https://mixkit.co/license/#sfxFree)
+32 kHz mono WAV, peak -3 dB.
+#122 Eating crispy cookies — cookie_01.wav, cookie_02.wav
+#131 Human eating a potato chip — chip_01.wav, chip_02.wav
+#115 Human eating delicious crispy food — crisp_01.wav
+#2244 Chewing something crunchy — crunch_01.wav
+#535 Crunchy footsteps loop — crunchstep_01.wav, crunchstep_02.wav
+#539 Footsteps on the snow — snowstep_01.wav
+#2945 Twig breaking — twig_01.wav
+#2943 Tree branch brake — branch_01.wav
+#3208 Breaking apart — breakapart_01.wav
+#2834 Dropping ice into a glass — icedrop_01.wav

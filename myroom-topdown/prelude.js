@@ -1,5 +1,6 @@
 // 본앱 마이룸(탑다운) 준비: 지금 스킨의 방, 가진 가구만, 예전 아이소 배치 옮겨 오기(예전 저장값은 읽기만).
 (() => {
+  const ROOM_MB = {aero: 3, aqua: 3, classic: 3, cozy: 3};
   const T = window.TOPDOWN;
   const LS = (() => { try { return window.localStorage; } catch { return null; } })();
   const get = k => { try { return LS?.getItem(k) ?? null; } catch { return null; } };
@@ -10,6 +11,17 @@
   window.inShopRoom = storeRoom;
   const subTheme = (() => { const v = json('slimelab.house.rooms.v1'), n = Number(new URLSearchParams(location.search).get('sub')) | 0; return !storeRoom && n > 0 && Array.isArray(v) && v[n - 1] && Object.hasOwn(T.rooms, v[n - 1].theme) ? v[n - 1].theme : ''; })();
   const key = subTheme || (storeRoom || Object.hasOwn(T.rooms, q) ? q : MyRoomTheme.active() || skinRoom);
+  // 12/15 아이폰: 분홍 말고 다른 테마 그림은 처음 열 때 받아요(와이파이면 앱이 미리 받아 둬요). 팩: tools/앱용량/팩/make_packs.py 'roomaero' 'roomaqua' 'roomclassic' 'roomcozy'
+  const pack = {aero: 'roomaero', aqua: 'roomaqua', classic: 'roomclassic', cozy: 'roomcozy'}[key];
+  const gateBack = () => { // 받기 화면 ✕: 방의 뒤로가기(island-doors.js)와 같은 곳으로
+    const sp = new URLSearchParams(location.search);
+    if ((Number(sp.get('sub')) | 0) > 0) return 'index.html?from=room';
+    if (sp.get('from') === 'lab') return '../island/lab.html';
+    let top = ''; try { top = (window.frameElement && frameElement.getAttribute('src')) || ''; } catch {}
+    let yard = sp.get('from') === 'yard'; try { yard = yard || /\/island\/(index\.html)?$/.test(new URL(document.referrer).pathname); } catch {}
+    return yard || (top && !/^myroom-topdown\//.test(top)) ? '../island/index.html?at=house' : '';
+  };
+  if (pack && window.slimePackGate && window.slimePackGate(pack, ROOM_MB[key], gateBack())) { window.roomPackGated = true; return; }
   // 11/24 옆방: ?sub=1..4 — 저장을 따로 쓰고, 산 가구만 놓아요(기본 가구 없음)
   const subRooms = (() => { const v = json('slimelab.house.rooms.v1'); return Array.isArray(v) ? v.filter(r => r && Object.hasOwn(T.rooms, r.theme)).slice(0, 4) : []; })();
   const sub = storeRoom ? 0 : Math.max(0, Math.min(subRooms.length, Number(new URLSearchParams(location.search).get('sub')) | 0));

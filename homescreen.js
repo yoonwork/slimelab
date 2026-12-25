@@ -18,7 +18,7 @@
     /* 라디오 위젯: 옛날 CD 플레이어 창 */
     '.hs-radio{display:flex;flex-direction:column;border-radius:18px;overflow:hidden;background:#efe9f2;box-shadow:0 4px 0 rgba(122,31,85,.25),0 0 0 2px #fff inset}',
     '.hs-radio .tb{display:flex;align-items:center;gap:6px;height:24px;padding:0 10px;background:linear-gradient(90deg,#c86fd6,#ff8fc6);color:#fff;font-size:11px;letter-spacing:1px}.hs-radio .tb i{margin-left:auto;display:flex;gap:4px}.hs-radio .tb i b{width:12px;height:10px;background:#fbe3f6;border:1px solid #fff;display:block}',
-    '.hs-radio .bd{display:flex;gap:10px;align-items:center;padding:9px 10px}.hs-radio .art{flex:none;width:58px;height:58px;border-radius:8px;background:#fde9f3 url(img/home98/radio.png?v=pk3) center/80% no-repeat;image-rendering:pixelated}',
+    '.hs-radio .bd{display:flex;gap:10px;align-items:center;padding:9px 10px}.hs-radio .art{flex:none;width:58px;height:58px;border-radius:8px;background:#fde9f3 url(img/home98/radio.png?v=pk4) center/80% no-repeat;image-rendering:pixelated}',
     '.hs-radio .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}.hs-radio .row{display:flex;gap:6px;align-items:center;font-size:10px;color:#9a6a8f}.hs-radio .row span{flex:1;background:#fff;border:1px solid #d9c7de;padding:3px 6px;font-size:11px;color:#5a2a55;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.hs-radio .ctl{display:flex;gap:6px}.hs-radio .ctl b{flex:1;height:18px;border:1px solid #c9b5cf;background:linear-gradient(#fff,#e7dcea);display:flex;align-items:center;justify-content:center;font-size:9px;color:#7a1f55}',
     /* 마이룸 위젯 + 아이콘 2x2 */
@@ -78,7 +78,7 @@
     '.hs .hs-ic{background-size:contain!important;border-radius:0!important;filter:none!important}',
     '.hs-ic .lb{background:none!important;outline:none!important;color:#3a1438!important;font-size:12px!important;font-weight:700!important;padding:0!important;bottom:-20px!important;text-shadow:0 1px 0 rgba(255,255,255,.7)!important}',
     '.hs-ic:active .lb,.hs-ic:focus .lb{background:#e47c9f!important;color:#fff!important;outline:1px dotted #fff!important;padding:0 4px!important}',
-    '.hs-dock2{margin-top:auto;display:grid;grid-template-columns:repeat(4,1fr);justify-items:center;padding:14px 0 30px;border-top:2px solid rgba(255,255,255,.5);background:rgba(255,255,255,.18)}',
+    '.hs-dock2{margin-top:auto;display:grid;grid-template-columns:repeat(5,1fr);justify-items:center;padding:14px 0 30px;border-top:2px solid rgba(255,255,255,.5);background:rgba(255,255,255,.18)}',
     '.hs-ic .dot{position:absolute;right:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#ff3d8b;border:2px solid #fff}',
     '.hs-radio .rsel{flex:1;min-width:0;width:100%;height:28px;font:12px "Galmuri11",monospace;color:#3a1438;background:#fff;border:0;border-radius:0;box-shadow:inset 1px 1px 0 #8a5a76,inset -1px -1px 0 #fff,inset 2px 2px 0 #c9a3b8;padding:0 24px 0 6px;-webkit-appearance:none;appearance:none}',
     '.hs-radio .row{position:relative}.hs-radio .row:after{content:"▼";position:absolute;right:3px;top:3px;width:20px;height:22px;display:flex;align-items:center;justify-content:center;font-size:9px;color:#5a2a48;background:#f7e7ef;box-shadow:inset -1px -1px 0 #8a5a76,inset 1px 1px 0 #fff;pointer-events:none}',
@@ -94,15 +94,15 @@
     '.disc:after{content:"";position:absolute;left:12%;top:8%;width:40%;height:22%;border-radius:50%;background:linear-gradient(rgba(255,255,255,.7),rgba(255,255,255,0));transform:rotate(-30deg)}',
     '.hs-cd.playing .art i.disc,#radioPod:not(.paused) i.disc{animation-play-state:running!important}@keyframes cdSpin{to{transform:rotate(360deg)}}',
     '@media (prefers-reduced-motion:reduce){.disc{animation:none}}',
-    'html.skin98 .hs-radio .art{background-image:url(img/home98c/radio.png?v=pk3)!important}','html.skinaqua .hs-radio .art{background-image:url(img/home98a/radio.png?v=pk3)!important}',
+    'html.skin98 .hs-radio .art{background-image:url(img/home98c/radio.png?v=pk4)!important}','html.skinaqua .hs-radio .art{background-image:url(img/home98a/radio.png?v=pk4)!important}',
     '.hs-cd .cdb{display:flex;gap:8px;padding:8px;background:#efe3ea;box-shadow:inset 1px 1px 0 #fff}',
     '.hs-cd .art{position:relative;flex:none;width:92px;height:92px;background:#f6c4da;box-shadow:inset 1px 1px 0 #8a5a76,inset -1px -1px 0 #fff;overflow:hidden}',
     '.hs-cd .art i{position:absolute;bottom:4px;width:46px;height:58px;background:center bottom/contain no-repeat;image-rendering:pixelated}.hs-cd .art .c{left:2px;background-image:url(img/console/sprites/cat_sit.png)}.hs-cd .art .b{right:2px;background-image:url(img/console/sprites/bun_sit.png)}',
     '.hs-cd.playing .art .c{background-image:url(img/console/sprites/cat_happy.png);animation:hsBob .6s steps(2) infinite}.hs-cd.playing .art .b{background-image:url(img/console/sprites/bun_happy.png);animation:hsBob .6s steps(2) infinite .3s}',
     '.hs-cd .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}',
-    '.hs-cd .r{display:flex;align-items:center;gap:4px;font:11px "Galmuri11",monospace;color:#3a1438;position:relative}.hs-cd .r span{width:30px;flex:none}',
-    'html body .hs-cd select{flex:1;min-width:0;height:24px;font:12px Galmuri11,monospace!important;font-weight:400!important;color:#3a1438!important;background:#fff!important;border:0!important;border-radius:0!important;box-shadow:inset 1px 1px 0 #8a5a76,inset -1px -1px 0 #fff,inset 2px 2px 0 #c9a3b8!important;padding:0 22px 0 5px!important;-webkit-appearance:none;appearance:none;margin:0!important}',
-    '.hs-cd .r:after{content:"▼";position:absolute;right:2px;top:2px;width:18px;height:20px;display:flex;align-items:center;justify-content:center;font-size:8px;color:#3a1438;background:#efe3ea;box-shadow:inset -1px -1px 0 #8a5a76,inset 1px 1px 0 #fff;pointer-events:none}',
+    '.hs-cd .r{display:flex;align-items:center;gap:4px;font:11px "Galmuri11",monospace;color:#3a1438;position:relative}.hs-cd .r span{min-width:39px;flex:none;white-space:nowrap}',
+    'html body .hs-cd select{flex:1;min-width:0;height:24px;font:12px Galmuri11,monospace!important;font-weight:400!important;color:#3a1438!important;background:#fff!important;border:0!important;border-radius:0!important;box-shadow:inset 1px 1px 0 #8a5a76,inset -1px -1px 0 #fff,inset 2px 2px 0 #c9a3b8!important;padding:0!important;padding-inline:5px 22px!important;-webkit-appearance:none;appearance:none;margin:0!important}',
+    '.hs-cd .r:after{content:"▼";position:absolute;inset-inline-end:2px;top:2px;width:18px;height:20px;display:flex;align-items:center;justify-content:center;font-size:8px;color:#3a1438;background:#efe3ea;box-shadow:inset -1px -1px 0 #8a5a76,inset 1px 1px 0 #fff;pointer-events:none}',
     '.hs-cd .sk{position:relative;height:10px;margin:2px 4px}.hs-cd .sk:before{content:"";position:absolute;left:0;right:0;top:4px;height:2px;background:#5a2a48;box-shadow:0 1px 0 #fff}.hs-cd .sk i{position:absolute;top:-3px;left:0;width:10px;height:16px;margin-left:-5px;background:#efe3ea;box-shadow:inset -1px -1px 0 #8a5a76,inset 1px 1px 0 #fff,inset -2px -2px 0 #c9a3b8}',
     '.hs-cd .cb{display:flex;gap:3px}.hs-cd .cb b{flex:1;height:22px;display:flex;align-items:center;justify-content:center;font:10px monospace;color:#3a1438;background:#efe3ea;box-shadow:inset -1px -1px 0 #8a5a76,inset 1px 1px 0 #fff,inset -2px -2px 0 #c9a3b8;cursor:pointer}.hs-cd .cb b:active{box-shadow:inset 1px 1px 0 #8a5a76,inset -1px -1px 0 #fff}.hs-cd .cb b[data-c="open"]{color:#c2267a}',
     '.hs-cd.playing .cb b[data-c="play"]{box-shadow:inset 1px 1px 0 #8a5a76,inset -1px -1px 0 #fff;color:#c2267a}',
@@ -224,9 +224,9 @@
   const cssT = document.createElement('style');
   cssT.textContent = [
     '.hs-radio{zoom:.88}.hs-mid{grid-template-columns:.8fr 1.2fr!important}',
-    'body.has-banner .hs-dock{bottom:calc(var(--ad-h,50px) + env(safe-area-inset-bottom) + 8px)!important;padding-bottom:4px!important}body.has-banner .hs{padding-bottom:calc(56px + var(--ad-h,50px) + env(safe-area-inset-bottom))!important}body.has-banner[data-screen="home"] .shell{padding-bottom:0!important}',
+    'body.has-banner .hs-dock{bottom:calc(var(--ad-h,50px) + env(safe-area-inset-bottom) + 18px)!important;padding-bottom:4px!important}body.has-banner .hs{padding-bottom:calc(76px + var(--ad-h,50px) + env(safe-area-inset-bottom))!important}body.has-banner[data-screen="home"] .shell{padding-bottom:0!important}body.has-banner .hs-menu{bottom:calc(46px + var(--ad-h,50px) + env(safe-area-inset-bottom) + 18px)}', /* 12/14 배너가 있으면 메뉴 아래(광고 개인정보 설정)가 배너에 가려져서 독처럼 올려요 */
     /* 12/08 사용자 '모든 폰에서 잘 정렬되게', '메뉴 판이랑도 떨어져 있는데 전체적으로 살짝 내릴까': 폰(폭 700 미만)은 화면 높이에 맞춰 단계별로 줄이고(fit1~3), 남는 자리는 칸 사이에 고르게(아래 fitHome). 출석 줄은 메뉴 줄에 가깝게 */
-    '@media (max-width:699px){.hs-dock2{padding:12px 0 20px!important}.hs-quad{gap:28px 0!important}',
+    '@media (max-width:699px){.hs-menu{max-height:calc(100dvh - 64px - env(safe-area-inset-bottom) - env(safe-area-inset-top) - 12px)}body.has-banner .hs-menu{max-height:calc(100dvh - 82px - var(--ad-h,50px) - env(safe-area-inset-bottom) - env(safe-area-inset-top) - 12px)}.hs-menu ul{min-height:0;overflow-y:auto;overscroll-behavior:contain}}@media (max-width:699px) and (max-height:760px){.hs-menu li{padding:3px 8px!important;gap:8px!important}.hs-menu li img{width:24px!important;height:24px!important}.hs-menu hr{margin:2px 0!important}}@media (max-width:699px){.hs-dock2{padding:12px 0 20px!important}.hs-quad{gap:28px 0!important}',
     '.hs.fit1{--ic:54px}.hs.fit1 .hs-radio{zoom:.8}.hs.fit1 .hs-logo{height:40px}.hs.fit1 .hs-quad{gap:25px 0!important}.hs.fit1 .hs-dock2{padding:8px 0 19px!important}',
     '.hs.fit2{--ic:48px;gap:12px!important}.hs.fit2 .hs-radio{zoom:.7}.hs.fit2 .hs-logo{height:32px}.hs.fit2 .hs-quad{gap:24px 0!important}.hs.fit2 .hs-dock2{padding:6px 0 18px!important}',
     '.hs.fit3{--ic:44px;gap:8px!important}.hs.fit3 .hs-logo{display:none}.hs.fit3 .hs-radio{zoom:.64}}', /* 12/08 홈 맨 아래 배너: 메뉴 줄을 배너 위로(8px 띄워 잘못 누르지 않게) */
@@ -235,6 +235,7 @@
     '.native-pixel-home .native-home-scene{width:100%!important}',
     '.native-pixel-home .native-home-scene{--ic:clamp(92px,11.5vw,124px)!important}',
     '.hs{width:min(100%,880px)!important;gap:10px!important;padding-bottom:calc(56px + env(safe-area-inset-bottom))!important}',
+    'body.has-banner .hs{padding-bottom:calc((66px + var(--ad-h,50px) + env(safe-area-inset-bottom)) * 1.3)!important}', /* 12/14 사용자 '밑에 가려지면 안 돼': 태블릿은 작업표시줄이 1.3배라 배너가 있을 때 아이콘 이름(출석 체크·랭킹…)이 가려졌어요 → 비워 두는 자리도 1.3배 */
     '.hs-logo{height:clamp(52px,6dvh,80px)!important}',
     '.hs-radio{zoom:.95}',
     /* 12/06 사용자 \'미니룸 줄여서, CD 플레이어도 너무 크다\': 마이룸 칸을 좁히고 아래 아이콘 이름이 추천 줄에 안 가리게 */
@@ -245,7 +246,7 @@
     '.hs-grid,.hs-quad{gap:22px 0!important}.hs-grid{padding-bottom:4px!important}',
     '.hs-dock2{zoom:1.1;padding:10px 0 14px!important}',
     '.hs-dock{zoom:1.3}',
-    '.hs-menu{zoom:1.3;max-height:calc(75dvh - 50px)}.hs-menu ul{min-height:0;overflow-y:auto;overscroll-behavior:contain}',
+    '.hs-menu{zoom:1.3;max-height:calc((100dvh - 12px - env(safe-area-inset-top)) / 1.3 - 46px - env(safe-area-inset-bottom))}body.has-banner .hs-menu{max-height:calc((100dvh - 12px - env(safe-area-inset-top)) / 1.3 - 64px - var(--ad-h,50px) - env(safe-area-inset-bottom))}.hs-menu ul{min-height:0;overflow-y:auto;overscroll-behavior:contain}',
     '}',
     '@media (min-width:700px) and (orientation:landscape){',
     '.hs{width:min(100%,1180px)!important;display:grid!important;grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr auto;column-gap:32px!important;row-gap:14px!important;align-content:start}',
@@ -257,25 +258,51 @@
     '.native-pixel-home .native-home-scene{--ic:clamp(70px,9vw,100px)!important}',
     '}',
     /* 12/10 아이패드 확인: 세로는 아이콘 이름(아래 26px)이 다음 줄 아이콘에 닿고 아래가 240px 비어서 줄 간격 넓히고 가운데로 · 가로는 왼쪽 아래가 비고 섬 창이 가운데 떠 있어서 왼쪽 = CD+섬, 오른쪽 = 아이콘+아래 줄(폭 700 미만 폰은 그대로) */
+    '@media (min-width:700px) and (max-height:900px){.hs-menu li{padding:2px 8px!important;gap:8px!important}.hs-menu li img{width:22px!important;height:22px!important}.hs-menu hr{margin:2px 0!important}}', /* 12/14 가로 아이패드: 메뉴 끝 항목까지 스크롤 없이 */
+    '@media (min-width:700px) and (orientation:landscape){body.has-banner .hs{row-gap:6px!important}body.has-banner .hs-logo{height:clamp(36px,5dvh,56px)!important}body.has-banner .hs-dock2{zoom:.85!important;padding-top:2px!important;padding-bottom:4px!important}}', /* 12/14 가로 아이패드+배너: 아래 줄 이름이 작업표시줄에 가려져서 조금 줄임 */
     '@media (min-width:700px) and (orientation:portrait){.hs-quad{gap:48px 0!important}.hs-mid{margin-top:auto!important;margin-bottom:auto!important}}',
     '@media (min-width:700px) and (min-height:650px) and (orientation:landscape){.hs-mid{display:contents!important}.hs .hs-room.hs-win{grid-column:1;grid-row:3;justify-self:center;align-self:center!important;width:min(250px,30dvh)!important;max-width:100%}.hs-quad{grid-column:2;grid-row:2/4;align-self:center;gap:34px 0!important}.hs-grid{grid-row:4!important}}'
   ].join('');
   document.head.appendChild(cssT);
 
   let approvedAero;
-  const ICON = (k, label, extra = '') => '<div role="button" tabindex="0" class="hs-ic" data-hs="' + k + '" style="background-image:url(img/home98/' + k + '.png?v=pk3)" aria-label="' + label + '">' + extra + '<span class="lb">' + label + '</span></div>';
+  const LAST_KEY = 'slimelab.last.v1';
+    /* 12/23 사용자 '홈화면에 대회?!!': CD 플레이어 바로 아래 이번 주 대회 카드. 내용은 contest.js(homeCard)가 채워요 */
+    { const st = document.createElement('style'); st.textContent = '.hs-ct.hs-win{position:relative;cursor:pointer;box-sizing:border-box;min-width:0}.hs-ct[hidden]{display:none!important}.hs-ct .tb .dd{font-style:normal;margin-inline-start:auto;padding:0 5px;height:15px;line-height:16px;background:#fff;color:#e0287c;font-weight:700;letter-spacing:0;text-shadow:none;direction:ltr}'
+      + '.hs-ct .bd{display:flex;align-items:center;gap:9px;padding:5px 6px;background:#fff6fb}.hs-ct .th{flex:none;width:44px;height:44px;background:#fff center/cover no-repeat;box-shadow:inset 1px 1px 0 rgba(60,20,50,.55),inset -1px -1px 0 #fff;display:grid;place-items:center}'
+      + '.hs-ct .rt{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.hs-ct .nm{font-size:14px;font-weight:700;line-height:1.2;color:#5a1f45;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere}'
+      + '.hs-ct .pz{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;line-height:1;color:#c2267a;white-space:nowrap}.hs-ct .go{flex:none;width:52px;height:40px;display:flex;align-items:center;justify-content:center;background:#ff6fa8;box-shadow:inset -2px -2px 0 #b8437a,inset 2px 2px 0 #ffc0d8}.hs-ct .go:before{content:"";border-left:12px solid #fff;border-top:8px solid transparent;border-bottom:8px solid transparent;margin-left:3px}.hs-ct .go:active{box-shadow:inset 2px 2px 0 #b8437a,inset -2px -2px 0 #ffc0d8}'
+      + '.hs-ct.slim .bd{padding:3px 5px;gap:7px}.hs-ct.slim .th{width:32px;height:32px}.hs-ct.slim .rt{flex-direction:row;align-items:center;gap:8px}.hs-ct.slim .nm{flex:1;min-width:0;font-size:12px}.hs-ct.slim .go{width:44px;height:30px}.hs-ct.slim .tb{height:18px!important;margin-bottom:2px!important}'
+      + '@media (min-width:700px){.hs-ct .tb .dd{line-height:15px}.hs-ct .th{width:64px;height:64px}.hs-ct .bd{padding:8px 10px;gap:14px}.hs-ct .nm{font-size:19px}.hs-ct .pz{font-size:15px}.hs-ct .go{width:76px;height:54px}.hs-ct .go:before{border-left-width:16px;border-top-width:10px;border-bottom-width:10px}}'
+      + '@media (min-width:700px) and (min-height:650px) and (orientation:landscape){.hs .hs-ct.hs-win{grid-column:2;grid-row:2;align-self:start}.hs.has-ct .hs-quad{grid-row:2/4!important;margin-top:112px;padding-bottom:26px;gap:clamp(30px,5.5dvh,48px) 0!important;align-self:center}.hs.has-ct{--ic:clamp(56px,9dvh,84px)}.hs .hs-ct .bd{padding:5px 8px}.hs .hs-ct .th{width:54px;height:54px}}@media (orientation:landscape) and (max-height:649px){.hs-ct.hs-win{display:none!important}}'
+      + 'html.skin98 .hs-ct .bd{background:#fff}html.skin98 .hs-ct .nm{color:#101018}html.skin98 .hs-ct .pz,html.skin98 .hs-ct .tb .dd{color:#000080}html.skin98 .hs-ct .go{background:#c0c0c0;box-shadow:inset -2px -2px 0 #6d6d6d,inset 2px 2px 0 #fff}html.skin98 .hs-ct .go:before{border-left-color:#000080}'
+      + 'html.skinaqua .hs-ct .bd{background:rgba(255,255,255,.72);border-radius:0 0 9px 9px}html.skinaqua .hs-ct .nm{color:#134a7c}html.skinaqua .hs-ct .pz,html.skinaqua .hs-ct .tb .dd{color:#0b66ad}html.skinaqua .hs-ct .tb .dd{border-radius:8px}html.skinaqua .hs-ct .th{border-radius:9px}html.skinaqua .hs-ct .go{border-radius:12px;background:linear-gradient(#8ed4ff,#3f9fee 55%,#2f8bdc);box-shadow:inset 0 1px 1px rgba(255,255,255,.85),0 1px 2px rgba(20,80,140,.35)}'; document.head.append(st); }
+  { const st = document.createElement('style'); st.textContent = '.hs-last{display:none}'
+      + '.hs-mid.has-last{grid-template-rows:auto minmax(0,1fr);row-gap:8px!important}.hs-mid.has-last .hs-quad{grid-column:2;grid-row:1/3}.hs-mid.has-last .hs-room.hs-win{grid-column:1;grid-row:1;align-self:start!important}'
+      + '.hs-mid.has-last .hs-last{display:block;grid-column:1;grid-row:2;align-self:start;box-sizing:border-box;width:100%;min-width:0;height:100%;min-height:58px;max-height:76px;cursor:pointer;position:relative;container-type:size}'
+      + '.hs-last .th{position:absolute;inset-inline-start:7px;top:7px;width:calc(100cqh - 6px);height:calc(100cqh - 6px);background:#fff center/cover no-repeat;box-shadow:inset 1px 1px 0 rgba(60,20,50,.55),inset -1px -1px 0 #fff}'
+      + '.hs-last .rt{position:absolute;top:8px;bottom:7px;inset-inline-end:7px;inset-inline-start:calc(100cqh + 7px);display:flex;flex-direction:column;justify-content:space-between;gap:3px;min-width:0}'
+      + '.hs-last .nm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:11px;font-weight:700;line-height:1.2;color:#5a1f45;word-break:keep-all;overflow-wrap:anywhere}'
+      + '.hs-last .go{flex:0 0 20px;display:flex;align-items:center;justify-content:center;background:#ff6fa8;box-shadow:inset -2px -2px 0 #b8437a,inset 2px 2px 0 #ffc0d8}.hs-last .go:before{content:"";border-left:8px solid #fff;border-top:5px solid transparent;border-bottom:5px solid transparent;margin-left:2px}.hs-last:active .go{box-shadow:inset 2px 2px 0 #b8437a,inset -2px -2px 0 #ffc0d8}'
+      + '@container (max-height:54px){.hs-last .nm{font-size:10px;line-height:1.15}.hs-last .go{flex-basis:17px}.hs-last .rt{top:7px;gap:2px}}' /* 작은 폰: 이름 두 줄이 다 보이게 */
+      + '@media (min-width:700px){.hs-mid.has-last .hs-last{height:86px;min-height:86px;max-height:none}.hs-last .rt{flex-direction:row;align-items:center;gap:10px;inset-inline-end:10px;inset-inline-start:calc(100cqh + 12px)}.hs-last .nm{flex:1;min-width:0;font-size:15px}.hs-last .go{flex:0 0 46px;height:46px}.hs-last .go:before{border-left-width:13px;border-top-width:8px;border-bottom-width:8px;margin-left:3px}html.skinaqua .hs-last .go{border-radius:50%}}'
+      + '@media (min-width:700px) and (min-height:650px) and (orientation:landscape){.hs .hs-mid.has-last .hs-room.hs-win{grid-row:3;align-self:center!important}.hs-mid.has-last .hs-quad{grid-row:2/4}.hs-mid.has-last .hs-last{grid-row:4;justify-self:center;align-self:start;width:min(250px,30dvh)}}' /* 눕힌 아이패드: 섬 창 바로 아래 빈 칸 */
+      + 'html.skin98 .hs-last .nm{color:#101018}html.skin98 .hs-last .go{background:#c0c0c0;box-shadow:inset -2px -2px 0 #6d6d6d,inset 2px 2px 0 #fff}html.skin98 .hs-last .go:before{border-left-color:#000080}'
+      + 'html.skinaqua .hs-last .nm{color:#134a7c}html.skinaqua .hs-last .go{background:linear-gradient(#8ed4ff,#3f9fee 55%,#2f8bdc);border-radius:10px;box-shadow:inset 0 1px 1px rgba(255,255,255,.85),0 1px 2px rgba(20,80,140,.35)}html.skinaqua .hs-last .th{border-radius:9px;box-shadow:0 0 0 1px rgba(255,255,255,.9),0 1px 3px rgba(20,80,140,.3)}'; document.head.append(st); }
+  const ICON = (k, label, extra = '') => '<div role="button" tabindex="0" class="hs-ic" data-hs="' + k + '" style="background-image:url(img/home98/' + k + '.png?v=pk4)" aria-label="' + label + '">' + extra + '<span class="lb">' + label + '</span></div>';
   function build() {
     const scene = document.querySelector('.native-pixel-home .native-home-scene'); if (!scene || scene.querySelector('.hs')) return !!scene;
     const hasPm = !!scene.querySelector('.mini-pm') && !isAnd;
     const hs = document.createElement('div'); hs.className = 'hs';
     hs.innerHTML = '<div class="hs-logo" aria-label="SLIME LAB"></div>'
-      + '<div class="hs-radio hs-win hs-cd" aria-label="' + T('라디오') + '"><span class="tb"><img src="img/home98/radio.png?v=pk3" alt="">' + T('CD 플레이어') + '<i><b></b><b></b><b></b></i></span><div class="cdb"><div class="art"><i class="disc"><b class="lab"></b></i></div><div class="tx"><label class="r"><span>' + T('종류') + ':</span><select class="ksel" aria-label="' + T('종류') + '"><option value="노래">' + T('노래') + '</option><option value="ASMR 소리">' + T('ASMR 소리') + '</option></select></label><label class="r"><span>' + T('곡') + ':</span><select class="rsel" aria-label="' + T('곡') + '"></select></label><div class="sk"><i></i></div><div class="cb"><b data-c="prev" aria-label="이전">◀◀</b><b data-c="next" aria-label="다음">▶▶</b><b data-c="play" aria-label="재생">▶</b><b data-c="stop" aria-label="정지">■</b><b data-c="open" aria-label="크게 보기">●</b></div></div></div></div>'
+      + '<div class="hs-radio hs-win hs-cd" aria-label="' + T('라디오') + '"><span class="tb"><img src="img/home98/radio.png?v=pk4" alt="">' + T('CD 플레이어') + '<i><b></b><b></b><b></b></i></span><div class="cdb"><div class="art"><i class="disc"><b class="lab"></b></i></div><div class="tx"><label class="r"><span>' + T('종류') + ':</span><select class="ksel" aria-label="' + T('종류') + '"><option value="노래">' + T('노래') + '</option><option value="ASMR 소리">' + T('ASMR 소리') + '</option></select></label><label class="r"><span>' + T('곡') + ':</span><select class="rsel" aria-label="' + T('곡') + '"></select></label><div class="sk"><i></i></div><div class="cb"><b data-c="prev" aria-label="이전">◀◀</b><b data-c="next" aria-label="다음">▶▶</b><b data-c="play" aria-label="재생">▶</b><b data-c="stop" aria-label="정지">■</b><b data-c="open" aria-label="크게 보기">●</b></div></div></div></div>'
+      + '<div class="hs-ct hs-win" role="button" tabindex="0" hidden></div>'
       + '<div class="hs-mid"><div role="img" class="hs-room hs-win" aria-label="' + T('마이룸') + '"><span class="tb">♥ ' + T('마이룸') + '<i><b></b><b></b><b></b></i></span><span class="pic"><i class="fr c"></i><i class="fr b"></i></span></div>'
       + '<div class="hs-quad">' + ICON('make', T('만들기')) + ICON('toys', T('ASMR 장난감')) + ICON('games', T('게임')) + ICON('shelf', T('내 보관함')) + ICON('mission', T('미션')) + ICON('slimelab-research', T('슬라임 연구소')) + '</div></div>' /* 12/08 사용자 '미션이랑 슬라임 연구소 정리': 택배·미스터리가 빠져 둘만 남은 줄을 오른쪽 묶음(2×3)으로 */ /* 11/26 사용자: 카메라는 장난감 안(분홍 디카)에 두고, 그 자리에 내 보관함 */
       + '<div class="hs-grid">' /* 11/24 사용자: 홈에 슬라임 연구소 · 12/08 사용자 '슬라임 택배랑 미스터리는 게임 안에': 홈 아이콘은 빼고 게임 목록에서만 */ + (hasPm ? ICON('premium', T('광고 없애기')) : '') /* 12/09 이름만 광고 없애기 */ + '</div>' /* 11/16 오늘의 미션 */ /* 11/16 사용자: 홈에 폰은 빼요(장난감 칸에는 그대로) */
-      + '<div class="hs-dock2">' + ICON('checkin', T('출석 체크')) + ICON('rank', isAnd ? 'BEST' : T('랭킹')) + ICON('jelly', T('젤리'), '<i class="dot" hidden></i>') + ICON('settings', T(window.SlimeSound?.on() === false ? '소리 끔' : '소리')) + '</div>'
+      + '<div class="hs-dock2">' + ICON('checkin', T('출석 체크')) + ICON('rank', isAnd ? 'BEST' : T('랭킹'), '<i class="hs-dday" hidden></i>') + ICON('jelly', T('젤리'), '<i class="dot" hidden></i>') + ICON('settings', T(window.SlimeSound?.on() === false ? '소리 끔' : '소리')) + ICON('review', T('별점 남기기')) + '</div>'
       + '<div class="hs-dock"><div role="button" tabindex="0" class="hs-start" data-hs="start"><img src="img/emo/heart.png" alt="">' + T('메뉴') + '</div><div class="hs-tray"><span class="clk"></span></div></div>'
-      + '<div class="hs-menu" hidden><div class="side">SLIME LAB</div><ul>' + [['make','만들기'],['toys','ASMR 장난감'],['games','게임'],['shelf','내 보관함'],['myroom','마이룸'],null,['rank','랭킹'],['settings','소리 켜기·끄기'],['review','별점 남기기'],['skin','스킨 바꾸기'],['roomtheme','마이룸 테마 바꾸기'],['roomslots','보관한 마이룸'],['wall','바탕화면 바꾸기'],['privacy','개인정보처리방침']].map(x => x ? '<li data-hs="' + x[0] + '">' + '<img src="img/home98/' + (['wall','roomtheme','roomslots'].includes(x[0]) ? 'myroom' : x[0] === 'skin' ? 'settings' : x[0] === 'review' ? 'rank' : x[0]) + '.png?v=pk3" alt="">' + T(x[1]) + '</li>' : '<hr>').join('') + '</ul></div>';
+      + '<div class="hs-menu" hidden><div class="side">SLIME LAB</div><ul>' + [['make','만들기'],['toys','ASMR 장난감'],['games','게임'],['shelf','내 보관함'],['myroom','마이룸'],null,['rank','랭킹'],['settings','소리 켜기·끄기'],['review','별점 남기기'],['skin','스킨 바꾸기'],['roomtheme','마이룸 테마 바꾸기'],['roomslots','보관한 마이룸'],['wall','바탕화면 바꾸기'],['privacy','개인정보처리방침']].map(x => x ? '<li data-hs="' + x[0] + '">' + '<img src="img/home98/' + x[0] + '.png?v=pk4" alt="">' + T(x[1]) + '</li>' : '<hr>').join('') + '</ul></div>';
     scene.insertBefore(hs, scene.firstChild);
     // Float inside existing empty space: measuring the card must never push the dock down.
     const grid = hs.querySelector('.hs-grid'), dock = hs.querySelector('.hs-dock2');
@@ -319,32 +346,35 @@
     }
     /* 12/08 사용자 '모든 폰에서 잘 정렬되게': 폰에서는 ① 화면 높이에 안 들어가면 단계별로 줄이고(fit1: 조금 → fit3: 로고 숨김) ② 남는 자리는 로고·CD·아이콘·출석 줄 사이에 고르게 나눠요.
        배너까지 넣을 자리가 끝내 없으면 이 폰에서는 홈 배너를 쉬어요(window.__noHomeBanner → monetization.js homeClear) */
-    const radioEl = hs.querySelector('.hs-radio'), midEl = hs.querySelector('.hs-mid'), barEl = hs.querySelector('.hs-dock');
+    const ctEl = hs.querySelector('.hs-ct'), radioEl = hs.querySelector('.hs-radio'), midEl = hs.querySelector('.hs-mid'), barEl = hs.querySelector('.hs-dock');
     const lbBot = (box) => [...box.querySelectorAll('.lb')].reduce((m, e) => Math.max(m, e.getBoundingClientRect().bottom), box.getBoundingClientRect().bottom);
     let fitting = false;
     function fitHome() {
       if (fitting || !hs.offsetWidth) return; fitting = true;
       try {
         const phone = innerWidth < 700 && innerHeight > innerWidth && !document.documentElement.classList.contains('skinaero') && radioEl && midEl && barEl;
-        radioEl && (radioEl.style.marginTop = ''); midEl && (midEl.style.marginTop = '');
+        radioEl && (radioEl.style.marginTop = ''); midEl && (midEl.style.marginTop = ''); const ctOn = !!ctEl.innerHTML; ctEl.style.marginTop = ''; ctEl.hidden = !ctOn; ctEl.classList.remove('slim'); hs.classList.toggle('has-ct', ctOn);
         if (!phone) { hs.classList.remove('fit1', 'fit2', 'fit3'); fitDaily(); return; }
         let wh = 0; if (ensureDaily()) { dailyWidget.style.display = 'flex'; dailyWidget.style.width = midEl.getBoundingClientRect().width + 'px'; wh = dailyWidget.offsetHeight; dailyWidget.style.display = 'none'; }
         const at = (lv) => { hs.classList.toggle('fit1', lv >= 1); hs.classList.toggle('fit2', lv >= 2); hs.classList.toggle('fit3', lv >= 3);
           const g = dock.getBoundingClientRect().top - lbBot(midEl); return { lv, g, tail: barEl.getBoundingClientRect().top - lbBot(dock) >= 6 }; };
         const fitsW = (r) => wh > 0 && r.g >= wh + 24;
         /* 그대로(0단계)가 넉넉하면 그대로. 빡빡하거나(여유 16px 미만), 한 단계만 줄이면 '오늘의 추천' 칸이 들어가는 폰이면 1단계. 그래도 안 되면 2·3단계 */
-        const a = at(0), aOk = a.tail && a.g >= 34; let pick = a, ok = aOk;
+        let pick, ok; const choose = () => {
+        const a = at(0), aOk = a.tail && a.g >= 34; pick = a; ok = aOk;
         if (!aOk || !fitsW(a)) { const b = at(1), bOk = b.tail && b.g >= 16;
           if (bOk && (!aOk || fitsW(b))) { pick = b; ok = true; }
-          else if (!aOk) { ok = false; for (let lv = 2; lv <= 3 && !ok; lv++) { pick = at(lv); ok = pick.tail && pick.g >= 16; } } }
+          else if (!aOk) { ok = false; for (let lv = 2; lv <= 3 && !ok; lv++) { pick = at(lv); ok = pick.tail && pick.g >= 16; } } } };
+        choose(); if (ctOn && (!ok || pick.lv > 1)) { ctEl.classList.add('slim'); choose(); if (!ok || pick.lv > 2) { ctEl.hidden = true; choose(); } } /* 대회 카드: 자리가 모자라면 얇게, 그래도 안 되면 이 폰에서는 쉬어요 */
         const gap = at(pick.lv).g;
         if (!ok && document.body.classList.contains('has-banner')) window.__noHomeBanner = true; /* 배너를 빼면 다시 맞춰져요(크기가 바뀌면 다시 재요) */
-        const useW = wh > 0 && gap >= wh + 24, spare = Math.max(0, useW ? gap - wh - 24 : gap - 18), part = Math.floor(spare / (useW ? 4 : 3));
-        if (part > 0) { radioEl.style.marginTop = part + 'px'; midEl.style.marginTop = part + 'px'; }
+        const useW = wh > 0 && gap >= wh + 24, spare = Math.max(0, useW ? gap - wh - 24 : gap - 18), ctShow = ctOn && !ctEl.hidden, part = Math.floor(spare / ((useW ? 4 : 3) + (ctShow ? 1 : 0)));
+        if (part > 0) { radioEl.style.marginTop = part + 'px'; midEl.style.marginTop = part + 'px'; if (ctShow) ctEl.style.marginTop = part + 'px'; }
         fitDaily(true);
       } finally { fitting = false; }
     }
     let fitRaf = 0; const fitSoon = () => { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(fitHome); };
+    window.__homeFit = fitSoon; window.SlimeContest?.homeCard?.();
     window.addEventListener('resize', () => { window.__noHomeBanner = false; });
     new MutationObserver(fitSoon).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     const fitObserver = new ResizeObserver(fitSoon);
@@ -368,7 +398,7 @@
           let u = ''; try { u = localStorage.getItem('slimelab.island.homethumb') || ''; } catch {}
           const url = /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(u) ? u : 'island/art/home-start.jpg', image = 'url("' + url + '")';
           pic.style.setProperty('background-image', image, 'important'); pic.style.setProperty('background-size', 'cover', 'important');
-          pic.style.setProperty('background-repeat', 'no-repeat', 'important'); pic.style.setProperty('background-position', 'center', 'important'); pic.style.setProperty('image-rendering', 'pixelated');
+          pic.style.setProperty('background-repeat', 'no-repeat', 'important'); pic.style.setProperty('background-position', 'center', 'important'); pic.style.setProperty('image-rendering', url.length < 40 || url.length > 60000 ? 'auto' : 'pixelated'); /* 12/23 크게 찍은 그림(720)은 부드럽게, 예전에 저장된 작은 그림(260)은 도트로 */
           pic.querySelectorAll('.fr').forEach(f => { f.hidden = true; f.style.display = 'none'; });
           hs.style.setProperty('--aero-room-pic', image); checked = '\u0000isle'; return;
         }
@@ -437,6 +467,24 @@
       entry.textContent = T('광고 없애기'); // 12/09 이름만 광고 없애기
       hs.querySelector('.hs-menu ul').append(entry);
     }
+    { /* 12/14 유럽 동의(UMP): 동의를 바꿀 수 있는 '광고 개인정보 설정'을 메뉴에 둬요. 동의가 필요한 지역에서만 보여요(monetization.js가 켜요). 홈의 원래 단추는 새 홈에서 1px로 숨겨져 있었어요 */
+      const ap = document.createElement('li'); ap.dataset.hs = 'adprivacy'; ap.className = 'ad-privacy-item';
+      const ic = document.createElement('img'); ic.src = 'img/home98/settings.png?v=pk4'; ic.alt = ''; ap.append(ic, T('광고 개인정보 설정'));
+      if (!document.querySelector('.ad-privacy-link')) ap.style.display = 'none';
+      hs.querySelector('.hs-menu ul').append(ap);
+    }
+    /* 12/23 사용자 '이어서 만지기'(2번: 섬 아래 작은 카드): 마지막에 연 장난감·게임을 기억했다가 섬 창 아래에서 바로 다시 열어요. 한 번도 안 열었으면 카드가 없어요 */
+    { const room = hs.querySelector('.hs-room'), last = document.createElement('div'); last.className = 'hs-last hs-win'; last.hidden = true; last.setAttribute('role', 'button'); last.tabIndex = 0;
+      last.innerHTML = '<span class="th"></span><span class="rt"><b class="nm"></b><i class="go"></i></span>'; room.after(last);
+      let shown = '';
+      const setLast = () => { let d = null; try { d = window.slimeToyInfo?.(localStorage.getItem(LAST_KEY) || ''); } catch (e) {} if (d && (d.hidden || d.id === window.SlimeContest?.game?.().toy)) d = null; /* 이번 주 대회 게임은 위 대회 카드에 있어요 */
+        const key = d ? d.id : ''; if (key === shown) return; shown = key; last.hidden = !d; midEl.classList.toggle('has-last', !!d);
+        if (d) { last.dataset.toy = d.id; last.querySelector('.th').style.setProperty('background-image', 'url("' + (d.cover || 'img/thumb/' + d.img + '.jpg?v=1223') + '")', 'important'); last.querySelector('.nm').textContent = T(d.name); last.setAttribute('aria-label', T('이어하기') + ': ' + T(d.name)); }
+        window.__aeroLast?.(d); fitSoon(); };
+      const open = e => { e.stopPropagation(); const menu = hs.querySelector('.hs-menu'); menu.hidden = true; hs.querySelector('.hs-start').classList.remove('on'); window.__openLastToy(); };
+      last.addEventListener('click', open); last.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(e); } });
+      window.__openLastToy = () => { const id = last.dataset.toy; if (!id || last.hidden) return; try { window.Capacitor?.Plugins?.Haptics?.impact?.({ style: 'LIGHT' }); } catch (e) {} window.slimeOpenToy?.(id); };
+      window.__setLastToy = setLast; ['ballclosed', 'slimestart', 'visibilitychange'].forEach(n => document.addEventListener(n, setLast)); addEventListener('pageshow', setLast); setTimeout(setLast, 0); }
     approvedAero = window.createApprovedAero?.(hs,T);
     try {
       const selectedWall = +localStorage.getItem('slime-wallpaper') || 0;
@@ -481,7 +529,7 @@
     // 열린 놀이 화면(같은 출처 iframe) 안에서 그 물건 칸을 찾아 눌러요. 못 찾으면(5초) 보관함 화면에 그대로 둬요
     const poke = (f, find) => { if (!f || !f.addEventListener) return; let t0 = 0; const tick = () => { if (!f.isConnected || Date.now() - t0 > 6000) return; let el = null; try { el = find(f.contentDocument); } catch (e) {} if (el) { el.click(); return; } setTimeout(tick, 150); }; f.addEventListener('load', () => { t0 = Date.now(); setTimeout(tick, 250); }, { once: true }); };
     const KINDS = [['slime', '슬라임', 'cloud-slime'], ['paper', '종이 스퀴시', 'paper-squishy'], ['custom', '커스텀 스퀴시', 'custom-squishy-3d'], ['wax', '왁뿌볼', 'waxdip-3d']];
-    const tile = k => 'img/thumb/' + KINDS.find(x => x[0] === k)[2] + '.jpg?v=1125';
+    const tile = k => 'img/thumb/' + KINDS.find(x => x[0] === k)[2] + '.jpg?v=1223';
     const items = [];
     // 슬라임: 슬라임 보관함 화면과 같은 목록(같은 순서)이에요. 사진(thumbnail) → 완성 슬라임 사진 → 도트 미리보기
     try { const raw = sk('clear-slimes'), ids = new Set(); raw.forEach(r => r && Array.isArray(r.parts) && r.parts.forEach(p => ids.add(p)));
@@ -596,6 +644,7 @@
       case 'paint': return ob('paint.html');
       case 'phone': return ob('pinkphone3d.html');
       case 'privacy': return click('.app-privacy-link');
+      case 'adprivacy': return click('.ad-privacy-link');
       case 'wall': return wallDlg();
       case 'skin': return skinDlg();
       case 'review': return window.slimeOpenReview && window.slimeOpenReview();
@@ -603,7 +652,16 @@
   }
   // 젤리 칸의 빨간 점(받을 젤리 있음)을 아이콘에도
   // 11/16 고침: 같은 값을 또 넣으면(숨김→숨김) 'hidden' 변화가 생겨서 아래 지켜보기가 다시 불려요 → 끝없이 돌며 시작 화면에서 앱이 멈췄어요(선물을 받아 점이 숨겨진 날). 다를 때만 바꿔요
-  function syncDots() { const src = document.querySelector('.mini-jelly .mdot'), dst = document.querySelector('.hs [data-hs="jelly"] .dot'); if (src && dst && dst.hidden !== src.hidden) dst.hidden = src.hidden; }
+  function syncDots() {
+    const icon = document.querySelector('.hs [data-hs="jelly"]');
+    if (icon && window.SlimeJelly) {
+      const label = T('젤리') + ' ' + SlimeJelly.count;
+      if (icon.getAttribute('aria-label') !== label) {
+        icon.setAttribute('aria-label', label);
+        icon.querySelector('.lb').textContent = T('젤리'); /* 12/19 사용자: 젤리 숫자는 안 써도 돼 */
+      }
+    }
+    const src = document.querySelector('.mini-jelly .mdot'), dst = document.querySelector('.hs [data-hs="jelly"] .dot'); if (src && dst && dst.hidden !== src.hidden) dst.hidden = src.hidden; }
   const mo = new MutationObserver(() => { if (build()) syncDots(); });
   // 11/16 검토: 'hidden' 속성은 더 지켜보지 않아요(속성을 바꾸는 코드와 맞물리면 앱이 멈출 수 있어요). 화면 조각이 붙을 때만 지켜보고, 점은 젤리 소식·1초마다 맞춰요
   const watch = () => { build(); mo.observe(document.body, { childList: true, subtree: true }); document.addEventListener('slimejelly', syncDots); setInterval(() => { if (!document.hidden) syncDots(); }, 1000); };

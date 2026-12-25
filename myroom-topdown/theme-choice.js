@@ -23,6 +23,7 @@
   function active() { return choice()?.room || null; }
   function choose(expected, next) {
     window.MyRoomSlots?.recover();
+    if ([expected,next].some(room => room && window.MyRoomUpgrade?.status(room) === 'protected')) throw Error('protected layout');
     if (!valid(next) || active() !== expected) throw new Error('theme changed');
     const record = expected && expected !== next ? {room:next, clear:expected} : {room:next};
     // Persist intent first, so an interrupted confirmed switch can finish on the next launch.
@@ -33,7 +34,22 @@
   function previewPath(room) {
     return room === 'cozy' ? 'approved-v1/cozy/preview-s.webp' : 'preview-' + room + '.jpg?v=room49';
   }
-  window.MyRoomTheme = {active, thumb, layout, key, valid, previewPath};
+  // 12/15 아이폰: 분홍 말고 다른 테마 그림은 팩으로 나중에 받아요. 테마를 바꾸거나 보관한 방을 불러오기 전에 먼저 받아요
+  // (먼저 바꾸면 이전 배치는 지워졌는데 새 방은 못 여는 일이 생겨요). 안드로이드·웹은 바로 true.
+  const PACK = {aero:'roomaero', aqua:'roomaqua', classic:'roomclassic', cozy:'roomcozy'};
+  async function ensurePack(room, show) {
+    const P = PACK[room], L = window.__slimePacks;
+    if (!P || !Array.isArray(L) || L.includes(P)) return true;
+    let SP = null; // 마이룸은 홈 화면 iframe 안에서 열려요. Capacitor 는 맨 위 창에만 있어서 부모 창을 따라 올라가 찾아요
+    for (let w = window, i = 0; i < 6 && w; i++) { try { SP = w.Capacitor?.Plugins?.SlimePack || SP; } catch {} if (w === w.parent) break; w = w.parent; }
+    if (!SP) return true;
+    try { const st = await SP.status(); if (st?.available?.includes(P)) return true; } catch {}
+    let h = null;
+    try { h = await SP.addListener('progress', e => { if (e?.pack === P && e.total) show(Math.min(100, Math.floor(e.done * 100 / e.total)) + '%'); }); } catch {}
+    show('0%');
+    try { await SP.download({pack:P}); return true; } catch { return false; } finally { try { h?.remove(); } catch {} }
+  }
+  window.MyRoomTheme = {active, thumb, layout, key, valid, previewPath, ensurePack};
 
   window.pickMyRoomTheme = function pickMyRoomTheme(onSelected) {
     if (document.querySelector('#room-theme-dialog')) return;
@@ -61,13 +77,22 @@
       input.addEventListener('change',()=>{ selected=room; apply.disabled=room===current; });
     }
     cancel.onclick=()=>d.close();
-    apply.onclick=()=>{
-      if (!selected || selected===current) return;
+    let fetching=false;
+    apply.onclick=async()=>{
+      if (!selected || selected===current || fetching) return;
       if (current && !confirming) {
         confirming=true; list.hidden=true; prompt.textContent=t(names[selected]);
         note.hidden=false; note.textContent=t('테마를 바꾸면 이전 방의 가구 배치는 저장되지 않아요.')+' '+t('보관한 배치는 남아요.');
         apply.textContent=t('변경 확인'); cancel.focus(); return;
       }
+      const label=apply.textContent; fetching=true; apply.disabled=true;
+      const room=selected;
+      for (const radio of list.querySelectorAll("input")) radio.disabled=true;
+      const ok=await ensurePack(room,p=>{apply.textContent=p;});
+      if (!d.open || room !== selected) return;
+      fetching=false; apply.disabled=false; apply.textContent=label;
+      for (const radio of list.querySelectorAll("input")) radio.disabled=false;
+      if (!ok) { note.hidden=false; note.textContent='\u21bb'; return; }
       try { choose(current,selected); }
       catch { note.hidden=false;note.textContent=t('테마 선택을 저장하지 못했어요. 창을 닫고 다시 시도해 주세요.');return; }
       d.close(); window.__hsSetPic?.(); onSelected(selected);
@@ -101,7 +126,7 @@
       }
       function details(slot) {
         const entry = entries.find(item => item.slot === slot);
-        selected = {slot, expected: entry?.updatedAt ?? null};
+        selected = {slot, expected: entry?.updatedAt ?? null, room: entry?.room};
         list.hidden = true; form.hidden = false; error.textContent = '';
         if (entry) prompt.dataset.notr = '1'; else delete prompt.dataset.notr; prompt.textContent = entry ? entry.name : t('빈 보관칸') + ' ' + (slot + 1);
         if (saving) {
@@ -146,17 +171,29 @@
         confirm.disabled = !count || count > 24;
         error.textContent = count > 24 ? t('이름은 24자까지 입력할 수 있어요.') : '';
       };
-      form.onsubmit = e => {
+      form.onsubmit = async e => {
         e.preventDefault();
         if (!selected || confirm.disabled || done) return;
+        if (!saving) {
+          const label = confirm.textContent, sel = selected; confirm.disabled = true;
+          const ok = await ensurePack(sel.room, p => { if (dialog.open && selected === sel) confirm.textContent = p; });
+          if (!dialog.open || selected !== sel || done) return;
+          confirm.disabled = false; confirm.textContent = label;
+          if (!ok) { error.textContent = '\u21bb'; return; }
+        }
         let restored;
         try {
           if (saving) {
             window.MyRoomSlots.save(selected.slot, {room:input.room, layout:input.layout, preview:input.preview ?? input.image, name:cleanName()}, selected.expected);
           } else {
-            restored = window.MyRoomSlots.restore(selected.slot, selected.expected);
+            const request = selected;
+            confirm.disabled = true;
+            restored = await window.MyRoomSlots.restore(request.slot, request.expected,
+              () => dialog.open && selected === request && !done);
+            if (!restored) return;
           }
         } catch (err) {
+          confirm.disabled = false;
           error.textContent = t('저장 공간이나 보관칸 상태를 확인해 주세요. 목록으로 돌아가 다시 시도할 수 있어요.'); return;
         }
         done = true; dismiss();

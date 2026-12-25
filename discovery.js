@@ -165,7 +165,7 @@ window.createSlimeDiscovery = function ({items, open, changed, notice, lockMark}
     const ids = navigator.onLine && activeWeek === period(new Date()).selected && ranking?.[group];
     if (ids?.length) {
       const heading = el('h2','',t('이번 주 인기')), strip = el('div','discovery-strip');
-      ids.slice(0,5).forEach((id, index) => {
+      ids.slice(0,10).forEach((id, index) => { /* 12/13 사용자 '인기 10까지' */
         const item = byId.get(id), node = button(item,'discovery-rank');
         node.append(picture(cover(item),'discovery-photo'), picture('img/discovery/rank-'+(index+1)+'.png','discovery-medal',String(index+1)),el('strong','',t(item.name)));
         adMark(node, item);

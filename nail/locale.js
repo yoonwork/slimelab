@@ -12,7 +12,7 @@ const NailLocale = (() => {
         'hu', 'cs', 'sk', 'hr', 'uk', 'bn', 'mr', 'ta', 'te', 'ur', 'pl', 'hi'
     ].includes(language);
     const compact = /^(ja|zh-)/.test(language);
-    for (const {label} of [...CRAFT_PARTS, ...nailParts]) {
+    for (const {label} of [...CRAFT_PARTS, ...nailParts, ...(window.NAIL_EXTRA_LABELS || []).map(label => ({label}))]) {
         const recipe = label.replace(/ \d+$/, '');
         if (table.has(recipe)) continue;
         const words = recipe.split(' ');

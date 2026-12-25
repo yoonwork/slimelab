@@ -20,6 +20,16 @@
   press(Y, () => click('#edit'));
   press(A, () => click('#seat-action'));          // 앉기/일어나기(가까운 의자·침대)
   press(Bb, () => window.RoomWalkInput?.run?.());  // 걷는 중에 누르면 뛰어요
-  const sync = () => { const s = map && map.dataset.seat; hint.textContent = s ? '일어나기' : ''; A.setAttribute('aria-label', s ? '일어나기' : '앉기'); };
-  if (map) new MutationObserver(sync).observe(map, {attributes: true, attributeFilter: ['data-seat']}); sync();
+  let previousStatus;
+  const sync = () => {
+    const {ready, mode, seat, moving, cell} = map.dataset;
+    const status = [ready, mode, seat, moving, cell].join('/');
+    if (status === previousStatus) return;
+    previousStatus = status;
+    hint.textContent = seat ? '일어나기' : '';
+    A.setAttribute('aria-label', seat ? '일어나기' : '앉기');
+    A.classList.toggle('available', ready === '1' && mode === 'walk' && (seat || (moving !== '1' && nearbyRestTarget(0,0))));
+  };
+  new MutationObserver(sync).observe(map, {attributes:true, attributeFilter:['data-ready','data-mode','data-seat','data-moving','data-cell']});
+  sync();
 })();

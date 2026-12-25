@@ -96,8 +96,9 @@ html,body{overflow-x:clip}
 #slime-research .chapter{border-top:1px solid #e6cbbc;padding:9px 0}
 #slime-research .lineage{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
 #slime-research .specimen{text-align:center;font-size:clamp(11px,3cqw,14px)}
+#slime-research .specimen [data-specimen]{display:block;width:100%;aspect-ratio:1}
 #slime-research .specimen img{width:100%;height:auto;aspect-ratio:1;object-fit:contain}
-@media(prefers-reduced-motion:no-preference){#slime-research .born img{animation:sfpop .22s ease-out}@keyframes sfpop{0%{scale:1.16 .76}58%{scale:.92 1.12}100%{scale:1}}#slime-research .born.merged img{animation:sfmerge .3s cubic-bezier(.2,.75,.3,1);transform-origin:50% 90%}@keyframes sfmerge{0%{scale:.75;filter:brightness(2.2)}20%{scale:1.18 .76;filter:brightness(1.4)}62%{scale:.92 1.12;filter:none}100%{scale:1}}#slime-research .merge-flash{animation-duration:.26s}#slime-research .merge-flash{position:absolute;pointer-events:none;z-index:25;border-radius:50%;background:radial-gradient(circle,#fff 0 30%,#fff8 45%,#fff0 70%);animation:sfflash .34s ease-out forwards}@keyframes sfflash{from{transform:scale(.3);opacity:1}to{transform:scale(1.7);opacity:0}}#slime-research .fly-ghost{position:absolute;pointer-events:none;z-index:30;object-fit:contain;image-rendering:pixelated}}
+@media(prefers-reduced-motion:no-preference){#slime-research .born img{animation:sfpop .22s ease-out}@keyframes sfpop{0%{scale:1.16 .76}58%{scale:.92 1.12}100%{scale:1}}#slime-research .born.merged img{animation:sfmerge .3s cubic-bezier(.2,.75,.3,1);transform-origin:50% 90%}@keyframes sfmerge{0%{scale:.75;filter:brightness(2.2)}20%{scale:1.18 .76;filter:brightness(1.4)}62%{scale:.92 1.12;filter:none}100%{scale:1}}#slime-research .merge-flash{animation-duration:.26s}#slime-research .merge-flash{position:absolute;pointer-events:none;z-index:25;border-radius:50%;background:radial-gradient(circle,#fff 0 30%,#fff8 45%,#fff0 70%);animation:sfflash .34s ease-out forwards}@keyframes sfflash{from{transform:scale(.3);opacity:1}to{transform:scale(1.7);opacity:0}}}
 #slime-research .store-grid{grid-auto-rows:13cqw;align-content:start;max-height:44cqw}#slime-research .slot{height:100%;aspect-ratio:auto}
 @media(orientation:landscape){body #slime-research{width:min(98vw,172svh)}#slime-research .play{height:97svh;aspect-ratio:auto}#slime-research .hero{width:50%;height:73%;top:9%}#slime-research .paper{left:51%;height:100%;top:0}#slime-research .board{left:52%;right:1%;top:1%;bottom:1%}#slime-research .footer{width:51%;height:12%;top:auto;bottom:0}#slime-research .hero,#slime-research .footer{container-type:inline-size}#slime-research .store{left:3%;right:3%;max-width:460px}#slime-research .store-grid{grid-auto-rows:42px;max-height:45svh}}
 #slime-research .energy{position:relative}
@@ -528,12 +529,22 @@ body,#slime-research,#slime-research *,body [data-lab-effect]{font-family:Galmur
 #slime-research .cell.hint::before{inset:0!important;background:#fff4e4!important;border-radius:3px!important}
 #slime-research .cell.hint::after{content:none!important}
 #slime-research .board.tutorial .cell:not(.hint){filter:brightness(.82) saturate(.92)} /* 12/7: 첫 화면이 짙은 갈색 '잠긴 판'으로 보여서 밝게 */
+#slime-research .board.first-merge .boxed::after{opacity:.74;filter:saturate(.8) contrast(.82) brightness(1.06)} /* 12/18: .48이면 상자가 회색으로 죽어 보여서 흐린 분홍으로 */
+#slime-research .board.tutorial .cell.just-opened{filter:none}
+@media (orientation:landscape){
+ #slime-research .tut-bubble{left:1%;right:50%;top:21%;gap:.6cqw}
+ #slime-research .tut-face{width:min(7cqw,54px);height:auto}
+ #slime-research .tut-bubble p{padding:.8cqw .5cqw;font-size:clamp(10px,1.9cqw,18px)}
+}
+#slime-research .tut-bubble{justify-content:flex-end}
+#slime-research .tut-bubble [hidden]{display:none!important}
+#slime-research .tut-order{width:clamp(24px,8cqw,42px);aspect-ratio:1;object-fit:contain;image-rendering:pixelated}
 #slime-research .tut-hand{position:absolute;z-index:22;width:14cqw;height:11cqw;margin:-9.5cqw 0 0 -.6cqw;background:url(img/research/pix/ui/hand.webp) left bottom/contain no-repeat;pointer-events:none;image-rendering:pixelated;transform-origin:5% 90%}
 #slime-research .tut-hand[hidden]{display:none}
 @media (orientation:portrait){
  #slime-research .tut-bubble{top:12.5%!important;left:3%!important;right:3%!important;gap:1cqw!important}
- #slime-research .tut-face{width:23cqw!important;height:23cqw!important}
- #slime-research .tut-bubble p{flex:1;padding:4cqw 4cqw!important;font-size:clamp(15px,4.8cqw,22px)!important;line-height:1.35!important;text-align:center}
+ #slime-research .tut-face{width:min(15cqw,70px)!important;height:min(15cqw,70px)!important}
+ #slime-research .tut-bubble p{flex:1;padding:2cqw 1cqw!important;font-size:clamp(12px,3.7cqw,18px)!important;line-height:1.35!important;text-align:center}
 }
 /* 12/6 가로 화면도 작은 단추를 글자(◌·✦) 대신 그림으로 — 세로와 같은 아이콘 */
 @media (orientation:landscape){
@@ -564,6 +575,7 @@ body,#slime-research,#slime-research *,body [data-lab-effect]{font-family:Galmur
 #slime-research .chest-btn .chest-n{position:absolute;top:-2.2cqw;right:-2cqw;min-width:3.4cqw;height:3.4cqw;padding:0 .6cqw;box-sizing:border-box;border-radius:2cqw;background:#ff4d6d;border:.5cqw solid #fff;color:#fff;font:900 2.1cqw/2.4cqw system-ui,sans-serif;text-align:center}
 @keyframes chest-hop{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-8%) rotate(-5deg)}60%{transform:translateY(0) rotate(4deg)}}
 #slime-research .chest-panel .chest-big{width:min(30vw,120px);height:min(30vw,120px);object-fit:contain;display:block;margin:4px auto 2px;animation:chest-hop 1.2s ease-in-out infinite}
+#slime-research .chest-panel .chest-close{position:absolute;top:4px;right:4px;width:40px}
 #slime-research .chest-panel.opened .chest-big{animation:none}
 #slime-research .chest-gifts{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin:6px 0 12px;font:900 18px/1 system-ui,sans-serif;color:#7a1f3f}
 #slime-research .chest-gifts span{display:flex;align-items:center;gap:3px;white-space:nowrap}
@@ -587,6 +599,9 @@ body,#slime-research,#slime-research *,body [data-lab-effect]{font-family:Galmur
    <div class="hud" aria-label="연구소 지갑"><button class="meter energy" aria-label="번개 상점"><i></i><b data-role="energy">100</b><small data-role="timer" aria-label="번개 새로 생기는 시간"></small></button><span class="meter jelly" aria-label="젤리"><i aria-hidden="true"></i><b data-role="jelly">8</b></span><span class="meter diamonds" aria-label="다이아"><i aria-hidden="true"></i><b data-role="diamonds">0</b></span></div>
    <div class="counter" aria-label="손님 주문대"></div>
   </div>
+  <div class="tut-bubble" hidden>
+   <img class="tut-face" src="img/research/pix/chars/doctor.webp" alt=""><p role="status"></p><img class="tut-order" alt="">
+  </div>
   <div class="paper" aria-hidden="true"></div>
   <div class="board" role="group" aria-label="7열 9행 작업대"></div>
   <div class="chain-strip" hidden aria-hidden="true"></div>
@@ -609,10 +624,10 @@ body,#slime-research,#slime-research *,body [data-lab-effect]{font-family:Galmur
   <button class="key visit" hidden>해 볼래!</button><button class="key" data-role="reward-close" type="button" autofocus>작업대로</button>
  </dialog>
  <dialog class="reward-panel shop"><h3>번개 상점</h3><div class="wait-line">번개 새로 생기는 시간 <b data-role="wait"></b></div><div class="offers"></div><button class="key close-shop">작업대로</button></dialog>
-<dialog class="reward-panel chest-panel"><h3>보물상자</h3><img class="chest-big" alt="" src="img/research/c/gemChest.webp"><div class="chest-gifts"></div><div class="chest-keys"><button class="key chest-ad" type="button"></button><button class="key chest-take" type="button">받기</button></div></dialog>
+<dialog class="reward-panel chest-panel"><h3>보물상자</h3><img class="chest-big" alt="" src="img/research/c/gemChest.webp"><div class="chest-gifts"></div><div class="chest-keys"><button class="key chest-ad" type="button"></button><button class="key chest-take" type="button">받기</button></div><button class="key chest-close" type="button" aria-label="닫기">×</button></dialog>
 </section></div>
 <script>
-(()=>{
+window.slimeResearchReady=(async()=>{
 
 const root=document.getElementById('slime-research');
 if(!root || root.dataset.boot)return;
@@ -834,9 +849,10 @@ class StarterGame {
     const v=e.visit;
     if(v?.until<=e.time)e.visit=null;
     if(this.state.level<StarterGame.open.visits && !e.visit && !e.resting.length)e.visitAt=Math.max(e.visitAt,e.time+60000); // 아직 안 열렸으면 미뤄요
+    const eligible=k=>!['wind','tumble'].includes(k)||this.state.jellyBudget>=(k==='wind'?300:500)||e.resting.some(v=>v.kind===k)||e.visit?.kind===k;
     if(e.time>=e.visitAt-5000 && !e.nextVisitor){
-      const deck=e.deck.length?e.deck:StarterGame.visits;
-      const choices=deck.filter(k=>!['wind','tumble'].includes(k)||this.state.jellyBudget>=(k==='wind'?300:500)||e.resting.some(v=>v.kind===k)||e.visit?.kind===k);
+      if(!e.deck.some(eligible))e.deck=StarterGame.visits.slice();
+      const choices=e.deck.filter(eligible);
       e.nextVisitor=choices[Math.floor(this.random()*choices.length)]||'postbird';
     }
     if(e.time>=e.visitAt){
@@ -844,8 +860,8 @@ class StarterGame {
         if(e.visit.until)e.visit.remaining=e.visit.until-e.time;
         e.resting.push(e.visit);e.visit=null;
       }
-      if(!e.deck.length)e.deck=StarterGame.visits.slice();
-      const available=e.deck.filter(k=>!['wind','tumble'].includes(k)||this.state.jellyBudget>=(k==='wind'?300:500)||e.resting.some(v=>v.kind===k));
+      if(!e.deck.some(eligible))e.deck=StarterGame.visits.slice();
+      const available=e.deck.filter(eligible);
       if(available.length){
         const kind=available.includes(e.nextVisitor)?e.nextVisitor:available[Math.floor(this.random()*available.length)];
         e.deck.splice(e.deck.indexOf(kind),1);
@@ -859,7 +875,7 @@ class StarterGame {
       delete e.nextVisitor;
       e.visitAt=e.time+180000+Math.floor(this.random()*120001);
     }
-    if(e.quiet>=(e.time-e.quiet<300000?23000:54000)){
+    if(!(this.state.tut>=1 && this.state.tut<=3) && e.quiet>=(e.time-e.quiet<300000?23000:54000)){
       this.drop('bubble-'+this.sample());this.announce('연구소 비눗방울');
     }
   }
@@ -890,7 +906,7 @@ class StarterGame {
   }
   visitTap(){
     const s=this.state,e=s.lab,v=e.visit;if(!v)return {ok:false};
-    const index=24;
+    let index=24;
     switch(v.kind){
       case 'postbird':this.drop('paperGift');break;
       case 'tumble':
@@ -907,10 +923,9 @@ class StarterGame {
         this.drop('violetGift',i);break;
       }
       case 'meteor':{
-        let options=s.tiles.map((k,i)=>this.nextSlime(k)?i:-1).filter(i=>i>=0);
+        const options=s.tiles.map((k,i)=>this.nextSlime(k)&&this.spare(i)?i:-1).filter(i=>i>=0);
         if(!options.length)return {ok:false};
-        const spares=options.filter(i=>this.spare(i));if(spares.length)options=spares;
-        const i=options[Math.floor(this.random()*options.length)];s.tiles[i]=this.nextSlime(s.tiles[i]);this.stamp(s.tiles[i]);break;
+        const i=options[Math.floor(this.random()*options.length)];s.tiles[i]=this.nextSlime(s.tiles[i]);this.stamp(s.tiles[i]);index=i;break;
       }
       case 'wind':{
         let cleared=0;
@@ -1553,7 +1568,20 @@ function setAsideSave(key,raw){
     if(prev!==null && prev!==raw)localStorage.setItem(bad+'.old',prev);
     localStorage.setItem(bad,raw);
     if(localStorage.getItem(bad)!==raw)return false;
-    localStorage.removeItem(key);return true;
+    let previous;
+    try { previous = JSON.parse(raw); } catch {}
+    const balance = IslandLife.savedBalance(previous);
+    const candidate = previous && StarterGame.migrateItems({...previous, jelly:balance});
+    const validator = new StarterGame();
+    const repaired = validator.validSave(candidate) ? candidate : validator.state;
+    if (previous) {
+      repaired.jelly = balance;
+      Object.assign(repaired, walletFields(previous));
+    }
+    if (Array.isArray(previous?.receipts)) repaired.receipts = previous.receipts.filter(id => typeof id === 'string' && id);
+    repaired.revision = Math.max(Date.now(), (Number(previous?.revision) || 0) + 1);
+    localStorage.setItem(key, JSON.stringify(IslandLife.checkpoint(repaired)));
+    return true;
   }catch{return false;}
 }
 // Launch recovery uses the same validator, migrations, recharge and receipt ledger
@@ -1566,14 +1594,14 @@ if(location.search==='?energy-recovery'){
     try{saved=StarterGame.migrateItems(JSON.parse(raw));}catch{} // 12/07 검토: 화면 입구와 같은 변환을 먼저
     if(raw && !(saved && new StarterGame().validSave(saved))){ // 읽지 못한 저장은 따로 남긴 것을 확인한 뒤 새 지갑에 넣어요
       if(!setAsideSave(key,raw))throw new Error('Unreadable lab wallet');
-      saved=null;
+      saved=JSON.parse(localStorage.getItem(key));
     }
     const game=new StarterGame(saved);
     if(game.state.receipts.includes(receipt.transactionId))return;
     if(!game.buyEnergy(receipt).ok)throw new Error('Invalid energy receipt');
     game.state.energy=Math.min(9999999,game.state.energy);
     game.state.revision=Math.max(Date.now(),(game.state.revision||0)+1);
-    localStorage.setItem(key,JSON.stringify(game.state));
+    localStorage.setItem(key,JSON.stringify(IslandLife.checkpoint(game.state)));
   });
   return;
 }
@@ -1601,7 +1629,7 @@ const names = {
   candyBottle:'솜사탕의 낮잠병',candy1:'솜',candy2:'두 색 솜',candy3:'솜사탕',candy4:'솜사탕 성',
   lemonBottle:'햇살의 기지개병',lemon1:'레몬',lemon2:'레몬 조각',lemon3:'레모네이드',lemon4:'레몬 타르트',
   forestBottle:'숲의 속삭임병',forest1:'도토리',forest2:'버섯',forest3:'버섯집',forest4:'빛나는 버섯',
-  shellBottle:'인어의 비밀병',shell1:'조개',shell2:'진주조개',shell3:'산호',shell4:'인어 꼬리',
+  shellBottle:'바다의 비밀병',shell1:'조개',shell2:'진주조개',shell3:'산호',shell4:'물고기 꼬리',
   sunsetBottle:'노을의 뒷모습병',sunset1:'노을 방울',sunset2:'노을 구름',sunset3:'해님',sunset4:'노을 바다',
   snowBottle:'첫눈의 발자국병',snow1:'눈뭉치',snow2:'얼음꽃',snow3:'눈토끼',snow4:'오로라',
   rainbowBottle:'무지개의 꼬리병',rainbow1:'무지개 방울',rainbow2:'프리즘',rainbow3:'무지개 구름',rainbow4:'무지개 갈기',
@@ -1622,17 +1650,21 @@ const sideNames=[
 const crowns='딸기꽃별|파도 왕관|꽃밭 왕관|은하 왕관|구름 궁전|꿀벌 왕관|벚꽃 왕관|사탕 궁전'.split('|');
 function newArt(k,name){art[k]='img/research/c/'+k+'.webp';names[k]=name;}
 /* 12/3 새 아이템 그림·이름(부품·생산기·슬라임 6단계·토핑) */
-{const N={"pinkP1": "딸기우유 깨진 유리 조각", "pinkP2": "딸기우유 빈 유리병", "pinkP3": "딸기우유 코르크 병", "pinkBottle": "딸기우유 생산기", "pinkS1": "딸기우유 방울", "pinkS2": "딸기 젤리 덩어리", "pinkS3": "딸기우유 볼", "pinkS4": "딸기 소용돌이 더미", "pinkS5": "딸기우유 작은 통", "pinkS6": "딸기우유 완성 통", "pinkT1": "딸기 조각", "pinkT2": "딸기", "pinkT3": "딸기 바구니", "pinkT4": "딸기 케이크", "waterP1": "소다 버블 깨진 유리 조각", "waterP2": "소다 버블 빈 유리병", "waterP3": "소다 버블 코르크 병", "waterBottle": "소다 버블 생산기", "waterS1": "하늘 젤리 방울", "waterS2": "소다 아이스바", "waterS3": "거품 구슬 볼", "waterS4": "소다 버블 더미", "waterS5": "소다 작은 통", "waterS6": "소다 버블 완성 통", "waterT1": "얼음 조각", "waterT2": "얼음 큐브", "waterT3": "미니 소다병", "waterT4": "소다 컵", "greenP1": "청포도 깨진 유리 조각", "greenP2": "청포도 빈 유리병", "greenP3": "청포도 코르크 병", "greenBottle": "청포도 생산기", "greenS1": "연두 젤리 방울", "greenS2": "키위 젤리", "greenS3": "포도알 볼", "greenS4": "젤리큐브 더미", "greenS5": "청포도 작은 통", "greenS6": "청포도 완성 통", "greenT1": "포도 잎", "greenT2": "청포도 한 알", "greenT3": "청포도 송이", "greenT4": "청포도 젤리 컵", "nightP1": "갤럭시 깨진 유리 조각", "nightP2": "갤럭시 빈 유리병", "nightP3": "갤럭시 코르크 병", "nightBottle": "갤럭시 생산기", "nightS1": "보라 펄 방울", "nightS2": "별 젤리", "nightS3": "은하수 볼", "nightS4": "보라 남색 마블 더미", "nightS5": "갤럭시 작은 통", "nightS6": "갤럭시 완성 통", "nightT1": "금별 조각", "nightT2": "금별", "nightT3": "초승달", "nightT4": "홀로그램 별", "cloudP1": "구름 마시멜로 깨진 유리 조각", "cloudP2": "구름 마시멜로 빈 유리병", "cloudP3": "구름 마시멜로 코르크 병", "cloudBottle": "구름 마시멜로 생산기", "cloudS1": "솜뭉치 방울", "cloudS2": "마시멜로 젤리", "cloudS3": "구름 스쿱 볼", "cloudS4": "구름 더미", "cloudS5": "구름 작은 통", "cloudS6": "구름 마시멜로 완성 통", "cloudT1": "솜 구슬", "cloudT2": "마시멜로", "cloudT3": "마시멜로 꼬치", "cloudT4": "마시멜로 탑", "honeyP1": "허니 젤리 깨진 유리 조각", "honeyP2": "허니 젤리 빈 유리병", "honeyP3": "허니 젤리 코르크 병", "honeyBottle": "허니 젤리 생산기", "honeyS1": "꿀 방울", "honeyS2": "꿀 큐브", "honeyS3": "벌집 젤리 볼", "honeyS4": "꿀 흐르는 더미", "honeyS5": "허니 작은 통", "honeyS6": "허니 젤리 완성 통", "honeyT1": "꿀 한 방울", "honeyT2": "벌집 조각", "honeyT3": "꿀벌", "honeyT4": "황금 꿀단지", "blossomP1": "복숭아 크런치 깨진 유리 조각", "blossomP2": "복숭아 크런치 빈 유리병", "blossomP3": "복숭아 크런치 코르크 병", "blossomBottle": "복숭아 크런치 생산기", "blossomS1": "복숭아 젤리 방울", "blossomS2": "과육 젤리", "blossomS3": "비즈 볼", "blossomS4": "크런치 더미", "blossomS5": "복숭아 작은 통", "blossomS6": "복숭아 크런치 완성 통", "blossomT1": "복숭아 조각", "blossomT2": "복숭아", "blossomT3": "하트 비즈", "blossomT4": "복숭아 타르트", "candyP1": "솜사탕 깨진 유리 조각", "candyP2": "솜사탕 빈 유리병", "candyP3": "솜사탕 코르크 병", "candyBottle": "솜사탕 생산기", "candyS1": "분홍 솜 방울", "candyS2": "두 색 솜", "candyS3": "솜사탕 볼", "candyS4": "파스텔 소용돌이 더미", "candyS5": "솜사탕 작은 통", "candyS6": "솜사탕 완성 통", "candyT1": "별 스프링클", "candyT2": "사탕", "candyT3": "미니 솜사탕", "candyT4": "사탕 다발", "lemonP1": "레몬 셔벗 깨진 유리 조각", "lemonP2": "레몬 셔벗 빈 유리병", "lemonP3": "레몬 셔벗 코르크 병", "lemonBottle": "레몬 셔벗 생산기", "lemonS1": "레몬 방울", "lemonS2": "셔벗 볼", "lemonS3": "레몬 조각 셔벗", "lemonS4": "두 스쿱 셔벗 더미", "lemonS5": "레몬 작은 통", "lemonS6": "레몬 셔벗 완성 통", "lemonT1": "민트 잎", "lemonT2": "레몬 조각", "lemonT3": "레몬", "lemonT4": "레모네이드 컵", "forestP1": "초코쿠키 깨진 유리 조각", "forestP2": "초코쿠키 빈 유리병", "forestP3": "초코쿠키 코르크 병", "forestBottle": "초코쿠키 생산기", "forestS1": "초코 방울", "forestS2": "초코칩 슬라임", "forestS3": "쿠키 모양 슬라임", "forestS4": "쿠키앤크림 소용돌이 더미", "forestS5": "초코 작은 통", "forestS6": "초코쿠키 완성 통", "forestT1": "쿠키 가루", "forestT2": "초콜릿 조각", "forestT3": "쿠키", "forestT4": "쿠키 탑", "shellP1": "인어 바다 깨진 유리 조각", "shellP2": "인어 바다 빈 유리병", "shellP3": "인어 바다 코르크 병", "shellBottle": "인어 바다 생산기", "shellS1": "민트 방울", "shellS2": "진주 젤리", "shellS3": "조개 볼", "shellS4": "진주 구슬 더미", "shellS5": "인어 작은 통", "shellS6": "인어 바다 완성 통", "shellT1": "진주", "shellT2": "조개", "shellT3": "불가사리", "shellT4": "인어 꼬리 장식", "sunsetP1": "망고 요구르트 깨진 유리 조각", "sunsetP2": "망고 요구르트 빈 유리병", "sunsetP3": "망고 요구르트 코르크 병", "sunsetBottle": "망고 요구르트 생산기", "sunsetS1": "망고 방울", "sunsetS2": "요구르트 마블", "sunsetS3": "망고 과육 볼", "sunsetS4": "망고 우유 소용돌이 더미", "sunsetS5": "망고 작은 통", "sunsetS6": "망고 요구르트 완성 통", "sunsetT1": "망고 큐브", "sunsetT2": "망고", "sunsetT3": "요구르트병", "sunsetT4": "망고 파르페", "snowP1": "오로라 빙수 깨진 유리 조각", "snowP2": "오로라 빙수 빈 유리병", "snowP3": "오로라 빙수 코르크 병", "snowBottle": "오로라 빙수 생산기", "snowS1": "눈 젤리 방울", "snowS2": "하늘 눈뭉치", "snowS3": "얼음 결정 슬라임", "snowS4": "오로라 스쿱 더미", "snowS5": "오로라 작은 통", "snowS6": "오로라 빙수 완성 통", "snowT1": "눈꽃", "snowT2": "얼음 조각", "snowT3": "오로라 비즈", "snowT4": "빙수 컵", "rainbowP1": "무지개 젤리곰 깨진 유리 조각", "rainbowP2": "무지개 젤리곰 빈 유리병", "rainbowP3": "무지개 젤리곰 코르크 병", "rainbowBottle": "무지개 젤리곰 생산기", "rainbowS1": "무지개 방울", "rainbowS2": "컬러 구슬 슬라임", "rainbowS3": "젤리곰 슬라임 볼", "rainbowS4": "무지개 사탕 더미", "rainbowS5": "무지개 작은 통", "rainbowS6": "무지개 젤리곰 완성 통", "rainbowT1": "스프링클", "rainbowT2": "컬러 구슬", "rainbowT3": "젤리곰", "rainbowT4": "젤리곰 병"};for(const [k,v] of Object.entries(N)){art[k]='img/research/pix/items/'+k+'.webp';names[k]=v;}}
+{const N={"pinkP1": "딸기우유 깨진 유리 조각", "pinkP2": "딸기우유 빈 유리병", "pinkP3": "딸기우유 코르크 병", "pinkBottle": "딸기우유 생산기", "pinkS1": "딸기우유 방울", "pinkS2": "딸기 젤리 덩어리", "pinkS3": "딸기우유 볼", "pinkS4": "딸기 소용돌이 더미", "pinkS5": "딸기우유 작은 통", "pinkS6": "딸기우유 완성 통", "pinkT1": "딸기 조각", "pinkT2": "딸기", "pinkT3": "딸기 바구니", "pinkT4": "딸기 케이크", "waterP1": "소다 버블 깨진 유리 조각", "waterP2": "소다 버블 빈 유리병", "waterP3": "소다 버블 코르크 병", "waterBottle": "소다 버블 생산기", "waterS1": "하늘 젤리 방울", "waterS2": "소다 아이스바", "waterS3": "거품 구슬 볼", "waterS4": "소다 버블 더미", "waterS5": "소다 작은 통", "waterS6": "소다 버블 완성 통", "waterT1": "얼음 조각", "waterT2": "얼음 큐브", "waterT3": "미니 소다병", "waterT4": "소다 컵", "greenP1": "청포도 깨진 유리 조각", "greenP2": "청포도 빈 유리병", "greenP3": "청포도 코르크 병", "greenBottle": "청포도 생산기", "greenS1": "연두 젤리 방울", "greenS2": "키위 젤리", "greenS3": "포도알 볼", "greenS4": "젤리큐브 더미", "greenS5": "청포도 작은 통", "greenS6": "청포도 완성 통", "greenT1": "포도 잎", "greenT2": "청포도 한 알", "greenT3": "청포도 송이", "greenT4": "청포도 젤리 컵", "nightP1": "갤럭시 깨진 유리 조각", "nightP2": "갤럭시 빈 유리병", "nightP3": "갤럭시 코르크 병", "nightBottle": "갤럭시 생산기", "nightS1": "보라 펄 방울", "nightS2": "별 젤리", "nightS3": "은하수 볼", "nightS4": "보라 남색 마블 더미", "nightS5": "갤럭시 작은 통", "nightS6": "갤럭시 완성 통", "nightT1": "금별 조각", "nightT2": "금별", "nightT3": "초승달", "nightT4": "홀로그램 별", "cloudP1": "구름 마시멜로 깨진 유리 조각", "cloudP2": "구름 마시멜로 빈 유리병", "cloudP3": "구름 마시멜로 코르크 병", "cloudBottle": "구름 마시멜로 생산기", "cloudS1": "솜뭉치 방울", "cloudS2": "마시멜로 젤리", "cloudS3": "구름 스쿱 볼", "cloudS4": "구름 더미", "cloudS5": "구름 작은 통", "cloudS6": "구름 마시멜로 완성 통", "cloudT1": "솜 구슬", "cloudT2": "마시멜로", "cloudT3": "마시멜로 꼬치", "cloudT4": "마시멜로 탑", "honeyP1": "허니 젤리 깨진 유리 조각", "honeyP2": "허니 젤리 빈 유리병", "honeyP3": "허니 젤리 코르크 병", "honeyBottle": "허니 젤리 생산기", "honeyS1": "꿀 방울", "honeyS2": "꿀 큐브", "honeyS3": "벌집 젤리 볼", "honeyS4": "꿀 흐르는 더미", "honeyS5": "허니 작은 통", "honeyS6": "허니 젤리 완성 통", "honeyT1": "꿀 한 방울", "honeyT2": "벌집 조각", "honeyT3": "꿀벌", "honeyT4": "황금 꿀단지", "blossomP1": "복숭아 크런치 깨진 유리 조각", "blossomP2": "복숭아 크런치 빈 유리병", "blossomP3": "복숭아 크런치 코르크 병", "blossomBottle": "복숭아 크런치 생산기", "blossomS1": "복숭아 젤리 방울", "blossomS2": "과육 젤리", "blossomS3": "비즈 볼", "blossomS4": "크런치 더미", "blossomS5": "복숭아 작은 통", "blossomS6": "복숭아 크런치 완성 통", "blossomT1": "복숭아 조각", "blossomT2": "복숭아", "blossomT3": "하트 비즈", "blossomT4": "복숭아 타르트", "candyP1": "솜사탕 깨진 유리 조각", "candyP2": "솜사탕 빈 유리병", "candyP3": "솜사탕 코르크 병", "candyBottle": "솜사탕 생산기", "candyS1": "분홍 솜 방울", "candyS2": "두 색 솜", "candyS3": "솜사탕 볼", "candyS4": "파스텔 소용돌이 더미", "candyS5": "솜사탕 작은 통", "candyS6": "솜사탕 완성 통", "candyT1": "별 스프링클", "candyT2": "사탕", "candyT3": "미니 솜사탕", "candyT4": "사탕 다발", "lemonP1": "레몬 셔벗 깨진 유리 조각", "lemonP2": "레몬 셔벗 빈 유리병", "lemonP3": "레몬 셔벗 코르크 병", "lemonBottle": "레몬 셔벗 생산기", "lemonS1": "레몬 방울", "lemonS2": "셔벗 볼", "lemonS3": "레몬 조각 셔벗", "lemonS4": "두 스쿱 셔벗 더미", "lemonS5": "레몬 작은 통", "lemonS6": "레몬 셔벗 완성 통", "lemonT1": "민트 잎", "lemonT2": "레몬 조각", "lemonT3": "레몬", "lemonT4": "레모네이드 컵", "forestP1": "초코쿠키 깨진 유리 조각", "forestP2": "초코쿠키 빈 유리병", "forestP3": "초코쿠키 코르크 병", "forestBottle": "초코쿠키 생산기", "forestS1": "초코 방울", "forestS2": "초코칩 슬라임", "forestS3": "쿠키 모양 슬라임", "forestS4": "쿠키앤크림 소용돌이 더미", "forestS5": "초코 작은 통", "forestS6": "초코쿠키 완성 통", "forestT1": "쿠키 가루", "forestT2": "초콜릿 조각", "forestT3": "쿠키", "forestT4": "쿠키 탑", "shellP1": "조개 바다 깨진 유리 조각", "shellP2": "조개 바다 빈 유리병", "shellP3": "조개 바다 코르크 병", "shellBottle": "조개 바다 생산기", "shellS1": "민트 방울", "shellS2": "진주 젤리", "shellS3": "조개 볼", "shellS4": "진주 구슬 더미", "shellS5": "조개 작은 통", "shellS6": "조개 바다 완성 통", "shellT1": "진주", "shellT2": "조개", "shellT3": "불가사리", "shellT4": "아기 돌고래", "sunsetP1": "망고 요구르트 깨진 유리 조각", "sunsetP2": "망고 요구르트 빈 유리병", "sunsetP3": "망고 요구르트 코르크 병", "sunsetBottle": "망고 요구르트 생산기", "sunsetS1": "망고 방울", "sunsetS2": "요구르트 마블", "sunsetS3": "망고 과육 볼", "sunsetS4": "망고 우유 소용돌이 더미", "sunsetS5": "망고 작은 통", "sunsetS6": "망고 요구르트 완성 통", "sunsetT1": "망고 큐브", "sunsetT2": "망고", "sunsetT3": "요구르트병", "sunsetT4": "망고 파르페", "snowP1": "오로라 빙수 깨진 유리 조각", "snowP2": "오로라 빙수 빈 유리병", "snowP3": "오로라 빙수 코르크 병", "snowBottle": "오로라 빙수 생산기", "snowS1": "눈 젤리 방울", "snowS2": "하늘 눈뭉치", "snowS3": "얼음 결정 슬라임", "snowS4": "오로라 스쿱 더미", "snowS5": "오로라 작은 통", "snowS6": "오로라 빙수 완성 통", "snowT1": "눈꽃", "snowT2": "얼음 조각", "snowT3": "오로라 비즈", "snowT4": "빙수 컵", "rainbowP1": "무지개 젤리곰 깨진 유리 조각", "rainbowP2": "무지개 젤리곰 빈 유리병", "rainbowP3": "무지개 젤리곰 코르크 병", "rainbowBottle": "무지개 젤리곰 생산기", "rainbowS1": "무지개 방울", "rainbowS2": "컬러 구슬 슬라임", "rainbowS3": "젤리곰 슬라임 볼", "rainbowS4": "무지개 사탕 더미", "rainbowS5": "무지개 작은 통", "rainbowS6": "무지개 젤리곰 완성 통", "rainbowT1": "스프링클", "rainbowT2": "컬러 구슬", "rainbowT3": "젤리곰", "rainbowT4": "젤리곰 병"};for(const [k,v] of Object.entries(N)){art[k]='img/research/pix/items/'+k+'.webp';names[k]=v;}}
 StarterGame.fifths.forEach((k,i)=>newArt(k,crowns[i]));
 StarterGame.bonus.forEach((line,i)=>line.forEach((k,j)=>newArt(k,['번개','젤리','다이아'][i]+' +'+Object.values(StarterGame.amounts)[i][j])));
 for(const [key,name] of Object.entries({gemChest:'다이아 상자',courier:'택배 곰',scientist:'고양이 연구원',parcel:'슬라임 택배',mystery:'주문 제작 미스터리 슬라임'}))newArt(key,name);
-// Standalone pages also consume the same add-on dictionary as the host app.
+// Load only the bundled dictionary for this page's selected language.
 let languagePack={};
 if(window.SlimeTrLang && SlimeTrLang!=='ko'){
-  try{
-    const request=new XMLHttpRequest();request.open('GET','island/lang/add-merge.json',false);
-    request.send();languagePack=JSON.parse(request.responseText)[SlimeTrLang]||{};
-  }catch{}
+  const lang=encodeURIComponent(SlimeTrLang);
+  await new Promise(resolve=>{
+    const script=document.createElement('script');
+    script.onload=script.onerror=resolve;
+    script.src='img/research/lang/'+lang+'.js';
+    document.head.append(script);
+  });
+  languagePack=window.slimeMergeLanguage||{};
 }
 const tr=text=>languagePack[text] || window.SlimeTr?.(text) || text;
 const eventArt={paperGift:'딸기 소포',violetGift:'별 소포',gardenGift:'꽃 소포',postbird:'우편새',tumble:'데굴데굴 햄스터',egg:'신비한 알',wild:'무지개 방울',kitten:'아기 고양이',meteor:'별똥별'};
@@ -1661,9 +1693,34 @@ const role = name => q('[data-role="'+name+'"]');
 let local=null;
 let localRaw=null;try { localRaw=localStorage.getItem(storageKey);local=StarterGame.migrateItems(JSON.parse(localRaw)); } catch {}
 const validator = new StarterGame();
-const host=StarterGame.migrateItems(window.openai?.widgetState?.privateContent);
+function walletFields(wallet) {
+  const fields = {};
+  for (const key of ['jellyMerged','jellyReceipts','jellyLegacyBalance','jellyNewPayments','jellyUnpricedReceipts','jellyStarterOnly']) {
+    if (Object.hasOwn(wallet,key)) fields[key] = wallet[key];
+  }
+  return fields;
+}
+function hostSave(snapshot) {
+  const s = StarterGame.migrateItems(snapshot);
+  if (!validator.validSave(s)) return null;
+  const wallet = JSON.parse(localStorage.getItem(storageKey));
+  if (!wallet?.jellyMerged) return s;
+  if (wallet.jellyStarterOnly && !s.jellyMerged) {
+    const jelly = wallet.jelly + s.jelly - IslandLife.initialWallet().jelly;
+    if (!Number.isSafeInteger(jelly) || jelly < 0) return null;
+    return {...(wallet.lab ? wallet : s), ...walletFields(wallet), jelly, jellyStarterOnly:false,
+      revision:Math.max(wallet.revision || 0, s.revision || 0)};
+  }
+  return {...s, ...walletFields(wallet), jelly:wallet.jelly};
+}
+const widgetSnapshot=window.openai?.widgetState?.privateContent;
+let host;
+try { host=hostSave(widgetSnapshot); } catch {}
 const compatible=s=>s && validator.validSave(s);
-if(localRaw&&!compatible(local))setAsideSave(storageKey,localRaw); // 읽지 못한 저장은 따로 남기고 새로 시작해요
+if(localRaw && !compatible(local)) IslandLife.serial(() => {
+  const raw=localStorage.getItem(storageKey);
+  if(raw===localRaw && setAsideSave(storageKey,raw)) sync(JSON.parse(localStorage.getItem(storageKey)));
+});
 const newest=[host,local].filter(compatible).sort((a,b)=>(b.revision||0)-(a.revision||0))[0];
 let game=new StarterGame(newest);
 let lastInput=-Infinity,lastPulse=performance.now(),pulseTimer=0;
@@ -1671,27 +1728,36 @@ let selected=-1, emptyEnergyNote=null, note='', noteSeq=0, drag=null, swallowCli
 let cards=[];
 const board=q('.board'), counter=q('.counter'), status=q('.status');
 const count = kind => game.state.tiles.filter(tile=>tile===kind).length;
-function save() {
+function save(extraEntries=[],checked) {
   if(!IslandLife.recover())return false;
   const s=game.state;
   let latest;
   try{
-    const raw=localStorage.getItem(storageKey);
-    latest=StarterGame.migrateItems(JSON.parse(raw));
-    if(raw && !compatible(latest))return false;
+    const raw=checked?checked.raw:localStorage.getItem(storageKey);
+    latest=checked?checked.latest:StarterGame.migrateItems(JSON.parse(raw));
+    if(raw && !(checked?checked.valid:compatible(latest)))return false;
     if(raw && latest.clock===undefined && !localStorage.getItem(storageKey+'.before-energy'))localStorage.setItem(storageKey+'.before-energy',raw);
   }catch{return false;}
-  if(compatible(latest)&&(latest.revision||0)>(s.revision||0)){sync(latest);return false;}
-  for(const k of ['energy','jelly','diamonds'])if(s[k]>PAID_CAP)s[k]=PAID_CAP; // 저장할 수 있는 가장 큰 수
-  s.revision=Math.max(Date.now(),(s.revision||0)+1);
+  if(latest&&(latest.revision||0)>(s.revision||0)){sync(latest);return false;}
+  if(!Number.isSafeInteger(s.jelly) || s.jelly < 0)return false;
+  for(const k of ['energy','diamonds'])if(s[k]>PAID_CAP)s[k]=PAID_CAP; // 저장할 수 있는 가장 큰 수
+  const next = IslandLife.checkpoint({...s, revision: Math.max(Date.now(),(s.revision||0)+1)});
   try {
-    if(s.lab.decorDue){
-      const key='slimelab.island.decor.v1',id=s.lab.decorDue;let d=null;try{d=JSON.parse(localStorage.getItem(key)||'{}');}catch{}
-      if(!d||typeof d!=='object'||Array.isArray(d)){localStorage.setItem(storageKey,JSON.stringify(s));return true;} // 12/08 제미나이 검토: 꾸미기 기록이 깨졌으면 선물은 미루고 머지 저장은 계속
-      d.own??={};d.own[id]=(d.own[id]||0)+1;delete s.lab.decorDue;
-      if(!IslandLife.commit([[storageKey,s],[key,d]])){s.lab.decorDue=id;return false;}
-    }else localStorage.setItem(storageKey,JSON.stringify(s));
+    if (s.lab.decorDue) {
+      const key='slimelab.island.decor.v1', id=s.lab.decorDue;
+      let d; try { d=JSON.parse(localStorage.getItem(key)||'{}'); } catch {}
+      if (d && typeof d==='object' && !Array.isArray(d)) {
+        d.own??={}; d.own[id]=(d.own[id]||0)+1;
+        next.lab={...s.lab};
+        delete next.lab.decorDue;
+        extraEntries=[...extraEntries,[key,d]];
+      }
+    }
+    if(extraEntries.length){
+      if(!IslandLife.commit([[storageKey,next],...extraEntries]))return false;
+    }else localStorage.setItem(storageKey,JSON.stringify(next));
   } catch {return false;}
+  Object.assign(s,next);
   try { window.openai?.setWidgetState?.({modelContent:{orders:s.served,level:s.level},privateContent:JSON.parse(JSON.stringify(s))})?.catch?.(()=>{}); } catch {}
   return true;
 }
@@ -1700,7 +1766,26 @@ function sync(s) {
   if (!compatible(s) || (s.revision||0)<=(game.state.revision||0)) return;
   game=new StarterGame(s);selected=-1;note='';draw();
 }
-window.addEventListener('openai:set_globals', e=>sync(e.detail?.globals?.widgetState?.privateContent));
+document.addEventListener('slimejelly', () => sync(JSON.parse(localStorage.getItem(storageKey))));
+function restoreWidget(snapshot) {
+  if (!snapshot) return;
+  return IslandLife.serial(() => {
+    if (!IslandLife.recover()) return false;
+    const restored = hostSave(snapshot);
+    if (!restored) return false;
+    const current = JSON.parse(localStorage.getItem(storageKey));
+    const replacesStarter = current?.jellyStarterOnly && !snapshot.jellyMerged;
+    if (replacesStarter || !current || (restored.revision||0) > (current.revision||0)) {
+      const next = IslandLife.walletRecord(restored);
+      next.revision = Math.max(Date.now(),(restored.revision||0)+1);
+      try { localStorage.setItem(storageKey,JSON.stringify(IslandLife.checkpoint(next))); } catch { return false; }
+      sync(next);
+    }
+    return true;
+  });
+}
+restoreWidget(widgetSnapshot);
+window.addEventListener('openai:set_globals', e=>restoreWidget(e.detail?.globals?.widgetState?.privateContent));
 window.addEventListener('storage',e=>{if(e.key===storageKey){try{sync(JSON.parse(e.newValue));}catch{}}});
 /* 12/2 딸기우유 픽셀 손님: 그림이 준비된 친구만 새 그림(pix/chars), 나머지는 예전 그림 */
 window.__pixChars=['doctor','squirrel','cat','bear','fox','duckling','courier','panda'];for(const k of window.__pixChars)art['visitor-'+k]='img/research/pix/chars/'+k+'.webp';
@@ -1764,6 +1849,21 @@ counter.addEventListener('pointerdown',e=>{
 });
 for(const event of ['pointerup','pointercancel','lostpointercapture'])counter.addEventListener(event,clearOrderMatch);
 window.addEventListener('blur',clearOrderMatch);
+const firstOpened=new Set();
+const coachIdleMs=5000;
+let coachTimer,coachIdle=false;
+function postponeCoach(){
+  if(!game.state.served||!game.state.tut)return;
+  coachIdle=false;
+  const hand=q('.tut-hand');
+  if(hand)hand.hidden=true;
+  clearTimeout(coachTimer);
+  coachTimer=setTimeout(()=>{
+    coachTimer=0;coachIdle=true;
+    if(game.state.tut)draw();
+  },coachIdleMs);
+}
+for(const type of ['pointerdown','pointerup','pointercancel','keydown','click'])root.addEventListener(type,postponeCoach,true);
 function draw(){
   const s=game.state,orders=game.orders();
   drawChest();
@@ -1776,8 +1876,8 @@ function draw(){
   const preview=q('.next-gifts');
   if(preview.dataset.level!==String(s.level)){
     preview.dataset.level=s.level;
-    const upcoming=levelGifts(s.level+1);
-    for(let lv=s.level+2;upcoming.length<3;lv++)upcoming.push(...levelGifts(lv));
+    const places=placeProgress(),upcoming=levelGifts(s.level+1,places);
+    for(let lv=s.level+2;upcoming.length<3;lv++)upcoming.push(...levelGifts(lv,places));
     preview.replaceChildren(...upcoming.slice(0,3).map(g=>{ /* 12/08 아스트라 24번: 코르크 병 둘 = 새 생산기 → 생산기 그림을 반짝이게 */
       const gen=/P3$/.test(g.id)&&bottles.find(b=>b.replace('Bottle','P3')===g.id);
       if(!gen)return giftPic(g);const im=giftPic({...g,src:art[gen]||g.src,label:names[gen]||g.label});im.classList.add('next-gen');return im;}));
@@ -1791,10 +1891,24 @@ function draw(){
     cards[i].card.classList.toggle('ready',!cards[i].button.disabled);
   });
   const p3=s.tiles.map((k,i)=>k==='pinkP3'?i:-1).filter(i=>i>=0).concat(Object.keys(s.cover||{}).map(Number).filter(i=>s.cover[i].st===1&&s.cover[i].k==='pinkP3')),gen=s.tiles.findIndex(k=>bottles.includes(k));
-  const tutCells=s.tut===1&&s.tiles[24]==='pinkP2'&&s.tiles[31]==='pinkP2'?[24,31]:s.tut===1&&s.tiles[30]==='pinkP2'&&s.tiles[32]==='pinkP2'?[30,32]:s.tut===2&&p3.length>=2?p3.slice(0,2):s.tut===3&&gen>=0?[gen]:[];
+  const tutCells=s.tut===1&&s.tiles[24]==='pinkP2'&&s.tiles[31]==='pinkP2'?[24,31]:s.tut===1&&s.tiles[30]==='pinkP2'&&s.tiles[32]==='pinkP2'?[30,32]:s.tut===2&&p3.length>=2?p3.slice(0,2):s.tut===3&&gen>=0&&game.freeNear(gen)>=0?[gen]:[];
   const hintPair=tutCells.length>0;
   /* 12/7 4단계(글 없이 손가락만): 완료할 주문 → 생산기 → 꽉 찼으면 합칠 짝 */
   let coach=[];if(s.tut===4&&!hintPair){if(s.level>=2||s.served>=12){s.tut=0;}else{const rc=cards.find(c=>!c.button.disabled);if(rc)coach=[rc.button];else if(gen>=0&&game.freeNear(gen)>=0&&(s.energy>0||s.lab?.visit?.kind==='lucky'))coach=[gen];else coach=mergePair();}} /* 첫 레벨업(선물 창)까지 이어 줘요 */
+  if(s.tut===3&&gen>=0&&!hintPair){
+    const ready=cards.find(c=>!c.button.disabled);
+    coach=ready?[ready.button]:mergePair();
+    if(!coach.length){
+      const bubble=s.tiles.findIndex(k=>k.startsWith('bubble-'));
+      if(bubble>=0)coach=[bubble];
+      else if(s.store.includes('')){
+        const movable=k=>k&&!bottles.includes(k)&&!game.giftKind(k);
+        const i=s.tiles.findIndex(movable);
+        if(i>=0)coach=movable(s.tiles[selected])?[q('.store-btn')]:[i];
+      }
+    }
+  }
+  if(s.served&&s.tut&&!coachIdle&&!coachTimer)postponeCoach();
   const coachCells=coach.filter(Number.isInteger);
   s.tiles.forEach((kind,i)=>{
     const c=cells[i];if(!c)return;
@@ -1817,11 +1931,12 @@ function draw(){
       }
       c.setAttribute('aria-label',(i+1)+'번 '+(cv?(cv.st===2?tr('상자'):tr('유리 덮개')+' '+(names[cv.k]||'')):(names[kind]||'빈 칸')));
     }
+    c.classList.toggle('just-opened',s.tut===2&&firstOpened.has(i));
     c.setAttribute('aria-pressed',i===selected);
     c.classList.toggle('filled',!!kind);c.classList.toggle('hint',tutCells.includes(i)||coachCells.includes(i));c.classList.toggle('selected',i===selected);
   });
-  drawChain();board.classList.toggle('tutorial',hintPair);drawTutorial(hintPair||coach.length>0,s.tut,hintPair?tutCells:coach);root.classList.toggle('no-generator',!s.tiles.some(k=>bottles.includes(k))&&!(s.store||[]).some(k=>bottles.includes(k)));
-  q('.release').hidden=!game.canRelease(selected);q('.undo-release').hidden=!lastRelease||Date.now()-lastRelease.at>8000||game.state.tiles[lastRelease.index]!=='';{const ex=q('.extra');if(ex&&(!q('.release').hidden||!q('.undo-release').hidden)){const sb=q('.store-btn').getBoundingClientRect(),fr=q('.footer').getBoundingClientRect();if(sb.width&&fr.width)ex.style.right=Math.max(0,Math.round(fr.right-sb.left+4))+'px';}} /* 12/09 검토: 가방 단추 폭(0/8 글자)에 따라 보내주기가 가방 밑에 잘렸어요 → 늘 가방 바로 왼쪽에 */q('.energy').classList.toggle('gift-ready',freeGiftReady());
+  drawChain();board.classList.toggle('first-merge',s.tut===1);board.classList.toggle('tutorial',hintPair);drawTutorial(hintPair||coach.length>0,s.tut,hintPair?tutCells:coach);root.classList.toggle('no-generator',!s.tiles.some(k=>bottles.includes(k))&&!(s.store||[]).some(k=>bottles.includes(k)));
+  q('.release').hidden=!game.canRelease(selected);q('.undo-release').hidden=!lastRelease||Date.now()-lastRelease.at>8000||game.state.tiles[lastRelease.index]!=='';{const ex=q('.extra');if(ex&&(!q('.release').hidden||!q('.undo-release').hidden)){const sb=q('.store-btn').getBoundingClientRect(),fr=q('.footer').getBoundingClientRect();if(sb.width&&fr.width)ex.style.right=Math.max(0,Math.round(fr.right-sb.left+4))+'px';}} /* 12/09 검토: 가방 단추 폭(0/8 글자)에 따라 보내주기가 가방 밑에 잘렸어요 → 늘 가방 바로 왼쪽에 */q('.energy').classList.toggle('gift-ready',s.served>0&&freeGiftReady());
   board.classList.toggle('order-ready',cards.some(c=>!c.button.disabled));
   status.textContent=note;if(note&&note===emptyEnergyNote)status.prepend(moneySprite('energy1'));popStatus(note);drawStore();drawVisit();living.render();
   const panel=role('reward-panel');
@@ -1885,7 +2000,7 @@ function applyAction(result,autoguide,before){
     else if(autoguide)note='';
     if(result.levelUp && !result.gift)note='연구소 Lv.'+result.levelUp+' 달성!';
     const previous=game;
-    if(!save()){
+    if(!save(result.extraEntries)){
       if(previous===game){game=new StarterGame(JSON.parse(before));note=SlimeTr('저장할 수 없어요.');draw();}
       return;
     }
@@ -1893,15 +2008,25 @@ function applyAction(result,autoguide,before){
 
     if(['merge','serve','generate'].includes(result.event)&&localStorage.getItem('slimelab.island.v1'))IslandLife.record(result.event);
   }
+  let deliveryOrigin;
+  if(result.ok&&result.event==='serve'&&game.state.served===1){
+    const preview=q('.tut-order');
+    const source=preview.dataset.kind===result.kind?preview:cards[result.slot].card.querySelector('.order-icon');
+    deliveryOrigin=source.getBoundingClientRect();
+    postponeCoach();
+  }
+  if(result.ok&&result.event==='merge'&&game.state.tut===2){
+    firstOpened.clear();
+    for(const i of game.justOpened||[])firstOpened.add(i);
+  }
   draw();if(result.ok){
     feedback(result);
     const old=JSON.parse(before);
-    living.effect(result,old);
+    living.effect(result,old,deliveryOrigin);
   }
   if(result.ok && Number.isInteger(result.index)){
     const cell=cells[result.index];cell.classList.remove('born','merged');void cell.offsetWidth;cell.classList.add('born');
     if(result.event==='merge'){cell.classList.add('merged');mergeFlash(cell);}
-    else if(result.event==='generate'&&Number.isInteger(result.source)){squish(cells[result.source],true);flyFrom(cells[result.source],cell);}
   }
   if(result.ok)pixFxFor(result);
   if(result.boardFull)flashWay();
@@ -1921,7 +2046,7 @@ function flashWay(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)re
 function drawTutorial(on,step,at=[]){
   let h=q('.tut-hand');
   if(on&&at.length&&!q('.play').getBoundingClientRect().width){if(h){h.hidden=true;h.dataset.key='';}return;} /* 12/7 검토: 수첩 등으로 숨겨진 동안은 좌표가 0 */
-  if(on&&at.length){
+  if(on&&at.length&&(!game.state.served||(!drag&&!document.hidden&&!root.querySelector('dialog[open]')&&coachIdle))){
     if(!h){h=document.createElement('i');h.className='tut-hand';h.setAttribute('aria-hidden','true');q('.play').append(h);}
     const pr=q('.play').getBoundingClientRect(),c=i=>{const r=(typeof i==='number'?cells[i]:i).getBoundingClientRect();return [r.left-pr.left+r.width*.55,r.top-pr.top+r.height*.5];};
     const [x0,y0]=c(at[0]),[x1,y1]=at[1]!==undefined?c(at[1]):[x0,y0],key=at.map(a=>typeof a==='number'?a:'b'+cards.findIndex(k=>k.button===a)).join(',')+':'+Math.round(pr.width);
@@ -1930,16 +2055,23 @@ function drawTutorial(on,step,at=[]){
     h.hidden=false;
   }else if(h)h.hidden=true;
   on=on&&step<3; /* 12/7: 3단계(생산기 톡)부터는 말풍선이 주문 카드를 가려서 손가락만 */
-  let b=q('.tut-bubble');
-  if(!b){if(!on)return;b=document.createElement('div');b.className='tut-bubble';b.setAttribute('role','status');
-    const im=picture('visitor-doctor');im.className='tut-face';const t=document.createElement('p');b.append(im,t);q('.play').append(b);}
-  /* 12/7 가로(아이패드): 판이 오른쪽에 있으면 말풍선이 판을 덮지 않게 판 왼쪽에서 끝나요 */
-  {const br=q('.board').getBoundingClientRect(),pr=q('.play').getBoundingClientRect();if(pr.width>=700&&pr.height>=480&&br.left-pr.left>pr.width*.35)b.style.setProperty('right',Math.round(pr.right-br.left+10)+'px','important');else b.style.removeProperty('right');}
-  const tp=b.querySelector('p'),tx=tr(step===3?'생산기가 생겼어요! 톡 눌러서 슬라임을 만들어 보세요':step===2?'코르크 병이 됐어요! 옆에 있는 코르크 병이랑 합치면 생산기가 돼요':'같은 것끼리 합치면 다음 단계가 돼요. 빈 유리병 둘을 합쳐 보세요!');
-  /* 12/5 토끼가 말할 때마다 목소리: 글이 바뀌거나 다시 보일 때만 한 번 */
-  const was=b.hidden;b.hidden=!on;
-  if(!on){if(!was&&window.SlimeVoice)SlimeVoice.stop();b.dataset.said='';return;}
-  if(b.dataset.said!==tx||was){b.dataset.said=tx;if(window.SlimeVoice)SlimeVoice.speak(tp,tx);else tp.textContent=tx;}
+  const b=q('.tut-bubble'),tp=b.querySelector('p'),preview=b.querySelector('.tut-order');
+  const readySlot=cards.findIndex(card=>!card.button.disabled);
+  const order=game.state.served===0&&game.state.active[Math.max(0,readySlot)];
+  preview.hidden=!order;
+  if(order&&preview.dataset.kind!==order.kind){
+    preview.dataset.kind=order.kind;preview.src=art[order.kind];preview.alt=names[order.kind];
+  }
+
+  b.hidden=!order&&!on;tp.hidden=!on;b.querySelector('.tut-face').hidden=!on;
+  const tx=tr(step===2?'코르크 병도 겹쳐 주세요.':'빈 병 두 개를 겹쳐 주세요.');
+  if(!on){if(b.dataset.said)window.SlimeVoice?.stop();b.dataset.said='';return;}
+  if(b.dataset.said!==tx){
+    b.dataset.said=tx;
+    // Older voice bundles synthesize speech. Only the recorded-audio version has play().
+    if(window.SlimeVoice?.play)SlimeVoice.speak(tp,tx);
+    else tp.textContent=tx;
+  }
 }
 /* 12/2 딸기우유 픽셀 효과: 가로 한 줄 스프라이트를 한 장씩 넘겨요(움직임 줄이기면 안 함) */
 const PIXFX={merge:['merge-burst',6,1.5],tap:['tap-ring',4,1.1],spawn:['spawn-puff',5,1.3],sparkle:['sparkle',4,.9],heart:['heart-pop',6,1.6]};
@@ -1960,15 +2092,6 @@ function mergeFlash(cell){
   if(!cell||calm())return;const play=q('.play'),pr=play.getBoundingClientRect(),r=cell.getBoundingClientRect(),f=document.createElement('i');
   f.className='merge-flash';Object.assign(f.style,{left:(r.left-pr.left)+'px',top:(r.top-pr.top)+'px',width:r.width+'px',height:r.height+'px'});
   play.append(f);setTimeout(()=>f.remove(),400);
-}
-function flyFrom(src,dst){
-  const img=dst?.querySelector('img:not(.under-glass)');if(!src||!img||calm()||src===dst)return;
-  const play=q('.play'),pr=play.getBoundingClientRect(),a=src.getBoundingClientRect(),b=dst.getBoundingClientRect(),g=img.cloneNode();
-  g.className='fly-ghost';g.removeAttribute('style');Object.assign(g.style,{left:(b.left-pr.left)+'px',top:(b.top-pr.top)+'px',width:b.width+'px',height:b.height+'px'});
-  play.append(g);img.style.opacity='0';
-  const dx=a.left-b.left,dy=a.top-b.top,lift=-b.height*.55;
-  const done=()=>{g.remove();img.style.opacity='';dst.classList.remove('born','merged');void dst.offsetWidth;dst.classList.add('born');};
-  g.animate([{transform:`translate(${dx}px,${dy}px) scale(.8)`},{offset:.23,transform:`translate(${dx}px,${dy-b.height*.2}px) scale(1.5)`},{offset:.62,transform:`translate(${dx*.5}px,${dy*.5+lift}px) scale(1.18)`},{transform:'translate(0,0) scale(1)'}],{duration:300,easing:'cubic-bezier(.2,.75,.3,1)'}).finished.then(done,done);
 }
 function pixFxFor(result){
   game.newItemAt=null; /* 12/6 사용자: '새로운 아이템!' 글자는 안 떠도 돼요 */
@@ -2038,13 +2161,17 @@ board.addEventListener('click',e=>{
 });
 // ── 보관함 ──
 const storeBtn=role('store'),storeBox=q('.store'),storeGrid=q('.store-grid');
+let storeViewKey;
 function drawStore(){
   const s=game.state,used=s.store.filter(Boolean).length;
   q('.store-btn b').textContent=used+'/'+s.store.length+(s.lab.queue.length?' +'+s.lab.queue.length:'');
   if(storeBox.hidden)return;
+  const viewKey=JSON.stringify([s.store,s.lab.queue,s.storeBought,s.jelly<StarterGame.storePrice(s.storeBought),s.diamonds<8]);
+  if(storeViewKey===viewKey)return;
+  storeViewKey=viewKey;
   storeGrid.replaceChildren(...s.store.map((kind,i)=>{
     const b=document.createElement('button');b.type='button';b.className='slot';b.setAttribute('aria-label',kind?names[kind]+' 꺼내기':'빈 보관 칸');
-    if(kind)b.append(picture(kind));b.onclick=()=>{if(selected>=0){const j=selected;act(()=>kind||!game.state.store.includes('')?game.swapStore(j,i):game.stash(j));return;}if(kind)act(()=>game.unstash(i));};return b; /* 12/08 검토 7: 고른 칸이 있으면 그 보관 칸과 맞바꿔요 */
+    if(kind)b.append(picture(kind));b.onclick=()=>{if(selected>=0){const j=selected;act(()=>game.swapStore(j,i));return;}if(kind)act(()=>game.unstash(i));};return b; /* 12/08 검토 7: 고른 칸이 있으면 그 보관 칸과 맞바꿔요 */
   }));
   s.lab.queue.forEach((kind,k)=>{ // 12/08 검토 8: 대기줄의 물건을 하나하나 보여 주고, 누른 것을 꺼내요
     const b=document.createElement('button');b.type='button';b.className='slot queued';b.append(picture(kind));
@@ -2069,7 +2196,10 @@ function rewardKey(lv){
   if(lv===10)return 'mystery';
   return (bottles[lv-1]&&lv>1?bottles[lv-1].replace('Bottle','P3'):'') || (lv%4===0?'gemChest':'energy1');
 }
-function levelGifts(lv){
+function placeProgress(){
+  try{return window.IslandPlaces?.load().p||{};}catch{return {};}
+}
+function levelGifts(lv,places=placeProgress()){
   const gifts=[];
   function add(id,label,src,target,amount,feature=false){
     gifts.push({id,label,src,target,amount,feature});
@@ -2091,7 +2221,7 @@ function levelGifts(lv){
     add(id,tr('섬 꾸미기 선물'),'island/art/'+src,'bag',n>1?'×'+n:'');
   }
   /* 12/08 레벨이 오르면 섬에서 새로 열리는 것도 선물 칸에 보여요(고십하버처럼 '다음 레벨에 뭐가 생기나') — 보여 주기만, 받는 건 섬에서 */
-  for(const p of (window.IslandPlaces?.PLACES||[])){let o=null;try{o=window.IslandPlaces.load().p[p.id];}catch(e){}if(lv>1&&!p.inside&&p.ready&&p.lv===lv&&!(o&&(o.keep||o.fin||(Array.isArray(o.done)&&o.done.length))))add('place-'+p.id,tr(p.name+' 고치기'),'island/art/construction/star.webp','board',null,true);} /* 12/10 두 레벨마다 열기 뒤: 이미 가진 곳은 새로 열림 선물로 또 안 보여요 */
+  for(const p of (window.IslandPlaces?.PLACES||[])){const o=places[p.id];if(lv>1&&!p.inside&&p.ready&&p.lv===lv&&!(o&&(o.keep||o.fin||(Array.isArray(o.done)&&o.done.length))))add('place-'+p.id,tr(p.name+' 고치기'),'island/art/construction/star.webp','board',null,true);} /* 12/10 두 레벨마다 열기 뒤: 이미 가진 곳은 새로 열림 선물로 또 안 보여요 */
   if(lv>1 && StarterGame.storeFree(lv)>StarterGame.storeFree(lv-1))
     add('storage',tr('보관함'),'island/art/bag/bag.webp','bag','+1');
   for(const [steps,label,src] of [ // 12/09 사용자 "방 넓히기는 없애줘": 레벨 길·레벨업 선물에 방 넓히기 안 보이게. 방 만들기는 레벨 잠금 없이 젤리 500개(토끼 사무실)라 레벨 칸에 안 넣어요
@@ -2110,10 +2240,12 @@ function prize(g){
   return tile;
 }
 function drawRoad(){
+  catalogueObserver?.disconnect();
   const road=q('.chapters'),current=game.state.level;road.replaceChildren();
   const levels=new Set([...Array.from({length:40},(_,i)=>i+1),current,current+1]);
+  const places=placeProgress();
   for(const lv of levels){
-    const gifts=levelGifts(lv),row=document.createElement('section'),head=document.createElement('header');
+    const gifts=levelGifts(lv,places),row=document.createElement('section'),head=document.createElement('header');
     row.className='road-row '+(lv===current?'current':lv>current?'future':'past')+(lv===current+1?' next':'');
     if(lv>current){const lock=document.createElement('i');lock.className='pixel-lock';head.append(lock);}
     const title=document.createElement('b');title.textContent='Lv.'+lv+(lv===current?' ✓':'');head.append(title);
@@ -2258,28 +2390,46 @@ async function settleAds(){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&adPending().length)setTimeout(settleAds,800);}); // 저장이 다시 되면 앱으로 돌아올 때 이어서
 /* ── 12/09 사용자 '하루 300개로': 광고 없애기를 산 사람은 번개 무제한 대신 날마다(폰 날짜) 한 번 +300. 연구소를 열면 저절로, 못 받은 날은 쌓이지 않아요. 100을 넘어도 그대로 더해요(예전 매일 +100과 같은 '받을 번개' 길) ── */
 const premToday=()=>{const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*60000)/86400000);}; // 폰 날짜 기준 날 번호
-const premDue=()=>{try{return adPrem()&&premToday()>(+localStorage.getItem(PREM_KEY)||0);}catch{return false;}}; // 날짜를 되돌려 또 받기는 막아요(앞으로 넘기면 미리 받음)
+function claimValue(key){
+  return Math.max(Number(game.state.lab.energyClaims?.[key])||0,Number(localStorage.getItem(key))||0);
+}
+async function claimEnergy(key,value,amount,eligible){
+  let stamp;
+  await act(()=>{
+    stamp=value();
+    if(!eligible(stamp))return {ok:false};
+    const r=game.adEnergy(amount,key+'-'+stamp);
+    if(r.ok)(game.state.lab.energyClaims??={})[key]=stamp;
+    return r;
+  });
+  if(stamp===undefined || game.state.lab.energyClaims?.[key]!==stamp)return false;
+  // Older builds read the separate marker. Mirror it only after the wallet write succeeds.
+  try{if((Number(localStorage.getItem(key))||0)<stamp)localStorage.setItem(key,String(stamp));}catch{}
+  return true;
+}
+const premDue=(today=premToday())=>{try{return adPrem()&&today>claimValue(PREM_KEY);}catch{return false;}};
 let premBusy=false;
 function premDaily(){
   if(premBusy||!premDue())return;
   premBusy=true;
-  Promise.resolve(IslandLife.serial(()=>{if(!premDue())return false;try{localStorage.setItem(PREM_KEY,String(premToday()));}catch{return false;}adPendingAdd(PREM_BOLTS);return true;})) /* 오늘의 선물과 같은 방식: 받은 날 표시는 잠금 안에서 적고, 받을 번개 목록은 adPendingAdd가 잠금을 따로 다시 잡아 적어요(Web Locks면 바깥 잠금이 풀린 뒤 — 그 사이엔 이 창의 adMem이 기억) */
-    .then(ok=>ok?settleAds().then(()=>{pixFx('sparkle',q('.energy'));noteSeq++;note=(chestOn()?eventText('광고 없애기')+' · ':'')+eventText('번개 +'+PREM_BOLTS); /* Lv1·처음 안내 땐 아래 좁은 칸이라 짧게 */draw();}):0)
-    .catch(()=>{}).finally(()=>{premBusy=false;});
+  claimEnergy(PREM_KEY,premToday,PREM_BOLTS,premDue).then(ok=>{
+    if(ok){pixFx('sparkle',q('.energy'));noteSeq++;note=(chestOn()?eventText('광고 없애기')+' · ':'')+eventText('번개 +'+PREM_BOLTS);draw();}
+  }).finally(()=>{premBusy=false;});
 }
 /* ── 12/08 고십하버 배움: 상점 맨 위 '오늘의 선물'(8시간마다 공짜 번개) + 번개 칸 빨간 점 ── */
 const FREE_GIFT_KEY='slime-merge-free-gift',FREE_GIFT_MS=8*3600000,FIRST_REFILL_KEY='slime-merge-first-refill';
-const freeGiftAt=()=>{try{return +localStorage.getItem(FREE_GIFT_KEY)||0;}catch{return 0;}};
-const freeGiftReady=()=>Date.now()-freeGiftAt()>=FREE_GIFT_MS; // 12/09 산 사람도 받아요(번개 무제한이 끝나서)
-const firstRefillUsed=()=>{try{return localStorage.getItem(FIRST_REFILL_KEY)==='1';}catch{return true;}};
+const freeGiftAt=()=>{try{return claimValue(FREE_GIFT_KEY);}catch{return 0;}};
+const freeGiftReady=(now=Date.now())=>now-freeGiftAt()>=FREE_GIFT_MS; // 12/09 산 사람도 받아요(번개 무제한이 끝나서)
+const firstRefillUsed=()=>{try{return claimValue(FIRST_REFILL_KEY)>=1;}catch{return true;}};
 function freeGiftOffer(){
   const ready=freeGiftReady(),box=picture('paperGift',tr('선물'));box.className='money-sprite';
   const mins=Math.ceil(Math.max(0,FREE_GIFT_MS-(Date.now()-freeGiftAt()))/60000),h=Math.floor(mins/60),m=mins%60;
   const b=shopButton(ready?[box,journalNode('i','shop-arrow'),moneySprite('energy1'),'+20']:[box,h+':'+String(m).padStart(2,'0')],()=>{
     if(!freeGiftReady())return;
     shop.close();
-    Promise.resolve(IslandLife.serial(()=>{if(!freeGiftReady())return false;try{localStorage.setItem(FREE_GIFT_KEY,String(Date.now()));}catch{return false;}adPendingAdd(20);return true;})) /* 12/08 아스트라 검토: 받았다는 표시와 번개를 따로 쓰다 하나만 실패하면 사라졌어요 → '받을 번개' 목록으로 */
-      .then(ok=>ok?settleAds().then(()=>{pixFx('sparkle',q('.energy'));draw();}):0);
+    claimEnergy(FREE_GIFT_KEY,Date.now,20,freeGiftReady).then(ok=>{
+      if(ok){pixFx('sparkle',q('.energy'));draw();}
+    });
   },!ready);
   b.classList.add('free-gift');
 }
@@ -2307,10 +2457,17 @@ function chestGiftRow(g){
 }
 let chestBusy=false;
 const chestBtn=q('.chest-btn'),chestPanel=q('.chest-panel');
+const chestAdKey=storageKey+'.chest-ad';
+let chestNumber=0,paidInMemory=0,chestMult=1;
+function chestAdPaid(number){
+  try{return paidInMemory===number||Number(localStorage.getItem(chestAdKey))===number;}
+  catch{return paidInMemory===number;}
+}
 function openChestPanel(){
   if(!(game.state.chestReady>0)||chestBusy)return;
   chestPanel.classList.remove('opened');
-  const prem=adPrem()||premUnlimited(),g=game.chestGift(),mult=prem||chestPaid?2:1;chestMult=mult;
+  chestNumber=(game.state.chestOpened|0)+1;
+  const prem=adPrem()||premUnlimited(),g=game.chestGift(),mult=prem||chestAdPaid(chestNumber)?2:1;chestMult=mult;
   chestGiftRow({energy:g.energy*mult,jelly:g.jelly*mult,diamonds:g.diamonds*mult});
   const adB=q('.chest-ad'),take=q('.chest-take');
   adB.hidden=mult===2||!chestAdOk();
@@ -2319,19 +2476,21 @@ function openChestPanel(){
   if(mult===2&&!prem){take.append(tr('받기')+' ×2');}else if(prem){const c=new Image();c.src='img/emo/crown.png';c.alt=tr('광고 없애기');const w=document.createElement('span');w.className='kv';w.append(c,tr('받기')+' ×2');take.append(w);}else take.append(tr('받기'));
   take.disabled=false;adB.disabled=false;
   if(!chestPanel.open)chestPanel.showModal();
-  playNotes([4,6]);
 }
-let chestMult=1,chestPaid=false; /* 12/09 검토 2·6: 창 열 때 배수 고정, 광고 본 두 배는 실제로 열릴 때까지 기억 */
 function takeChest(mult){
-  chestBusy=true;const before=game.state.chestOpened|0;
+  chestBusy=true;
+  const expected=chestNumber;
   const fail=()=>{chestBusy=false;if(chestPanel.open)chestPanel.close();draw();};
-  let p;try{p=Promise.resolve(act(()=>game.openChest(mult)));}catch{fail();return;}
-  p.then(()=>{
-    if((game.state.chestOpened|0)<=before){fail();return;} /* 저장 실패·다른 창 저장이면 연출 없이 닫기(광고 두 배는 chestPaid로 남음) */
-    if(mult===2)chestPaid=false;
-    chestPanel.classList.add('opened');playNotes([4,6,8]);
+  let opened=false;
+  Promise.resolve(act(()=>{
+    if((game.state.chestOpened|0)+1!==expected)return {ok:false};
+    const result=game.openChest(chestAdPaid(expected)?2:mult);
+    opened=result.ok;return result;
+  })).then(()=>{
+    if(!opened||game.state.chestOpened!==expected){fail();return;}
+    chestPanel.classList.add('opened');playClip('foods/marble_02');
     try{pixFx('sparkle',q('.energy'));}catch{}
-    setTimeout(()=>{if(chestPanel.open)chestPanel.close();chestBusy=false;draw();if(game.state.chestReady>0)setTimeout(openChestPanel,250);},650);
+    setTimeout(()=>{if(chestPanel.open)chestPanel.close();chestBusy=false;draw();},650);
   },fail);
 }
 chestBtn.onclick=()=>{if(game.state.chestReady>0)openChestPanel();else{chestBtn.animate([{transform:'rotate(0)'},{transform:'rotate(-8deg)'},{transform:'rotate(8deg)'},{transform:'rotate(0)'}],{duration:320});}};
@@ -2340,8 +2499,13 @@ q('.chest-ad').onclick=async()=>{
   if(chestBusy)return;chestBusy=true;const adB=q('.chest-ad'),take=q('.chest-take');adB.disabled=true;take.disabled=true;
   let r='none';try{r=await adHost().slimeGiftAd();}catch{}
   chestBusy=false;adB.disabled=false;take.disabled=false;
-  if(r==='open'){chestPaid=true;takeChest(2);} /* 광고를 끝까지 못 보면 상자는 그대로 — 그냥 받기로 받을 수 있어요 */
+  if(r==='open'){
+    paidInMemory=chestNumber;
+    try{if(Number(localStorage.getItem(chestAdKey))<chestNumber)localStorage.setItem(chestAdKey,String(chestNumber));}catch{}
+    takeChest(2);
+  } /* 광고를 끝까지 못 보면 상자는 그대로 — 그냥 받기로 받을 수 있어요 */
 };
+q('.chest-close').onclick=()=>{if(!chestBusy)chestPanel.close();};
 chestPanel.addEventListener('cancel',e=>{if(chestBusy)e.preventDefault();});
 let shopVisit=0;
 shop.addEventListener('close',()=>{shopVisit++;});
@@ -2355,7 +2519,7 @@ async function openShop(){
     const was=document.createElement('s');was.textContent='20';
     shopButton([moneySprite('diamonds1'),was,'0',journalNode('i','shop-arrow'),moneySprite('energy1'),'+50'],()=>{
       shop.close();
-      Promise.resolve(IslandLife.serial(()=>{if(firstRefillUsed())return false;try{localStorage.setItem(FIRST_REFILL_KEY,'1');}catch{return false;}adPendingAdd(50);return true;})).then(ok=>ok?settleAds():0); // 12/08 아스트라 검토: 위와 같은 방식
+      claimEnergy(FIRST_REFILL_KEY,()=>1,50,()=>!firstRefillUsed());
     },false).classList.add('free-gift');
   }else shopButton([moneySprite('diamonds1'),'20',journalNode('i','shop-arrow'),moneySprite('energy1'),'+50'],()=>{act(()=>game.buyEnergy());shop.close();},game.state.diamonds<20);
   premiumOffer();
@@ -2404,32 +2568,41 @@ q('.visit').onclick=async()=>{
   await acknowledgeReward();
   if(!game.state.noticeLevel)location.href=level===7?'parcel/slimeparcel.html?from=island':'mystery/mystery.html?from=lab';
 };
-let audio,chain=0,lastMerge=-Infinity;
-function soundOn(){try{return window.parent.SlimeSound?.on?.()!==false;}catch{return false;}}
-function wakeSound(){
-  if(!soundOn())return;
-  try{audio??=SlimeVoice.audio();if(audio.state==='suspended')audio.resume().catch(()=>{});}catch{}
+// Short local recordings, decoded once after an input gesture unlocks audio.
+let labAudio;
+const clips=new Map();
+const soundEnabled=()=>{try{return (window.parent.SlimeSound?.on()??(localStorage.getItem('slime-lab-sound')!=='0'))&&!document.hidden;}catch{return false;}};
+function wakeAudio(){
+  if(!soundEnabled())return;
+  try{
+    labAudio=window.SlimeVoice?.audio();
+  }catch{}
 }
-root.addEventListener('pointerdown',wakeSound);root.addEventListener('keydown',wakeSound);
-function playNotes(melody){
-  if(!audio || !soundOn())return;
-    melody.forEach((pitch,i)=>{
-      const t=audio.currentTime+i*.075,osc=audio.createOscillator(),gain=audio.createGain();
-      const hz=330*2**(pitch/12);osc.frequency.setValueAtTime(hz*1.22,t);osc.frequency.exponentialRampToValueAtTime(hz,t+.055);
-      gain.gain.setValueAtTime(.001,t);gain.gain.exponentialRampToValueAtTime(.045,t+.009);gain.gain.exponentialRampToValueAtTime(.001,t+.18);
-      osc.connect(gain);gain.connect(audio.destination);osc.start(t);osc.stop(t+.19);
-    });
+root.addEventListener('pointerdown',wakeAudio);
+root.addEventListener('keydown',wakeAudio);
+async function playClip(path){
+  if(!labAudio||!soundEnabled())return;
+  try{
+    if(!clips.has(path))clips.set(path,new Promise((resolve,reject)=>{
+      const req=new XMLHttpRequest();
+      req.open('GET','sfx/'+path+'.wav');req.responseType='arraybuffer';
+      req.onload=()=>{
+        if(!req.response||!req.response.byteLength){reject();return;}
+        labAudio.decodeAudioData(req.response).then(resolve,reject);
+      };
+      req.onerror=reject;req.send();
+    }));
+    const buffer=await clips.get(path);
+    if(!soundEnabled()||labAudio.state!=='running')return;
+    const source=labAudio.createBufferSource(),gain=labAudio.createGain();
+    source.buffer=buffer;gain.gain.value=.32;source.connect(gain);gain.connect(labAudio.destination);source.start();
+  }catch{clips.delete(path);}
 }
 function feedback(result){
   const event=result.event;
   if(!event)return;
-  const now=performance.now();
-  if(event==='merge'){chain=now-lastMerge<=2000?Math.min(chain+1,4):0;lastMerge=now;}
-  if(audio && soundOn()){
-    const scale=[0,2,4,7,9],step=(result.tier||0)+chain+(event==='merge'?Math.floor(game.state.lab.combo/5):0);
-    const melody=result.levelUp?[0,4,7,12]:event==='merge'?[12*Math.floor(step/5)+scale[step%5]]:event==='collect'?[7,12]:event==='serve'?[4,9]:[-5];
-    playNotes(melody);
-  }
+  const clip={merge:'popit/pop_01',generate:'foods/glass_01',land:'popit/pop_03',serve:'foods/marble_02',collect:'foods/marble_02',open:'popit/pop_01',pop:'popit/pop_03'}[event];
+  if(clip)playClip(clip);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(!reduced){
     const anchor=Number.isInteger(result.slot)?cards[result.slot].card.querySelector('.portrait'):cells[result.index];
@@ -2449,12 +2622,6 @@ function feedback(result){
         p.style.left=(6+i*6)+'%';p.style.color=['#eea4ad','#dfb75e','#b59ad4'][i%3];panel.append(p);
         const a=p.animate([{transform:'translateY(0)'},{transform:'translateY(180px) rotate(120deg)',opacity:0}],{duration:900+i*23});a.onfinish=()=>p.remove();setTimeout(()=>p.remove(),1400);}
     });}
-  }
-  if(event==='land' && audio && soundOn()){
-    const t=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();
-    osc.type='triangle';osc.frequency.setValueAtTime(115,t);osc.frequency.exponentialRampToValueAtTime(44,t+.07);
-    gain.gain.setValueAtTime(.045,t);gain.gain.exponentialRampToValueAtTime(.001,t+.08);
-    osc.connect(gain);gain.connect(audio.destination);osc.start(t);osc.stop(t+.09);
   }
   if(event==='merge' || event==='collect'||event==='open'||event==='land'){
     try{window.parent.Capacitor?.Plugins?.Haptics?.impact({style:'LIGHT'})?.catch?.(()=>{});}catch{}
@@ -2502,6 +2669,12 @@ q('.encounter').onclick=event=>{
   const rect=event.currentTarget.getBoundingClientRect(),spark=journalNode('div','visit-spark');
   spark.style.left=rect.left+rect.width/2+'px';spark.style.top=rect.top+rect.height/2+'px';
   document.body.append(spark);setTimeout(()=>spark.remove(),450);
+  if(game.state.lab.visit?.kind==='lucky'){
+    const i=game.state.tiles.findIndex(k=>bottles.includes(k));
+    if(i>=0&&game.freeNear(i)>=0){selected=i;draw();squish(cells[i],true);}
+    else flashWay();
+    return;
+  }
   act(()=>game.visitTap());
 };
 function journalNode(tag,cls,text){
@@ -2519,9 +2692,10 @@ function previewSpecimen(k,held=false){
   q('.specimen-preview')?.remove();
   const panel=journalNode('div','specimen-preview');
   panel.setAttribute('role','status');panel.append(picture(k),names[k]);q('.book').append(panel);
-  playNotes([7,12]);if(!held)setTimeout(()=>panel.remove(),1000);
+  if(!held)setTimeout(()=>panel.remove(),1000);
 }
 function showJournal(){
+  catalogueObserver?.disconnect();
   journalDay=game.state.lab.daily&&game.state.lab.daily.day; // 12/08 검토 12: 연 날을 기억해 두고 자정이 지나면 새로 그려요
   const area=q('.chapters'),s=game.state,e=s.lab,week=game.weekly();
   const wasOpen=q('.book').classList.contains('notebook');
@@ -2579,17 +2753,33 @@ function showJournal(){
   }
   if(!wasOpen)area.scrollTop=0;
 }
+let catalogueObserver;
 function showCatalogue(){
   const area=q('.chapters');area.replaceChildren();
+  const reveal=section=>{
+    for(const tile of section.querySelectorAll('[data-specimen]')){
+      tile.replaceWith(picture(tile.dataset.specimen));
+    }
+  };
+  catalogueObserver?.disconnect();
+  if(window.IntersectionObserver)catalogueObserver=new IntersectionObserver(entries=>{
+    for(const entry of entries)if(entry.isIntersecting){
+      reveal(entry.target);catalogueObserver?.unobserve(entry.target);
+    }
+  },{root:area,rootMargin:'120px'});
   bottles.forEach((b,i)=>{
     const section=document.createElement('section');section.className='chapter';
     const name=document.createElement('strong');name.textContent=names[b];section.append(name);
     for(const line of game.linesFor(i)){
       const row=document.createElement('div');row.className='lineage';
-      for(const k of line){const e=document.createElement('div');e.className='specimen';e.append(picture(k),names[k]);row.append(e);}
+      for(const k of line){
+        const e=document.createElement('div'),placeholder=document.createElement('span');
+        e.className='specimen';placeholder.dataset.specimen=k;e.append(placeholder,names[k]);row.append(e);
+      }
       section.append(row);
     }
     area.append(section);
+    if(catalogueObserver)catalogueObserver.observe(section);else reveal(section);
   });
   area.scrollTop=0;
 }
@@ -2605,7 +2795,7 @@ function switchBook(){
 q('.catalogue').onclick=()=>{catalogue=!catalogue;switchBook();};
 function showBook(open){
   q('.play').hidden=open;q('.book').hidden=!open;
-  if(open){catalogue=false;switchBook();}
+  if(open){catalogue=false;switchBook();}else if(catalogue){catalogueObserver?.disconnect();q('.chapters').replaceChildren();}
   if(open)for(const fx of document.querySelectorAll('[data-lab-effect]'))fx.remove();
   (open?q('.back'):role('book')).focus({preventScroll:true});
 }
@@ -2622,7 +2812,7 @@ function finishFlight(){
 }
 async function showLevel(lv){
   const levels=[lv,...(game.state.lab.shop.waitingLevels||[])],panel=role('reward-panel');
-  const gifts=levels.flatMap(levelGifts),special=levels.some(n=>n===7||n===10);
+  const places=placeProgress(),gifts=levels.flatMap(lv=>levelGifts(lv,places)),special=levels.some(n=>n===7||n===10);
   panel.dataset.batch=levels.length>1?'yes':'';
   panel.dataset.special=levels.filter(n=>n===7||n===10).join(',');
   finishFlight();const token=flightToken;
@@ -2631,7 +2821,7 @@ async function showLevel(lv){
   q('.gift-image').src=art.gardenGift;q('#sf-level-gift').textContent=gifts[0].label;
   const list=q('.gift-list');list.replaceChildren();
   if(levels.length===1)list.append(...gifts.map(prize));
-  else for(const n of levels){const group=journalNode('div','level-group','Lv.'+n);group.append(...levelGifts(n).map(prize));list.append(group);}
+  else for(const n of levels){const group=journalNode('div','level-group','Lv.'+n);group.append(...levelGifts(n,places).map(prize));list.append(group);}
   q('.gift-where').hidden=true;
   q('.visit').hidden=true;role('reward-close').hidden=true;
   role('reward-close').textContent=tr(special?'계속':'작업대로');
@@ -2645,7 +2835,7 @@ async function showLevel(lv){
     const dx=to.left+to.width/2-x,dy=to.top+to.height/2-y;
     const img=giftPic(g);img.className='flight';panel.append(img);
     Object.assign(img.style,{left:(x-23)+'px',top:(y-23)+'px',width:'46px',height:'46px',margin:'0'});
-    playNotes([4+gifts.indexOf(g)%5]);
+    playClip('foods/glass_01');
     flight=img.animate([{transform:'scale(.35)'},{offset:.35,transform:'translateY(-28px) scale(1.15)'},{transform:'translate('+dx+'px,'+dy+'px) scale(.65)'}],{duration:430,easing:'ease-in-out'});
     // Offscreen or interrupted WebKit animations can leave 'finished' pending.
     const animation=flight;
@@ -2681,7 +2871,7 @@ role('reward-close').onclick=()=>{
   });
 };
 role('reward-panel').addEventListener('cancel',e=>{e.preventDefault();acknowledgeReward();});
-const living=createLivingShop({root,q,role,cells,board,getGame:()=>game,getCards:()=>cards,Game:StarterGame,picture,names,tr,act,showLevel,playNotes});
+const living=createLivingShop({root,q,role,cells,board,getGame:()=>game,getCards:()=>cards,Game:StarterGame,picture,names,tr,act,showLevel,playClip});
 window.__srGH={getGame:()=>game,act,draw,tr,art,names}; // 12/3 식물원 고치기(아래 스크립트)
 draw();
 /* 12/08 섬을 고친 경험치(slimelab.island.xp.v1)를 연구소 레벨에 더해요 — 고십하버처럼 고치기 임무도 레벨을 올려요 */
@@ -2690,9 +2880,14 @@ function islandXpLeft(){try{const n=Number(JSON.parse(localStorage.getItem(ISLAN
 let islandXpBusy=false; // 같은 경험치를 두 번 받지 않게(줄이기 전에 또 불려도)
 function islandXpIn(){
   if(islandXpBusy||!islandXpLeft()||(game.state.tut&&game.state.tut<4))return;
-  islandXpBusy=true;let taken=0;const lv0=game.state.level,xp0=game.state.xp; // 12/08 아스트라 검토: 받기 전 값
-  Promise.resolve(act(()=>{const m=islandXpLeft();if(!m||(game.state.tut&&game.state.tut<4))return {ok:false};const r=game.takeIslandXp(m);taken=r.ok?r.taken:0;return r;})).then(()=>{ /* 12/08 아스트라 검토: 연구소 저장이 실제로 된 뒤에만 섬 쪽 경험치를 줄여요(저장 실패로 경험치가 사라지지 않게) */
-    if(!taken)return;try{const v=JSON.parse(localStorage.getItem(storageKey));if(!v||v.level!==game.state.level||v.xp!==game.state.xp||(v.level===lv0&&v.xp===xp0))return; /* 저장이 실패해 그대로면 섬 경험치는 남겨 둬요 */const left=islandXpLeft()-taken;if(left>0)localStorage.setItem(ISLAND_XP,JSON.stringify({n:left}));else localStorage.removeItem(ISLAND_XP);}catch{}}).finally(()=>{islandXpBusy=false;});
+  islandXpBusy=true;
+  Promise.resolve(act(()=>{
+    const pending=islandXpLeft();
+    if(!pending||(game.state.tut&&game.state.tut<4))return {ok:false};
+    const r=game.takeIslandXp(pending);
+    if(r.ok)r.extraEntries=[[ISLAND_XP,{n:pending-r.taken}]];
+    return r;
+  })).finally(()=>{islandXpBusy=false;});
 }
 setTimeout(islandXpIn,900);document.addEventListener('close',e=>{if(e.target.matches?.('dialog')&&islandXpLeft())setTimeout(islandXpIn,500);},true);window.addEventListener('pageshow',e=>{if(e.persisted)setTimeout(islandXpIn,600);});
 IslandLife.serial(()=>{
@@ -2704,22 +2899,30 @@ const energyStore=(()=>{try{return window.parent.SlimeStore;}catch{return null;}
 energyStore?.setReceiver(settlePurchases);
 window.addEventListener('pagehide',()=>energyStore?.setReceiver(null));
 window.addEventListener('pageshow',()=>energyStore?.setReceiver(settlePurchases));
+let pulseSnapshot;
 function pulse(){
   if(document.hidden){lastInput=-Infinity;return;}
   premDaily(); // 12/09 광고 없애기 매일 +300: 연구소를 열 때·자정 지나 돌아올 때·막 샀을 때 1초 안에
   IslandLife.serial(()=>{
-    let latest;try{latest=StarterGame.migrateItems(JSON.parse(localStorage.getItem(storageKey)));}catch{}
-    if(compatible(latest) && latest.revision>game.state.revision)sync(latest);
+    if(!IslandLife.recover())return;
+    const raw=localStorage.getItem(storageKey);
+    if(pulseSnapshot?.raw!==raw){
+      let latest;try{latest=StarterGame.migrateItems(JSON.parse(raw));}catch{}
+      pulseSnapshot={raw,latest,valid:compatible(latest)};
+    }
+    const {latest,valid}=pulseSnapshot;
+    if(valid && latest.revision>game.state.revision)sync(latest);
     const prev=game.state.energy,now=performance.now(),ms=Math.max(0,Math.min(1500,Math.round(now-lastPulse)));lastPulse=now;
     game.tick();updateTimer();
     const playing=now-lastInput<25000 && !q('.play').hidden && !root.querySelector('dialog[open]');
+    let persist=prev!==game.state.energy;
     if(playing){
+      const e=game.state.lab,{visit,nextVisitor,daily,time}=e;
       game.news=[];game.advance(ms);
+      persist ||= game.news.length>0 || visit!==e.visit || nextVisitor!==e.nextVisitor || daily!==e.daily || Math.floor(time/10000)!==Math.floor(e.time/10000);
       if(game.news.length){noteSeq++;note=game.news.map(eventText).join(' · ');draw();}else drawVisit();
     }
-    if(prev!==game.state.energy || playing){
-      if(!save() && compatible(latest)){game=new StarterGame(latest);draw();}
-    }
+    if(persist && !save([],pulseSnapshot) && valid){game=new StarterGame(latest);draw();}
     schedulePulse();
   });
 }
@@ -2728,9 +2931,9 @@ function schedulePulse(){
   if(active && !pulseTimer){lastPulse=performance.now();pulseTimer=setInterval(pulse,1000);}
   if(!active && pulseTimer){clearInterval(pulseTimer);pulseTimer=0;}
 }
-document.addEventListener('visibilitychange',()=>{lastPulse=performance.now();if(document.hidden){lastInput=-Infinity;schedulePulse();SlimeVoice.stop();audio?.suspend?.().catch(()=>{});checkpoint();}else pulse();});
+document.addEventListener('visibilitychange',()=>{lastPulse=performance.now();if(document.hidden){lastInput=-Infinity;schedulePulse();window.SlimeVoice?.stop();labAudio?.suspend().catch(()=>{});checkpoint();}else pulse();});
 function checkpoint(){if(game.state.revision)IslandLife.serial(()=>{game.tick();save();});}
-window.addEventListener('pagehide',()=>{SlimeVoice.stop();audio?.suspend?.().catch(()=>{});checkpoint();});
+window.addEventListener('pagehide',()=>{window.SlimeVoice?.stop();labAudio?.suspend().catch(()=>{});checkpoint();});
 })();
 </script>
 <style>html,body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none} /* 11/24 길게 눌러도 글자 선택 안 되게 */

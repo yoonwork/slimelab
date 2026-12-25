@@ -15,6 +15,7 @@ const strings = {
   "route": "المسار",
   "sent": "أُرسل ⁦{n} / {total}⁩",
   "resume": "متابعة",
+  "adReward": "شاهد إعلانًا · {reward}",
   "retry": "البدء من جديد",
   "map": "خريطة المسارات",
   "album": "ألبوم البطاقات",

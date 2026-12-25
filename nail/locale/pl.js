@@ -54,7 +54,7 @@ NailStrings["pl"] = [
   "Cynamon|Cytryn|Srebro|Srebrny łańcuszek|Srebrna pancerka|Czteroramienna gwiazda|Maleństwo|Szlif Asscher|Lody|Akwamaryna|Koralik|Alpaka",
   "Bursztyn|Łodzik|Owca|Lód|Szmaragd|Szlif szmaragdowy|Jasnozielony|Bladoróżowy|Tropikalna rybka|Pomarańczowy|Kaczka|Opal",
   "Opalowa biel|Gofr|Duży|Korona|Mleko|Zwinięty w kłębek|Kamień szlachetny|Okrągły|Złota okrągła oprawa|Szkło|Szklany koralik|Srebrny koralik",
-  "Trzy srebrne koraliki|Konwalia|Srebrzysty|Droga Mleczna|Syrena|Masa perłowa|Opalizujący|Śliwka|Grejpfrut|Ametyst|Piwonia|Mały",
+  "Trzy srebrne koraliki|Konwalia|Srebrzysty|Droga Mleczna|Płetwa ogonowa|Masa perłowa|Opalizujący|Śliwka|Grejpfrut|Ametyst|Piwonia|Mały",
   "W kropki|Cętkowany|Gagat|Żelkowy kamień|Żelkowa fasolka|Kawałek|Śpiący|Pomarańczowy|Laska|Azalia|Perłowy|Perłowy koralik",
   "Zielone winogrono|Kwiat wiśni|Wiśniowy róż|Zielony|Czekolada|Kawałek czekolady|Sernik|Karneol|Latawiec|Kapibara|Cukierek|Babeczka",
   "Szlifowany|Tort|Słoń|Koralowy|Kosmos|Koala|Poduszka|Ciastko|Sześcian|Spękany|Naleśnik|Kryształ",
@@ -62,6 +62,6 @@ NailStrings["pl"] = [
   "Przezroczysty klejnot|Szlif trylion|Morski|Niebieski|Niebieski|Parfait|Pastelowy|Ananas|Ośmiokąt|Ośmioramienna gwiazda|Fioletowy|Perydot",
   "Pingwin|Zawinięty|Budyń|Niebieski|Balonik|Szlif princessa|Brzoskwinia|Błękitny|Błękitny|Błękitny klejnot|Błękitna masa perłowa|Biały",
   "Howlit|Złota oprawa w kształcie serca|Pierścionek z sercem|Intensywny róż|Konik morski|Meduza|Chomik|Bursztynowy klejnot|Mieszane koraliki|Biały|Czarny diament|Błazenek",
-  "Gruba|Zwykła|Cienka|Zdjęcie ozdobionej dłoni|Gałązka kwitnącej wiśni|Ciastko z kremem|Płaski jeżowiec|Trzy perły|Trzy kremowe perły|Trzy pastelowe perły|Lody włoskie|Ogon syreny",
+  "Gruba|Zwykła|Cienka|Zdjęcie ozdobionej dłoni|Gałązka kwitnącej wiśni|Ciastko z kremem|Płaski jeżowiec|Trzy perły|Trzy kremowe perły|Trzy pastelowe perły|Lody włoskie|Rybi ogon",
   "Szkło morskie|UFO|Paznokieć kciuka|Paznokieć wskazującego|Paznokieć środkowego|Paznokieć serdecznego|Paznokieć małego palca|Wzór {0}|Magnes {0}|Pilnik {0}|Przegródka na ozdoby"
 ].join('|');

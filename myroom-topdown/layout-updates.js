@@ -132,8 +132,8 @@
     return Object.entries(record.items).every(([id, pose]) => priorAdditions[room]?.includes(id) &&
       pose?.dx === 0 && pose.dy === 0 && (pose.turn === false || pose.turn === 0) && pose.stored === false);
   }
-  function thumbSignature(room) {
-    return (room === 'cozy' ? 'room50/' : 'room49/') + fingerprint(read(layout(room))) + '/' + fingerprint(read(MyRoomTheme.thumb(room)));
+  function thumbSignature(room, layoutKey = layout(room), imageKey = MyRoomTheme.thumb(room)) {
+    return (room === 'cozy' ? 'room50/' : 'room49/') + fingerprint(read(layoutKey)) + '/' + fingerprint(read(imageKey));
   }
   function markThumb(room, edition) {
     localStorage.setItem(key(room,'thumb'), (edition || '-') + '/' + thumbSignature(room));
@@ -142,5 +142,5 @@
     const edition = (prefersUpdatedThumb(room) && latest[room]) || parse(read(layout(room)))?.edition || previous[room] || '-';
     return read(key(room,'thumb')) === edition + '/' + thumbSignature(room);
   }
-  window.MyRoomUpgrade = {status, isKeptLayout, pin, backup, hasBackup, restore, prefersUpdatedThumb, markThumb, currentThumb};
+  window.MyRoomUpgrade = {status, isKeptLayout, pin, backup, hasBackup, restore, prefersUpdatedThumb, thumbSignature, markThumb, currentThumb};
 })();

@@ -1,4 +1,4 @@
-function createLivingShop({root,q,role,cells,board,getGame,getCards,Game,picture,names,tr,act,showLevel,playNotes}){
+function createLivingShop({root,q,role,cells,board,getGame,getCards,Game,picture,names,tr,act,showLevel,playClip}){
   const dir='img/research/living/',media=matchMedia('(prefers-reduced-motion: reduce)');
   const hero=q('.hero'),play=q('.play'),state=()=>getGame().state;
   const el=(tag,cls,text)=>Object.assign(document.createElement(tag),{className:cls,textContent:text||''});
@@ -121,7 +121,7 @@ function createLivingShop({root,q,role,cells,board,getGame,getCards,Game,picture
           const t=j*Math.PI/6;star.style.left='50%';star.style.top='50%';star.style.position='absolute';
           motion(star,'gold-star',[{opacity:1,transform:'none'},{transform:'translate('+Math.cos(t)*120+'px,'+Math.sin(t)*70+'px)',opacity:0}],850);
         }
-        playNotes([0,4,7,12]);
+        playClip('foods/marble_02');
         stage.onclick=close;roundTimer=setTimeout(close,1700);
       },close);
     }
@@ -135,7 +135,7 @@ function createLivingShop({root,q,role,cells,board,getGame,getCards,Game,picture
       }
       const b=toy(k,()=>{
         if(performance.now()>=deadline)return finish(hits>0);
-        hits++;updateMeter();playNotes([4,7+lane]);replace();
+        hits++;updateMeter();playClip('popit/pop_03');replace();
       });
       b.classList.add('bubble-toy');b.style.left=(2+lane*16)+'%';
       const lead=initial?[1.1,2.6,1.8,3.4,.85,2.2][lane]:.65;
@@ -163,7 +163,7 @@ function createLivingShop({root,q,role,cells,board,getGame,getCards,Game,picture
             {offset:.55,transform:'translate('+dx*.4+'px,'+(Math.min(0,dy)-22)+'px)'},
             {transform:'scale(1.08,.92)'},{transform:'none'}
           ],380);
-          playNotes([rank*2,rank*2+4]);next++;
+          playClip('foods/glass_01');next++;
           if(next===4)roundTimer=setTimeout(()=>{round++;line();},media.matches?0:440);
         });
         b.style.setProperty('--slot',slot);b.firstChild.style.width=(44+rank*17)+'%';
@@ -174,7 +174,7 @@ function createLivingShop({root,q,role,cells,board,getGame,getCards,Game,picture
       [...stage.children].forEach((b,i)=>{b.firstChild.style.visibility=i===hole?'visible':'hidden';b.classList.toggle('peeking',i===hole);});meter.textContent=hits+'/8';}
     if(v.type===0){for(let lane=0;lane<6;lane++)bubble(lane,true);updateMeter();clock=setInterval(updateMeter,200);}
     if(v.type===1)line();
-    if(v.type===2){stage.classList.add('holes');for(let i=0;i<4;i++)toy(['visitor-doctor','kitten','visitor-fox','visitor-courier'][i],()=>{if(i!==hole)return;playNotes([7]);if(++hits===8)finish(true);else peek();});peek();clock=setInterval(peek,1450);}
+    if(v.type===2){stage.classList.add('holes');for(let i=0;i<4;i++)toy(['visitor-doctor','kitten','visitor-fox','visitor-courier'][i],()=>{if(i!==hole)return;playClip('popit/pop_03');if(++hits===8)finish(true);else peek();});peek();clock=setInterval(peek,1450);}
   }
   const shelfNames=['등불','물약병','화분','탁상시계','토끼 초상화','꽃 상자','오르골','딸기 주전자','망원경','조각 이불','그림책','유리 종','찻잔','실 바구니','나무 오리','종이배'];
   const keepsakes=[
@@ -215,7 +215,7 @@ function createLivingShop({root,q,role,cells,board,getGame,getCards,Game,picture
     while(shelf.children.length>unlocked-firstProp)shelf.lastChild.remove();
     while(shelf.children.length<unlocked-firstProp){
       const col=shelf.children.length,i=firstProp+col,row=0;
-      const b=button(shelf,'shelf-prop',tr(shelfNames[i]),()=>{motion(b,'shelf-touch',wiggle,630);playNotes([i%7]);});
+      const b=button(shelf,'shelf-prop',tr(shelfNames[i]),()=>{motion(b,'shelf-touch',wiggle,630);playClip('foods/glass_01');});
       b.style.left=(row?5.4+col*11.2:13+col*10.7)+'%';
       b.style.top=(row?32.5:15.3)+'%';b.append(sprite('prop-'+i));
     }
@@ -262,7 +262,7 @@ function createLivingShop({root,q,role,cells,board,getGame,getCards,Game,picture
   let nextGuest=0;
   const visible=()=>!document.hidden&&!play.hidden&&!root.querySelector('dialog[open]');
   function pose(p,file,ms){
-    if(media.matches||!p)return;
+    if(!p)return;
     const src=p.src,who=p.dataset.guest;p.src=srcOf(file);setTimeout(()=>{if(p.isConnected&&p.dataset.guest===who&&p.src.endsWith('/'+file+'.webp'))p.src=src;},ms);
   }
   setInterval(()=>{
@@ -277,7 +277,7 @@ function createLivingShop({root,q,role,cells,board,getGame,getCards,Game,picture
   let hintTimer;
   function scheduleHint(){
     clearTimeout(hintTimer);
-    hintTimer=setTimeout(()=>{scheduleHint();if(!visible()||media.matches||dragSprite)return;
+    hintTimer=setTimeout(()=>{scheduleHint();if(!visible()||media.matches||dragSprite||getGame().state.tut)return;
       const game=getGame(),seen=new Map();
       for(const [i,c] of cells.entries()){
         const k=c.dataset.kind,box=game.giftKind(k);
@@ -329,20 +329,21 @@ function createLivingShop({root,q,role,cells,board,getGame,getCards,Game,picture
     layer.dataset.mode=mode;im.style.visibility='hidden';
   }
   let gazeFrame=0,dragSprite;
-  function release(){dragSprite?.remove();dragSprite=null;cancelAnimationFrame(gazeFrame);gazeFrame=0;root.querySelectorAll('.looking').forEach(c=>{if(c.classList.contains('living-tile'))face(c,0);c.classList.remove('looking');c.style.removeProperty('--look');});}
+  function release(){dragSprite?.remove();dragSprite=null;root.querySelectorAll('.lifted').forEach(c=>c.classList.remove('lifted'));cancelAnimationFrame(gazeFrame);gazeFrame=0;root.querySelectorAll('.looking').forEach(c=>{if(c.classList.contains('living-tile'))face(c,0);c.classList.remove('looking');c.style.removeProperty('--look');});}
   function look(i,x,y){
     if(media.matches||gazeFrame)return;
     gazeFrame=requestAnimationFrame(()=>{gazeFrame=0;
-      if(!dragSprite){dragSprite=floating(picture(cells[i].dataset.kind),0,0,cells[i].clientWidth*.83);dragSprite.classList.add('drag-sprite');}
-      dragSprite.style.transform='translate('+x+'px,'+y+'px)';
+      if(!dragSprite){dragSprite=floating(picture(cells[i].dataset.kind),0,0,cells[i].clientWidth*.96);dragSprite.classList.add('drag-sprite');cells[i].classList.add('lifted');dragSprite._x=x;dragSprite._y=y;} /* 12/25 집은 자리는 흐리게, 든 것은 조금 크게 + 움직이는 쪽으로 늦게 기울며 늘어나요 */
+      if('translate' in dragSprite.style){const vx=x-dragSprite._x,vy=y-dragSprite._y,k=Math.min(.16,Math.hypot(vx,vy)*.006),up=Math.abs(vy)>Math.abs(vx);dragSprite._x=x;dragSprite._y=y;dragSprite.style.rotate=Math.max(-16,Math.min(16,-vx*1.4))+'deg';dragSprite.style.scale=up?(1-k)+' '+(1+k):(1+k)+' '+(1-k);clearTimeout(dragSprite._t);const d=dragSprite;d._t=setTimeout(()=>{d.style.rotate='0deg';d.style.scale='1 1';},70);}
+      if('translate' in dragSprite.style)dragSprite.style.translate=x+'px '+y+'px';else dragSprite.style.transform='translate('+x+'px,'+y+'px)'; // rotate·scale 이 자리를 밀지 않게 따로
       for(const c of [...root.querySelectorAll('.living-tile'),...root.querySelectorAll('.portrait')]){
       const [cx,cy]=center(c),same=c.dataset.kind===cells[i].dataset.kind;
       if(c.classList.contains('living-tile'))face(c,Math.sign(x-cx));
       c.style.setProperty('--look',Math.sign(x-cx)*(same?9:3)+'deg');c.classList.add('looking');
     }});
   }
-  function effect(r,old){
-    if(r.event==='gold'&&panel.open){openGold();playNotes([4,7,12]);}
+  function effect(r,old,deliveryOrigin){
+    if(r.event==='gold'&&panel.open){openGold();playClip('foods/marble_02');}
     if(r.scene)setTimeout(()=>story(r.guest,r.scene,true),media.matches?0:700);
     const c=cells[r.index],kind=c?.dataset.kind;
     const discovered=state().lab.shop.seen.filter(k=>!(old.lab.shop.seen||old.lab.album).includes(k));
@@ -361,6 +362,11 @@ function createLivingShop({root,q,role,cells,board,getGame,getCards,Game,picture
         for(const {card} of getCards())motion(card.querySelector('.portrait'),'look-up',[{transform:'none'},{offset:.35,transform:'translateY(-3px) rotate(-6deg)'},{offset:.75,transform:'translateY(-3px) rotate(-6deg)'},{transform:'none'}],950);
       }
     }
+    if(media.matches&&deliveryOrigin){
+      const portrait=getCards()[r.slot].portrait;
+      slots[r.slot].served=true;
+      pose(portrait,r.guest+'-happy',800);
+    }
     if(media.matches)return;
     if(r.event==='generate'){
       motion(cells[r.source].firstChild,'bottle-shake',[{rotate:'-7deg'},{rotate:'8deg',scale:'1.12 .88'},{rotate:'-4deg'},{rotate:'0deg'}],270);
@@ -376,12 +382,18 @@ function createLivingShop({root,q,role,cells,board,getGame,getCards,Game,picture
     if(r.event==='serve'){
       const p=getCards()[r.slot].card.querySelector('.portrait'),hand=center(p);hand[1]+=p.clientHeight*.31;
       slots[r.slot].served=true;changeGuest(p,r.guest,true);
-      r.supplies.forEach(i=>arc(picture(old.tiles[i]),center(cells[i]),hand,30,'delivery',370));splash(p,null,true,260);
-      const wallet=role('jelly'),total=state().jelly,token=++walletToken,n=r.income;
+      if(deliveryOrigin?.width){
+        const {x,y,width,height}=deliveryOrigin;
+        arc(picture(r.kind),[x+width/2,y+height/2],hand,width,'delivery',370);
+      }else{
+        r.supplies.forEach(i=>arc(picture(old.tiles[i]),center(cells[i]),hand,30,'delivery',370));
+      }
+      splash(p,null,true,deliveryOrigin?370:260);
+      const wallet=role('jelly'),total=state().jelly,token=++walletToken,n=Math.min(6,r.income),destination=center(wallet);
       wallet.textContent=total-r.income;
       for(let j=1;j<=n;j++){
         const im=new Image();im.src='img/research/jelly.webp';const delay=j*Math.min(44,Math.floor(540/n));
-        arc(im,hand,center(wallet),18,'coin-hop',300,delay);
+        arc(im,hand,destination,18,'coin-hop',300,delay);
         setTimeout(()=>{if(token===walletToken&&state().jelly===total)wallet.textContent=total-r.income+Math.round(r.income*j/n);},300+delay);
       }
     }

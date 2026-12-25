@@ -54,7 +54,7 @@ NailStrings["hr"] = [
   "Cimet|Citrin|Srebro|Srebrni lančić|Srebrni plosnati lančić|Četverokraka zvijezda|Beba|Brus Asscher|Sladoled|Vodena plava|Perlica|Alpaka",
   "Jantar|Nautilus|Ovca|Led|Smaragd|Smaragdni brus|Svijetlozelena|Blijedoružičasta|Tropska riba|Narančasta|Patka|Opal",
   "Opalnobijela|Vafl|Veliko|Kruna|Mlijeko|Sklupčano|Dragi kamen|Okruglo|Zlatni okrugli okvir|Staklo|Staklena perlica|Srebrna perlica",
-  "Tri srebrne perlice|Đurđica|Srebrnkasto|Mliječna staza|Sirena|Sedef|Prelijevajuće|Šljiva|Grejp|Ametist|Božur|Malo",
+  "Tri srebrne perlice|Đurđica|Srebrnkasto|Mliječna staza|Repna peraja|Sedef|Prelijevajuće|Šljiva|Grejp|Ametist|Božur|Malo",
   "Točkasto|Pjegavo|Gagat|Žele kamen|Žele grah|Komadić|Pospano|Narančasta|Štap|Azaleja|Biserno|Biserna perlica",
   "Zeleno grožđe|Trešnjin cvijet|Trešnjastoružičasta|Zelena|Čokolada|Komadić čokolade|Torta od sira|Karneol|Papirnati zmaj|Kapibara|Bombon|Kolačić",
   "Brušeno|Torta|Slon|Koraljna|Uresnica|Koala|Jastuk|Keks|Kocka|Napuklo|Palačinka|Kristal",
@@ -62,6 +62,6 @@ NailStrings["hr"] = [
   "Prozirni dragulj|Trilijunski brus|Modrozelena|Plava|Plava|Parfe|Pastel|Ananas|Osmerokut|Osmokraka zvijezda|Ljubičasta|Peridot",
   "Pingvin|Zamotano|Puding|Plava|Balon|Brus princeza|Breskva|Nebeskoplava|Nebeskoplava|Nebeskoplavi dragulj|Nebeskoplavi sedef|Bijela",
   "Haulit|Zlatni srcoliki okvir|Prsten sa srcem|Jarkoružičasta|Morski konjić|Meduza|Hrčak|Jantarni dragulj|Miješane perlice|Bijela|Crni dijamant|Riba klaun",
-  "Debelo|Obično|Tanko|Fotografija ukrašene ruke|Grana trešnje u cvatu|Keks s kremom|Plosnati ježinac|Tri bisera|Tri bisera boje vrhnja|Tri pastelna bisera|Meki sladoled|Sirenski rep",
+  "Debelo|Obično|Tanko|Fotografija ukrašene ruke|Grana trešnje u cvatu|Keks s kremom|Plosnati ježinac|Tri bisera|Tri bisera boje vrhnja|Tri pastelna bisera|Meki sladoled|Riblji rep",
   "Morsko staklo|NLO|Nokat palca|Nokat kažiprsta|Nokat srednjeg prsta|Nokat prstenjaka|Nokat malog prsta|Dizajn {0}|Magnet {0}|Turpija {0}|Pretinac za privjeske"
 ].join('|');

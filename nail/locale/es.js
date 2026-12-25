@@ -54,7 +54,7 @@ NailStrings["es"] = [
   "Canela|Citrino|Plata|Cadena de plata|Cadena barbada de plata|Estrella de cuatro puntas|Bebé|Talla Asscher|Helado|Aguamarina|Cuenta|Alpaca",
   "Ámbar|Nautilo|Oveja|Hielo|Esmeralda|Talla esmeralda|Verde claro|Rosa pálido|Pez tropical|Naranja|Pato|Ópalo",
   "Blanco ópalo|Gofre|Grande|Corona|Leche|Acurrucado|Piedra preciosa|Circular|Engaste redondo dorado|Vidrio|Cuenta de vidrio|Cuenta de plata",
-  "Trío de cuentas de plata|Lirio del valle|Plateado|Vía Láctea|Sirena|Nácar|Nacarado|Ciruela|Pomelo|Amatista|Peonía|Pequeño",
+  "Trío de cuentas de plata|Lirio del valle|Plateado|Vía Láctea|Aleta caudal|Nácar|Nacarado|Ciruela|Pomelo|Amatista|Peonía|Pequeño",
   "De lunares|Moteado|Azabache|Piedra de gelatina|Gragea de goma|Fragmento|Somnoliento|Naranja|Bastón|Azalea|Perlado|Perla redonda",
   "Uva verde|Flor de cerezo|Rosa cereza|Verde|Chocolate|Pepita de chocolate|Tarta de queso|Cornalina|Cometa|Capibara|Caramelo|Magdalena",
   "Talla|Pastel|Elefante|Coral|Cosmos|Koala|Cojín|Galleta|Cubo|Agrietado|Crepe|Cristal",
@@ -62,6 +62,6 @@ NailStrings["es"] = [
   "Gema transparente|Talla trillón|Verde azulado|Azul|Azul|Parfé|Pastel|Piña|Octágono|Estrella de ocho puntas|Púrpura|Peridoto",
   "Pingüino|Envuelto|Pudin|Azul|Globo|Princesa|Melocotón|Celeste|Celeste|Gema celeste|Nácar celeste|Blanco",
   "Howlita|Engaste dorado de corazón|Aro de corazón|Rosa intenso|Caballito de mar|Medusa|Hámster|Gema de ámbar|Cuentas variadas|Blanco|Diamante negro|Pez payaso",
-  "Grueso|Normal|Fino|Foto de la mano terminada|Rama de cerezo en flor|Galleta rellena de crema|Dólar de arena|Tres perlas|Tres perlas crema|Tres perlas pastel|Helado suave|Cola de sirena",
+  "Grueso|Normal|Fino|Foto de la mano terminada|Rama de cerezo en flor|Galleta rellena de crema|Dólar de arena|Tres perlas|Tres perlas crema|Tres perlas pastel|Helado suave|Cola de pez",
   "Vidrio marino|OVNI|Uña del pulgar|Uña del índice|Uña del dedo medio|Uña del anular|Uña del meñique|Diseño · {0}|Imán · {0}|Lima · {0}|Compartimento de adornos"
 ].join('|');

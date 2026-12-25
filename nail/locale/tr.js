@@ -54,7 +54,7 @@ NailStrings["tr"] = [
   "Tarçın|Sitrin|Gümüş|Gümüş zincir|Gümüş gurmet zincir|Dört köşeli yıldız|Bebek|Asscher kesim|Dondurma|Su mavisi|Tane|Alpaka",
   "Kehribar|Notilus|Koyun|Buz|Zümrüt|Zümrüt kesim|Açık yeşil|Soluk pembe|Tropik balık|Turuncu|Ördek|Opal",
   "Opal beyazı|Waffle|Büyük|Taç|Süt|Kıvrılmış|Değerli taş|Yuvarlak|Altın yuvarlak yuva|Cam|Cam boncuk|Gümüş boncuk",
-  "Üçlü gümüş boncuk|İnci çiçeği|Gümüş rengi|Samanyolu|Deniz kızı|Sedef|Sedefli|Erik moru|Greyfurt|Ametist|Şakayık|Küçük",
+  "Üçlü gümüş boncuk|İnci çiçeği|Gümüş rengi|Samanyolu|Kuyruk yüzgeci|Sedef|Sedefli|Erik moru|Greyfurt|Ametist|Şakayık|Küçük",
   "Puantiyeli|Benekli|Oltu taşı|Jöle taş|Jelibon|Parça|Uykulu|Turuncu|Baston|Açelya|İnci ışıltılı|İnci tanesi",
   "Yeşil üzüm|Kiraz çiçeği|Kiraz pembesi|Yeşil|Çikolata|Damla çikolata|Peynirli kek|Akik|Uçurtma|Kapibara|Şeker|Kapkek",
   "Kesim|Pasta|Fil|Mercan rengi|Kozmos çiçeği|Koala|Yastık|Kurabiye|Küp|Çatlak|Krep|Kristal",
@@ -62,6 +62,6 @@ NailStrings["tr"] = [
   "Şeffaf değerli taş|Trilyon kesim|Çam yeşili|Mavi|Mavi|Parfe|Pastel|Ananas|Sekizgen|Sekiz köşeli yıldız|Mor|Peridot",
   "Penguen|Sargılı|Puding|Mavi|Balon|Prenses kesim|Şeftali|Gök mavisi|Gök mavisi|Gök mavisi taş|Gök mavisi sedef|Beyaz",
   "Havlit|Altın kalp yuva|Kalp halka|Canlı pembe|Denizatı|Denizanası|Hamster|Kehribar taşı|Karışık boncuklar|Beyaz|Siyah elmas|Palyaço balığı",
-  "Kalın|Normal|İnce|Süslenmiş elin fotoğrafı|Kiraz çiçeği dalı|Krema dolgulu bisküvi|Kum doları|Üç inci|Üç krem rengi inci|Üç pastel inci|Yumuşak dondurma|Deniz kızı kuyruğu",
+  "Kalın|Normal|İnce|Süslenmiş elin fotoğrafı|Kiraz çiçeği dalı|Krema dolgulu bisküvi|Kum doları|Üç inci|Üç krem rengi inci|Üç pastel inci|Yumuşak dondurma|Balık kuyruğu",
   "Deniz camı|UFO|Başparmak tırnağı|İşaret parmağı tırnağı|Orta parmak tırnağı|Yüzük parmağı tırnağı|Serçe parmak tırnağı|{0} tasarımı|{0} mıknatısı|{0} törpüsü|Süs bölmesi"
 ].join('|');

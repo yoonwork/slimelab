@@ -15,6 +15,7 @@ const strings = {
   "route": "راستہ",
   "sent": "روانہ ہوئے {n} / {total}",
   "resume": "جاری رکھیں",
+  "adReward": "اشتہار دیکھیں · {reward}",
   "retry": "پھر کوشش کریں",
   "map": "راستوں کا نقشہ",
   "album": "پوسٹ کارڈ البم",

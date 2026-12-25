@@ -15,6 +15,7 @@ const strings = {
   "route": "Laluan",
   "sent": "Dihantar {n} / {total}",
   "resume": "Sambung",
+  "adReward": "Tonton iklan · {reward}",
   "retry": "Cuba lagi",
   "map": "Peta laluan",
   "album": "Album poskad",

@@ -15,6 +15,7 @@ const strings = {
   "route": "Rută",
   "sent": "Trimise {n} / {total}",
   "resume": "Continuă",
+  "adReward": "Vezi o reclamă · {reward}",
   "retry": "Reîncearcă",
   "map": "Harta rutelor",
   "album": "Album de vederi",

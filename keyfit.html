@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
+<script src="pack-gate.js" data-pack="keyfit" data-mb="2"></script>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
 <title>SLIME LAB</title>
@@ -52,6 +53,14 @@ button:disabled{opacity:.45}
 <script src="pixel-icons.js"></script>
 <script>
 'use strict';
+/* 12/21 번역: 앱의 번역표(부모 창)를 빌려 써요. 한국어면 그대로 */
+const I18 = (() => { try { return parent !== window && parent.I18N && parent.I18N.lang !== 'ko' ? parent.I18N : null; } catch (e) { return null; } })();
+const tr = s => I18 ? I18.t(s) : s;
+const FULL_T = {"en":"Full!","ja":"いっぱい！","zh-Hans":"满了！","zh-Hant":"滿了！","es":"¡Lleno!","fr":"C’est plein !","de":"Voll!","pt":"Cheio!","id":"Penuh!","vi":"Đầy rồi!","th":"เต็มแล้ว!","ru":"Полно!","tr":"Doldu!","it":"Pieno!","ms":"Penuh!","hi":"भर गया!","pl":"Pełne!","nl":"Vol!","uk":"Повно!","sv":"Fullt!","cs":"Plno!","ro":"Plin!","el":"Γέμισε!","hu":"Tele!","bn":"ভরে গেছে!","ar":"ممتلئ!","he":"מלא!","da":"Fuldt!","fi":"Täynnä!","nb":"Fullt!","fa":"پر شد!","ur":"بھر گیا!","ta":"நிறைந்தது!","te":"నిండింది!","mr":"भरले!","sk":"Plné!","hr":"Puno!","ca":"Ple!","fil":"Puno na!"};
+const BEAR_T = {"en":"Bear","ja":"くま","zh-Hans":"小熊","zh-Hant":"小熊","es":"Oso","fr":"Ours","de":"Bär","pt":"Urso","id":"Beruang","vi":"Gấu","th":"หมี","ru":"Мишка","tr":"Ayı","it":"Orso","ms":"Beruang","hi":"भालू","pl":"Miś","nl":"Beer","uk":"Ведмедик","sv":"Björn","cs":"Medvěd","ro":"Urs","el":"Αρκούδα","hu":"Maci","bn":"ভালুক","ar":"دب","he":"דוב","da":"Bjørn","fi":"Karhu","nb":"Bjørn","fa":"خرس","ur":"بھالو","ta":"கரடி","te":"ఎలుగుబంటి","mr":"अस्वल","sk":"Medveď","hr":"Medo","ca":"Ós","fil":"Oso"};
+const lvName = n => { if (!I18) return n; if (n === '숫자 키패드') return '123'; if (n === '곰 키보드') return BEAR_T[I18.lang] || BEAR_T.en; const star = n.startsWith('반짝 '), a = n.replace('반짝 ', '').replace(' 키보드', ''), t = tr(a); return t === a ? tr('키캡 맞추기') : t + (star ? ' ✦' : ''); };
+if (I18) { document.documentElement.lang = I18.lang; document.getElementById('ttl').style.cssText = 'white-space:nowrap;font-size:13px'; document.querySelector('#plus small').hidden = true; document.getElementById('full').textContent = FULL_T[I18.lang] || FULL_T.en; document.getElementById('toShelf').textContent = tr('목록으로');
+  for (const b of document.querySelectorAll('[aria-label]')) { const v = b.getAttribute('aria-label'), t = tr(v); b.setAttribute('aria-label', t === v ? (b.id === 'plus' ? '+1' : tr('목록')) : t); } }
 const $ = id => document.getElementById(id), QS = new URLSearchParams(location.search), MUTE = QS.has('mute');
 const A = 'keyfit/', KEY = 'slimelab.keyfit.v1';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
@@ -213,7 +222,7 @@ function startLevel(li, fresh) {
   RUN = { li, L: LEVELS[li], lv, seed, S: initState(lv), hist: [], hinted: false, undos: 0, lock: 0, rowFx: {}, openFx: {}, inFx: {}, shine: 0 };
   if (resume && pg.S && pg.S.where && pg.S.where.length === lv.items.length) { try { const T = pg.S; RUN.S = { where: Uint8Array.from(T.where), tray: T.tray.slice(), fill: T.fill.slice(), extra: T.extra | 0 }; while (RUN.S.tray.length < TRAY + 1) RUN.S.tray.push(-1); RUN.hinted = !!pg.hinted; RUN.undos = pg.undos | 0; } catch (e) { RUN.S = initState(lv); } }
   saved.last = li; persist(); MENU = null; $('done').hidden = true; fly = []; fx = []; shakes = {}; hintI = -1; kitten = 0; phase = 'play';
-  syncVis(); layout(); setTools(); setProg(); $('ttl').textContent = RUN.L.name;
+  syncVis(); layout(); setTools(); setProg(); $('ttl').textContent = lvName(RUN.L.name);
   if (won(RUN.S)) { finishLevel(); return; }
   kick(); }
 function saveProg() { if (!RUN || phase !== 'play') return; const S = RUN.S; saved.prog = { li: RUN.li, seed: RUN.seed, S: { where: Array.from(S.where), tray: S.tray, fill: S.fill, extra: S.extra }, hinted: RUN.hinted, undos: RUN.undos }; persist(); }
@@ -296,7 +305,7 @@ function drawKitten(now) { const t = clamp((now - kitten) / 520, 0, 1), A = LY.a
   if (im) { ctx.imageSmoothingEnabled = false; ctx.drawImage(im, -s / 2, -s, s, s); } /* 12/10 사용자 '고양이 이상해 못생겼어': 도트 고양이를 새로 그려 넣고, 흐리게 늘리지 않고 도트 그대로 */ else { ctx.fillStyle = '#000'; ctx.font = `${s * .7}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText('😸', 0, 0); }
   ctx.restore();
   const g = LY.kb, last = RUN.lastS != null ? g.slots[RUN.lastS] : null; if (last && t < 1.2) { ctx.save(); ctx.globalAlpha = 1 - clamp((now - kitten - 900) / 500, 0, 1); ctx.font = `900 ${Math.max(16, g.cell * .32)}px ui-rounded, "Noto Sans KR", sans-serif`; ctx.fillStyle = '#85255f'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; ctx.textAlign = 'center';
-    ctx.strokeText('딸깍!', last.x + g.cell * .3, last.y + g.cell * .95); ctx.fillText('딸깍!', last.x + g.cell * .3, last.y + g.cell * .95); ctx.restore(); } }
+    ctx.strokeText(I18 ? 'Click!' : '딸깍!', last.x + g.cell * .3, last.y + g.cell * .95); ctx.fillText(I18 ? 'Click!' : '딸깍!', last.x + g.cell * .3, last.y + g.cell * .95); ctx.restore(); } }
 
 /* 반짝이 */
 function burst(x, y, n, kind) { for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = 60 + Math.random() * 120; fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 50, t: 0, life: .6 + Math.random() * .5, kind, s: 2.5 + ((Math.random() * 3) | 0) }); } kick(); }
@@ -356,7 +365,7 @@ function finishLevel() { phase = 'finish'; setTools(); setProg(); saved.prog = n
     setTimeout(() => { if (!RUN || phase !== 'finish') return; kitten = performance.now(); play('ting', .55, 1, 0); Hap.hit('HEAVY', 0); showDone(); }, 450); kick(); }, 250); }
 const starsOf = () => 1 + (RUN.hinted ? 0 : 1) + (RUN.undos ? 0 : 1);
 function showDone() { phase = 'done'; setTools(); setProg(); const st = starsOf(); saved.best[RUN.li] = Math.max(saved.best[RUN.li] || 0, st); saved.prog = null; saved.last = Math.min(LEVELS.length - 1, RUN.li + 1); persist();
-  const n = RUN.S.fill.length; $('dnN').textContent = n + ' / ' + n; $('dnT').textContent = RUN.L.name + ' 완성!';
+  const n = RUN.S.fill.length; $('dnN').textContent = n + ' / ' + n; $('dnT').textContent = I18 ? lvName(RUN.L.name) : RUN.L.name + ' 완성!';
   const S = $('stars'); S.innerHTML = ''; for (let k = 0; k < 3; k++) { const im = new Image(); im.src = k < st ? STAR_ON : STAR_OFF; im.alt = ''; S.append(im); }
   $('done').hidden = false; layout(); kick(); }
 
@@ -364,8 +373,8 @@ function showDone() { phase = 'done'; setTools(); setProg(); const st = starsOf(
 const PER = 4;
 function openMenu(page) { if (phase === 'finish' || (RUN && RUN.lock)) return; if (page == null) page = Math.floor((RUN ? RUN.li : saved.last || 0) / PER); MENU = { page: clamp(page, 0, Math.ceil(LEVELS.length / PER) - 1), t0: performance.now(), hits: [] };
   $('done').hidden = true; $('undo').hidden = $('hint').hidden = $('plus').hidden = $('full').hidden = true; $('ttl').textContent = '키보드 진열장';
-  const n = Object.keys(saved.best).filter(k => saved.best[k] > 0).length; $('title').firstElementChild.style.width = Math.round(n / LEVELS.length * 100) + '%'; kick(); }
-function closeMenu() { MENU = null; if (RUN) { $('ttl').textContent = RUN.L.name; setTools(); setProg(); if (phase === 'done') $('done').hidden = false; } kick(); }
+  const n = Object.keys(saved.best).filter(k => saved.best[k] > 0).length; if (I18) $('ttl').textContent = n + ' / ' + LEVELS.length; $('title').firstElementChild.style.width = Math.round(n / LEVELS.length * 100) + '%'; kick(); }
+function closeMenu() { MENU = null; if (RUN) { $('ttl').textContent = lvName(RUN.L.name); setTools(); setProg(); if (phase === 'done') $('done').hidden = false; } kick(); }
 const thumbC = {}; function thumb(li, w, h, full) { const k = li + ':' + Math.round(w) + ':' + full; if (thumbC[k]) return thumbC[k]; const d = Math.min(3, devicePixelRatio || 1), c = mkc(Math.round(w * d), Math.round(h * d)), x = c.getContext('2d'); x.scale(d, d);
   const L = LEVELS[li], g = kbGeom(L, { x: 0, y: 0, w, h }); drawBody(x, L, g, 0); const bd = boardOf(L);
   bd.slots.forEach((t, s) => { const p = g.slots[s]; if (full) x.drawImage(capSprite(t).c, p.x - g.cell * .47, p.y - g.cell * .47, g.cell * .94, g.cell * .94); else { x.fillStyle = '#e6d6ee'; rrect(x, p.x - g.cell * .4, p.y - g.cell * .4, g.cell * .8, g.cell * .8, g.cell * .16); x.fill(); } });

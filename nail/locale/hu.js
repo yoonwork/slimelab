@@ -54,7 +54,7 @@ NailStrings["hu"] = [
   "Fahéj|Citrin|Ezüst|Ezüstlánc|Ezüst páncéllánc|Négyágú csillag|Baba|Asscher-csiszolás|Fagylalt|Vízkék|Gyöngyszem|Alpaka",
   "Borostyán|Nautilus|Juh|Jég|Smaragd|Smaragdcsiszolás|Világoszöld|Halványrózsaszín|Trópusi hal|Narancssárga|Kacsa|Opál",
   "Opálfehér|Gofri|Nagy|Korona|Tej|Összegömbölyödve|Drágakő|Kerek|Kerek aranyfoglalat|Üveg|Üveggyöngy|Ezüstgyöngy",
-  "Három ezüstgyöngy|Gyöngyvirág|Ezüstös|Tejút|Sellő|Gyöngyház|Színjátszó|Szilva|Grépfrút|Ametiszt|Bazsarózsa|Kicsi",
+  "Három ezüstgyöngy|Gyöngyvirág|Ezüstös|Tejút|Farokúszó|Gyöngyház|Színjátszó|Szilva|Grépfrút|Ametiszt|Bazsarózsa|Kicsi",
   "Pöttyös|Foltos|Gagát|Zselékő|Zselébab|Darabka|Álmos|Narancssárga|Bot|Azálea|Gyöngyfényű|Gyöngyházgyöngy",
   "Zöld szőlő|Cseresznyevirág|Cseresznyerózsaszín|Zöld|Csokoládé|Csokicsepp|Sajttorta|Karneol|Papírsárkány|Vízidisznó|Cukorka|Muffin",
   "Csiszolt|Torta|Elefánt|Korall|Pillangóvirág|Koala|Párna|Keksz|Kocka|Repedt|Palacsinta|Kristály",
@@ -62,6 +62,6 @@ NailStrings["hu"] = [
   "Átlátszó drágakő|Trilliócsiszolás|Pávakék|Kék|Kék|Parfé|Pasztell|Ananász|Nyolcszög|Nyolcágú csillag|Lila|Peridot",
   "Pingvin|Becsomagolt|Puding|Kék|Lufi|Hercegnőcsiszolás|Őszibarack|Égszínkék|Égszínkék|Égszínkék drágakő|Égszínkék gyöngyház|Fehér",
   "Howlit|Arany szívfoglalat|Szíves gyűrű|Élénkrózsaszín|Csikóhal|Medúza|Hörcsög|Borostyánkő|Vegyes gyöngyök|Fehér|Fekete gyémánt|Bohóchal",
-  "Vastag|Normál|Vékony|Fotó a feldíszített kézről|Virágzó cseresznyeág|Krémes szendvicskeksz|Homokdollár|Három gyöngy|Három krémszínű gyöngy|Három pasztellgyöngy|Lágyfagyi|Sellőfarok",
+  "Vastag|Normál|Vékony|Fotó a feldíszített kézről|Virágzó cseresznyeág|Krémes szendvicskeksz|Homokdollár|Három gyöngy|Három krémszínű gyöngy|Három pasztellgyöngy|Lágyfagyi|Halfarok",
   "Tengeri üveg|UFO|Hüvelykujj körme|Mutatóujj körme|Középső ujj körme|Gyűrűsujj körme|Kisujj körme|{0} minta|{0} mágnes|{0} körömreszelő|Díszrekesz"
 ].join('|');

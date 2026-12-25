@@ -15,6 +15,7 @@ const strings = {
   "route": "Маршрут",
   "sent": "Надіслано {n} / {total}",
   "resume": "Продовжити",
+  "adReward": "За рекламу · {reward}",
   "retry": "Ще раз",
   "map": "Мапа маршрутів",
   "album": "Альбом листівок",

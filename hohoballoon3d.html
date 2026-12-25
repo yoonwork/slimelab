@@ -46,9 +46,11 @@
 </script>
 <script type="module">
 // 호호풍선(3D, 12/06): 작은 튜브를 꾹 짜면 색 반죽이 빨대 끝에 동그랗게 붙고, 후~ 불면 질기고 살짝 쭈글한 무지개빛 플라스틱 막 풍선이 부풀어요.
-// 너무 크게 불면 '픽' 작은 구멍이 나며 바람이 빠져 쭈그러져요(터지지 않아요). 목을 손가락으로 비틀어 봉하면 빨대에서 떨어져 화면에 둥둥 떠다니고,
-// 톡 치면 통통, 꾹 누르면 바스락 쭈글, 서로 닿으면 찰싹 붙어 덩어리가 돼요. 오래 두면 살짝 쭈글해지고, 만든 풍선은 저장돼요.
+// 12/12: 너무 크게 불면 '펑' — 콕 찔린 자리부터 막이 순식간에 찢어지며 사라져요. 목을 비틀어 봉하거나 풍선을 손가락으로 잡아 끌면 빨대에서 떨어져 화면에 둥둥 떠다니고,
+// 톡 치면 통통, 두 번 톡톡 치면 펑, 꾹 누르면 말랑하게 눌렸다 돌아와요(쭈그러지지 않아요). 서로 닿으면 찰싹 붙어 덩어리가 돼요. 만든 풍선은 저장돼요.
 import * as THREE from './three.module.min.js';
+// 12/12 아스트라: 만드는 중인 막과 보관한 풍선에 같은 국소 변형을 적용해요.
+import { membraneGLSL, filmUniforms, stepFilm, surfaceDirection, balloonAudio, balloonHaptics } from './balloon-touch.js';
 const P0 = window.parent !== window ? window.parent : null, cv = document.getElementById('c'), $ = id => document.getElementById(id), T = window.BT;
 function toyFail(msg) { if (toyFail.done) return; toyFail.done = 1; try { if (P0 && P0.slimeToyFail) return P0.slimeToyFail(msg); } catch (e) {} try { if (P0 && P0.closeBall) return P0.closeBall(); } catch (e) {} try { location.replace('index.html'); } catch (e) {} }
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); } catch (e) { toyFail('장난감을 열지 못했어요'); throw e; }
@@ -82,26 +84,25 @@ const NOISE = `float hash3(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p 
     return mix(mix(mix(hash3(i), hash3(i + vec3(1., 0., 0.)), f.x), mix(hash3(i + vec3(0., 1., 0.)), hash3(i + vec3(1., 1., 0.)), f.x), f.y),
                mix(mix(hash3(i + vec3(0., 0., 1.)), hash3(i + vec3(1., 0., 1.)), f.x), mix(hash3(i + vec3(0., 1., 1.)), hash3(i + vec3(1., 1., 1.)), f.x), f.y), f.z); }
   float crk(vec3 p){ float a = 1. - abs(vn(p) * 2. - 1.), b = 1. - abs(vn(p * 2.13 + 3.1) * 2. - 1.); return a * a * a * .65 + b * b * b * .35; }`; // 접힌 선(능선)이 생기는 잡음
-const MVS = `uniform float uR, uNeckR, uNeckL, uTwist, uWad, uSeed; varying vec3 vO, vW, vN, vP, vMX, vMY, vMZ; varying float vNeck;
+const MVS = `${membraneGLSL}
+uniform float uR, uNeckR, uNeckL, uTwist, uWad, uSeed; varying vec3 vO, vW, vN, vP, vMX, vMY, vMZ; varying float vNeck;
   ${NOISE}
-  void main(){ vec3 p = position; float b = smoothstep(-.35, -1., p.y), nk = b * b; vNeck = nk;
+  void main(){ vec3 p = position; float b = smoothstep(mix(-.35, -.90, smoothstep(.12, 1.1, uR)), -1., p.y), nk = b * b; /* 12/20: 커질수록 목만 좁게 — 팽이 모양이 아니라 동그란 풍선 */  vNeck = nk;
     float a = uTwist * nk, ca = cos(a), sa = sin(a); p = vec3(ca * p.x - sa * p.z, p.y, sa * p.x + ca * p.z); vP = p; // 목을 비틀면 그 둘레가 함께 돌아 나선 주름이 생겨요
     vec3 o = p * 1.3 + vec3(uSeed * 1.7, uSeed * 3.1, uSeed * .7); vO = o;
-    float lump = (vn(o * 2.1) - .5) * (.045 + .08 * uWad) + (crk(o * 2.4) - .35) * uWad * .2; // 쭈그러질수록 울퉁불퉁
-    vec3 q = p * uR * (1. + lump * (1. - nk * .8));
+    vec3 q = p * uR;
     q.xz *= mix(1., uNeckR / max(uR, .001), nk); q.y -= nk * uNeckL; // 아래는 가늘게 모여 목이 돼요
-    vec4 w = modelMatrix * vec4(q, 1.); vW = w.xyz; vMX = normalize(modelMatrix[0].xyz); vMY = normalize(modelMatrix[1].xyz); vMZ = normalize(modelMatrix[2].xyz); vN = normalize(mat3(modelMatrix) * normalize(p + vec3(0., -nk * .6, 0.)));
+    vec3 normalFilm = normalize(p + vec3(0., -nk * .6, 0.)); softFilm(q, normalFilm, p, uR);
+    vec4 w = modelMatrix * vec4(q, 1.); vW = w.xyz; vMX = normalize(modelMatrix[0].xyz); vMY = normalize(modelMatrix[1].xyz); vMZ = normalize(modelMatrix[2].xyz); vN = normalize(mat3(modelMatrix) * normalFilm);
     gl_Position = projectionMatrix * viewMatrix * w; }`;
 const MFS = `uniform vec3 uCol, uHoleDir; uniform float uR, uThin, uCr, uWad, uGlit, uT, uHole, uAlpha, uGlow, uFade; varying vec3 vO, vW, vN, vP, vMX, vMY, vMZ; varying float vNeck;
   ${NOISE}
   ${LAMPS}
   float hb(vec3 o){ return crk(o * 2.3); }
   void main(){
-    float rimH = 0.; if (uHole > 0.) { float ang = acos(clamp(dot(normalize(vP), uHoleDir), -1., 1.)), hr = uHole * (1. + .5 * (vn(vP * 23.) - .5)); if (ang < hr) discard; rimH = 1. - smoothstep(0., .07, ang - hr); } // '픽' 작은 구멍(가장자리는 오그라들어 진해요)
+    float rimH = 0.; if (uHole > 0.) { float ang = acos(clamp(dot(normalize(vP), uHoleDir), -1., 1.)), hr = uHole + .5 * min(uHole, .4) * (vn(vP * 23.) - .5); if (ang < hr) discard; rimH = 1. - smoothstep(0., .07, ang - hr); } // '픽' 작은 구멍(가장자리는 오그라들어 진해요)
     vec3 V = normalize(cameraPosition - vW), N = normalize(vN);
-    const float e = .02; float h0 = hb(vO), h = h0 * .62 + crk(vO * 5.1 + 2.) * .38; // 큼직한 접힘 몇 개 + 잔주름
-    vec3 G = mat3(vMX, vMY, vMZ) * vec3(hb(vO + vec3(e, 0., 0.)) - h0, hb(vO + vec3(0., e, 0.)) - h0, hb(vO + vec3(0., 0., e)) - h0) / e; G -= dot(G, N) * N;
-    N = normalize(N - G * (.035 + .07 * uCr + .1 * uWad)); // 주름 결: 막에 붙은 접힘의 기울기로 빛을 꺾어요(쭈그러질수록 깊어요)
+    float h = vn(vO * .92);
     if (dot(N, V) < 0.) N = -N;
     float c = max(dot(N, V), 0.), m = 1. - c, m3 = m * m * m;
     vec3 base = mix(uCol, vec3(1.), .32 * uThin), L = normalize(vec3(-.4, .8, .45));
@@ -112,15 +113,15 @@ const MFS = `uniform vec3 uCol, uHoleDir; uniform float uR, uThin, uCr, uWad, uG
     vec3 col = base * (.5 + .5 * wrap);
     col = mix(col, room(R), .08 + .4 * m3);
     col += (film - .5) * (.2 + .22 * uThin) * (.35 + .65 * m);
-    col += vec3(1.) * lm * .85 + vec3(1.) * pow(max(0., h - .7), 2.) * (.6 + 1.2 * uCr) * wrap; // 접힌 능선에 빛이 걸려 반짝
+    col += vec3(1.) * lm * .85; // 접힌 능선에 빛이 걸려 반짝
     if (uGlit > .5) { vec3 g = floor(vO * 34.); float hh = hash3(g); col += step(.9, hh) * (.45 + .55 * sin(uT * 5. + hh * 60.)) * smoothstep(.45, .1, length(fract(vO * 34.) - .5)) * vec3(1., .95, 1.); }
     col = mix(col, uCol * .8, vNeck * .45) + vec3(1., .85, .95) * uGlow * vNeck * .5;
     col = mix(col, uCol * .7, rimH * .6);
     float a = mix(uAlpha, uAlpha * .32, uThin); a = max(a, .12 + .72 * m3); a = min(1., a + lm * .6 + vNeck * .35 + rimH * .5 + uWad * .15);
     gl_FragColor = vec4(col, a * uFade); }`;
 const BALL_G = new THREE.SphereGeometry(1, 80, 60), BALL_G_LO = new THREE.SphereGeometry(1, 56, 42);
-function ballMat() { return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: MVS, fragmentShader: MFS,
-  uniforms: { uR: { value: .1 }, uNeckR: { value: .06 }, uNeckL: { value: .08 }, uTwist: { value: 0 }, uWad: { value: 0 }, uSeed: { value: rnd(10) }, uCol: { value: new THREE.Vector3(1, .5, .7) }, uHoleDir: { value: new THREE.Vector3(0, 1, 0) }, uThin: { value: 0 }, uCr: { value: .5 }, uGlit: { value: 0 }, uT: { value: 0 }, uHole: { value: 0 }, uAlpha: { value: .8 }, uGlow: { value: 0 }, uFade: { value: 1 } } }); }
+function ballMat() { return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: false, /* 12/20: 뒷면 먼저, 앞면 나중 — 가운데 줄무늬 없애기 */ vertexShader: MVS, fragmentShader: MFS,
+  uniforms: { ...filmUniforms(), uR: { value: .1 }, uNeckR: { value: .06 }, uNeckL: { value: .08 }, uTwist: { value: 0 }, uWad: { value: 0 }, uSeed: { value: rnd(10) }, uCol: { value: new THREE.Vector3(1, .5, .7) }, uHoleDir: { value: new THREE.Vector3(0, 1, 0) }, uThin: { value: 0 }, uCr: { value: .5 }, uGlit: { value: 0 }, uT: { value: 0 }, uHole: { value: 0 }, uAlpha: { value: .8 }, uGlow: { value: 0 }, uFade: { value: 1 } } }); }
 
 // ---- 화면 크기(세로·가로 모두): 카메라에서 z 깊이의 보이는 반 너비·반 높이 ----
 const HALF = Math.tan(35 * Math.PI / 360); let ASP = .46;
@@ -145,20 +146,26 @@ scene.add(tube);
 const BEADS = 12, beads = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 9), pasteM, BEADS); beads.count = 0; beads.frustumCulled = false; scene.add(beads);
 const ZONE = new THREE.Vector3(), TUBEC = new THREE.Vector3(), NOZ = new THREE.Vector3(), m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), s4 = new THREE.Vector3(), v4 = new THREE.Vector3();
 // 지금 만드는 풍선
-const MK = { amount: 0, col: new THREE.Vector3(...COLS[CI].c), glit: 0, r: 0, rmax: .5, wad: 0, leak: -1, r0: 0, twist: 0, blowing: false, squeeze: false, sq: 0, sqv: 0, wob: 0, wv: 0, idle: 0, nudge: 0, sealT: -1, ready: 0, holeDir: new THREE.Vector3(0, 1, 0) };
+const MK = { popT: -1, amount: 0, col: new THREE.Vector3(...COLS[CI].c), glit: 0, r: 0, big: 0, rmax: .5, wad: 0, leak: -1, r0: 0, twist: 0, blowing: false, squeeze: false, sq: 0, sqv: 0, wob: 0, wv: 0, idle: 0, nudge: 0, sealT: -1, ready: 0, holeDir: new THREE.Vector3(0, 1, 0) };
 const mkMat = ballMat(), mkBall = new THREE.Mesh(BALL_G, mkMat); mkBall.visible = false; mkBall.renderOrder = 6; mkBall.frustumCulled = false; scene.add(mkBall);
+// ---- 12/12: 펑! 콕 찔린 자리부터 막이 순식간에 찢어지며 사라져요(조각은 안 남아요) ----
+const popDir = (center, q) => { const d = camera.position.clone().sub(center).normalize().add(new THREE.Vector3(rnd(-.45, .45), rnd(-.2, .45), rnd(-.3, .3))).normalize(); return d.applyQuaternion(q.clone().invert()); };
+const popHole = t => 3.3 * sst(0, .16, t); // 0.16초에 구멍이 풍선 전체로 번져요
+function popSound(r) { audio.gesture('pop',.85,.35,r/3.6); Hap.hit('MEDIUM'); }
 function layout() { const [hw, hh] = halfAt(MZ), wide = ASP > 1.1, big = sst(.6, 1.7, MK.r), tipY = wide ? -hh * (.12 + .2 * big) : -hh * (.24 + .26 * big); // 12/10: 크게 불면 빨대 끝이 조금 내려가 위로 자랄 자리를 내줘요 // 가로 화면은 만드는 자리를 왼쪽으로(아래 단추에 안 가려지게)
-  straw.position.set(wide ? -hw * .42 : .08, tipY, MZ); straw.updateMatrixWorld(); TIP.set(0, 0, 0).applyMatrix4(straw.matrixWorld); AX.set(0, 1, 0).applyQuaternion(straw.quaternion);
-  ZONE.copy(TIP).addScaledVector(AX, Math.max(.75, Math.min(MK.r, 1.1) + .1)); const nx = Math.min(hw * .9, 1.4); NOZ.set(TIP.x - .24, TIP.y - .02, MZ + .05);
+  straw.position.set(wide ? -hw * .42 : .08 - sst(1.4, 3.7, MK.r) * Math.sin(.16) * (MK.r + .17), tipY, MZ); /* 12/12: 아주 큰 풍선은 빨대를 왼쪽으로 옮겨 화면 가운데에 오게 */ const sc = Math.max(.24, kS); straw.scale.set(sc, 1, sc); strawT.repeat.y = 2.2 / sc; tube.scale.setScalar(kS); straw.updateMatrixWorld(); TIP.set(0, 0, 0).applyMatrix4(straw.matrixWorld); AX.set(0, 1, 0).applyQuaternion(straw.quaternion);
+  ZONE.copy(TIP).addScaledVector(AX, Math.max(.75, Math.min(MK.r, 1.1) + .1)); const nx = Math.min(hw * .9, 1.4); NOZ.set(TIP.x - .24 * kS, TIP.y - .02 * kS, MZ + .05);
   tube.position.copy(NOZ); const dir = v4.set(-Math.min(.95, nx * .62), -.6, .1).normalize().negate(); tube.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); tube.updateMatrixWorld(); TUBEC.set(0, -.6, 0).applyMatrix4(tube.matrixWorld); }
 
+// ---- 12/20: 1000cm까지 — big이 진짜 크기예요. 화면 속 크기(r)는 3.7까지만 커지고, 그 뒤로는 빨대·튜브가 작아지고 풍선이 화면을 꽉 채워요 ----
+const BIGMAX = 1000 / 24, shown = b => b < 2.4 ? b : 2.4 + 1.3 * (1 - Math.exp(-(b - 2.4) / 1.3)), tiny = () => MK.big > 2.4 ? (MK.r / MK.big) ** .85 : 1; let kS = 1; // kS: 카메라가 물러난 만큼 빨대·튜브·떠다니는 풍선이 작아 보이는 정도
 // ---- 12/10: 큰 풍선이 화면에 다 보이게 — 만드는 풍선이 커질수록 카메라가 뒤로 물러나요(빨대·튜브는 작아 보여 풍선이 더 커 보여요) ----
 const CAMZ0 = 10; let camZ = CAMZ0;
 function camNeed(r) { const L0 = CAMZ0 - MZ; if (r < .45) return L0;
   const wide = ASP > 1.1, big = sst(.6, 1.7, r), a = wide ? .12 + .2 * big : .24 + .26 * big, H = innerHeight || 1, ext = r + .17, ax = Math.sin(.16) * ext, ay = Math.cos(.16) * ext, m = 1.08;
-  const hhY = (ay + r) * m / Math.max(.3, 1 + a - 270 / H); // 위: 숫자판 아래까지
-  const hwX = (wide ? Math.max((r - ax) / .54, (r + ax) / 1.38) : (.08 + ax + r) / .95) * m; // 옆
-  return Math.max(L0, hhY / HALF, hwX / (HALF * ASP)); }
+  const hhY = (ay + r) * m / Math.max(.3, 1 + a - (wide ? 100 : 270) / H); // 위: 숫자판 아래까지
+  const hwX = (wide ? Math.max((r - ax) / .54, (r + ax) / 1.38) : (.08 + ax * (1 - sst(1.4, 3.7, r)) + r) / .95) * m; // 옆
+  return Math.max(L0, Math.max(hhY / HALF, hwX / (HALF * ASP)) / (.8 + .2 * clamp(Math.log(Math.max(1, MK.big)) / Math.log(BIGMAX), 0, 1))); } // 12/20: 풍선이 커지는 내내 카메라가 계속 뒤로 물러나고, 풍선은 끝까지 화면 안에 다 보여요
 // 떠다니는 큰 풍선은 기본 카메라에서 다 보이도록 그만큼 뒤(먼 곳)에 떠요
 const fitD = r => 1.1 * r / Math.min(HALF * ASP, HALF * Math.max(.3, 1 - 260 / (innerHeight || 1)));
 
@@ -174,78 +181,147 @@ function removeFloater(f) { const i = FL.indexOf(f); if (i >= 0) FL.splice(i, 1)
 const SAVE_KEY = 'hoho-balloons-v1'; let saveDue = 0;
 function save() { saveDue = 0; try { localStorage.setItem(SAVE_KEY, JSON.stringify({ list: FL.filter(f => !f.dying).map(f => ({ id: f.id, c: f.col.map(v => +v.toFixed(3)), g: f.glit, r: +f.r.toFixed(3), s: +f.seed.toFixed(3), b: f.born, k: +f.crush.toFixed(3), w: +f.wad.toFixed(3), c0: +f.cr0.toFixed(3), p: f.p.toArray().map(v => +v.toFixed(2)) })), bonds: BONDS.map(b => [b.a.id, b.b.id]) })); } catch (e) {} }
 function load() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (!d || !Array.isArray(d.list)) return; const byId = {};
-  for (const s of d.list.slice(-MAXF)) { if (!s || !Array.isArray(s.c) || !(s.r > 0)) continue; byId[s.id] = makeFloater({ id: s.id, col: s.c, glit: s.g, r: clamp(s.r, .2, 3), seed: s.s, born: s.b, crush: s.k, wad: s.w, cr0: s.c0, p: s.p }); }
+  for (const s of d.list.slice(-MAXF)) { if (!s || !Array.isArray(s.c) || !(s.r > 0)) continue; byId[s.id] = makeFloater({ id: s.id, col: s.c, glit: s.g, r: clamp(s.r, .2, 3.8), seed: s.s, born: s.b, crush: 0, wad: Math.min(s.w || 0, .25), cr0: s.c0, p: s.p }); }
   for (const [a, b] of d.bonds || []) if (byId[a] && byId[b]) bond(byId[a], byId[b], true); } catch (e) {} }
 function bond(a, b, quiet) { if (a === b || a.nb >= 4 || b.nb >= 4 || BONDS.some(k => (k.a === a && k.b === b) || (k.a === b && k.b === a))) return; BONDS.push({ a, b, rest: (a.r + b.r) * .9 }); a.nb++; b.nb++;
-  if (!quiet) { play('touch', rnd(.9, 1.15), .45); play('wrap', rnd(1.1, 1.4), .18, .03); Hap.hit('LIGHT'); saveDue = 1; } }
+  if (!quiet) { audio.gesture('bond', .65, .2, (a.r+b.r)/6); Hap.hit('LIGHT'); saveDue = 1; } }
 function unbond(k) { const b = BONDS[k]; b.a.nb--; b.b.nb--; BONDS.splice(k, 1); play('peel', rnd(1, 1.2), .4); Hap.hit('LIGHT'); saveDue = 1; }
 
-// ---- 소리(진짜 녹음만): 바스락(비닐), 짜기, 픽·쉬익, 통통, 찰싹 ----
-let ac = null, out = null; const bufs = { wrap: [], paper: [], squish: [], press: [], fizz: [], pop: [], plop: [], land: [], touch: [], peel: [], lift: [] };
-try { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = .9; out.connect(ac.destination);
-  const load = (k, f) => fetch(f).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(x => bufs[k].push(x)).catch(() => {});
-  const two = i => String(i).padStart(2, '0');
-  for (let i = 1; i <= 8; i++) load('wrap', `sfx/real/wrap_${two(i)}.m4a`); for (let i = 1; i <= 3; i++) load('paper', `sfx/real/paper_${two(i)}.m4a`); for (let i = 1; i <= 3; i++) load('squish', `sfx/real/squish_press_${two(i)}.m4a`);
-  for (let i = 1; i <= 8; i++) load('press', `sfx/real/press_slime_${two(i)}.m4a`); for (let i = 1; i <= 2; i++) load('fizz', `sfx/real/fizz_${two(i)}.m4a`); for (let i = 1; i <= 12; i++) load('pop', `sfx/popit/pop_${two(i)}.wav`);
-  for (let i = 1; i <= 2; i++) load('plop', `sfx/real/plop_${two(i)}.m4a`); for (let i = 1; i <= 2; i++) load('land', `sfx/real/land_soft_${two(i)}.m4a`); for (let i = 1; i <= 7; i++) load('touch', `sfx/real/touch_slime_${two(i)}.m4a`);
-  for (let i = 1; i <= 4; i++) load('peel', `sfx/real/peel_slime_${two(i)}.m4a`); for (let i = 1; i <= 6; i++) load('lift', `sfx/real/lift_slime_${two(i)}.m4a`); } catch (e) { ac = null; }
-['pointerdown', 'touchend', 'click'].forEach(t => document.addEventListener(t, () => { if (ac && ac.state !== 'running') ac.resume().catch(() => {}); }, { capture: true, passive: true }));
-function play(k, rate = 1, gain = .8, delay = 0, retry) { if (!ac || !SlimeSound.on()) return; if (ac.state !== 'running') { if (!retry) ac.resume().then(() => play(k, rate, gain, delay, true)).catch(() => {}); return; } const set = bufs[k]; if (!set || !set.length) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = set[(Math.random() * set.length) | 0]; s.playbackRate.value = rate; g.gain.value = gain; s.connect(g).connect(out); s.start(ac.currentTime + delay); }
-const Hap = (() => { let Hh = null, lt = -1e9; try { Hh = parent.Capacitor?.isNativePlatform?.() ? parent.Capacitor.Plugins?.Haptics : null; } catch (e) {} return { hit(style, gap = 60) { const n = performance.now(); if (!Hh || n - lt < gap) return; lt = n; try { Hh.impact({ style }).catch(() => {}); } catch (e) {} } }; })();
-
-// ---- 색 고르기 ----
+// 12/12 아스트라: 입김 분석기도 같은 오디오 컨텍스트를 써요.
+const audio = balloonAudio(), ac = audio.context, Hap = balloonHaptics();
+const play = audio.play;
 function applyColor() { const c = COLS[CI]; tubeM.color.setRGB(...c.c, THREE.SRGBColorSpace); document.querySelectorAll('#types button').forEach((b, i) => b.classList.toggle('on', i === CI)); try { localStorage.setItem('hoho-balloon-color', CI); } catch (e) {} }
-COLS.forEach((c, i) => { const b = document.createElement('button'); b.style.background = c.sw; b.setAttribute('aria-label', T(c.name)); b.title = T(c.name); b.onclick = () => { CI = i; applyColor(); play('squish', 1.3, .3); Hap.hit('LIGHT'); MK.nudge = 1; }; $('types').appendChild(b); });
+COLS.forEach((c, i) => { const b = document.createElement('button'); b.style.background = c.sw; b.setAttribute('aria-label', T(c.name)); b.title = T(c.name); b.onclick = () => { CI = i; applyColor(); play('press', 1.3, .3); Hap.hit('LIGHT'); MK.nudge = 1; }; $('types').appendChild(b); });
 
 // ---- 짜기·불기·구멍·봉하기 ----
 let blowT = 0, sqzT = 0;
-const canBlow = () => MK.amount >= .15 && MK.sealT < 0;
+const canBlow = () => MK.amount >= .15 && MK.sealT < 0 && !(MK.popT >= 0);
 function blowLabel() { $('blow').classList.toggle('off', !canBlow()); }
-function startBlow() { if (MK.blowing) return; if (!canBlow()) { MK.nudge = 1; Hap.hit('LIGHT'); return; } MK.blowing = true; $('blow').classList.add('on'); if (MK.r < .02) play('plop', 1.4, .3); }
+function startBlow() { if (MK.blowing) return; if (!canBlow()) { MK.nudge = 1; Hap.hit('LIGHT'); return; } MK.blowing = true; $('blow').classList.add('on'); if (MK.r < .02) play('stick', 1.4, .3); }
 function stopBlow() { if (!MK.blowing) return; MK.blowing = false; $('blow').classList.remove('on'); if (MK.r > .1 && MK.leak < 0) play('wrap', .8, .18); }
-function leak() { MK.leak = 0; MK.r0 = MK.r; stopBlow(); const a = rnd(6.283), y = rnd(.15, .75), s = Math.sqrt(1 - y * y); MK.holeDir.set(Math.cos(a) * s, y, Math.sin(a) * s);
-  play('pop', 1.9, .55); play('fizz', 1.25, .45, .03); play('wrap', 1.3, .3, .12); play('wrap', 1, .25, .35); Hap.hit('MEDIUM', 0); setTimeout(() => Hap.hit('LIGHT', 0), 140); }
-function seal() { MK.sealT = 0; play('wrap', 1.15, .45); play('press', 1.3, .35, .04); play('plop', 1.2, .35, .12); Hap.hit('MEDIUM', 0); }
-function finishSeal() { // 봉한 풍선이 빨대에서 떨어져 떠올라요
+function leak() { MK.leak = 0; MK.r0 = MK.big; stopBlow(); const a = rnd(6.283), y = rnd(.15, .75), s = Math.sqrt(1 - y * y); MK.holeDir.set(Math.cos(a) * s, y, Math.sin(a) * s);
+  play('pop', 1.9, .55); play('blow', 1.12, .32, .03); play('wrap', 1.3, .3, .12); play('wrap', 1, .25, .35); Hap.hit('MEDIUM', 0); setTimeout(() => Hap.hit('LIGHT', 0), 140); }
+function seal() { MK.sealT = 0; play('wrap', 1.15, .45); play('press', 1.3, .35, .04); play('stick', 1.2, .35, .12); Hap.hit('MEDIUM', 0); }
+function finishSeal(held) { // 봉한 풍선이 빨대에서 떨어져 떠올라요(held: 손가락으로 잡아 뗐을 때)
   while (FL.filter(f => !f.dying).length >= MAXF) { const old = FL.find(f => !f.dying); old.dying = true; }
   const c = new THREE.Vector3(); mkBall.getWorldPosition(c);
   const f = makeFloater({ col: MK.col.toArray(), glit: MK.glit > .4 ? 1 : 0, r: MK.r, seed: mkMat.uniforms.uSeed.value, cr0: mkMat.uniforms.uCr.value, wad: MK.wad * .6, p: c.toArray() });
-  f.v.set(rnd(-.4, .4), 1.1, -rnd(1.2, 2.6)); f.q.copy(mkBall.quaternion); f.w.set(rnd(-.5, .5), rnd(-.8, .8), rnd(-.5, .5)); f.sqv = -3;
-  MK.amount = MK.r = MK.wad = MK.twist = 0; MK.leak = MK.sealT = -1; MK.glit = 0; mkBall.visible = false; mkMat.uniforms.uSeed.value = rnd(10); blowLabel(); hud(); save(); }
+  if (held) { f.p.addScaledVector(AX, .3); f.v.set(rnd(-.2, .2), 1.6, -rnd(1.4, 2.2)); } else f.v.set(rnd(-.4, .4), 1.1, -rnd(1.2, 2.6)); f.q.copy(mkBall.quaternion); f.w.set(rnd(-.5, .5), rnd(-.8, .8), rnd(-.5, .5)); f.sqv = -3;
+  MK.amount = MK.r = MK.big = MK.wad = MK.twist = 0; MK.leak = MK.sealT = -1; MK.glit = 0; mkBall.visible = false; mkMat.uniforms.uSeed.value = rnd(10); blowLabel(); hud(); save(); return f; }
+function popMaker(dir) { if (MK.popT >= 0) return; const c = new THREE.Vector3(); mkBall.getWorldPosition(c); MK.holeDir.copy(dir || popDir(c, mkBall.quaternion)); MK.popT = 0; popSound(MK.r); stopBlow(); } // 12/12: 펑 — 찢어지는 게 끝나면 반죽도 같이 사라져요
+function endPopMaker() { MK.popT = -1; MK.amount = MK.r = MK.big = MK.wad = MK.twist = 0; MK.leak = MK.sealT = -1; MK.glit = 0; mkBall.visible = false; mkMat.uniforms.uHole.value = 0; mkMat.uniforms.uSeed.value = rnd(10); blowLabel(); hud(); }
+function popFloater(f, dir) { if (!f || f.dying) return; f.mat.uniforms.uHoleDir.value.copy(dir || popDir(f.p, f.mesh.quaternion)); f.popT = 0; popSound(f.r); f.dying = true; f.drag = null; saveDue = 1; hud(); }
+function detachMk() { if (!(MK.r > .3) || MK.popT >= 0 || MK.sealT >= 0 || MK.leak >= 0) return null; stopBlow(); play('peel', rnd(.9, 1.05), .6); play('stick', 1.15, .4, .05); Hap.hit('MEDIUM', 0); MK.twist = 1; return finishSeal(true); } // 12/12: 불던 풍선을 잡아 끌면 빨대에서 뚝 떼져요
 
 // ---- 화면 숫자 ----
 const HUD = { sz: -1, cnt: -1 }, hudSet = (id, v) => { if (HUD[id] !== v) $(id).textContent = HUD[id] = v; };
-function hud() { hudSet('sz', Math.round(MK.r * 2 * 12)); hudSet('cnt', FL.filter(f => !f.dying).length); }
+function hud() { hudSet('sz', Math.round(MK.big * 2 * 12)); hudSet('cnt', FL.filter(f => !f.dying).length); }
 
 // ---- 손가락 ----
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), sph = new THREE.Sphere(), hitP = new THREE.Vector3(), PT = new Map();
 function setRay(x, y) { ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera); }
 const screenOf = (v) => { const p = v.clone().project(camera); return [(p.x + 1) / 2 * innerWidth, (1 - p.y) / 2 * innerHeight]; };
 const neckWorld = () => TIP.clone().addScaledVector(AX, .06);
-const neckReady = () => MK.r > .3 && MK.leak < 0 && MK.sealT < 0 && !MK.blowing;
-function pickFloater() { let best = null, bd = 1e9; for (const f of FL) { if (f.dying) continue; sph.set(f.p, f.r * 1.08); if (ray.ray.intersectSphere(sph, hitP)) { const d = hitP.distanceTo(camera.position); if (d < bd) { bd = d; best = f; } } } return best; }
-cv.addEventListener('pointerdown', e => { setRay(e.clientX, e.clientY); const t = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), kind: null, f: null, moved: 0 };
+const neckReady = () => MK.r > .3 && MK.popT < 0 && MK.leak < 0 && MK.sealT < 0 && !MK.blowing;
+function pickFloater() { if (kS < .6) return null; let best = null, bd = 1e9; for (const f of FL) { if (f.dying) continue; sph.set(f.p, f.r * 1.08); if (ray.ray.intersectSphere(sph, hitP)) { const d = hitP.distanceTo(camera.position); if (d < bd) { bd = d; best = f; } } } return best; }
+// 12/12 아스트라: 안쪽은 문지르고, 가장자리 너머로 끌거나 짧게 잡아채면 이동해요.
+const targetOf = t => t.kind === 'fl' ? t.f : t.kind === 'mk' ? MK : null;
+const contactsOf = obj => [...PT.values()].filter(t => targetOf(t) === obj);
+const span = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
+const pullAxis = new THREE.Vector3(), otherDir = new THREE.Vector3();
+function connected(start) {
+  const cluster=new Map([[start,null]]);
+  if(start!==MK && start.nb) for(const obj of cluster.keys()) for(const {a,b} of BONDS) {
+    const peer=a===obj ? b : b===obj ? a : null;
+    if(peer && !cluster.has(peer)) cluster.set(peer,obj);
+  }
+  return cluster;
+}
+function beginFilm(t,obj) {
+  const mesh = obj === MK ? mkBall : obj.mesh;
+  surfaceDirection(mesh,ray.ray,obj.r,t.dir);
+  const cluster=connected(obj), ps=[...PT.values()].filter(p=>cluster.has(targetOf(p))).slice(0,2);
+  if (ps.length === 2) {
+    for (const p of ps) {
+      p.baseSpan=Math.max(12,span(...ps));p.paired=true;
+      const target=targetOf(p);target.lastTap=0;if(target!==MK)target.drag=null;
+    }
+  }
+  audio.gesture('press',t.force,0,obj.r/3.6); Hap.hit('LIGHT');
+}
+function animateFilm(obj, mesh, dt, now, touches) {
+  const own=contactsOf(obj).slice(0,2);
+  let axis=null, stretch=0, pair=own;
+  for (const t of own) {
+    setRay(t.x,t.y); surfaceDirection(mesh,ray.ray,obj.r,t.dir);
+    t.force=Math.min(1.08,.35+.52*t.pressureValue+.32*Math.min(1,(now-t.t)/280));
+  }
+  if(obj.nb && touches.length && own.length<2) {
+    const cluster=connected(obj);
+    pair=touches.filter(t=>cluster.has(targetOf(t))).slice(0,2);
+    const remote=pair.find(t=>targetOf(t)!==obj);
+    if(remote) {
+      let peer=targetOf(remote), weight=.58;
+      while(cluster.get(peer)!==obj){peer=cluster.get(peer);weight*=.72;}
+      otherDir.subVectors(peer.p,obj.p).normalize().applyQuaternion(mesh.getWorldQuaternion(tmpQ).invert());
+      own.push({key:peer,dir:otherDir,force:remote.force*weight});
+    }
+  }
+  if(pair.length===2 && pair[0].baseSpan && pair[1].baseSpan) {
+    const [a,b]=pair;
+    axis=pullAxis.set(a.x-b.x,b.y-a.y,0).normalize().applyQuaternion(mesh.getWorldQuaternion(tmpQ).invert());
+    stretch=clamp((span(a,b)/a.baseSpan-1)*.74,-.34,.65);
+  }
+  stepFilm(mesh.material,own,axis,stretch,dt);
+}
+cv.addEventListener('pointerdown', e => { setRay(e.clientX, e.clientY); const t = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), pressureValue: e.pressure || .5, force: e.pressure || .5, dir: new THREE.Vector3(), kind: null, f: null, moved: 0 };
   try { cv.setPointerCapture(e.pointerId); } catch (er) {}
   const [nx, ny] = screenOf(neckWorld()), nd = Math.hypot(e.clientX - nx, e.clientY - ny);
   const other = [...PT.values()].find(p => p.kind === 'neck');
-  if (neckReady() && (nd < 74 || other)) { t.kind = 'neck'; PT.set(e.pointerId, t); MK.wv += 2; play('wrap', 1.4, .15); return; }
-  if (ray.intersectObject(tubeHit).length) { t.kind = 'tube'; PT.set(e.pointerId, t); MK.squeeze = true; play('squish', rnd(.95, 1.1), .5); Hap.hit('LIGHT'); return; }
-  if (mkBall.visible) { sph.set(mkBall.getWorldPosition(v4), MK.r); if (ray.ray.intersectSphere(sph, hitP)) { t.kind = 'mk'; PT.set(e.pointerId, t); MK.wv += 5; play('wrap', rnd(1.1, 1.4), .2); Hap.hit('LIGHT'); return; } }
-  const f = pickFloater(); if (f) { t.kind = 'fl'; t.f = f; f.drag = null; PT.set(e.pointerId, t); return; }
+  const neckRadius=clamp(MK.r/pxToWorld(1,MZ)*.32,10,46);
+  if (neckReady() && (nd < neckRadius || (other && nd < neckRadius*1.8))) { t.kind = 'neck'; PT.set(e.pointerId, t); MK.wv += 2; play('wrap', 1.4, .15); return; }
+  if (ray.intersectObject(tubeHit).length) { t.kind = 'tube'; PT.set(e.pointerId, t); MK.squeeze = true; play('press', rnd(.95, 1.1), .5); Hap.hit('LIGHT'); return; }
+  if (mkBall.visible && MK.popT < 0) { sph.set(mkBall.getWorldPosition(v4), MK.r); if (ray.ray.intersectSphere(sph, hitP)) { t.kind = 'mk'; PT.set(e.pointerId, t); beginFilm(t, MK); return; } }
+  const f = pickFloater(); if (f) { t.kind = 'fl'; t.f = f; f.drag = null; PT.set(e.pointerId, t); beginFilm(t, f); return; }
   PT.set(e.pointerId, t); });
 cv.addEventListener('pointermove', e => { const t = PT.get(e.pointerId); if (!t) return; const dx = e.clientX - t.x, dy = e.clientY - t.y; t.x = e.clientX; t.y = e.clientY; t.moved = Math.max(t.moved, Math.hypot(e.clientX - t.sx, e.clientY - t.sy));
   if (t.kind === 'neck' && neckReady()) { const before = MK.twist; let g = Math.hypot(dx, dy) / 230; // 목을 문질러 비틀어요(두 손가락으로 꼬집어 좁혀도 돼요)
       const ps = [...PT.values()].filter(p => p.kind === 'neck'); if (ps.length >= 2) { const d = Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y); if (t.lastD !== undefined && d < t.lastD) g += (t.lastD - d) / 140; t.lastD = d; }
       MK.twist = Math.min(1, MK.twist + g); if (Math.floor(before * 6) !== Math.floor(MK.twist * 6)) { play('wrap', 1.2 + MK.twist * .5, .22 + .1 * MK.twist); Hap.hit('LIGHT', 0); } if (MK.twist >= 1) seal(); }
-  else if (t.kind === 'fl' && t.moved > 9 && t.f && !t.f.dying) { const f = t.f; setRay(e.clientX, e.clientY); const k = (f.p.z - ray.ray.origin.z) / ray.ray.direction.z; f.drag = ray.ray.origin.clone().addScaledVector(ray.ray.direction, k); f.hold = 0; } });
+  else if (targetOf(t)) {
+    const obj=targetOf(t), mesh=obj===MK ? mkBall : obj.mesh, n=performance.now();
+    t.pressureValue=e.pressure || .5;
+    const speed=Math.hypot(dx,dy)/Math.max(8,n-(t.moveTime||t.t)); t.moveTime=n;
+    if(t.moved>4){
+      audio.gesture(t.paired?'stretch':'rub',t.pressureValue,speed,obj.r/3.6);
+      if(speed>.18) Hap.hit('LIGHT',t.paired?220:280);
+    }
+    if(t.paired || !t.moved) return;
+    setRay(t.x,t.y);
+    const center=mesh.getWorldPosition(v4);
+    const outside=ray.ray.distanceToPoint(center)>obj.r*.98;
+    if(t.moved>40 && (outside || (n-t.t<220 && speed>.45))) {
+      if(obj===MK) { const f=detachMk(); if(!f) return; t.kind='fl'; t.f=f; }
+      t.dragging=true;
+    }
+    if(t.dragging && t.f && !t.f.dying) {
+      const k=(t.f.p.z-ray.ray.origin.z)/ray.ray.direction.z;
+      t.f.drag=ray.ray.at(k,t.f.drag || new THREE.Vector3());
+    }
+  } });
 const endPt = e => { const t = PT.get(e.pointerId); if (!t) return; PT.delete(e.pointerId);
+  if (targetOf(t)) {
+    audio.gesture('release',t.force,0,targetOf(t).r/3.6); Hap.hit('LIGHT');
+    if(t.paired || e.type==='lostpointercapture') { if(t.f) t.f.drag=null; return; }
+  }
   if (t.kind === 'tube') { if (![...PT.values()].some(p => p.kind === 'tube')) MK.squeeze = false; }
-  else if (t.kind === 'fl' && t.f) { const f = t.f; if (f.drag) { f.drag = null; } else if (t.moved < 10 && performance.now() - t.t < 280 && e.type !== 'pointercancel') bounce(f); if (f.hold > 0) { f.hold = 0; saveDue = 1; } } };
-cv.addEventListener('pointerup', endPt); cv.addEventListener('pointercancel', endPt);
-function bounce(f) { f.v.x += rnd(-.7, .7); f.v.y += 2.4; f.v.z += rnd(-.4, .4); f.sqv -= 9; f.w.x += rnd(-2, 2); f.w.z += rnd(-2, 2); play('land', rnd(1.3, 1.6), .5); play('wrap', rnd(1.3, 1.6), .16, .02); Hap.hit('LIGHT', 0); }
+  else if (t.kind === 'mk') { const n = performance.now(); if (t.moved < 10 && n - t.t < 280 && e.type !== 'pointercancel') { if (MK.lastTap && n - MK.lastTap < 380) { MK.lastTap = 0; if (MK.r > .1 && MK.sealT < 0) popMaker(t.dir); } else MK.lastTap = n; } }
+  else if (t.kind === 'fl' && t.f) { const f = t.f, n = performance.now(); if (f.drag) { f.drag = null; } else if (t.moved < 10 && n - t.t < 280 && e.type !== 'pointercancel') { if (f.lastTap && n - f.lastTap < 380) popFloater(f,t.dir); else { f.lastTap = n; bounce(f); } } if (f.hold > 0) { f.hold = 0; saveDue = 1; } } }; // 12/12: 두 번 톡톡 치면 펑
+cv.addEventListener('pointerup', endPt); cv.addEventListener('pointercancel', endPt); cv.addEventListener('lostpointercapture',endPt);
+function bounce(f) { f.v.x += rnd(-.7, .7); f.v.y += 2.4; f.v.z += rnd(-.4, .4); f.sqv -= 9; f.w.x += rnd(-2, 2); f.w.z += rnd(-2, 2); play('release', rnd(1.3, 1.6), .5); play('wrap', rnd(1.3, 1.6), .16, .02); Hap.hit('LIGHT', 0); }
 const bb = $('blow'); let bbHeld = false; bb.addEventListener('pointerdown', e => { e.preventDefault(); bbHeld = true; try { bb.setPointerCapture(e.pointerId); } catch (er) {} startBlow(); }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => bb.addEventListener(t, () => { bbHeld = false; stopBlow(); }));
 addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat) startBlow(); }); addEventListener('keyup', e => { if (e.code === 'Space') stopBlow(); });
-addEventListener('blur', () => { MK.squeeze = false; stopBlow(); PT.clear(); });
+addEventListener('blur', () => { MK.squeeze = false; stopBlow(); PT.clear(); for(const f of FL) f.drag=null; });
 
 // ---- 진짜 입김으로 불기(마이크) — 바풍 슬라임과 같은 방식: 소리를 그때그때 주파수로만 살펴 '후~' 숨인지 가려요. 녹음·저장·전송 없음 ----
 const MIC = { want: false, on: false, busy: false, stream: null, src: null, an: null, sink: null, timer: 0, f: null, floor: null, hot: 0, cold: 0, breath: false, str: 0, lvl: -200, flat: 0, driving: false, quietUntil: 0, n: 0 };
@@ -254,17 +330,15 @@ const micBtn = $('mic');
   micBtn.innerHTML = `<svg viewBox="-1.5 -1 13 13" width="30" height="30" aria-hidden="true" focusable="false" style="display:block;shape-rendering:crispEdges"><path d="${d}" fill="currentColor"/></svg>`; micBtn.setAttribute('aria-label', T('입김으로 불기')); }
 function micPos() { if (micBtn.hidden) return; const r = $('blow').getBoundingClientRect(), w = 62; let x = r.right + 10; if (x + w > innerWidth - 6) x = Math.max(6, r.left - 10 - w); micBtn.style.left = Math.round(x) + 'px'; }
 function micHide() { micStop(); micBtn.hidden = true; }
-const micSessions = [];
-function micSession(rec) { if (rec) { if (micSessions.length) return; for (const w of [window, P0]) { try { const a = w && w.navigator.audioSession; if (a) { micSessions.push([a, a.type]); a.type = 'play-and-record'; } } catch (e) {} } }
-  else { for (const [a, t] of micSessions.splice(0)) { try { a.type = t; } catch (e) {} } } }
+let releaseMic = null;
 function micStop() { MIC.want = false; clearInterval(MIC.timer); MIC.timer = 0;
   for (const n of [MIC.src, MIC.an, MIC.sink]) { try { n && n.disconnect(); } catch (e) {} }
   if (MIC.stream) MIC.stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
   MIC.stream = MIC.src = MIC.an = MIC.sink = null; MIC.on = MIC.breath = false; MIC.hot = MIC.cold = 0; micBtn.classList.remove('on', 'hot');
   if (MIC.driving) { MIC.driving = false; if (MK.blowing && !bbHeld) stopBlow(); }
-  if (!MIC.busy) micSession(false); }
+  if (releaseMic) { releaseMic(); releaseMic = null; } }
 async function micStart() { if (MIC.on || MIC.busy || !alive) return; MIC.want = true; MIC.busy = true; micBtn.classList.add('on'); let st = null;
-  try { micSession(true); if (ac && ac.state !== 'running') ac.resume().catch(() => {});
+  try { releaseMic = window.__slimeAcquireMic(window); if (ac && ac.state !== 'running') ac.resume().catch(() => {});
     st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false }); }
   catch (e) { MIC.busy = false; micHide(); return; }
   MIC.busy = false;
@@ -303,12 +377,13 @@ let awayOff = null; try { if (P0) { const away = () => { if (P0.document.hidden 
 
 // ---- 한 걸음 ----
 const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpE = new THREE.Vector3(), UPY = new THREE.Vector3(0, 1, 0);
+const full = () => MK.rmax ? Math.log1p(MK.big) / Math.log1p(MK.rmax) : 0; // 얼마나 빵빵한지(0~1). 크기 차이가 커서 비율 대신 로그로 재요
 function stepMaker(dt, now) { const U = mkMat.uniforms, c = COLS[CI];
   // 튜브 짜기: 몸통이 납작해지고 반죽이 구슬처럼 줄지어 빨대 끝으로 가서 동그랗게 붙어요
   MK.sqv += ((MK.squeeze ? 1 : 0) - MK.sq) * 60 * dt - MK.sqv * 9 * dt; MK.sq = clamp(MK.sq + MK.sqv * dt, -.1, 1.1);
   if (MK.squeeze && MK.amount < 1 && MK.sealT < 0) { const da = dt * .42, tot = MK.amount + da; MK.col.multiplyScalar(MK.amount / tot).addScaledVector(tmpA.set(...c.c), da / tot); MK.glit = (MK.glit * MK.amount + (c.glit ? da : 0)) / tot; MK.amount = tot;
     if (now - sqzT > 320) { sqzT = now; play('press', rnd(1.1, 1.35), .22); Hap.hit('LIGHT', 0); } blowLabel(); }
-  MK.rmax = 1 + 1.6 * MK.amount; // 반죽이 많을수록 크게 불 수 있어요(12/10: 아주 크게까지)
+  MK.rmax = Math.min(BIGMAX, 1 + 2.7 * MK.amount + (BIGMAX - 3.7) * MK.amount ** 3); // 12/20: 반죽을 다 짜면 1000cm까지 // 반죽이 많을수록 크게 불 수 있어요(12/12: 더 크게 — 최대 반지름 2.6 → 3.7)
   MK.nudge = Math.max(0, MK.nudge - dt * 1.6); MK.idle += dt;
   const wig = (MK.amount < .15 && !MK.squeeze ? .04 * Math.max(0, Math.sin(MK.idle * 2.2)) ** 8 : 0) + .08 * MK.nudge * Math.sin(MK.idle * 30); // 반죽이 없으면 튜브가 가끔 꿈틀
   tubeMesh.scale.set(1 - .42 * MK.sq, 1 - .06 * MK.sq, 1 + .25 * MK.sq); tube.children[1].scale.set(1 - .3 * MK.sq, 1, 1 + .15 * MK.sq); tube.children.forEach(ch => { ch.position.x = wig; });
@@ -316,10 +391,12 @@ function stepMaker(dt, now) { const U = mkMat.uniforms, c = COLS[CI];
       tmpA.set(u * u * NOZ.x + 2 * u * s * ctl.x + s * s * TIP.x, u * u * NOZ.y + 2 * u * s * ctl.y + s * s * (TIP.y + .04), u * u * NOZ.z + 2 * u * s * ctl.z + s * s * TIP.z); s4.setScalar(.038 + .012 * Math.sin(i * 1.7)); m4.compose(tmpA, q4.identity(), s4); beads.setMatrixAt(beads.count++, m4); } beads.instanceMatrix.needsUpdate = true; }
   pasteM.color.setRGB(MK.col.x, MK.col.y, MK.col.z, THREE.SRGBColorSpace);
   // 불기
-  if (MK.blowing && MK.leak < 0) { const sp = MIC.driving ? .55 + MIC.str : 1, g = MK.r / MK.rmax; MK.r += dt * sp * (.24 + .18 * MK.r) * (1 - .3 * sst(.85, 1, g)); // 12/10: 부는 내내 계속 커져요(클수록 한 번에 더 많이 늘어나요) MK.wad = Math.max(0, MK.wad - dt * .9 * sp); MK.wv += rnd(-1, 1) * dt * (4 + 20 * sst(.75, 1, g));
-    if (now - blowT > 150 + 260 * (1 - MK.wad) * (1 - .6 * sst(.8, 1, g)) * rnd(.7, 1.3)) { blowT = now; play('wrap', rnd(.9, 1.3) + .3 * g, (.07 + .2 * MK.wad) * (1 - .5 * g) + .04); if (g > .78) play('lift', .55 + .4 * g, .06 + .14 * sst(.8, 1, g)); Hap.hit('LIGHT', 0); }
-    if (MK.r > MK.rmax * (1 + rnd(-.02, .03))) leak(); }
-  if (MK.leak >= 0) { MK.leak += dt; const rc = Math.max(.14, MK.r0 * .34); MK.r += (rc - MK.r) * Math.min(1, dt * 2.6); MK.wad = Math.min(1, MK.wad + dt * 1.6); MK.wv += rnd(-1, 1) * dt * 26 * (1 - sst(.6, 1.3, MK.leak));
+  if (MK.popT >= 0) { MK.popT += dt; U.uHole.value = popHole(MK.popT); MK.big = Math.min(MK.rmax, MK.big * (1 + dt * .6)); MK.r = shown(MK.big); if (MK.popT > .2) endPopMaker(); }
+  if (MK.blowing && MK.leak < 0 && MK.popT < 0) { const sp = MIC.driving ? .55 + MIC.str : 1, g = full(); MK.big += dt * sp * (.24 + .18 * MK.big) * (1 - .3 * sst(.85, 1, g)); /* 12/10: 부는 내내 계속 커져요(클수록 한 번에 더 많이 늘어나요) */ MK.wad = Math.max(0, MK.wad - dt * .9 * sp); MK.wv += rnd(-1, 1) * dt * (4 + 20 * sst(.75, 1, g));
+    audio.gesture('blow',sp*.6,0,g);
+    if (now - blowT > 150 + 260 * (1 - MK.wad) * (1 - .6 * sst(.8, 1, g)) * rnd(.7, 1.3)) { blowT = now; play('wrap', rnd(.9, 1.3) + .3 * g, (.07 + .2 * MK.wad) * (1 - .5 * g) + .04); if (g > .78) play('stretch', .55 + .4 * g, .06 + .14 * sst(.8, 1, g)); Hap.hit('LIGHT', 0); }
+    if (MK.big >= MK.rmax) { MK.big = MK.rmax; MK.r = shown(MK.big); popMaker(); } MK.r = shown(MK.big); } // 12/12: 쭈그러지지 않고 펑 터져요
+  if (MK.leak >= 0) { MK.leak += dt; const rc = Math.max(.14, MK.r0 * .34); MK.big += (rc - MK.big) * Math.min(1, dt * 2.6); MK.r = shown(MK.big); MK.wad = Math.min(1, MK.wad + dt * 1.6); MK.wv += rnd(-1, 1) * dt * 26 * (1 - sst(.6, 1.3, MK.leak));
     U.uHole.value = MK.leak < 1.1 ? .05 + .06 * sst(0, .15, MK.leak) : .11 * (1 - sst(1.1, 1.45, MK.leak)); if (MK.leak > 1.5) { MK.leak = -1; U.uHole.value = 0; } } // 픽 → 쉬익 바람이 빠지며 쭈그러졌다가, 끈적한 막이라 구멍은 다시 붙어요
   MK.wv += (-MK.wob * 40 - MK.wv * 3) * dt; MK.wob += MK.wv * dt;
   // 봉하기: 목이 비틀리며 가늘어져요. 손을 떼면 천천히 풀려요
@@ -327,16 +404,17 @@ function stepMaker(dt, now) { const U = mkMat.uniforms, c = COLS[CI];
   if (MK.sealT >= 0) { MK.sealT += dt; if (MK.sealT > .35) finishSeal(); }
   MK.ready = neckReady() ? Math.min(1, MK.ready + dt * 1.2) : 0;
   // 모양
-  const r = MK.r, g = MK.rmax ? r / MK.rmax : 0, show = r > .035 || MK.leak >= 0;
+  const r = MK.r, g = full(), show = r > .035 || MK.leak >= 0;
   const br = .05 + .1 * Math.cbrt(MK.amount); blob.visible = MK.amount > .005 && (r < .16 || MK.sealT >= 0 ? true : false) && MK.sealT < 0; blob.scale.set(br * (1 - sst(.02, .16, r)) * (1 + .08 * MK.sq), br * (1 - sst(.02, .16, r)) * .82, br * (1 - sst(.02, .16, r))); blob.position.copy(TIP).addScaledVector(AX, br * .55);
   mkBall.visible = show; if (show) { const neckL = .05 + .07 * Math.min(1, r) + .05 * MK.twist, wob = MK.wob * .05;
-    U.uR.value = r; U.uNeckL.value = neckL; U.uNeckR.value = (.062 + .01 * MK.amount) * (1 - .62 * MK.twist); U.uTwist.value = MK.twist * 9.4; U.uWad.value = MK.wad;
-    U.uThin.value = sst(.38, 1, g); U.uCr.value = clamp(.95 - 1.05 * g, .12, .95) + .2 * MK.twist; U.uCol.value.copy(MK.col); U.uGlit.value = MK.glit > .4 ? 1 : 0; U.uAlpha.value = MK.glit > .4 ? .55 : .82; U.uHoleDir.value.copy(MK.holeDir); U.uT.value = now / 1000;
+    U.uR.value = r; U.uNeckL.value = neckL; U.uNeckR.value = Math.max(.24, kS) * (.062 + .01 * MK.amount) * (1 - .62 * MK.twist); U.uTwist.value = MK.twist * 9.4; U.uWad.value = MK.wad;
+    U.uThin.value = Math.max(sst(.38, 1, MK.big / MK.rmax), sst(1.2, 3.6, MK.big)); U.uCr.value = clamp(.95 - 1.05 * g, .12, .95) + .2 * MK.twist; U.uCol.value.copy(MK.col); U.uGlit.value = MK.glit > .4 ? 1 : 0; U.uAlpha.value = MK.glit > .4 ? .55 : .82; U.uHoleDir.value.copy(MK.holeDir); U.uT.value = now / 1000;
     U.uGlow.value = MK.ready * (.5 + .5 * Math.sin(now / 1000 * 5)) * (1 - MK.twist);
     mkBall.quaternion.setFromUnitVectors(UPY, AX); tmpQ.setFromAxisAngle(tmpE.set(0, 0, 1), MK.wob * .25); mkBall.quaternion.multiply(tmpQ);
     mkBall.scale.set(1 + wob, 1 - wob, 1 + wob); mkBall.position.copy(TIP).addScaledVector(tmpA.set(0, 1, 0).applyQuaternion(mkBall.quaternion), r + neckL - .02);
     if (MK.sealT >= 0) { const k = sst(0, .35, MK.sealT); mkBall.position.addScaledVector(AX, k * .3); } }
 }
+const zoomTo = (k, dt) => { const to = tiny(), v = k + (to - k) * Math.min(1, dt * (to < k ? 7 : 2.2)); return Math.abs(v - to) < .0005 ? to : v; };
 function stepFloaters(dt, now) { const n = FL.length;
   for (const f of FL) { const [hw, hh] = halfAt(f.p.z), top = pxToWorld(130, f.p.z), bot = pxToWorld(120, f.p.z), r = f.r;
     const ph = f.seed * 7.3; f.v.x += (Math.sin(now / 1000 * .31 + ph) * .09) * dt; f.v.y += (Math.sin(now / 1000 * .23 + ph * 1.7) * .08 + .01) * dt; f.v.z += Math.sin(now / 1000 * .17 + ph * .7) * .05 * dt; // 둥둥: 천천히 떠돌아요
@@ -345,18 +423,21 @@ function stepFloaters(dt, now) { const n = FL.length;
       const zh = halfAt(MZ)[1], fh = halfAt(f.p.z)[1], fx = f.p.x / fh, fy = f.p.y / fh;
       for (const [Z, zr] of [[ZONE, Math.min(MK.rmax, 1.1) + .25], [TUBEC, .55]]) { const ddx = fx - Z.x / zh, ddy = fy - Z.y / zh, dd = Math.hypot(ddx, ddy) || 1e-4, rs = zr / zh + f.r / fh;
         if (dd < rs) { const k = (rs - dd) * fh * 14 * dt; f.v.x += ddx / dd * k; f.v.y += ddy / dd * k; } } }
+    if(!f.drag && contactsOf(f).length) f.v.multiplyScalar(Math.exp(-22*dt));
     f.v.multiplyScalar(Math.exp(-.7 * dt)); f.p.addScaledVector(f.v, dt);
     const zhi = Math.min(-.4 - r, CAMZ0 - fitD(r)), lim = [[-hw + r, hw - r, 'x'], [-hh + r + bot, hh - r - top, 'y'], [Math.min(-4.6 + r, zhi - 1.5), zhi, 'z']];
     for (const [lo, hi, ax] of lim) { const p = f.p[ax];
       if (lo > hi) { f.v[ax] += ((lo + hi) / 2 - p) * 5 * dt; continue; } // 12/10: 화면보다 크면 가운데로 살살
       if (!f.drag && (p < lo - .3 || p > hi + .3)) { f.v[ax] += (clamp(p, lo, hi) - p) * 6 * dt; f.v[ax] *= Math.exp(-2.5 * dt); continue; } // 많이 벗어나면(큰 풍선이 먼 곳으로 갈 때·카메라가 돌아올 때) 부드럽게 끌어와요
-      if (p < lo || p > hi) { const sp = Math.abs(f.v[ax]); f.p[ax] = clamp(f.p[ax], lo, Math.max(lo, hi)); f.v[ax] *= -.5; if (sp > .5 && !f.drag) { f.sqv -= sp * 2; play('paper', rnd(1.2, 1.5), Math.min(.25, sp * .1)); } } }
-    // 꾹 누르기: 손가락을 대고 있으면 바스락 쭈글
-    const held = [...PT.values()].find(p => p.kind === 'fl' && p.f === f && p.moved < 10 && now - p.t > 280);
-    if (held) { if (!f.hold) { play('wrap', rnd(.8, 1), .5); Hap.hit('MEDIUM', 0); } f.hold += dt; f.crush = Math.min(.7, f.crush + dt * .18); if ((f.hold * 4 | 0) !== ((f.hold - dt) * 4 | 0)) { play('wrap', rnd(.85, 1.2), .3); Hap.hit('LIGHT', 0); } }
-    const sqT = held ? .32 : 0; f.sqv += ((sqT - f.sq) * 90 - f.sqv * 7) * dt; f.sq = clamp(f.sq + f.sqv * dt, -.35, .5);
+      if (p < lo || p > hi) { const sp = Math.abs(f.v[ax]); f.p[ax] = clamp(f.p[ax], lo, Math.max(lo, hi)); f.v[ax] *= -.5; if (sp > .5 && !f.drag) { f.sqv -= sp * 2; play('release', rnd(.94, 1.18), Math.min(.25, sp * .1)); } } }
+    // 12/12 아스트라: 큰 풍선이 밀려도 손으로 다시 잡을 면은 화면 안에 둬요.
+    const margin=Math.min(r*.5,hw*.4);
+    f.p.x=clamp(f.p.x,-hw+margin,hw-margin);
+    f.p.y=clamp(f.p.y,-hh+Math.min(bot+r*.24,hh*.78),hh-Math.min(top+r*.24,hh*.78));
+    // 12/12 아스트라: 몸 전체의 흔들림은 충돌에만 남기고 손자국은 막에서 계산해요.
+    f.sqv += (-f.sq * 90 - f.sqv * 7) * dt; f.sq = clamp(f.sq + f.sqv * dt, -.22, .28);
     f.w.multiplyScalar(Math.exp(-.8 * dt)); const wl = f.w.length(); if (wl > 1e-4) { tmpQ.setFromAxisAngle(tmpA.copy(f.w).divideScalar(wl), wl * dt); f.q.premultiply(tmpQ); }
-    if (f.dying) f.fade = Math.max(0, f.fade - dt * 2); else f.fade = Math.min(1, f.fade + dt * 2); }
+    if (f.popT >= 0) { f.popT += dt; if (f.popT > .2) f.fade = 0; } else if (f.dying) f.fade = Math.max(0, f.fade - dt * 2); else f.fade = Math.min(1, f.fade + dt * 2); }
   // 서로 닿으면 찰싹 붙어요(붙은 채로 같이 떠다녀요). 세게 잡아당기면 뽁 떨어져요
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const a = FL[i], b = FL[j]; if (a.dying || b.dying) continue; tmpA.subVectors(b.p, a.p); const d = tmpA.length(), rr = (a.r + b.r) * .96;
     if (d < rr && d > 1e-5) { tmpA.divideScalar(d); const push = (rr - d) * .5; a.p.addScaledVector(tmpA, -push); b.p.addScaledVector(tmpA, push); const rv = tmpB.subVectors(b.v, a.v).dot(tmpA); if (rv < 0) { a.v.addScaledVector(tmpA, rv * .65); b.v.addScaledVector(tmpA, -rv * .65); if (-rv > .4) { a.sqv -= -rv; b.sqv -= -rv; } } bond(a, b); } }
@@ -364,29 +445,32 @@ function stepFloaters(dt, now) { const n = FL.length;
     if (d > rest * 1.75 && (a.drag || b.drag)) { unbond(k); continue; }
     const rv = tmpB.subVectors(b.v, a.v).dot(tmpA), fo = ((d - rest) * 16 + rv * 3) * dt; a.v.addScaledVector(tmpA, fo); b.v.addScaledVector(tmpA, -fo); }
   for (let i = FL.length - 1; i >= 0; i--) { const f = FL[i]; if (f.dying && f.fade <= 0) { removeFloater(f); hud(); saveDue = 1; continue; }
-    const age = (Date.now() - f.born) / 60000, aged = 1 - Math.exp(-age / 25), U = f.mat.uniforms; // 시간이 지나면 살짝 쭈글하고 조금 작아져요
-    const r = f.r * (1 - .05 * aged - .1 * f.crush); U.uR.value = r; U.uThin.value = sst(.3, 1.1, f.r) * (.85 - .5 * f.crush); U.uCr.value = clamp(f.cr0 + .2 * aged + f.crush, .15, 1.2); U.uWad.value = clamp(f.wad + .12 * aged + .8 * f.crush * f.crush + .5 * Math.max(0, f.sq), 0, 1); U.uT.value = now / 1000; U.uFade.value = f.fade;
-    f.grp.position.copy(f.p); f.grp.scale.set(1 + f.sq * .55, 1 - f.sq, 1 + f.sq * .55); f.mesh.quaternion.copy(f.q); }
+    const aged = 0, U = f.mat.uniforms; // 12/12: 시간이 지나도 쭈글해지거나 작아지지 않아요
+    const r = f.r * (1 - .05 * aged - .1 * f.crush); U.uR.value = r; U.uNeckL.value = .05 + .07 * f.r; U.uNeckR.value = .02 + .022 * f.r; U.uThin.value = sst(.3, 1.1, f.r) * (.85 - .5 * f.crush); U.uCr.value = clamp(Math.min(f.cr0, .28) + f.crush, .12, 1.2); /* 12/12: 떠다니는 풍선은 매끈하게 */ U.uWad.value = clamp(f.wad + .12 * aged + .8 * f.crush * f.crush + .12 * Math.max(0, f.sq), 0, 1); U.uT.value = now / 1000; U.uFade.value = f.fade; U.uHole.value = f.popT >= 0 ? popHole(f.popT) : 0;
+    f.k = f.k === undefined ? 1 : zoomTo(f.k, dt); f.grp.position.copy(f.p); if (f.k < .999) f.grp.position.sub(TIP).multiplyScalar(f.k).add(TIP); f.grp.scale.set(1 + f.sq * .55, 1 - f.sq, 1 + f.sq * .55).multiplyScalar(f.k); f.mesh.quaternion.copy(f.q); }
 }
 let rafId = 0, last = 0, alive = true, saveT = 0;
 function frame(now) { rafId = 0; if (!alive) return; const dt = Math.min(.033, (now - (last || now - 16)) / 1000) || .016; last = now;
-  { const tz = MZ + camNeed(MK.r); camZ += (tz - camZ) * Math.min(1, dt * (tz > camZ ? 7 : 1.5)); if (Math.abs(camera.position.z - camZ) > 1e-4 || MK.r > .5) { camera.position.z = camZ; layout(); } }
-  stepMaker(dt, now); stepFloaters(dt, now); hud();
+  { const k0 = kS; kS = zoomTo(kS, dt); const tz = MZ + camNeed(MK.r); camZ += (tz - camZ) * Math.min(1, dt * (tz > camZ ? 7 : 1.5)); if (Math.abs(camera.position.z - camZ) > 1e-4 || MK.r > .5 || kS !== k0) { camera.position.z = camZ; layout(); } }
+  stepMaker(dt, now); stepFloaters(dt, now); const touches=[...PT.values()].filter(t=>targetOf(t));
+  if(mkBall.visible) animateFilm(MK,mkBall,dt,now,touches);
+  for(const f of FL) animateFilm(f,f.mesh,dt,now,touches); hud();
   if (saveDue && now - saveT > 1500) { saveT = now; save(); }
   renderer.render(scene, camera); if (!document.hidden) rafId = requestAnimationFrame(frame); else last = 0; }
 function kick() { if (!rafId && alive) rafId = requestAnimationFrame(frame); }
 function resize() { const w = innerWidth || 1, h = innerHeight || 1; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5)); renderer.setSize(w, h, false); camera.aspect = ASP = w / h; camera.updateProjectionMatrix(); layout(); micPos(); kick(); }
-addEventListener('resize', resize); document.addEventListener('visibilitychange', () => { if (document.hidden) { micStop(); stopBlow(); MK.squeeze = false; save(); } else kick(); });
+addEventListener('resize', resize); document.addEventListener('visibilitychange', () => { if (document.hidden) { micStop(); stopBlow(); MK.squeeze = false; PT.clear(); for(const f of FL) f.drag=null; save(); } else kick(); });
 applyColor(); resize(); load(); blowLabel(); hud(); renderer.render(scene, camera); kick();
 try { P0 && P0.slimeToyReady && P0.slimeToyReady(); } catch (e) {}
-window.slimeDispose = () => { if (awayOff) awayOff(); micStop(); save(); alive = false; cancelAnimationFrame(rafId); try { ac && Promise.resolve(ac.close()).catch(() => {}); } catch (e) {} renderer.dispose(); };
+window.slimeDispose = () => { if (awayOff) awayOff(); micStop(); save(); alive = false; cancelAnimationFrame(rafId); audio.close(); renderer.dispose(); };
 if (new URLSearchParams(location.search).has('dev')) window.__hoho = {
+  film(i='mk') { const u=(i==='mk'?mkMat:FL[i]?.mat)?.uniforms;return u && {a:u.uFingerA.value.toArray(),b:u.uFingerB.value.toArray(),pull:u.uPull.value.w}; },
   get state() { return { amount: +MK.amount.toFixed(2), r: +MK.r.toFixed(3), rmax: +MK.rmax.toFixed(2), wad: +MK.wad.toFixed(2), leak: +MK.leak.toFixed(2), twist: +MK.twist.toFixed(2), blowing: MK.blowing, sealing: MK.sealT >= 0, floaters: FL.filter(f => !f.dying).length, bonds: BONDS.length, cm: HUD.sz }; },
   squeeze(ms = 1000) { MK.squeeze = true; return new Promise(r => setTimeout(() => { MK.squeeze = false; r(MK.amount); }, ms)); },
   blow(ms = 1000) { startBlow(); return new Promise(r => setTimeout(() => { stopBlow(); r(MK.r); }, ms)); },
   twist(v = 1) { MK.twist = Math.min(1, MK.twist + v); if (MK.twist >= 1 && neckReady()) seal(); },
-  setColor(i) { CI = i; applyColor(); }, set(o) { Object.assign(MK, o); }, freezeLeak(t) { if (MK.leak < 0) leak(); MK.leak = t; },
-  tap(i) { const f = FL[i]; if (f) bounce(f); }, crush(i, v) { const f = FL[i]; if (f) { f.crush = v; f.sq = .32; } },
+  setColor(i) { CI = i; applyColor(); }, set(o) { Object.assign(MK, o); if (o.r != null) MK.big = o.r; if (o.big != null) MK.r = shown(o.big); }, freezeLeak(t) { if (MK.leak < 0) leak(); MK.leak = t; },
+  tap(i) { const f = FL[i]; if (f) bounce(f); }, pop(i) { if (i === 'mk') popMaker(); else popFloater(FL[i]); }, detach() { return !!detachMk(); }, get popping() { return MK.popT >= 0 || FL.some(f => f.popT >= 0); }, crush(i, v) { const f = FL[i]; if (f) { f.crush = v; f.sq = .32; } },
   spawn(n = 6) { for (let i = 0; i < n; i++) { const c = COLS[i % COLS.length]; makeFloater({ col: c.c, glit: c.glit ? 1 : 0, r: rnd(.45, .95), p: [rnd(-1, 1), rnd(-1.5, 2), rnd(-4, -1)], cr0: rnd(.15, .4), born: Date.now() - rnd(0, 3) * 3600e3 }); } hud(); save(); },
   clear() { while (FL.length) removeFloater(FL[0]); save(); hud(); }, floater(i) { const f = FL[i]; return f && { p: f.p.toArray().map(v => +v.toFixed(2)), r: f.r, crush: f.crush, nb: f.nb }; },
   screen(kind) { if (kind === 'tube') return screenOf(tube.localToWorld(new THREE.Vector3(0, -.6, 0))); if (kind === 'neck') return screenOf(neckWorld()); if (kind === 'ball') return screenOf(mkBall.getWorldPosition(new THREE.Vector3())); const f = FL[kind]; return f ? screenOf(f.p) : null; },

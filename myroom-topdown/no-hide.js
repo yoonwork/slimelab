@@ -61,5 +61,5 @@
   info.ghost = (x, y, s) => { try { if (info.depth(x, y, 0) === Infinity) return; ctx.save(); ctx.globalAlpha = .62; paintAvatar(ctx, Math.round(x), Math.round(y), s.dir, s.phase, s.moving, s.pose); ctx.restore(); } catch (e) {} };
   window.blocked = function (c, r) { if (c < 0 || r < 0 || c >= cols || r >= rows) return true; if (building) return openCells ? !openCells[r * cols + c] : base(c, r); if (!grid) { try { build(); } catch (e) { info.error = String(e); return base(c, r); } } return !grid[r * cols + c]; };
   info.check = () => { if (!grid) try { build(); } catch (e) {} return info; };
-  window.resetWalker = function () { grid = null; return reset.apply(this, arguments); };
+  info.invalidate = () => { grid = null; };
 })();

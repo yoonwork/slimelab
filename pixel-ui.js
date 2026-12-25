@@ -22,7 +22,7 @@
  const miniTile=(go,name,ico)=>'<button type="button" class="mini-tile" data-go="'+go+'" aria-label="'+name+'">'+ico+'<span class="mt">'+name+'</span></button>';
  const home=$('.hero-copy');home.className='pixel-home native-pixel-home';home.innerHTML='<div class="native-home-scene has-duo">'+ornaments()+brandWindow()+'<div class="premium-crown" aria-label="PREMIUM">👑 PREMIUM</div><div class="native-home-buttons has-duo">'+gameButton('MAKE','makemenu','만들기')+gameButton('TOYS','toys','장난감')+gameButton('GAMES','games','게임')+'<div class="home-mini">'+miniTile('rank',isAnd?'BEST':'RANK',ICO_RANK)+miniTile('radio','RADIO',ICO_RADIO)+'</div>'+'</div></div>';
  label(home.querySelector('h1'),'SLIME LAB');home.querySelectorAll('[data-label]').forEach(el=>label(el,el.dataset.label));
- const version=document.createElement('small');version.className='app-version';version.textContent=(window.Capacitor?.getPlatform?.()==='android'?'v1.3.11':'v1.3.5');home.querySelector('.native-home-scene').append(version);
+ const version=document.createElement('small');version.className='app-version';version.textContent=(window.Capacitor?.getPlatform?.()==='android'?'v1.3.19':'v1.3.12');home.querySelector('.native-home-scene').append(version);
  // 개인정보처리방침: 홈 맨 아래에서 바로 열려요. 앱 안 사본(www/privacy.html)을 띄워서 인터넷 없이도 보여요.
  // 안드로이드(오프라인·수집 없음)와 아이폰(AdMob·인앱 구매)은 방침이 달라서 ?p= 로 그 플랫폼 부분만 보여 줘요.
  // 링크(a)라서 스크립트가 실패해도 privacy.html로 그대로 이동해요. 앱 단추 스타일(button:not(.art-hit))도 안 받아요.

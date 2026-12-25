@@ -22,7 +22,7 @@
   function resume() { if (ac && ac.state !== 'running' && ac.state !== 'closed') { try { const p = ac.resume(); if (p && p.catch) p.catch(e => fail('resume', e)); } catch (e) { fail('resume', e); } } }
   function open() {
     if (closed) return; if (ac) { resume(); return; } const C = G.AudioContext || G.webkitAudioContext; if (!C) return;
-    try { const P = G.parent; if (P && P !== G && P.FeelAudio && P.FeelAudio.shared) { const s = P.FeelAudio.shared(); ac = s.context; dest = s.destination; } } catch (e) { fail('shared context', e); }
+    try { const P = G.parent; if (P && P !== G && P.FeelAudio && P.FeelAudio.shared) { const s = P.FeelAudio.shared(); ac = G.__feelCtx = s.context; dest = s.destination; } } catch (e) { fail('shared context', e); }
     if (!ac) { try { ac = new C(); dest = ac.destination; ownAc = true; } catch (e) { ac = null; fail('context', e); return; } }
     SQUISH.forEach(load);
     load('slime-asmr.m4a').then(b => { if (!b || !ac || closed) return; loopGain = ac.createGain(); loopGain.gain.value = 0; loopGain.connect(dest || ac.destination); loopLP = ac.createBiquadFilter(); loopLP.type = 'lowpass'; loopLP.frequency.value = 900;

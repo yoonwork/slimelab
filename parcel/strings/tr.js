@@ -15,6 +15,7 @@ const strings = {
   "route": "Rota",
   "sent": "Giden {n} / {total}",
   "resume": "Devam et",
+  "adReward": "Reklam izle · {reward}",
   "retry": "Yeniden başla",
   "map": "Rota haritası",
   "album": "Kartpostal albümü",

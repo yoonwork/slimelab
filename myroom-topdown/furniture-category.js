@@ -55,18 +55,33 @@
   grid.before(bar); grid.after(none);
   let cur = 'all';
   const btns = CATS.map(([k, n]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.cat = k; b.innerHTML = n + '<small></small>'; b.onclick = () => { cur = k; apply(); grid.scrollTop = 0; }; bar.appendChild(b); return b; });
-  function apply() {
-    const count = {all: 0};
-    for (const b of grid.children) {
-      const c = b.dataset.cat || (b.dataset.cat = categoryOf(cfg[b.dataset.id]));
-      count.all++; count[c] = (count[c] || 0) + 1;
-    }
-    if (cur !== 'all' && !count[cur]) cur = 'all';
-    for (const b of grid.children) b.hidden = cur !== 'all' && b.dataset.cat !== cur;
-    for (const b of btns) { const n = count[b.dataset.cat] || 0; b.querySelector('small').textContent = n; b.disabled = !n && b.dataset.cat !== 'all'; b.setAttribute('aria-pressed', String(b.dataset.cat === cur)); }
-    none.hidden = count.all > 0;
+  const counts = {all:0};
+  const category = button => button.dataset.cat || (button.dataset.cat = categoryOf(cfg[button.dataset.id]));
+  function updateCount(button, delta) {
+    const cat = category(button);
+    counts.all += delta;
+    counts[cat] = (counts[cat] || 0) + delta;
   }
-  // 엔진이 보관함을 새로 그릴 때(꺼내기·보관하기)마다 다시 나눠요. 자식 목록만 봐서 hidden 바꿔도 다시 안 불려요
-  new MutationObserver(apply).observe(grid, { childList: true });
+  function filter(button) { button.hidden = cur !== 'all' && category(button) !== cur; }
+  function apply(added) {
+    if (cur !== 'all' && !counts[cur]) { cur = 'all'; added = null; }
+    for (const b of added || grid.children) filter(b);
+    for (const b of btns) {
+      const n = counts[b.dataset.cat] || 0;
+      b.querySelector('small').textContent = n;
+      b.disabled = !n && b.dataset.cat !== 'all';
+      b.setAttribute('aria-pressed', String(b.dataset.cat === cur));
+    }
+    none.hidden = counts.all > 0;
+  }
+  for (const button of grid.children) updateCount(button,1);
+  new MutationObserver(records => {
+    const added = [];
+    for (const record of records) {
+      for (const button of record.removedNodes) updateCount(button,-1);
+      for (const button of record.addedNodes) { updateCount(button,1); added.push(button); }
+    }
+    apply(added);
+  }).observe(grid, {childList:true});
   apply();
 })();

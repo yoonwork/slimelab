@@ -34,11 +34,17 @@
   <script src="i18n-strings.js"></script><script src="i18n.js"></script><script src="sound-setting.js"></script><script src="aero-board-art.js"></script><script src="audio-unmute.js"></script><script src="ad-retry.js"></script>
   <link rel="stylesheet" href="keycap-btn.css">
 <style>/* 12/09 갤럭시 좁은 폭(300px, 화면 크기 설정 큰 노트10) 검토 */@media (max-width:340px){.score{gap:8px;white-space:nowrap}.score b{font-size:19px}.score span{font-size:10px;letter-spacing:0;white-space:nowrap}}</style>
+<style>
+    #reward[hidden]{display:none!important}
+    .ctl #reward{font-size:13px;line-height:1.1;white-space:nowrap}
+    #reward:disabled{opacity:.55}
+    @media (orientation:portrait){.ctl:has(#reward:not([hidden])){width:calc(100% - 20px);gap:6px}.ctl:has(#reward:not([hidden])) button{min-width:0;flex:1;padding-inline:2px!important}}
+</style>
 </head>
 <body>
   <canvas id="c"></canvas>
   <div class="bar"><button id="back" aria-label="홈으로">⌂</button><div class="score"><div><b id="tm">0:00</b><span id="tmL">시간</span></div><div class="sm"><b id="lf">0</b><span id="lfL">남은 패</span></div><div class="sm"><b id="lv">1</b><span id="lvL">단계</span></div></div><div><button id="snd" aria-label="소리">♫</button></div></div>
-  <div class="ctl"><button class="kcap" id="bHint">힌트</button><button class="kcap" id="bMix">섞기</button></div>
+  <div class="ctl"><button class="kcap" id="bHint">힌트</button><button class="kcap" id="bMix">섞기</button><button class="kcap" id="reward" hidden><span aria-hidden="true">📺</span> <span id="adLabel"></span><br><span id="rewardLabel"></span></button></div>
   <div class="toast" id="toast"></div>
   <div class="over" id="over"><div class="card"><img src="img/mk/cat.png" alt=""><h2 id="ovT">단계 깼어요!</h2><div class="sub" id="ovS">걸린 시간</div><div class="big" id="ovN">0:00</div><div class="nb" id="ovB"></div><div class="btns"><button class="w" id="again">다시 하기</button><button id="next">다음 단계</button></div></div></div>
 <script src="pixel-icons.js"></script>
@@ -112,23 +118,64 @@ function deal(slots, kinds) { // slots: 자리 객체들, kinds: 짝 단위 그�
     if (ok) { for (const [a, b, k] of plan) { a.k = k; b.k = k; } return true; } }
   const ks = kinds.flatMap(k => [k, k]).sort(() => Math.random() - .5); slots.forEach((t, i) => t.k = ks[i]); return false;
 }
-function build(lv) { stage = lv; const pos = positions(lv); tiles = pos.map((p, i) => ({ ...p, k: 0, gone: false, fade: 0, id: i })); const n = tiles.length / 2, kinds = []; for (let i = 0; i < n; i++) kinds.push(i % ICONS.length); deal(tiles, kinds);
+function adHost() { try { return parent !== window ? parent : null; } catch (e) { return null; } }
+function adOK() { const P = adHost(); try { return !!P && ((P.SlimePremium && P.SlimePremium.active) || (P.slimeGiftAd && P.slimeAdsAvailable && P.slimeAdsAvailable())); } catch (e) { return false; } }
+async function adGet() { const P = adHost(); if (!P) return 'none'; try { if (P.SlimePremium && P.SlimePremium.active) return 'open'; return P.slimeGiftAd ? await P.slimeGiftAd() : 'none'; } catch (e) { return 'none'; } }
+let adBusy = false;
+
+let rewardRevision = 0;
+const reward = $('reward');
+$('rewardLabel').textContent = T('섞기') + ' +0' + T('초');
+function rewardReady() { return !over; }
+function syncReward() {
+  reward.hidden = THUMB || !adOK();
+  if (!reward.hidden) {
+    const premium = adHost().SlimePremium?.active;
+    $('adLabel').textContent = premium ? '' : T('광고');
+    reward.disabled = adBusy || !rewardReady();
+  }
+}
+function grantReward() {
+  shuffle(true);
+  hintPair = freePairs()[0];
+  hintT = 5;
+  kick();
+}
+reward.onclick = async () => {
+  syncReward();
+  if (reward.hidden || reward.disabled || !alive || document.hidden) return;
+  const revision = rewardRevision;
+  adBusy = true;
+  reward.disabled = true;
+  try {
+    const result = await adGet();
+    if (result === 'open' && revision === rewardRevision && alive && rewardReady()) grantReward();
+  } finally {
+    adBusy = false;
+    syncReward();
+  }
+};
+$('back').addEventListener('click', () => rewardRevision++);
+addEventListener('pagehide', () => rewardRevision++);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncReward(); });
+
+function build(lv) { rewardRevision++; stage = lv; const pos = positions(lv); tiles = pos.map((p, i) => ({ ...p, k: 0, gone: false, fade: 0, id: i })); const n = tiles.length / 2, kinds = []; for (let i = 0; i < n; i++) kinds.push(i % ICONS.length); deal(tiles, kinds);
   sel = -1; time = 0; started = false; over = false; hintPair = null; hintT = 0; parts = []; stuckShown = false; clearT = 0; $('over').classList.remove('on'); layout(); hud(); }
 function freePairs() { const L = live(), f = L.filter(t => isFree(t, L)), out = []; for (let i = 0; i < f.length; i++) for (let j = i + 1; j < f.length; j++) if (f[i].k === f[j].k) out.push([f[i], f[j]]); return out; }
 function fmt(s) { s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
-function hud() { $('tm').textContent = fmt(time); $('lf').textContent = live().length; $('lv').textContent = stage + 1; }
+function hud() { syncReward(); $('tm').textContent = fmt(time); $('lf').textContent = live().length; $('lv').textContent = stage + 1; }
 function toast(s, t = 1.6) { const e = $('toast'); e.textContent = s; e.classList.add('on'); toastT = t; }
 
 function tap(t) { if (over || !t || t.gone) return; const L = live(); if (!isFree(t, L)) { shakeI = t.id; shakeT = .25; blip(160, .08, .07, 'triangle'); return; }
-  started = true; if (sel === t.id) { sel = -1; blip(330, .04, .06); return; }
+  rewardRevision++; started = true; if (sel === t.id) { sel = -1; blip(330, .04, .06); return; }
   const s = sel >= 0 ? tiles[sel] : null;
   if (s && s.k === t.k) { s.gone = t.gone = true; s.fade = t.fade = .22; sel = -1; hintPair = null; burst(s); burst(t); blip(660 + Math.random() * 120, .07, .11); setTimeout(() => blip(990, .06, .08), 60); hud(); afterRemove(); return; }
   sel = t.id; blip(440, .04, .07); }
-function afterRemove() { const L = live(); if (!L.length) { clearT = .7; over = true; setTimeout(win, 650); return; } if (!freePairs().length) { toast(T('짝이 없어요! 섞기를 눌러 보세요')); stuckShown = true; } }
+function afterRemove() { const L = live(); if (!L.length) { clearT = .7; over = true; syncReward(); setTimeout(win, 650); return; } if (!freePairs().length) { toast(T('짝이 없어요! 섞기를 눌러 보세요')); stuckShown = true; } }
 function win() { const s = Math.floor(time), k = 's' + (stage + 1), nb = !best[k] || s < best[k]; if (nb) { best[k] = s; try { localStorage.setItem(KEY, JSON.stringify(best)); } catch (e) {} }
   $('ovN').textContent = fmt(s); $('ovB').textContent = nb ? T('새 기록!') : T('최고') + ' ' + fmt(best[k]); $('next').textContent = stage === LAYOUTS.length - 1 ? T('처음 단계로') : T('다음 단계'); $('over').classList.add('on'); blip(784, .12, .12); setTimeout(() => blip(1046, .2, .12), 130); }
-function hint() { if (over) return; const p = freePairs(); if (!p.length) { toast(T('짝이 없어요! 섞기를 눌러 보세요')); return; } hintPair = p[Math.floor(Math.random() * p.length)]; hintT = 2.4; time += 5; started = true; toast('+5' + T('초'), 1); blip(600, .1, .09, 'triangle'); hud(); }
-function shuffle(silent) { if (over) return; const L = live(), kinds = []; const cnt = {}; for (const t of L) cnt[t.k] = (cnt[t.k] || 0) + 1; for (const k in cnt) for (let i = 0; i < cnt[k] / 2; i++) kinds.push(+k);
+function hint() { if (over) return; rewardRevision++; const p = freePairs(); if (!p.length) { toast(T('짝이 없어요! 섞기를 눌러 보세요')); return; } hintPair = p[Math.floor(Math.random() * p.length)]; hintT = 2.4; time += 5; started = true; toast('+5' + T('초'), 1); blip(600, .1, .09, 'triangle'); hud(); }
+function shuffle(silent) { if (over) return; rewardRevision++; const L = live(), kinds = []; const cnt = {}; for (const t of L) cnt[t.k] = (cnt[t.k] || 0) + 1; for (const k in cnt) for (let i = 0; i < cnt[k] / 2; i++) kinds.push(+k);
   if (!deal(L, kinds)) { // 겹친 두 장처럼 어떻게 섞어도 못 푸는 모양이면, 남은 패를 바닥 층 가운데로 내려 놓아요 (바닥 한 층은 늘 풀려요)
     const b = bounds(), mx = (b.x0 + b.x1) / 2 / HX, my = (b.y0 + b.y1) / 2 / HY, floor = tiles.filter(t => t.z === 0).map(t => ({ x: t.x, y: t.y })).sort((a, c) => Math.hypot(a.x - mx, a.y - my) - Math.hypot(c.x - mx, c.y - my));
     if (floor.length >= L.length) { L.forEach((t, i) => { t.x = floor[i].x; t.y = floor[i].y; t.z = 0; }); deal(L, kinds); } } sel = -1; hintPair = null; if (!silent) { time += 10; started = true; toast('+10' + T('초'), 1); blip(520, .05, .08); setTimeout(() => blip(700, .05, .08), 70); setTimeout(() => blip(880, .07, .08), 140); } for (const t of L) t.fade = -.25; hud(); }
@@ -175,7 +222,7 @@ function draw() {
   for (const t of order) tile(t, !t.gone && isFree(t, L), L);
   for (const p of parts) { cx.globalAlpha = Math.max(0, Math.min(1, p.l * 2)); cx.fillStyle = p.c; cx.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s); } cx.globalAlpha = 1;
 }
-function step(dt) { if (started && !over) { const o = Math.floor(time); time += dt; if (Math.floor(time) !== o) hud(); }
+function step(dt) { if (started && !over && !adBusy) { const o = Math.floor(time); time += dt; if (Math.floor(time) !== o) hud(); }
   for (const t of tiles) { if (t.gone && t.fade > 0) t.fade -= dt; else if (!t.gone && t.fade < 0) t.fade = Math.min(0, t.fade + dt); }
   for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.l -= dt; p.vy += 420 * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.l <= 0) parts.splice(i, 1); }
   if (hintT > 0) hintT -= dt; if (shakeT > 0) shakeT -= dt; if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('on'); } }

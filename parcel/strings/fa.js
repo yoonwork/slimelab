@@ -15,6 +15,7 @@ const strings = {
   "route": "مسیر",
   "sent": "ارسال‌شده {n} / {total}",
   "resume": "ادامه",
+  "adReward": "تماشای تبلیغ · {reward}",
   "retry": "دوباره",
   "map": "نقشهٔ مسیرها",
   "album": "آلبوم کارت‌پستال",

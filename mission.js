@@ -5,14 +5,20 @@
 (function () {
   'use strict';
   var KEY = 'slime-mission', T = function (s) { try { return window.I18N && I18N.t ? I18N.t(s) : s; } catch (e) { return s; } };
-  var GAME = /(^|\/)(jelly(?!cube3d|fish)[a-z]*|jellyfish|cook[a-z]+|waterstack)\.html/;
+  function category(url, path) {
+    if (window.slimeGalleryGameKind?.(url) || path === 'merge.html') return 'game';
+    if (path === 'jelly.html') return 'toy';
+    const info = window.slimeToyInfo?.(path.replace(/\.html$/, ''));
+    if (info) return info.grp === 'game' ? 'game' : 'toy';
+    return /^(?!myroom|pinkphone|photocam|pinkcam)[\w-]*(3d|squishy|ball)\.html$/.test(path) ? 'toy' : '';
+  }
   var POOL = [
-    { id: 'toy3', n: '장난감 3번 놀기', goal: 3, hit: function (u) { return /(3d|squishy|ball)\.html/.test(u) && !GAME.test(u) && !/myroom|pinkphone|photocam|pinkcam/.test(u); } },
-    { id: 'game2', n: '게임 2판 하기', goal: 2, hit: function (u) { return GAME.test(u); } },
+    { id: 'toy3', n: '장난감 3번 놀기', goal: 3, hit: (path, group) => group === 'toy' },
+    { id: 'game2', n: '게임 2판 하기', goal: 2, hit: (path, group) => group === 'game' },
     { id: 'pop', n: '젤리팝 한 판', goal: 1, hit: function (u) { return /jellymerge\.html/.test(u); } },
-    { id: 'make', n: '슬라임 만들기', goal: 1, hit: function (u) { return /make\.html/.test(u); } },
+    { id: 'make', n: '슬라임 만들기', goal: 1, hit: function (u) { return u === 'make.html'; } },
     { id: 'cam', n: '카메라로 놀기', goal: 1, hit: function (u) { return /photocam|pinkcam/.test(u); } },
-    { id: 'paint', n: '그림판에 그리기', goal: 1, hit: function (u) { return /paint\.html/.test(u); } }
+    { id: 'paint', n: '그림판에 그리기', goal: 1, hit: function (u) { return u === 'paint.html'; } }
   ];
   function today() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
   function pick(day) { // 날짜로 섞어서 3개(장난감 하나는 꼭)
@@ -34,15 +40,42 @@
   function readyCount(r) { r = r || load(); var n = 0; r.ids.forEach(function (id) { var m = def(id); if (m && (r.prog[id] || 0) >= m.goal && !r.got[id]) n++; }); if (allGot(r) && !r.bonus) n++; return n; }
   function allGot(r) { return r.ids.every(function (id) { return r.got[id]; }); }
   function badge() { var n = readyCount(); document.querySelectorAll('[data-hs="mission"]').forEach(function (el) { var dot = el.querySelector('.dot'); if (!dot) { dot = document.createElement('i'); dot.className = 'dot'; el.appendChild(dot); } dot.hidden = !n; }); }
-  function track(url) {
-    if (typeof url !== 'string') return; var r = load(), changed = false;
-    r.ids.forEach(function (id) { var m = def(id); if (m && m.hit(url) && (r.prog[id] || 0) < m.goal) { r.prog[id] = (r.prog[id] || 0) + 1; changed = true; } });
-    if (changed) { save(r); badge(); }
+  function track(url, group) {
+    if (typeof url !== 'string') return;
+    const path = url.split(/[?#]/)[0].replace(/^\.\//, '');
+    group = group || category(url, path);
+    return IslandLife.serial(function () {
+      if (!IslandLife.recover()) return;
+      var r = load(), changed = false;
+      r.ids.forEach(function (id) { var m = def(id); if (m && m.hit(path, group) && (r.prog[id] || 0) < m.goal) { r.prog[id] = (r.prog[id] || 0) + 1; changed = true; } });
+      if (changed) { save(r); badge(); }
+    });
   }
-  // 장난감·게임을 여는 곳(openBall)에 살짝 끼어들어 미션을 채워요
-  function hook() { var ob = window.openBall; if (typeof ob !== 'function' || ob.__mission) return; var w = function (url) { try { track(url); } catch (e) {} return ob.apply(this, arguments); }; w.__mission = 1; for (var k in ob) w[k] = ob[k]; window.openBall = w; }
-  hook(); setTimeout(hook, 0); setTimeout(hook, 1500);
-  function jelly(n) { try { if (window.SlimeJelly && SlimeJelly.add) SlimeJelly.add(n); } catch (e) {} }
+  const seenFrames = new WeakSet();
+  document.addEventListener('slimeframe', e => {
+    if (!e.detail?.open) return;
+    const frame = document.getElementById('ballFrame');
+    if (!frame || seenFrames.has(frame)) return;
+    seenFrames.add(frame);
+    track(frame.getAttribute('src'));
+  });
+  document.addEventListener('phototoy', e => {
+    if (e.detail?.open && window.__statView) track('', 'toy');
+  });
+  async function claim(id, card) {
+    await IslandLife.claimJelly(KEY, x => {
+      if (x.date !== today() || !x.got || !Array.isArray(x.ids)) return;
+      if (id === 'bonus') {
+        if (x.bonus || !allGot(x)) return;
+        x.bonus = 1;
+      } else {
+        if (!x.ids.includes(id) || x.got[id] || (x.prog[id] || 0) < def(id).goal) return;
+        x.got[id] = 1;
+      }
+      return 1;
+    });
+    render(card);
+  }
   function esc(e) { if (e.key === 'Escape') close(); } // Esc·안드로이드 뒤로가기
   function close() { document.removeEventListener('keydown', esc); var d = document.querySelector('.mission-sheet'); if (d) d.remove(); badge(); }
   function render(card) {
@@ -55,12 +88,12 @@
       var pr = document.createElement('small'); pr.textContent = p + '/' + m.goal; txt.appendChild(pr); var bar = document.createElement('i'); bar.className = 'ms-bar'; var fill = document.createElement('b'); fill.style.width = Math.round(p / m.goal * 100) + '%'; bar.appendChild(fill); txt.appendChild(bar); /* 진행 막대(에어로에서만 보여요) */
       var b = document.createElement('button'); b.type = 'button'; b.className = 'ms-get';
       b.textContent = got ? T('받음') : done ? T('젤리 받기') : '+1'; b.disabled = got || !done;
-      b.onclick = function () { var x = load(); if (x.got[id] || (x.prog[id] || 0) < m.goal) return; x.got[id] = 1; save(x); jelly(1); render(card); };
+      b.onclick = () => claim(id, card);
       row.append(box, txt, b); list.appendChild(row);
     });
     var all = allGot(r), bb = card.querySelector('.ms-bonus');
     bb.disabled = !all || !!r.bonus; bb.textContent = r.bonus ? T('보너스 받음') : all ? T('보너스 젤리 받기') : T('3개 다 하면 보너스 젤리 +1');
-    bb.onclick = function () { var x = load(); if (!allGot(x) || x.bonus) return; x.bonus = 1; save(x); jelly(1); render(card); };
+    bb.onclick = () => claim('bonus', card);
     badge();
   }
   function show() {

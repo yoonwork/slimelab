@@ -85,23 +85,56 @@ const IslandLife = (() => {
       day:valid(s.day)?s.day:0,tasks,swapped:s.swapped===true,units:valid(s.units, E.saleUnits)?s.units:0,sales:valid(s.sales,E.saleJelly)?s.sales:0,
       cafeBuilt:valid(s.cafeBuilt)?s.cafeBuilt:null,cafePaid:s.cafePaid===true,fit:valid(s.fit)?s.fit:0};
   }
-  // Web Locks serialize actions from different island/merge windows. Older
-  // single-view WebKit executes the same transaction synchronously.
+  // A readwrite IndexedDB transaction on the same store is exclusive across
+  // windows. Run the synchronous localStorage action in its request callback.
+  let lockDatabase;
+  function openLockDatabase() {
+    if (!lockDatabase) {
+      lockDatabase = new Promise((resolve, reject) => {
+        const open = indexedDB.open('slimelab.island.locks', 1);
+        open.onupgradeneeded = () => open.result.createObjectStore('economy');
+        open.onsuccess = () => resolve(open.result);
+        open.onerror = () => reject(open.error);
+      }).catch(error => { lockDatabase = null; throw error; });
+    }
+    return lockDatabase;
+  }
   function serial(action) {
-    const locks=globalThis.navigator?.locks;
-    return locks ? locks.request('slimelab.island.economy',action) : action();
+    const run = () => migrate() && action();
+    const locks = globalThis.navigator?.locks;
+    if (locks) return locks.request('slimelab.island.economy', run);
+    return openLockDatabase().then(db => new Promise((resolve, reject) => {
+      const tx = db.transaction('economy', 'readwrite');
+      const request = tx.objectStore('economy').get('lock');
+      let result;
+      request.onsuccess = () => {
+        try { result = run(); } catch (error) { reject(error); }
+      };
+      tx.oncomplete = () => resolve(result);
+      tx.onabort = () => reject(tx.error);
+    })).catch(() => false);
   }
   function recover() {
     const j=read(journal);
     if(!j||j.version!==1||!Array.isArray(j.rows)){ // 12/08 아스트라 검토: 읽을 수 없는 거래 일지가 남아 있으면 이후 거래가 계속 막혔어요 → 따로 옮겨 두고 지워요
       try{const raw=localStorage.getItem(journal);if(raw!==null){localStorage.setItem(journal+'.bad',raw);localStorage.removeItem(journal);}}catch{return false;}
       return true;}
-    const keys=[key,decor,wallet,'slimelab.house.rooms.v1','slimelab.house.grow.v1','slimelab.house.construction.v1','slimelab.island.story.v2','slimelab.island.v1','slimelab.myroom.theme.v1','slimelab.island.places.v1'];
+    const keys=[key,decor,wallet,'slime-mission','slime-checkin','slime-jelly','slime-key-rewards','slime-merge-v2','slimelab.island.bag.v1','slimelab.house.lab.v1','slimelab.island.xp.v1','slimelab.house.rooms.v1','slimelab.house.grow.v1','slimelab.house.construction.v1','slimelab.island.story.v2','slimelab.island.v1','slimelab.myroom.theme.v1','slimelab.island.places.v1'];
     try{
       for(const row of j.rows){
         if(!Array.isArray(row))continue;
         const [k,before,after]=row;
-        if(keys.includes(k)&&typeof after==='string'&&localStorage.getItem(k)===before)localStorage.setItem(k,after);
+        if (!keys.includes(k) || typeof after !== 'string') continue;
+        const current = localStorage.getItem(k);
+        if (current === before) localStorage.setItem(k, after);
+        else if (k === 'slime-mission' && current !== after) {
+          const paid = JSON.parse(after), latest = JSON.parse(current);
+          if (latest?.date === paid.date) {
+            latest.got = {...latest.got, ...paid.got};
+            if (paid.bonus) latest.bonus = 1;
+            localStorage.setItem(k, JSON.stringify(latest));
+          }
+        }
       }
       localStorage.removeItem(journal);return true;
     }catch{return false;}
@@ -109,7 +142,8 @@ const IslandLife = (() => {
   function commit(entries) {
     if(localStorage.getItem(journal)!==null){recover();return false;}
     if(entries.some(([k])=>k===key) && !readable())return false;
-    const rows=entries.map(([k,v])=>[k,localStorage.getItem(k),JSON.stringify(v)]);
+    if(entries.some(([k,v])=>k===wallet && !valid(v?.jelly)))return false;
+    const rows=entries.map(([k,v])=>[k,localStorage.getItem(k),JSON.stringify(k===wallet ? checkpoint(v) : v)]);
     let written=0;
     try {
       localStorage.setItem(journal,JSON.stringify({version:1,rows}));
@@ -142,17 +176,18 @@ const IslandLife = (() => {
     const s=state(), extra=[],change=fn(s,extra);
     if(!Number.isSafeInteger(change))return false;
     if(change){
-      const w=read(wallet) || (localStorage.getItem(wallet)===null?initialWallet():null);
-      if(!w||!valid(w.jelly)||!valid(w.jelly+change))return false;
-      extra.push([wallet,{...w,jelly:w.jelly+change,revision:Math.max(Date.now(),(w.revision||0)+1)}]);
+      const entry=walletEntry(change);
+      if(!entry)return false;
+      extra.push(entry);
     }
     const ok=commit([[key,s],...extra]);if(ok&&extra.some(([k])=>k===decor))SlimeDecor.reload();return ok;
   }
   function initialWallet(){
-    return {version:3,level:1,xp:0,served:0,energy:30,jelly:8,diamonds:0,tiles:Array.from({length:63},(_,i)=>i===30||i===32?'pinkP2':''),items:2,tut:1,active:[ // 12/3 새 아이템: 생산기는 부품을 합쳐 만들어요
-      {id:0,guest:'doctor',kind:'pinkS2',qty:1,reward:4},{id:1,guest:'squirrel',kind:'pinkS1',qty:2,reward:4},{id:2,guest:'cat',kind:'pinkS3',qty:1,reward:8}]};
+    return {version:3,level:1,xp:0,served:0,energy:100,jelly:8,boxV:1,diamonds:0,tiles:Array.from({length:63},(_,i)=>i===24||i===31?'pinkP2':''),items:2,tut:1,active:[ // 12/3 새 아이템: 생산기는 부품을 합쳐 만들어요
+      {id:0,guest:'doctor',kind:'pinkS2',qty:1,reward:4},{id:1,guest:'squirrel',kind:'pinkS1',qty:2,reward:4},{id:2,guest:'cat',kind:'pinkS4',qty:1,reward:15}]};
   }
   const level=()=>E.levelOf(read(wallet));
+  const shopLevel = () => globalThis.IslandPlaces?.labLevel() ?? level();
   const pending=(s=state())=>{if(!readable())return [];const lv=level();return Object.keys(E.gifts).map(Number).filter(l=>l<=lv&&(!s.claimed.includes(l)||l===1&&!s.starter));};
   function contents(lv,s){return lv===1&&s.claimed.includes(1)?{'05-8':1,'seed:strawberry':1}:E.gifts[lv];}
   function gifts() {
@@ -182,7 +217,7 @@ const IslandLife = (() => {
   const addTask=id=>transact(s=>{if(todayOK(s)&&definitions.has(id)&&!s.tasks[id]){s.tasks[id]={n:0,claimed:false};return 0;}});   // 12/10 섬 문자 부탁: 오늘 부탁에 하나 더 넣어요
   const claim=id=>transact(s=>{const f=definitions.get(id),v=s.tasks[id];if(todayOK(s)&&f&&v&&!v.claimed&&v.n>=f.qty){v.claimed=true;return f.reward;}});
   const swap=(id,watered=false)=>transact(s=>{if(todayOK(s)&&!s.swapped&&!s.tasks.f07&&s.tasks[id]&&!s.tasks[id].claimed){delete s.tasks[id];s.tasks.f07={n:watered?1:0,claimed:false};s.swapped=true;return 0;}});
-  const buySeed=id=>transact(s=>{const c=E.crops[id];if(c&&c.level<=level()&&(s.seeds[id]||0)<999&&(!globalThis.SlimeBag||SlimeBag.room('seed',id))){s.seeds[id]=(s.seeds[id]||0)+1;return -c.seedPrice;}});
+  const buySeed=id=>transact(s=>{const c=E.crops[id];if(c&&c.level<=shopLevel()&&(s.seeds[id]||0)<999&&(!globalThis.SlimeBag||SlimeBag.room('seed',id))){s.seeds[id]=(s.seeds[id]||0)+1;return -c.seedPrice;}});
   // 12/09 사용자 '밭 다 고치고 나서 뭐 심을 수 있게 · 밭 고치기가 끝나면 씨앗 주고 작물 자라게 · 흙 칸 하나에 하나씩 · 밭 갈면 네모가 하나씩':
   // 텃밭과 과수원(places.js orchard)을 다 고치면 문 앞 땅을 한 칸씩 갈아 밭으로 쓸 수 있어요(칸 자리·그림·움직임은 repair.js FIELD).
   // 심은 것은 마당 밭과 같은 plants 에 적고, 자리 이름만 '99,0' '99,1' …(= 밭 표의 몇 번째 칸. 섬에 없는 칸이라 마당 밭·꾸미기 물건과 안 겹치고, 밭 자리를 옮겨도 그대로 따라가요).
@@ -213,6 +248,14 @@ const IslandLife = (() => {
   };
   // 밭 칸은 열린 뒤 갈아 둔 칸에만 심고 거둘 수 있어요
   const soil=pos=>{const i=fieldAt(pos);if(i<0)return SlimeDecor.put.some(p=>p[0]==='05-8'&&pos===p.slice(1,3).join(','));const f=orchard();return !!f&&f[2].farm===1&&Array.isArray(f[2].till)&&f[2].till.includes(i);};
+  function canRefillSeeds(s, pos) {
+    return !s.seeds.strawberry && !s.plants[pos] && soil(pos) && SlimeBag.room('seed', 'strawberry');
+  }
+  const refillSeeds = pos => transact(s => {
+    if (!canRefillSeeds(s, pos)) return;
+    s.seeds.strawberry = 3;
+    return 0;
+  });
   const plant=(pos,id)=>transact(s=>{if(soil(pos)&&todayOK(s)&&s.seeds[id]>0&&!s.plants[pos]){s.seeds[id]--;s.plants[pos]={id,day:s.day,minute:IslandSeason.minute()};progress(s,'plantCrop');return 0;}});
   function stage(plant, day) {
     const days=E.crops[plant.id].days,elapsed=day-plant.day;
@@ -260,7 +303,7 @@ const IslandLife = (() => {
     return transact(s=>{
       const seed=id.startsWith('seed:'),sign=id.startsWith('mark:'),item=id.slice(5);
       const c=E.crops[item],row=E.cart.find(row=>row.ids.includes(id));
-      if(!todayOK(s)||(seed||sign ? !c||c.level>level() : !row||row.level>level()))return;
+      if(!todayOK(s)||(seed||sign ? !c||c.level>shopLevel() : !row||row.level>shopLevel()))return;
       const price=seed?c.seedPrice:sign?E.signPrice:(SlimeDecor.ITEM.get(id).normalPrice||SlimeDecor.ITEM.get(id).price);
       const prev=s.orders.find(o=>o.id===id&&o.day===IslandSeason.localDay()+1);
       if(prev&&prev.qty>=999)return;
@@ -296,7 +339,143 @@ const IslandLife = (() => {
       return E.cafe;
     });
   }
-  if(typeof localStorage!=='undefined')recover();
-  return {readable,serial,commit,recover,state,load,offers,doable,refit,reset,progress,definitions,pending,contents,gifts,record,claim,addTask,swap,buySeed,plant,harvest,stage,sell,saleQty,receipt,order,collect,cafe,eat,initialWallet,fieldSeeds:FIELD_SEEDS,fieldPos,fieldAt,fieldOpen,clearUnder};
+  // The balance, migration flag and purchase IDs travel together in every lab save.
+  // Old keys are retained so a failed write can be retried without losing either balance.
+  function readWallet(raw = localStorage.getItem(wallet)) {
+    return raw === null ? {...initialWallet(), jellyStarterOnly:true} : JSON.parse(raw);
+  }
+  function checkpoint(s) {
+    return {...s,jellyCheckpoint:[s.revision,s.jelly]};
+  }
+  function savedBalance(s) {
+    if (valid(s?.jelly)) return s.jelly;
+    const copy = s?.jellyCheckpoint;
+    return Array.isArray(copy) && copy[0] === s.revision && valid(copy[1]) ? copy[1] : 0;
+  }
+  function walletRecord(s = readWallet(), inputs = walletInputs()) {
+    if (!valid(s?.jelly)) throw new Error('Unreadable jelly wallet');
+    const oldReceipts = JSON.parse(inputs[3] || '[]');
+    if (!Array.isArray(oldReceipts)) throw new Error('Unreadable home receipts');
+    const pending = JSON.parse(inputs[2]);
+    let home = inputs[1] === null ? s.jellyLegacyBalance || 0 : Number(inputs[1]);
+    if (!valid(home)) home = s.jellyLegacyBalance || 0;
+    if (pending?.tx && valid(pending.target) && !oldReceipts.includes(pending.tx)) {
+      home = Math.max(home, pending.target);
+      oldReceipts.push(pending.tx);
+    }
+    const receipts = new Set(s.jellyReceipts || []);
+    // Older merged wallets have no cursor. Start tracking at today's legacy
+    // balance, since the amount already included cannot be reconstructed.
+    const baseline = s.jellyMerged ? (s.jellyLegacyBalance ?? home) : 0;
+    let legacyChange = home - baseline;
+    const amounts = new Map(s.jellyNewPayments || []);
+    // A pre-cursor merged save may have missed an old payment. Its receipt
+    // contains no amount. Keep it payable when the store supplies the amount.
+    const unpriced = new Set(s.jellyUnpricedReceipts || []);
+    if (s.jellyMerged && s.jellyLegacyBalance === undefined) {
+      for (const id of oldReceipts) if (!receipts.has(id)) unpriced.add(id);
+    }
+    for (const id of oldReceipts) {
+      if (amounts.has(id)) {
+        legacyChange -= amounts.get(id);
+        amounts.delete(id);
+      }
+      if (!unpriced.has(id)) receipts.add(id);
+    }
+    // An already-running old view can also spend its local balance. Apply the
+    // net change once, including purchases already credited by the new view.
+    const total = s.jelly + legacyChange;
+    if (!Number.isSafeInteger(total)) throw new Error('Invalid jelly total');
+    s.jelly = Math.max(0,total);
+    s.jellyMerged = true;
+    s.jellyReceipts = [...receipts];
+    s.jellyLegacyBalance = home;
+    s.jellyNewPayments = [...amounts];
+    if (unpriced.size) s.jellyUnpricedReceipts = [...unpriced];
+    return s;
+  }
+  const walletInputs = () => [wallet,'slime-ad-pass','slime-jelly-pending','slime-jelly-receipts'].map(k=>localStorage.getItem(k));
+  let cachedInputs, cachedCount;
+  function jellyCount() {
+    try {
+      const inputs = walletInputs();
+      if (!cachedInputs || inputs.some((v,i)=>v!==cachedInputs[i])) {
+        const record = readWallet(inputs[0]);
+        cachedCount = valid(record?.jelly) ? walletRecord(record,inputs).jelly : savedBalance(record);
+        cachedInputs = inputs;
+      }
+      return cachedCount;
+    } catch { return 0; }
+  }
+  function walletEntry(delta, receipt) {
+    try {
+      const inputs = walletInputs();
+      const s = walletRecord(readWallet(inputs[0]),inputs);
+      if (receipt && s.jellyReceipts.includes(receipt)) delta = 0;
+      else if (receipt) {
+        s.jellyReceipts.push(receipt);
+        if (s.jellyUnpricedReceipts?.includes(receipt)) {
+          s.jellyUnpricedReceipts = s.jellyUnpricedReceipts.filter(id=>id!==receipt);
+        } else s.jellyNewPayments.push([receipt,delta]);
+      }
+      if (!Number.isSafeInteger(delta) || !valid(s.jelly + delta)) return null;
+      s.jelly += delta;
+      s.revision = Math.max(Date.now(), (s.revision || 0) + 1);
+      const latestInputs = walletInputs();
+      if (!inputs.every((v,i)=>v===latestInputs[i])) return null;
+      return [wallet,s];
+    } catch { return null; }
+  }
+  function changeJelly(delta, options = {}) {
+    if (!recover()) return false;
+    const entry = walletEntry(delta, options.receipt);
+    if (!entry) return false;
+    const records = options.record ? [options.record] : options.records || [];
+    if (!commit([entry,...records])) return false;
+    if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent('slimejelly', {detail: {count: jellyCount()}}));
+    return true;
+  }
+  // prepare mutates a fresh reward record and returns its payout (undefined = ineligible).
+  function claimJelly(key, prepare) {
+    return serial(() => {
+      if (!recover()) return false;
+      let record;
+      const raw = localStorage.getItem(key);
+      try { record = JSON.parse(raw || '{}'); } catch {}
+      if (!record || typeof record !== 'object' || Array.isArray(record)) {
+        if (key !== 'slime-checkin') return false;
+        try { localStorage.setItem(key+'.bad',raw); } catch { return false; }
+        record = {};
+      }
+      const n = prepare(record);
+      return valid(n) && changeJelly(n, {record: [key, record]}) && record;
+    });
+  }
+  let syncedInputs;
+  function migrate() {
+    if (!recover()) return false;
+    const inputs = walletInputs();
+    if (syncedInputs && inputs.every((v,i)=>v===syncedInputs[i])) return true;
+    const [raw,pass,pending] = inputs;
+    let existing;
+    try { existing = JSON.parse(raw); } catch { return true; }
+    // Let the lab repair a damaged record under this same lock.
+    if (raw !== null && !valid(existing?.jelly)) return true;
+    if (raw !== null || pass !== null || pending !== null) {
+      try {
+        if (JSON.stringify(walletRecord(readWallet(raw),inputs)) !== JSON.stringify(existing) && !changeJelly(0)) return false;
+      } catch { return false; }
+    }
+    syncedInputs = [localStorage.getItem(wallet), ...inputs.slice(1)];
+    return true;
+  }
+  if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
+    const syncWallet = () => serial(() => true);
+    syncWallet();
+    window.addEventListener('storage', e => {
+      if (['slime-jelly-receipts','slime-ad-pass','slime-jelly-pending'].includes(e.key)) syncWallet();
+    });
+  }
+  return {walletEntry,walletRecord,checkpoint,savedBalance,jellyCount,changeJelly,claimJelly,readable,serial,commit,recover,state,load,offers,doable,refit,reset,progress,definitions,pending,contents,gifts,record,claim,addTask,swap,buySeed,canRefillSeeds,refillSeeds,plant,harvest,stage,sell,saleQty,receipt,order,collect,cafe,eat,initialWallet,fieldSeeds:FIELD_SEEDS,fieldPos,fieldAt,fieldOpen,clearUnder};
 })();
 if(typeof module!=='undefined')module.exports=IslandLife;

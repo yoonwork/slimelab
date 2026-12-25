@@ -28,7 +28,7 @@
     destinations=result;
     return JSON.stringify(result);
   }
-  signature=readDoors();
+  window.roomDoorRevision=signature=readDoors();
   const built=()=>!!destinations.right;
   let leaving = false;
   const editing = () => { try { return !!draft || map.dataset.mode === 'edit'; } catch (e) { return map.dataset.mode === 'edit'; } };
@@ -65,6 +65,8 @@
   const css = document.createElement('style');
   css.textContent = `
 .rh-door{position:absolute;z-index:4;border:0;padding:0;margin:0;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rh-front::before,.rh-side::before{content:"";position:absolute;inset:0}
+.rh-front::before{bottom:-16px}.rh-side::before{right:-16px}.rh-left::before{left:-16px;right:0}
 .rh-door i{position:absolute;inset:0;image-rendering:pixelated}
 .rh-front i{background:repeating-linear-gradient(90deg,#e7799f 0 3px,#f6b3c9 3px 6px);border:2px solid #9b3d63;border-radius:3px;box-shadow:0 2px 0 #7a2f4f}
 .rh-side i{background:repeating-linear-gradient(0deg,#e7799f 0 3px,#f6b3c9 3px 6px);border:2px solid #9b3d63;border-radius:3px;box-shadow:2px 0 0 #7a2f4f}
@@ -81,16 +83,16 @@
   const side = mk('rh-side', SUB ? '앞 방으로 가기' : '옆문 · 연구실로 가기', toLab);
   const stairs=mk('rh-stairs','계단',()=>through(stairs,'stairs'));
   const sign=mk('rh-sign','토끼 사무실',()=>go('../island/index.html?builder=1'));sign.textContent='🏠';
-  const left = mk('rh-side', '다음 방으로 가기', () => toNext());
+  const left = mk('rh-side rh-left', '다음 방으로 가기', () => toNext());
   // 11/24 사용자: 문 앞에 가구가 있으면 치워 달라고 해요
   const note = document.createElement('p'); note.className = 'rh-say'; note.hidden = true; note.setAttribute('role', 'status'); note.style.margin = 0; map.parentElement.appendChild(note);
   let noteT = 0, noteAt = 0;
   function ask(which) {
     const now = performance.now(); if (now - noteAt < 1800 && !note.hidden) return; noteAt = now;
-    const m = map.getBoundingClientRect(), p = map.parentElement.getBoundingClientRect(), k = m.width / W, g = geo();
+    const k = map.offsetWidth / W, g = geo();
     note.textContent = '문 앞에 가구가 있어요! 치워 주세요~'; note.hidden = false; note.style.opacity = 1;
     const x = which === side ? g.r - 8 : which === left ? g.l + 8 : window.RoomGrow?.frontX ?? (g.l + g.r) / 2, y = which === side || which === left ? sideY(g) - 34 : g.b - 30;
-    const w = note.offsetWidth, h = note.offsetHeight; note.style.left = Math.max(6, Math.min(m.width - w - 6, x * k - w / 2)) + (m.left - p.left) + 'px'; note.style.top = Math.max(4, y * k - h) + (m.top - p.top) + 'px';
+    const w = note.offsetWidth, h = note.offsetHeight; note.style.left = Math.max(6, Math.min(map.offsetWidth - w - 6, x * k - w / 2)) + map.offsetLeft + 'px'; note.style.top = Math.max(4, y * k - h) + map.offsetTop + 'px';
     clearTimeout(noteT); noteT = setTimeout(() => { note.style.opacity = 0; noteT = setTimeout(() => { note.hidden = true; }, 260); }, 2400);
   }
   // Pick the nearest usable step at either back corner. Use the engine's
@@ -131,11 +133,9 @@
     try { return { l: floor.left, t: floor.top, r: floorRight, b: floorBottom }; } catch (e) { return { l: 10, t: 126, r: 374, b: 375 }; }
   }
   const sideY = (g) => window.__noHide?.sideY ?? g.t + (g.b - g.t) * 0.5; // 가구에 안 가린 오른쪽 벽 자리(no-hide.js)
-  let shownY = null, seat = '';
-  const moved = () => { const m = map.getBoundingClientRect(), p = map.parentElement.getBoundingClientRect(); return m.width && seat !== m.left - p.left + ',' + (m.top - p.top) + ',' + m.width; };
   function place() {
-    const m = map.getBoundingClientRect(), p = map.parentElement.getBoundingClientRect(); if (!m.width) return;
-    const k = m.width / W, g = geo(), ox = m.left - p.left, oy = m.top - p.top;
+    if (!map.offsetWidth) return;
+    const k = map.offsetWidth / W, g = geo(), ox = map.offsetLeft, oy = map.offsetTop;
     const cx = window.RoomGrow?.frontX ?? (g.l + g.r) / 2;
     Object.assign(left.style, { left: ox + (g.l - 7) * k + 'px', top: oy + (sideY(g) - 22) * k + 'px', width: 10 * k + 'px', height: 44 * k + 'px' }); left.hidden = !destinations.left;
     Object.assign(front.style, { left: ox + (cx - 22) * k + 'px', top: oy + (g.b - 7) * k + 'px', width: 44 * k + 'px', height: 10 * k + 'px' });
@@ -152,11 +152,14 @@
     }
     extension.hidden=!destinations.extension;
     Object.assign(extension.style,{left:ox+(g.r-10)*k+'px',top:oy+(my-64)*k+'px',width:14*k+'px',height:31*k+'px'});
-    side.hidden = !built(); shownY = my; seat = m.left - p.left + ',' + (m.top - p.top) + ',' + m.width;
+    side.hidden = !built();
   }
   place();
-  function refreshDoors(){const next=readDoors();if(next!==signature){signature=next;place();if(typeof wake==='function')wake();}}
-  addEventListener('storage',refreshDoors);addEventListener('pageshow',refreshDoors);
+  function refreshDoors(){const next=readDoors();if(next!==signature){window.roomDoorRevision=signature=next;place();if(typeof wake==='function')wake();}}
+  addEventListener('storage',refreshDoors);addEventListener('pageshow', e => {
+    if (e.persisted) { leaving = false; window.RoomWalkInput?.release(); }
+    refreshDoors(); place();
+  });
   // A direct room visit can be the first view to recover a purchase.
   // Also watch for a job started while this room is open in another tab.
   let accounting=null, jobTimer=0;
@@ -190,35 +193,36 @@
   checkHouse();
   addEventListener('storage',e=>{if(e.key==='slimelab.house.construction.v1')checkHouse();});
   addEventListener('resize', place); addEventListener('orientationchange', () => setTimeout(place, 200));
-  if (window.ResizeObserver) new ResizeObserver(place).observe(map);
+  if (window.ResizeObserver) {
+    const observer = new ResizeObserver(place);
+    for (const el of [map, map.parentElement, ...map.parentElement.querySelectorAll('header, nav, #room-update')]) observer.observe(el);
+  }
   addEventListener('storage', (e) => { if (e.key === 'slimelab.house.lab.v1') place(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) place(); });
 
   // 미니미가 문 쪽으로 걸어가 벽에 닿으면 문을 지나가요
-  let held = null, wasEdit = false;
-  const wrap = () => {
-    const w = window.RoomWalkInput; if (!w || w.__door) return !!w;
-    const h = w.hold, r = w.release;
-    w.hold = function (dx, dy) { held = [dx, dy]; checkThreshold(); return leaving ? false : h.apply(this, arguments); };
-    w.release = function () { held = null; return r.apply(this, arguments); };
-    w.__door = 1; return true;
-  };
-  if (!wrap()) document.addEventListener('DOMContentLoaded', wrap);
-  setInterval(() => {
-    if (document.hidden) return;
-    if (wasEdit!==editing() || (destinations.stairs&&!stairSeat) || moved() || (built() && shownY !== sideY(geo()))) place(); // 안내가 떠서 방이 내려가거나 가구를 옮기면 문 자리도 다시
-    const ed = editing(); if (wasEdit && !ed) setTimeout(() => { if (editing() || leaving) return; if (!SUB&&!clear(front)) ask(front); else if (built() && !clear(side)) ask(side); else if (destinations.left && !clear(left)) ask(left); }, 500); wasEdit = ed;
-    checkThreshold();
-  }, 120);
-  function checkThreshold(){
-    if (leaving || !held || document.hidden) return;
-    let s, px, py;
-    try { if (!walker || typeof draft !== 'undefined' && draft) return; s = walker.state; px = worldX(s.x); py = worldY(s.y); } catch (e) { return; }
-    if (s.pose !== 'stand') return;
+  let lastMode, lastReady;
+  new MutationObserver(() => {
+    const mode = map.dataset.mode, ready = map.dataset.ready;
+    if (mode === lastMode && ready === lastReady) return;
+    const finished = lastMode === 'edit' && mode === 'walk';
+    lastMode = mode; lastReady = ready;
+    place();
+    if (finished) setTimeout(() => {
+      if (editing() || leaving) return;
+      if (!SUB && !clear(front)) ask(front);
+      else if (built() && !clear(side)) ask(side);
+      else if (destinations.left && !clear(left)) ask(left);
+    }, 500);
+  }).observe(map, {attributes:true, attributeFilter:['data-mode','data-ready']});
+  window.checkRoomDoor = (s, dx, dy) => {
+    if (leaving || document.hidden || editing() || s.pose !== 'stand') return leaving;
+    const px = worldX(s.x), py = worldY(s.y);
     const g = geo(), cx = window.RoomGrow?.frontX ?? (g.l + g.r) / 2;
-    if (held[0] === -1 && destinations.left && Math.abs(py - sideY(g)) <= 26 && px <= g.l + (clear(left) ? 26 : 60)) toNext();
-    else if(held[1]===-1&&destinations.stairs&&Math.abs(px-stairPoint(g).x)<=18&&Math.abs(py-stairPoint(g).y)<=18)through(stairs,'stairs');
-    else if (!SUB && held[1] === 1 && Math.abs(px - cx) <= 26 && py >= g.b - 26) toYard();
-    else if (held[0] === 1 && built() && Math.abs(py - sideY(g)) <= 26 && px >= g.r - (clear(side) ? 26 : 60)) toLab();
-  }
+    if (dx === -1 && destinations.left && Math.abs(py - sideY(g)) <= 26 && px <= g.l + (clear(left) ? 26 : 60)) toNext();
+    else if(dy===-1&&destinations.stairs&&Math.abs(px-stairPoint(g).x)<=18&&Math.abs(py-stairPoint(g).y)<=18)through(stairs,'stairs');
+    else if (!SUB && dy === 1 && Math.abs(px - cx) <= 26 && py >= g.b - 26 && blocked(s.x, s.y + 1)) toYard();
+    else if (dx === 1 && built() && Math.abs(py - sideY(g)) <= 26 && px >= g.r - (clear(side) ? 26 : 60)) toLab();
+    return leaving;
+  };
 })();

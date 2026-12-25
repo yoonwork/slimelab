@@ -16,6 +16,15 @@
     .fail{position:fixed;left:24px;right:24px;top:50%;transform:translateY(-50%);text-align:center;font:700 14px/1.5 'Galmuri11',system-ui,sans-serif;background:#fff;border:2px solid #ae387e;padding:16px;z-index:6}
     .fail[hidden]{display:none}
     /* 앱은 세로로 고정이라, 키가 많은 판은 그림을 옆으로 돌려 그려요. 폰을 왼쪽으로 눕히면 버튼과 안내도 바로 보여요 */
+    .switch-toy #hint{display:none}
+    .switch-palette{position:fixed;z-index:5;box-sizing:border-box;display:flex;align-items:center;justify-content:center;left:max(8px,env(safe-area-inset-left));right:62px;margin-inline:auto;width:max-content;max-width:calc(100% - 74px);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 5px);padding:4px 6px;border:1px solid #ffffffd9;border-radius:32px;background:#fffaf5df;box-shadow:0 2px 7px #4c40341c}
+    .switch-palette button{appearance:none;position:relative;width:40px;height:40px;min-width:0;border:0;border-radius:50%;background:transparent;padding:0;cursor:pointer}
+    .switch-palette button::before{content:"";position:absolute;inset:5px;border-radius:50%;background:radial-gradient(ellipse at 32% 22%,#ffffffaa,transparent 51%),var(--cap);box-shadow:inset 0 0 0 1px #544c4529,inset 0 -2px 3px #45404e23}
+    .switch-palette button[data-cap="clear"]::before{background:linear-gradient(135deg,transparent 23%,#fffd 37%,transparent 50%),repeating-conic-gradient(#cbd4d9 0 25%,#f8fafb 0 50%) 0 0/10px 10px}
+    .switch-palette button[aria-pressed="true"]::after{content:"";position:absolute;inset:1px;border:2px solid #566878;border-radius:50%}
+    .switch-palette button:focus-visible{outline:2px solid #1865a6}
+    @media(orientation:landscape){.switch-palette{flex-direction:column;right:auto;left:max(16px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));padding:5px 3px}.switch-palette button{width:clamp(26px,9vh,40px);height:clamp(26px,9vh,40px)}}
+
     .rot .bar button,.rot .orbit-reset{transform:rotate(90deg)}
     .rot .hint{left:max(26px,env(safe-area-inset-left));top:50%;bottom:auto;transform:translate(-50%,-50%) rotate(90deg)}
     @font-face{font-family:'Galmuri11';font-weight:700;src:url('fonts/Galmuri11-Bold.woff2') format('woff2')}
@@ -26,11 +35,12 @@
     /* 키캡 누르기·10초 챌린지: 지난번에 고른 키캡으로 바로 열어요(사용자 11/12 '스킨 바꿔 질리지 않게'). 아직 안 연(광고) 키캡이면 기본 과일 키캡 */
     if (/[?&](many|challenge)=1/.test(location.search) && !/[?&](pick|thumb)=1/.test(location.search)) { try { let sv = localStorage.getItem('keycap-race-kind'), P0 = window.parent !== window ? window.parent : null; /* 12/09 많이 누르기(many=1)만: 목표 횟수에 닿아 바뀐 키캡(kc-many-style)으로 열어요. 그 뒤에 '키캡 고르기'로 직접 고른 게 있으면 고른 쪽이 이겨요. 10초 챌린지는 예전 그대로 */ if (/[?&]many=1/.test(location.search)) { try { const m = JSON.parse(localStorage.getItem('kc-many-style') || 'null'); if (m && /^keycap(-(sakura|paw|cat|ice|space|jelly|food))?$/.test(m.k) && m.r === (sv || '')) sv = m.k; else if (m) localStorage.removeItem('kc-many-style'); } catch (e2) {} } if (sv && sv !== rawKind && ['keycap', 'keycap-sakura', 'keycap-paw', 'keycap-cat', 'keycap-ice', 'keycap-space', 'keycap-jelly', 'keycap-food'].includes(sv) && true) rawKind = sv; /* 11/19 광고 잠금 없이 지난 키캡 그대로 */ } catch (e) {} }
     window.__kcKind = rawKind === 'fruit' || rawKind === 'keycap-fruit' ? 'keycap' : rawKind === 'keycap' || rawKind.startsWith('keycap-') ? rawKind : 'keycap-' + rawKind;
-    window.__kcBg = ({ 'keycap-mine': '#fbe6ef', keycap: '#fdf8e7', 'keycap-sakura': '#fce4de', 'keycap-paw': '#eefbe4', 'keycap-pawkey': '#5c5878', 'keycap-ice': '#b9d3e6', 'keycap-full': '#e9e4ef', 'keycap-full-wax': '#d9cbbb', 'keycap-full-ice': '#7d9fbb', 'keycap-full-jelly': '#fdf7e8', 'keycap-space': '#dac6fa', 'keycap-jelly': '#fdf7e8', 'keycap-cat': '#fbdfe3', 'keycap-food': '#eddcb4', 'keycap-melon': '#e4e9cf', 'keycap-wax': '#ecdcd2', 'keycap-sand': '#e9dcc2', 'keycap-snow': '#d5deea', 'keycap-honey': '#efdcae', 'keycap-calc': '#5a6776', 'keycap-lift': '#8d9199', 'keycap-calc-break': '#5a6776', 'keycap-jelly-big': '#f3ead6', 'keycap-frog': '#d7e6c3', 'keycap-pink': '#f4d3dc' })[window.__kcKind] || '#fdf8e7'; document.documentElement.style.background = window.__kcBg;
+    if (window.__kcKind === 'keycap-switch') document.documentElement.classList.add('switch-toy');
+    window.__kcBg = ({ 'keycap-switch': '#e5e0dc', 'keycap-mine': '#fbe6ef', keycap: '#fdf8e7', 'keycap-sakura': '#fce4de', 'keycap-paw': '#eefbe4', 'keycap-pawkey': '#5c5878', 'keycap-ice': '#b9d3e6', 'keycap-full': '#e9e4ef', 'keycap-full-wax': '#d9cbbb', 'keycap-full-ice': '#7d9fbb', 'keycap-full-jelly': '#fdf7e8', 'keycap-space': '#dac6fa', 'keycap-jelly': '#fdf7e8', 'keycap-cat': '#fbdfe3', 'keycap-food': '#eddcb4', 'keycap-melon': '#e4e9cf', 'keycap-wax': '#ecdcd2', 'keycap-sand': '#e9dcc2', 'keycap-snow': '#d5deea', 'keycap-honey': '#efdcae', 'keycap-calc': '#5a6776', 'keycap-lift': '#8d9199', 'keycap-calc-break': '#5a6776', 'keycap-jelly-big': '#f3ead6', 'keycap-frog': '#d7e6c3', 'keycap-pink': '#f4d3dc' })[window.__kcKind] || '#fdf8e7'; document.documentElement.style.background = window.__kcBg;
     // 스킨 키링: 스킨마다 배경색이 달라요
-    window.__kcSkin = (() => { if (window.__kcKind !== 'keycap-skin') return ''; const SK = { creampaw: '#f5ecdb', ribbon: '#fde8ee', toast: '#f4ead7', macaron: '#f1ece7' }; let sk = new URLSearchParams(location.search).get('skin'); if (!SK[sk]) { try { sk = localStorage.getItem('keycap-skin-last'); } catch (e) { sk = ''; } } if (!SK[sk]) sk = 'creampaw'; window.__kcBg = SK[sk]; document.documentElement.style.background = SK[sk]; try { localStorage.setItem('keycap-skin-last', sk); } catch (e) {} return sk; })();
+    window.__kcSkin = (() => { if (window.__kcKind !== 'keycap-skin') return ''; const SK = { creampaw: '#f5ecdb', ribbon: '#fde8ee', toast: '#f4ead7', macaron: '#f1ece7' }; /* 12/23 황금 왕관은 대회 선물로 받은 사람만 */ window.__kcCrown = (() => { try { return JSON.parse(localStorage.getItem('slimelab.contest.v1') || '{}').crown === 1; } catch (e) { return false; } })(); if (window.__kcCrown) SK.goldcrown = '#fdebe0'; let sk = new URLSearchParams(location.search).get('skin'); if (!SK[sk]) { try { sk = localStorage.getItem('keycap-skin-last'); } catch (e) { sk = ''; } } if (!SK[sk]) sk = 'creampaw'; window.__kcBg = SK[sk]; document.documentElement.style.background = SK[sk]; try { localStorage.setItem('keycap-skin-last', sk); } catch (e) {} return sk; })();
   </script>
-  <script src="i18n-strings.js"></script><script src="i18n.js"></script><script src="sound-setting.js"></script><script src="aero-game-coast.js"></script><script src="audio-unmute.js"></script><script src="feel-audio.js"></script><script src="sound-debug.js"></script><script src="orbit-zoom.js"></script>
+  <script src="i18n-strings.js"></script><script src="i18n.js"></script><script src="contest.js"></script><script src="sound-setting.js"></script><script src="aero-game-coast.js"></script><script src="audio-unmute.js"></script><script src="feel-audio.js"></script><script src="sound-debug.js"></script><script src="orbit-zoom.js"></script>
 </head>
 <body>
   <script>
@@ -58,7 +68,9 @@ const P0 = window.parent !== window ? window.parent : null, qs = new URLSearchPa
 const kind = window.__kcKind;
 // 종류마다 스위치가 달라요. T 깊이, F 손가락 힘, K·pre 스프링, C 감쇠, bump 걸림(구간·힘), stopK 있으면 바닥이 말랑, eb·et 위아래 튕김,
 // tilt 모서리 기울기, tk·tc 기울기 스프링, dent 손끝 패임, squash·sk·sc 눌림 출렁임
+// 12/13 아스트라: 사진에서 캡이 움직인 거리만큼 청축의 걸림과 복귀를 맞춰요.
 const FEEL = {
+  'keycap-switch': { T:.42, F:370, K:295, pre:.14, C:12, bump:[.28,.49,102], eb:.09, et:.13, tilt:.012, tk:1200, tc:42, dent:0, hapD:'MEDIUM', hapU:'LIGHT' },
   keycap:          { T: .2,  F: 250, K: 300, pre: .13, C: 8,  bump: [.32, .48, 130], eb: .14, et: .24, tilt: .06,  tk: 1300, tc: 44, hapD: 'MEDIUM', hapU: 'LIGHT' },  // 또렷한 기본 딸깍
   'keycap-sakura': { T: .13, F: 340, K: 620, pre: .1,  C: 10, bump: [.3, .55, 210],  eb: .2,  et: .32, tilt: .042, tk: 1900, tc: 58, hapD: 'LIGHT',  hapU: 'LIGHT' },  // 짧고 맑은 딸깍
   'keycap-ice':    { T: .13, F: 340, K: 620, pre: .1,  C: 10, bump: [.3, .55, 210],  eb: .2,  et: .32, tilt: .042, tk: 1900, tc: 58, hapD: 'LIGHT',  hapU: 'LIGHT' },  // 얼음: 짧고 맑게 딸깍, 얼음 부딪는 소리가 살짝
@@ -88,7 +100,7 @@ FEEL['keycap-calc-break'] = FEEL['keycap-calc'];
 FEEL['keycap-lift'] = { T: .03, F: 420, K: 760, pre: .06, C: 16, bump: [.3, .6, 200], eb: .1, et: .2, tilt: .012, tk: 2200, tc: 70, hapD: 'LIGHT', hapU: 'LIGHT' };
 const F = { ...(FEEL[kind] || FEEL.keycap) };
 // 단단한 키도 바닥에서 아주 조금 눌렸다 돌아와요.
-if (!F.squash && !['keycap-sand', 'keycap-snow', 'keycap-lift', 'keycap-calc', 'keycap-calc-break'].includes(kind)) Object.assign(F, { squash: .014, sk: 900, sc: 24, dent: 0, dentR: .25 });
+if (!F.squash && !['keycap-switch', 'keycap-sand', 'keycap-snow', 'keycap-lift', 'keycap-calc', 'keycap-calc-break'].includes(kind)) Object.assign(F, { squash: .014, sk: 900, sc: 24, dent: 0, dentR: .25 });
 const cv = document.getElementById('c'), failEl = document.getElementById('fail');
 // 3D를 못 켜거나 화면이 돌아오지 않으면: 짧게 알리고 갤러리로 돌아가요(빈 화면 대신). 알림과 닫기는 앱(index.html)이 해요. 앱 밖에서 열면 안내 글만 보여요
 function toyFail(msg) { failEl.hidden = false; if (toyFail.done) return; toyFail.done = 1; try { if (P0 && P0.slimeToyFail) return P0.slimeToyFail(msg); } catch (e) {} try { if (P0 && P0.closeBall) return P0.closeBall(); } catch (e) {} }
@@ -99,16 +111,44 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 const prTop = () => Math.min(devicePixelRatio || 1, 3, Math.sqrt(2.6e6 / (innerWidth * innerHeight))), RES = [2.5, 2, 1.6]; let resI = -1, resSteps = 0; renderer.setPixelRatio(prTop());
 const coast = window.AeroGameCoast;
 const t0 = performance.now(), scene = new THREE.Scene(), kit = buildKit(kind), buildMs = performance.now() - t0;
-if (kit.room) { renderer.setClearColor(0, 0); document.body.style.background = 'transparent'; } else scene.background = new THREE.Color(window.__kcBg); scene.add(kit.board);
-const VIEW = (kit.room ? .1 : kit.wide ? 19 : 27) * Math.PI / 180, camera = new THREE.PerspectiveCamera(24, 1, .1, 120), C8 = []; let orbit = null; { const hx = (kit.halfX ?? kit.half) + .02, hz = (kit.halfZ ?? kit.half) + .02; for (const x of [-hx, hx]) for (const z of [-hz, hz]) for (const y of [kit.yB, kit.yTop]) C8.push(new THREE.Vector3(x, y, z)); }
+if (kit.room) { renderer.setClearColor(0, 0); document.body.style.background = 'transparent'; } else scene.background = kit.background ?? new THREE.Color(window.__kcBg); scene.add(kit.board);
+const targetY = kit.targetY ?? kit.yTop * .3;
+const VIEW = (kit.viewAngle ?? (kit.room ? .1 : kit.wide ? 19 : 27)) * Math.PI / 180, camera = new THREE.PerspectiveCamera(24, 1, .1, 120), C8 = []; let orbit = null; { const hx = (kit.halfX ?? kit.half) + .02, hz = (kit.halfZ ?? kit.half) + .02; for (const x of [-hx, hx]) for (const z of [-hz, hz]) for (const y of [kit.yB, kit.yTop]) C8.push(new THREE.Vector3(x, y, z)); }
 let rot = false; const upNow = () => rot ? { x: -1, y: 0, z: 0 } : undefined;
 // 케이스가 화면을 꽉 채우지 않게, 비율에 맞춰 카메라 거리를 계산해요(세로 폰에서 양옆이 잘리던 문제 + 폰·아이패드 모두 위아래·양옆 여백)
 function resize() { const w = innerWidth, h = innerHeight, side = Math.min(w, h), share = side < 600 ? .66 : .5; /* 케이스가 폰 너비의 6할쯤(양옆 여백 넉넉히), 아이패드는 더 작게 */ renderer.setPixelRatio(resI < 0 ? prTop() : Math.min(prTop(), RES[resI])); renderer.setSize(w, h, false);
-  if (coast && !kit.room) coast.setScene({ THREE, scene, W: w, H: h }, 'bench');
-  camera.aspect = w / h; camera.clearViewOffset(); rot = kit.wide && h > w; document.documentElement.classList.toggle('rot', rot); camera.up.set(rot ? -1 : 0, rot ? 0 : 1, 0); const my = kit.upright ? 1 - 2 * 104 / h : kit.wide ? 1 - 2 * (rot ? 116 : 70) / h : Math.min(share * side / h, Math.max(.2, 1 - 2 * (w > h ? 90 : 78) / h)), mx = kit.room ? .36 : kit.upright ? .9 : kit.wide ? (rot ? .92 : 1 - 2 * 44 / w) : share * side / w, v = new THREE.Vector3(); let lo = 4, hi = 80;
-  for (let i = 0; i < 22; i++) { const d = (lo + hi) / 2; camera.position.set(0, Math.cos(VIEW) * d, Math.sin(VIEW) * d); camera.lookAt(0, kit.yTop * .3, 0); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); let fits = true; for (const c of C8) { v.copy(c).project(camera); if (Math.abs(v.x) > mx || Math.abs(v.y) > my) { fits = false; break; } } if (fits) hi = d; else lo = d; }
-  camera.position.set(0, Math.cos(VIEW) * hi, Math.sin(VIEW) * hi); camera.lookAt(0, kit.yTop * .3, 0); if (kit.room) camera.setViewOffset(w, h, -w * .3, 0, w, h); camera.updateProjectionMatrix(); if (orbit) { orbit.captureCamera(camera, { x: 0, y: kit.yTop * .3, z: 0 }, upNow()); orbit.applyCamera(camera); } needDraw = true; }
+  if (coast && !kit.room && !kit.background) coast.setScene({ THREE, scene, W: w, H: h }, 'bench');
+  camera.aspect = w / h; camera.clearViewOffset(); rot = kit.wide && h > w; document.documentElement.classList.toggle('rot', rot); camera.up.set(rot ? -1 : 0, rot ? 0 : 1, 0); const my = kind === 'keycap-switch' ? (w > h ? .81 : .62) : kit.upright ? 1 - 2 * 104 / h : kit.wide ? 1 - 2 * (rot ? 116 : 70) / h : Math.min(share * side / h, Math.max(.2, 1 - 2 * (w > h ? 90 : 78) / h)), mx = kind === 'keycap-switch' ? .91 : kit.room ? .36 : kit.upright ? .9 : kit.wide ? (rot ? .92 : 1 - 2 * 44 / w) : share * side / w, v = new THREE.Vector3(); let lo = 4, hi = 80;
+  for (let i = 0; i < 22; i++) { const d = (lo + hi) / 2; camera.position.set(0, Math.cos(VIEW) * d, Math.sin(VIEW) * d); camera.lookAt(0, targetY, 0); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); let fits = true; for (const c of C8) { v.copy(c).project(camera); if (Math.abs(v.x) > mx || Math.abs(v.y) > my) { fits = false; break; } } if (fits) hi = d; else lo = d; }
+  camera.position.set(0, Math.cos(VIEW) * hi, Math.sin(VIEW) * hi); camera.lookAt(0, targetY, 0); if (kit.room) camera.setViewOffset(w, h, -w * .3, 0, w, h); camera.updateProjectionMatrix(); if (orbit) { orbit.captureCamera(camera, { x: 0, y: targetY, z: 0 }, upNow()); orbit.applyCamera(camera); } needDraw = true; }
 let needDraw = true;
+// 12/13 아스트라 2차: 색만 즉시 바꾸므로 누름, LED 순서, 시점은 그대로 이어진다.
+if (kind === 'keycap-switch') {
+  const palette = document.createElement('div');
+  palette.className = 'switch-palette';
+  const storeKey = 'keycap-switch-finish';
+  let saved;
+  try { saved = localStorage.getItem(storeKey); } catch {}
+  const initial = kit.finishes.find(f => f.id === saved) || kit.finishes[0];
+  kit.setFinish(initial);
+  for (const finish of kit.finishes) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.cap = finish.id;
+    b.style.setProperty('--cap', finish.color);
+    b.setAttribute('aria-label', window.I18N?.t(finish.label) || finish.label);
+    b.setAttribute('aria-pressed', String(finish === initial));
+    b.onclick = () => {
+      kit.setFinish(finish);
+      for (const item of palette.children) item.setAttribute('aria-pressed', String(item === b));
+      try { localStorage.setItem(storeKey, finish.id); } catch {}
+      needDraw = true;
+    };
+    palette.append(b);
+  }
+  document.body.append(palette);
+}
+
 addEventListener('resize', () => { resize(); if (ready) { renderer.render(scene, camera); needDraw = false; } }); resize(); addEventListener('kc-tex', () => { needDraw = true; });
 // 빛: 왼쪽 위 큰 창 + 스튜디오 반사. 그림자는 진짜로 계산해서, 키가 내려가면 옆 키 그림자가 그 위로 드리워져요
 const L = kit.light, hemi = new THREE.HemisphereLight(L.hemi[0], L.hemi[1], L.hemi[2]), sun = new THREE.DirectionalLight('#fffaf2', L.key), fill = new THREE.DirectionalLight('#fff0e2', L.fill ?? .4); fill.position.set(5, 3, 4); scene.add(hemi, sun, fill); sun.position.set(...L.dir); sun.castShadow = true; // 오른쪽 벽이 잿빛으로 죽지 않게 약한 보조광을 둬요
@@ -117,7 +157,7 @@ let envRT = null; function setEnv() { if (envRT) envRT.dispose(); envRT = kit.ma
   scene.traverse(o => { const m = o.material; if (!m || m.envMapIntensity === undefined) return; const k = m.userData.envK ?? (m.userData.envK = m.envMapIntensity); if (k !== 1) { m.envMap = envRT.texture; m.envMapIntensity = k * (L.env ?? 1); m.needsUpdate = true; } }); } setEnv(); // 재질별 반사 세기는 envMap을 직접 줘야 먹어요
 
 // ---- 키 상태 ----
-const keys = kit.keys.map((k, i) => ({ ...k, i, force: 0, contactX: 0, contactZ: 0, contacts: 0, d: 0, v: 0, ax: 0, az: 0, vax: 0, vaz: 0, sq: 0, vsq: 0, dent: 0, px: 0, pz: 0, dx: 0, dz: 0, fingers: 0, armTop: false, armBot: true, box: new THREE.Box3(new THREE.Vector3(k.cx - k.hw, 0, k.cz - k.hz), new THREE.Vector3(k.cx + k.hw, kit.KH, k.cz + k.hz)), tq: .5 / Math.max(k.hw, k.hz) }));
+const keys = kit.keys.map((k, i) => ({ ...k, i, force: 0, contactX: 0, contactZ: 0, contacts: 0, d: 0, v: 0, ax: 0, az: 0, vax: 0, vaz: 0, sq: 0, vsq: 0, dent: 0, px: 0, pz: 0, dx: 0, dz: 0, fingers: 0, armTop: false, armBot: true, box: new THREE.Box3(new THREE.Vector3(k.cx - k.hw, k.hitMinY ?? 0, k.cz - k.hz), new THREE.Vector3(k.cx + k.hw, kit.KH, k.cz + k.hz)), tq: .5 / Math.max(k.hw, k.hz) }));
 
 
 // PBT의 고운 결은 작은 무광 무늬 한 장으로 충분해요.
@@ -132,7 +172,9 @@ if (kind === 'keycap-full') {
 // ---- 소리는 전부 실제 녹음(기계식 키·뽁뽁이)이고, 진동과 함께 들어오자마자 불러 둬서 첫 터치부터 나요 ----
 let soundOn = SlimeSound.on(); SlimeSound.onChange(v => { soundOn = v; });
 const nn = (p, n) => Array.from({ length: n }, (_, i) => `sfx/${p}_${String(i + 1).padStart(2, '0')}`), REC = { key: nn('real/key', 8).map(f => f + '.m4a'), pop: nn('popit/pop', 12).map(f => f + '.wav'), squish: [1, 2, 3].map(i => `slime-squish-${i}.wav`), wax: Array.from({ length: 24 }, (_, i) => `wax-click-${i + 1}.wav`), crackle: [1, 2, 3, 4, 5, 6].map(i => `wax-crackle-${i}.wav`), melon: [1, 2, 3, 4, 5, 6].map(i => `sfx/foods/melon_0${i}.wav`), marble: [1, 2, 3, 4].map(i => `sfx/foods/marble_0${i}.wav`), glass: ['sfx/foods/glass_01.wav'], honey: Array.from({ length: 9 }, (_, i) => `sfx/foods/honey_0${i + 1}.wav`), goo: [1, 2, 3, 4, 5, 6, 7, 8].map(i => `sfx/real/press_slime_0${i}.m4a`), gooUp: [1, 2, 3, 4, 5, 6].map(i => `sfx/real/lift_slime_0${i}.m4a`), lbtn: ['sfx/foods/lift_btn_01.wav'], ding: ['sfx/foods/lift_ding.wav'], ldoor: ['sfx/foods/lift_door.wav'], lhum: ['sfx/foods/lift_hum.wav'], shatter: [1, 2, 3].map(i => `sfx/foods/shatter_0${i}.wav`), };
-const USE = { 'keycap-full': ['key'], 'keycap-full-ice': ['key', 'glass'], 'keycap-full-jelly': ['key', 'pop', 'squish'], 'keycap-paw': ['key', 'squish'], 'keycap-pawkey': ['key'], 'keycap-ice': ['key', 'glass'], 'keycap-jelly': ['key', 'pop', 'squish'], 'keycap-jelly-big': ['key', 'pop', 'squish'], 'keycap-honey': ['key', 'goo', 'gooUp'], 'keycap-sand': [], 'keycap-snow': [], 'keycap-calc': ['key', 'marble', 'glass'], 'keycap-lift': ['key', 'lbtn', 'ding', 'ldoor', 'lhum'], 'keycap-calc-break': ['key', 'glass', 'shatter'], 'keycap-wax': ['key', 'wax', 'crackle', 'squish', 'pop'], 'keycap-full-wax': ['key', 'wax', 'crackle', 'squish', 'pop'], 'keycap-melon': ['key', 'melon'], }, bufs = { key: [], pop: [], squish: [], wax: [], crackle: [], melon: [], marble: [], glass: [], honey: [], ldoor: [], lhum: [], goo: [], gooUp: [], shatter: [], lbtn: [], ding: [] }; let ac = null, out = null, lastBuf = null, lastAudioError = '', lastAudioPlay = '';
+REC.switchDown = nn('real/switch_down', 2).map(f => f + '.m4a');
+REC.switchUp = nn('real/switch_up', 2).map(f => f + '.m4a');
+const USE = { 'keycap-switch': ['switchDown', 'switchUp'], 'keycap-full': ['key'], 'keycap-full-ice': ['key', 'glass'], 'keycap-full-jelly': ['key', 'pop', 'squish'], 'keycap-paw': ['key', 'squish'], 'keycap-pawkey': ['key'], 'keycap-ice': ['key', 'glass'], 'keycap-jelly': ['key', 'pop', 'squish'], 'keycap-jelly-big': ['key', 'pop', 'squish'], 'keycap-honey': ['key', 'goo', 'gooUp'], 'keycap-sand': [], 'keycap-snow': [], 'keycap-calc': ['key', 'marble', 'glass'], 'keycap-lift': ['key', 'lbtn', 'ding', 'ldoor', 'lhum'], 'keycap-calc-break': ['key', 'glass', 'shatter'], 'keycap-wax': ['key', 'wax', 'crackle', 'squish', 'pop'], 'keycap-full-wax': ['key', 'wax', 'crackle', 'squish', 'pop'], 'keycap-melon': ['key', 'melon'], }, bufs = { switchDown: [], switchUp: [], key: [], pop: [], squish: [], wax: [], crackle: [], melon: [], marble: [], glass: [], honey: [], ldoor: [], lhum: [], goo: [], gooUp: [], shatter: [], lbtn: [], ding: [] }; let ac = null, out = null, lastBuf = null, lastAudioError = '', lastAudioPlay = '';
 try { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = .9; out.connect(ac.destination);
   for (const g of USE[kind] || ['key']) for (const f of REC[g]) fetch(f).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(x => { // 녹음마다 세기가 달라서 앞부분 피크로 맞추고, 소리가 시작되는 지점부터 틀어 손끝과 어긋나지 않게 해요
     const d = x.getChannelData(0), n = Math.min(d.length, x.sampleRate * .16 | 0); let p = 1e-3; for (let k = 0; k < n; k++) { const a = Math.abs(d[k]); if (a > p) p = a; } let on = 0; while (on < n && Math.abs(d[on]) < p * .15) on++; let zc = 0; const e = Math.min(d.length, on + (x.sampleRate * .04 | 0)); for (let k = on + 1; k < e; k++) if ((d[k] >= 0) !== (d[k - 1] >= 0)) zc++;
@@ -145,6 +187,8 @@ function rec(g, { rate = 1, lp, hp, gain = .8, lean = 0, delay = 0, fix = false 
   if (hp) { const f = ac.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp; tail.connect(f); tail = f; } if (lp) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; f.Q.value = .4; tail.connect(f); tail = f; } tail.connect(a).connect(out); if (kit.room) a.connect(roomVerb()); s.start(ac.currentTime + delay, e.at); lastAudioPlay = g + ' ' + Math.round(performance.now()); }
 // 안내 문구대로: 과일은 기본 딸깍, 벚꽃은 맑게, 발바닥은 말랑 톡, 우주는 깊게 턱, 젤리는 뽁
 const SOUND = {
+  'keycap-switch': { down() { rec('switchDown', { gain:.52 + Math.random()*.09 }); },
+                     up() { rec('switchUp', { gain:.27 + Math.random()*.06 }); } },
   keycap:          { down() { rec('key', { gain: .85 }); }, up() { rec('key', { rate: 1.14, gain: .34 }); } },
   'keycap-sakura': { down() { rec('key', { lean: 1, rate: 1.3, hp: 1300, gain: .85 }); }, up() { rec('key', { lean: 1, rate: 1.5, hp: 2000, gain: .34 }); } },
   'keycap-ice':    { down() { rec('key', { lean: 1, rate: 1.3, hp: 1300, gain: .8 }); rec('glass', { rate: 1.35 + Math.random() * .2, gain: .22 }); }, up() { rec('key', { lean: 1, rate: 1.5, hp: 2000, gain: .32 }); } },
@@ -160,7 +204,7 @@ const SOUND = {
 SOUND['keycap-jelly-big'] = SOUND['keycap-jelly']; const cluster = (n, amp, g = 'wax', r0 = .95) => { let t = 0; for (let i = 0; i < n; i++) { rec(g, { rate: r0 + Math.random() * .12, gain: amp * (.4 + Math.random() * .6), delay: t }); t += .015 + Math.random() * .06; } };
 // 왁스: 왁뿌볼처럼 짧고 맑은 '딱'이 몰려 나고, 금이 갈 땐 '쩍' 녹음이 겹쳐요. 조각이 떨어지면 작은 타닥이 뒤따라요
 SOUND['keycap-wax'] = { down() { const st = kit.stageNow; if (st === 1) cluster(2, .55); else if (st === 2) { rec('crackle', { rate: .9 + Math.random() * .08, gain: .75 }); cluster(2, .5); } else if (st === 3) { rec('crackle', { rate: 1 + Math.random() * .08, gain: .9 }); cluster(4, .7); for (let i = 0; i < 5; i++) rec('wax', { rate: 1.1 + Math.random() * .35, gain: .16 + Math.random() * .16, delay: .22 + i * (.05 + Math.random() * .07) }); } else { rec('squish', { rate: .86 + Math.random() * .12, gain: .9 }); rec('pop', { rate: .8, lp: 2400, gain: .3, delay: .06 }); } } };
-SOUND['keycap-skin'] = ({ creampaw: { down() { rec('key', { rate: 1.06, gain: .8 }); }, up() { rec('key', { rate: 1.22, gain: .3 }); } }, ribbon: { down() { rec('key', { lean: 1, rate: 1.22, hp: 600, gain: .78 }); }, up() { rec('key', { lean: 1, rate: 1.36, hp: 900, gain: .3 }); } }, toast: { down() { rec('key', { lean: -1, rate: .94, lp: 4200, gain: .76 }); }, up() { rec('key', { rate: 1.1, lp: 5000, gain: .28 }); } }, macaron: { down() { rec('key', { rate: 1.12, gain: .8 }); }, up() { rec('key', { rate: 1.26, gain: .3 }); } } })[window.__kcSkin] || SOUND.keycap;
+SOUND['keycap-skin'] = ({ creampaw: { down() { rec('key', { rate: 1.06, gain: .8 }); }, up() { rec('key', { rate: 1.22, gain: .3 }); } }, ribbon: { down() { rec('key', { lean: 1, rate: 1.22, hp: 600, gain: .78 }); }, up() { rec('key', { lean: 1, rate: 1.36, hp: 900, gain: .3 }); } }, toast: { down() { rec('key', { lean: -1, rate: .94, lp: 4200, gain: .76 }); }, up() { rec('key', { rate: 1.1, lp: 5000, gain: .28 }); } }, goldcrown: { down() { rec('key', { rate: 1.16, gain: .82 }); rec('key', { lean: 1, rate: 1.9, hp: 2600, gain: .16, delay: .012 }); }, up() { rec('key', { rate: 1.34, gain: .32 }); } }, macaron: { down() { rec('key', { rate: 1.12, gain: .8 }); }, up() { rec('key', { rate: 1.26, gain: .3 }); } } })[window.__kcSkin] || SOUND.keycap;
 SOUND['keycap-mine'] = SOUND['keycap-pink'];
 SOUND['keycap-full'] = SOUND.keycap; SOUND['keycap-full-wax'] = SOUND['keycap-wax']; SOUND['keycap-full-ice'] = SOUND['keycap-ice']; SOUND['keycap-full-jelly'] = SOUND['keycap-jelly'];
 // 수박: 과육이 뷰슉 하고 푹 들어가고, 깨질 땐 아삭한 소리와 물기가 겹쳐요
@@ -193,9 +237,9 @@ function keyAt(e, keep) { const r = cv.getBoundingClientRect(); ndc.set((e.clien
   return best ? { k: best, x: bx, z: bz } : null; }
 const boardHitBox = new THREE.Box3(new THREE.Vector3(-(kit.halfX ?? kit.half), kit.yB, -(kit.halfZ ?? kit.half)), new THREE.Vector3(kit.halfX ?? kit.half, kit.yTop, kit.halfZ ?? kit.half));
 function toyAt(e) { if (keyAt(e)) return true; return !!ray.ray.intersectBox(boardHitBox, hitV); }
-orbit = SlimeOrbitZoom.create({ element: cv, fixed: !!kit.room, noRoll: !!kit.wide, hitTest: toyAt, onChange: () => { orbit.applyCamera(camera); needDraw = true; } });
-orbit.captureCamera(camera, { x: 0, y: kit.yTop * .3, z: 0 }, upNow()); orbit.applyCamera(camera);
-function press(k, x, z) { k.fingers++; k.px = x; k.pz = z; if (k.fingers === 1) k.force = Math.max(k.force, .16); if (k.fingers > 1) return; k.armBot = true; if (kit.onPress) kit.onPress(k.i, k); if (kit.dig) kit.dig(k, x * k.hw, z * k.hz, false); play('down'); Hap.down(); document.getElementById('hint').style.opacity = 0; needDraw = true; }
+orbit = SlimeOrbitZoom.create({ element: cv, fixed: !!kit.room, yaw: kind === 'keycap-switch' ? .16 : 0, noRoll: !!kit.wide, hitTest: toyAt, onChange: () => { orbit.applyCamera(camera); needDraw = true; } });
+orbit.captureCamera(camera, { x: 0, y: targetY, z: 0 }, upNow()); orbit.applyCamera(camera);
+function press(k, x, z) { k.fingers++; k.px = x; k.pz = z; if (k.fingers === 1) k.force = Math.max(k.force, .16); if (k.fingers > 1) return; k.armBot = true; if (kind === 'keycap-switch') k.minStroke = .085; if (kit.onPress) kit.onPress(k.i, k); if (kit.dig) kit.dig(k, x * k.hw, z * k.hz, false); play('down'); Hap.down(); document.getElementById('hint').style.opacity = 0; needDraw = true; }
 function release(k) { if (k.fingers > 0) k.fingers--; if (F.stick && !k.fingers) k.stickT = F.stick * (.7 + Math.random() * .7); needDraw = true; }
 const clip = v => Math.max(-1, Math.min(1, v)), FA = window.FeelAudio, FMAT = FA && { 'keycap-sand': 'sand', 'keycap-snow': 'snow' }[kind]; let lastCrunch = 0, crunchX = 0, crunchY = 0; if (FMAT) FA.load(FMAT);
 cv.addEventListener('pointerdown', e => { const h = keyAt(e); if (!h) return; e.preventDefault(); if (window.__kcHit && window.__kcHit() === false) return; wake(); try { cv.setPointerCapture(e.pointerId); } catch (er) {} touches.set(e.pointerId, { k: h.k, x: clip(h.x), z: clip(h.z) }); if (FMAT) { FA.feel(FMAT, e, { pressure: .75 }); crunchX = e.clientX; crunchY = e.clientY; } press(h.k, clip(h.x), clip(h.z)); });
@@ -213,7 +257,7 @@ const B = { ax: 0, az: 0, vax: 0, vaz: 0, y: 0, vy: 0 }, SUB = 1 / 480;
 function hitBottom(k, sp) { if (!k.armBot) return; k.armBot = false; if (F.squash) k.vsq += Math.min(2, sp) * (F.stopK ? .13 : .035); play('bottom'); const j = Math.min(1.4, sp) * (F.stopK ? .35 : 1), bq = kit.grid ? .55 / kit.half : 1; B.vax += k.cz * j * .17 * bq; B.vaz -= k.cx * j * .17 * bq; B.vy -= j * .12 * (kit.grid ? .5 : 1); // 바닥에 닿으면 케이스 전체가 아주 살짝 받아요
   if (F.thud) Hap.thud(); for (const o of keys) if (o !== k && !F.stopK && (!kit.grid || Math.hypot(o.cx - k.cx, o.cz - k.cz) < k.hw + o.hw + .7)) { o.vax += (o.cz - k.cz) * j * .16; o.vaz -= (o.cx - k.cx) * j * .16; } }
 function hitTop(k) { if (!k.armTop) return; k.armTop = false; play('up'); Hap.up(); }
-function stepKey(k, h) { if (k.stickT > 0) k.stickT -= h; const hold = k.fingers > 0 || k.stickT > 0; /* 꿀 키는 손을 떼도 잠깐 달라붙어요 */ k.force += ((hold ? 1 : 0) - k.force) * Math.min(1, h * (hold ? 24 : 65)); let a = -F.K * (k.d + F.pre) - F.C * k.v; if (hold) a += F.F * k.force;
+function stepKey(k, h) { if (k.stickT > 0) k.stickT -= h; if (k.minStroke > 0) k.minStroke -= h; const hold = k.fingers > 0 || k.stickT > 0 || k.minStroke > 0; /* 꿀 키는 손을 떼도 잠깐 달라붙어요 */ k.force += ((hold ? 1 : 0) - k.force) * Math.min(1, h * (hold ? 24 : 65)); let a = -F.K * (k.d + F.pre) - F.C * k.v; if (hold) a += F.F * k.force;
   if (F.bump && hold && k.v > 0) { const x = k.d / F.T; if (x > F.bump[0] && x < F.bump[1]) a -= F.bump[2] * Math.sin(Math.PI * (x - F.bump[0]) / (F.bump[1] - F.bump[0])); } // 살짝 버티다 넘어가는 걸림
   if (F.stopK && k.d > F.T) a -= F.stopK * (k.d - F.T) + F.stopC * k.v; // 말랑한 바닥: 끝에서 부드럽게 받아요
   k.v += a * h; k.d += k.v * h;
@@ -256,7 +300,7 @@ if (kit.renew) { const b = document.createElement('button'); b.textContent = '�
 // 전체 키보드: 위 버튼으로 재질을 바꿔요(그냥 → 왁뿌 → 얼음 → 젤리)
 if (kind.startsWith('keycap-full')) { const MATS = [['keycap-full', '기본'], ['keycap-full-wax', '왁뿌'], ['keycap-full-ice', '얼음'], ['keycap-full-jelly', '젤리']], at = Math.max(0, MATS.findIndex(m => m[0] === kind)), b = document.createElement('button'), T = t => (window.I18N && I18N.lang !== 'ko' && I18N.t) ? I18N.t(t) : t; b.textContent = T(MATS[at][1]); b.setAttribute('aria-label', T('재질 바꾸기')); b.style.cssText = 'font-size:13px;padding:0 10px'; const bar = document.querySelector('.bar'); bar.insertBefore(b, bar.lastElementChild); b.onclick = () => { const q = new URLSearchParams(location.search); q.set('kind', MATS[(at + 1) % MATS.length][0]); location.replace(location.pathname + '?' + q); }; }
 let honey = null, lastGoo = 0; if (kind === 'keycap-honey' && window.HoneyPour) { const b = document.createElement('button'); b.textContent = '🍯'; b.setAttribute('aria-label', '꿀 붓기'); b.style.cssText = 'font-size:20px;padding:0 8px'; const bar = document.querySelector('.bar'); bar.insertBefore(b, bar.lastElementChild); honey = HoneyPour.mount({ button: b, onSticky(v) { const n = performance.now(); if (n - lastGoo < 110 || !soundOn || !ac || ac.state !== 'running') return; lastGoo = n; rec('goo', { rate: .72 + Math.random() * .12, gain: .22 + v * .4 }); Hap.up(); }, spread: false, mask() { kit.board.updateMatrixWorld(); const b = boardHitBox, v = []; for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { const p = new THREE.Vector3(x, y, z).applyMatrix4(kit.board.matrixWorld).project(camera); v.push([(p.x + 1) / 2 * innerWidth, (1 - p.y) / 2 * innerHeight]); } v.sort((a, c) => a[0] - c[0] || a[1] - c[1]); const cr = (o, a, c) => (a[0] - o[0]) * (c[1] - o[1]) - (a[1] - o[1]) * (c[0] - o[0]), lo = [], up = []; for (const p of v) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); } for (const p of v.slice().reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); } return lo.slice(0, -1).concat(up.slice(0, -1)); } /* 꿀은 키보드 안에만 꽉 차요 */ }); } // 꿀을 붓고 손으로 밀면 끈적하게 밀려요. 한 번 더 누르면 닦아요
-window.slimeDispose = () => { if (kit.hum) kit.hum(false); if (honey) honey.dispose(); gone = true; clearTimeout(lostTimer); cancelAnimationFrame(rafId); orbit.dispose(); try { out && out.disconnect(); ac && ac.close(); } catch (e) {} kit.dispose(); if (coast && scene.background?.isTexture) scene.background.dispose(); if (touchGrain) touchGrain.dispose(); if (envRT) envRT.dispose(); renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) {} };
+window.slimeDispose = () => { if (kit.hum) kit.hum(false); if (honey) honey.dispose(); gone = true; clearTimeout(lostTimer); cancelAnimationFrame(rafId); orbit.dispose(); try { out && out.disconnect(); ac && ac.close(); } catch (e) {} kit.dispose(); if (coast && !kit.background && scene.background?.isTexture) scene.background.dispose(); if (touchGrain) touchGrain.dispose(); if (envRT) envRT.dispose(); renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) {} };
 if (window.SoundDebug) SoundDebug.register('keycap', () => ({ state: ac ? ac.state : 'none', loaded: Object.values(bufs).reduce((n, a) => n + a.length, 0), lastPlay: lastAudioPlay, error: lastAudioError }));
 if (qs.has('dev')) window.__kc = { get honey() { return honey; }, get orbit() { return orbit; }, buildMs, evLog, bufs, rec, S, keys, F, B, renderer, scene, camera, kit, press(i, x = 0, z = 0) { press(keys[i], x, z); }, up(i) { release(keys[i]); }, step(n = 1, ms = 16) { let m = false; for (let i = 0; i < n; i++) m = sim(ms / 1000); return m; }, draw() { renderer.render(scene, camera); }, keyAt, get soundOn() { return soundOn; }, get res() { return renderer.getPixelRatio(); }, loseCtx() { const x = renderer.getContext().getExtension('WEBGL_lose_context'); x.loseContext(); return x; } };
 </script>
@@ -361,12 +405,13 @@ if (qs.has('dev')) window.__kc = { get honey() { return honey; }, get orbit() { 
 <style>#skinbar{position:fixed;left:8px;top:50%;transform:translateY(-50%);z-index:20;display:flex;flex-direction:column;gap:6px;padding:6px;background:rgba(255,255,255,.92);border:3px solid #ae387e;box-shadow:0 4px 0 #853779}#skinbar[hidden]{display:none}#skinbar button{width:62px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 2px 3px;border:3px solid transparent;background:transparent;font:800 9px/1.15 'Galmuri11',ui-monospace,monospace;color:#85255f;cursor:pointer;-webkit-tap-highlight-color:transparent;word-break:keep-all;text-align:center}#skinbar button.on{border-color:#ff5fa8;background:#ffeaf4}#skinbar canvas{width:44px;height:44px;display:block}#skinbar span{white-space:normal}</style>
 <script>
 (() => { if (window.__kcKind !== 'keycap-skin') return; const bar = document.getElementById('skinbar'), cur = window.__kcSkin, T = s => window.I18N && I18N.lang !== 'ko' && I18N.t ? I18N.t(s) : s;
-  const SK = [['creampaw', '크림 발바닥'], ['ribbon', '분홍 리본'], ['toast', '구운 식빵'], ['macaron', '파스텔 마카롱']];
+  const SK = [['creampaw', '크림 발바닥'], ['ribbon', '분홍 리본'], ['toast', '구운 식빵'], ['macaron', '파스텔 마카롱']]; if (window.__kcCrown) SK.unshift(['goldcrown', '황금 왕관']);
   const rr = (x, y, w, h, r, f) => { x.beginPath(); x.roundRect(y === undefined ? 0 : y, h, w, f, r); };
   const ICON = {
     creampaw(x) { x.fillStyle = '#fff1cf'; x.beginPath(); x.roundRect(4, 4, 40, 40, 11); x.fill(); x.fillStyle = '#f49ab8'; x.beginPath(); x.ellipse(24, 29, 8.5, 7, 0, 0, 6.3); x.fill(); for (const [a, b] of [[14.5, 19], [20, 14], [28, 14], [33.5, 19]]) { x.beginPath(); x.ellipse(a, b, 3.1, 3.8, 0, 0, 6.3); x.fill(); } },
     ribbon(x) { x.fillStyle = '#ffffff'; x.beginPath(); x.roundRect(4, 4, 40, 40, 11); x.fill(); x.strokeStyle = '#f2b7c8'; x.lineWidth = 1.5; x.stroke(); x.fillStyle = '#ec4f78'; for (const s of [-1, 1]) { x.beginPath(); x.ellipse(24 + s * 8, 22, 8, 5.2, s * .35, 0, 6.3); x.fill(); } x.fillStyle = '#cf3a63'; x.beginPath(); x.arc(24, 22, 4.2, 0, 6.3); x.fill(); x.strokeStyle = '#cf3a63'; x.lineWidth = 3.2; x.lineCap = 'round'; x.beginPath(); x.moveTo(22, 26); x.lineTo(18, 37); x.moveTo(26, 26); x.lineTo(30, 37); x.stroke(); },
     toast(x) { const g = x.createRadialGradient(24, 24, 3, 24, 24, 24); g.addColorStop(0, '#cf7a2e'); g.addColorStop(.55, '#eab566'); g.addColorStop(1, '#fff1d9'); x.fillStyle = g; x.beginPath(); x.roundRect(4, 4, 40, 40, 13); x.fill(); },
+    goldcrown(x) { const g = x.createLinearGradient(4, 4, 44, 44); g.addColorStop(0, '#ffe98a'); g.addColorStop(1, '#e8a21c'); x.fillStyle = g; x.beginPath(); x.roundRect(4, 4, 40, 40, 11); x.fill(); x.fillStyle = '#ed4f90'; x.beginPath(); [[12, 33], [10, 18], [17.5, 24.5], [24, 13], [30.5, 24.5], [38, 18], [36, 33]].forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.fill(); x.fillStyle = '#fff6d8'; for (const [a, b] of [[10, 17], [24, 12], [38, 17], [18, 29], [24, 28.5], [30, 29]]) { x.beginPath(); x.arc(a, b, 2.2, 0, 6.3); x.fill(); } },
     macaron(x) { const C = ['#d8e6a8', '#f4bccf', '#a9d2c6', '#a6c8e8']; C.forEach((c, i) => { x.fillStyle = c; x.beginPath(); x.roundRect(5 + (i % 2) * 20, 5 + (i >> 1) * 20, 18, 18, 6); x.fill(); }); }
   };
   SK.forEach(([id, ko]) => { const b = document.createElement('button'), c = document.createElement('canvas'), sp = document.createElement('span'); b.type = 'button'; b.dataset.skin = id; c.width = c.height = 96; const x = c.getContext('2d'); x.scale(2, 2); ICON[id](x); sp.textContent = T(ko); b.append(c, sp); b.setAttribute('aria-label', T(ko)); if (id === cur) { b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); }

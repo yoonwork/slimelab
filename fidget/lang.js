@@ -1,6 +1,8 @@
 // Columns follow the locale order below. Korean uses the original key.
 export const locales = ["en", "ja", "zh-Hans", "zh-Hant", "es", "pt-BR", "fr", "de", "id", "th", "vi", "ru"];
 export const strings = {
+  "되돌리기": ["Undo", "元に戻す", "撤销", "復原", "Deshacer", "Desfazer", "Annuler", "Rückgängig", "Urungkan", "เลิกทำ", "Hoàn tác", "Отменить"],
+  "보드를 저장하지 못했어요": ["Couldn’t save the board", "ボードを保存できませんでした", "未能保存面板", "無法儲存面板", "No se pudo guardar el tablero", "Não foi possível salvar o tabuleiro", "Impossible d’enregistrer le plateau", "Das Brett konnte nicht gespeichert werden", "Papan gagal disimpan", "บันทึกบอร์ดไม่สำเร็จ", "Không thể lưu bảng", "Не удалось сохранить доску"],
   "누르기": ["Press", "押す", "按压", "按壓", "Pulsar", "Apertar", "Appuyer", "Drücken", "Tekan", "กด", "Ấn", "Нажать"],
   "돌리기": ["Spin", "回す", "旋转", "旋轉", "Girar", "Girar", "Tourner", "Drehen", "Putar", "หมุน", "Xoay", "Крутить"],
   "밀기·당기기": ["Slide", "スライド", "推拉", "推拉", "Deslizar", "Deslizar", "Glisser", "Schieben", "Geser", "เลื่อน", "Trượt", "Сдвиг"],

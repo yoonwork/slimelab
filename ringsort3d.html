@@ -287,7 +287,7 @@ function frame(now) { rafId = 0; const rawDt = (now - last) / 1000, dt = Math.mi
   // 느린 폰이면 해상도를 한 단계 낮춰요(움직이는 동안만 재요)
   if (moving && rawDt < .08) { ema += (rawDt * 1000 - ema) * .08; if (ema > 30) { if (++slowN > 45 && resScale > .6) { resScale = resScale > .8 ? .75 : .6; slowN = 0; ema = 16; applyRes(); } } else slowN = 0; }
   if (busy && mixing && (mixing -= dt * 1000) <= 0 && rings.every(r => r.state === 'rest')) { mixing = 0; busy = false; save(); checkDone(); }
-  if (moving || held || busy || now - awake < 600) rafId = requestAnimationFrame(frame); }
+  if (!rafId && (moving || held || busy || now - awake < 600)) rafId = requestAnimationFrame(frame); } // 돌리는 동안 wake()가 이미 불렀으면 또 부르지 않아요(한 장마다 두 배로 늘어 폰이 멈췄어요)
 addEventListener('resize', resize); resize(); orbit.captureCamera(camera, target); orbit.applyCamera(camera); quiet = true; checkDone(); quiet = false;
 { ghost.visible = sparks[0].s.visible = true; try { renderer.compile(scene, camera); } catch (e) {} ghost.visible = sparks[0].s.visible = false; } // 처음 집을 때·반짝일 때 멈칫하지 않게 셰이더를 미리 만들어요
 try { for (let i = 0; i < 4; i++) { const e = { clientX: innerWidth * (.3 + i * .12), clientY: innerHeight * .5 }; pickPeg0(e); rowPoint(e); } } catch (e) {} // 손가락 판정 코드도 미리 한 번 돌려 둬요

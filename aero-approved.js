@@ -137,16 +137,28 @@
     /* 11/19 검토: 에어로 홈에서도 마이룸에 들어가요(전엔 그림만 있고 못 눌렀어요). 그림 자리 위에 새 유리정원 방 그림을 올려요 */
     const roomPic = layer('span','aero-room-pic',[22,406,457,457]); /* 11/19 칸 아래 끝까지 덮어 옛 그림이 이름표 뒤로 비치지 않게 */
     roomPic.setAttribute('aria-hidden','true');
-    const roomTag = layer('span','aero-room-tag',[22,797,236,66]);
+    /* 12/23 다른 스킨처럼 섬 그림이면 이름도 '마이 아일랜드', 누르면 섬으로(전엔 섬 그림인데 마이룸으로 갔어요). 마이룸은 메뉴에 */
+    const roomName = '마이 아일랜드';
+    const roomTag = layer('span','aero-room-tag',[22,797,330,66]);
     roomTag.setAttribute('aria-hidden','true');
     roomTag.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.8V20h13V9.8"/></svg><b></b>';
-    roomTag.querySelector('b').textContent = translate('마이룸');
-    const room = button('마이룸',[7,394,479,479],() => {
+    roomTag.querySelector('b').textContent = translate(roomName);
+    const room = button(roomName,[7,394,479,479],() => {
       menu.hidden = true;
       oldStart.classList.remove('on');
-      window.__homeGo('myroom');
+      window.__homeGo('island');
     });
-    room.dataset.aeroAction = 'myroom';
+    room.dataset.aeroAction = 'island';
+    /* 12/23 '이어서 만지기': 바다 위 빈자리에 유리 카드 한 장(마지막에 연 장난감이 있을 때만) */
+    const last = button('이어하기',[222,1074,420,124],() => { menu.hidden = true; oldStart.classList.remove('on'); window.__openLastToy?.(); });
+    last.classList.add('aero-last'); last.hidden = true; last.dataset.aeroAction = 'last';
+    last.innerHTML = '<span class="th"></span><b class="nm"></b><i class="go"></i>';
+    /* 12/23 이번 주 대회 카드: 혼자면 가운데, '이어서 만지기'가 있으면 나란히 */
+    const contest = button('이번 주 대회',[142,1074,580,124],() => {});
+    contest.classList.add('aero-contest'); contest.hidden = true; contest.dataset.aeroAction = 'contest'; window.SlimeContest?.homeCard?.();
+    window.__aeroLast = d => { last.hidden = !d; home.classList.toggle('aero-two',!!d); if (!d) return; const name = translate(d.name); last.setAttribute('aria-label',translate('이어하기') + ': ' + name); last.querySelector('.nm').textContent = name; last.querySelector('.th').style.setProperty('background-image','url("' + (d.cover || 'img/thumb/' + d.img + '.jpg?v=1223') + '")','important'); };
+    /* 12/23 이번 주 대회 남은 날 딱지: 글자는 contest.js가 넣어요 */
+    const dday = layer('span','aero-dday hs-dday',[372,1466,72,40]); dday.hidden = true; dday.setAttribute('aria-hidden','true');
     const jelly = layer('span','aero-notice',[567,1496,22,22]);
     jelly.setAttribute('aria-hidden','true');
     const muted = caption('×',[742,1513,32,32]);
@@ -242,6 +254,17 @@
       buttons.settings.setAttribute('aria-pressed',String(soundOn));
       buttons.start.setAttribute('aria-expanded',String(!menu.hidden));
     }
+    /* 12/23 독일어·일본어·타밀어 등에서 이름표 글자가 양옆으로 잘렸어요 → 칸에 들어갈 만큼만 글자를 줄여요 */
+    function fitCaptions() {
+      const range = document.createRange();
+      for (const e of stage.querySelectorAll('.aero-caption')) {
+        if (!e.textContent || e.hidden) continue;
+        e.style.removeProperty('font-size');
+        range.selectNodeContents(e);
+        const room = e.clientWidth - 4, need = range.getBoundingClientRect().width;
+        if (room > 0 && need > room) e.style.setProperty('font-size',Math.max(5.6,parseFloat(getComputedStyle(e).fontSize)*room/need).toFixed(2)+'px','important');
+      }
+    }
     function measure() {
       if (!active) return;
       const box = home.getBoundingClientRect();
@@ -249,6 +272,7 @@
       if (scale > 0) {
         stage.style.width = Math.round(width*scale)+'px';
         stage.style.height = Math.round(height*scale)+'px';
+        fitCaptions();
       }
     }
     const resizer = new ResizeObserver(measure);

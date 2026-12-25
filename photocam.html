@@ -72,14 +72,14 @@
     }
     [hidden]{display:none!important}
   </style>
-  <script src="pixel-icons.js"></script><script src="i18n-strings.js"></script><script src="i18n.js"></script><script src="sound-setting.js"></script><script src="audio-unmute.js"></script>
+  <script src="phonecase-album.js"></script><script src="pixel-icons.js"></script><script src="i18n-strings.js"></script><script src="i18n.js"></script><script src="sound-setting.js"></script><script src="audio-unmute.js"></script>
   <link rel="stylesheet" href="keycap-btn.css">
 </head>
 <body>
   <div class="bar"><button id="back" aria-label="홈으로">⌂</button><button id="flip" aria-label="소리 켜기·끄기"></button></div>
   <div class="stage" id="stage">
     <div class="cam" id="cam">
-      <div class="scr" id="scr"><video id="vid" playsinline muted autoplay></video><img id="shotImg" alt="" hidden><div class="msg" id="msg"></div><div class="tag" id="tag"></div><div class="rec" id="recDot" hidden></div><div class="vg"></div><div class="lcd"></div><div class="osd"><i class="foc"></i><span class="o1">AUTO</span><span class="bat"><b></b><b></b><b></b></span><i class="fl"></i><span class="o5">3M · FINE</span><span class="o3" id="osdN">0001</span><span class="o4" id="osdD"></span></div></div>
+      <div class="scr" id="scr"><video id="vid" playsinline muted autoplay poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video><img id="shotImg" alt="" hidden><div class="msg" id="msg"></div><div class="tag" id="tag"></div><div class="rec" id="recDot" hidden></div><div class="vg"></div><div class="lcd"></div><div class="osd"><i class="foc"></i><span class="o1">AUTO</span><span class="bat"><b></b><b></b><b></b></span><i class="fl"></i><span class="o5">3M · FINE</span><span class="o3" id="osdN">0001</span><span class="o4" id="osdD"></span></div></div>
       <img class="body" id="body" alt="" src="img/cam/cam-pink.png">
       <button class="hit" id="dial" aria-label="찰칵"></button>
       <button class="hit" id="b1" aria-label="앞뒤 카메라 바꾸기"></button>
@@ -222,10 +222,10 @@ async function shoot() { if (busy) return; if (view) { showPhoto(null); return; 
   if (photos.length > MAXP) { const old = photos.pop(); DB.del(old.id); } DB.put(rec); showPhoto(rec); } catch (e) {} finally { busy = false; } }
 
 let delArm = 0;
-$('save').onclick = async () => { const rec = view; if (!rec) return; click(1500, .03, .3); const d = new Date(rec.t), p = n => String(n).padStart(2, '0'), name = `slimecam-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.jpg`;
+$('save').onclick = async () => { const rec = view; if (!rec) return; click(1500, .03, .3); const d = new Date(rec.t), p = n => String(n).padStart(2, '0'), name = `slimecam-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.${rec.blob.type === 'image/png' ? 'png' : 'jpg'}`;
   try { let C = null; try { C = (parent && parent.Capacitor) || window.Capacitor; } catch (e) {} const P = C && C.Plugins;
     if (C && C.isNativePlatform && C.isNativePlatform() && P && P.Filesystem && P.Share) { const data = await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.readAsDataURL(rec.blob); }); const f = await P.Filesystem.writeFile({ path: name, data, directory: 'CACHE' }); try { await P.Share.share({ title: 'SLIME CAM', files: [f.uri] }); } catch (e) {} return; }
-    try { const file = new File([rec.blob], name, { type: 'image/jpeg' }); if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'SLIME CAM' }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { const file = new File([rec.blob], name, { type: rec.blob.type }); if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'SLIME CAM' }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(rec.blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   } catch (e) { msg.textContent = T('저장하지 못했어요'); setTimeout(status, 1500); } };
 $('del').onclick = async () => { const rec = view; if (!rec) return; /* 11/19 사용자: 한 번에 지워요 */ photos = photos.filter(r => r !== rec); await DB.del(rec.id); showPhoto(null); };
@@ -236,7 +236,7 @@ const flipCam = () => { front = !front; click(1500, .03, .3); if (on && !view) s
 $('b2').onclick = () => { filt = (filt + 1) % FILTERS.length; click(1200, .03, .3); applyFilter(); status(); };
 
 layout(); status(); drawStrip();
-DB.all().then(a => { photos = (a || []).sort((x, y) => y.t - x.t).filter(r => r && r.blob && r.thumb); drawStrip(); });
+DB.all().then(a => { photos = (a || []).map(PhonecaseAlbum.readPhoto).sort((x, y) => y.t - x.t).filter(r => r && r.blob && r.thumb); drawStrip(); });
 window.__photocam = { get state() { return { cur, on, front, filt, photos: photos.length, view: !!view, err: camErr }; }, shoot, start };
 })();
 </script>

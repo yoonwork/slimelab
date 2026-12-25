@@ -13,7 +13,7 @@ const stickerIds = [1, 4, 7, 2, 9, 5, 6, 3], stickerNames = stickerIds.map(i => 
 const groups = [['clip', 'file', 'dust', 'soak', 'push', 'nip', 'buffer', 'oil', 'towel', 'cotton', 'remover'], [...colors.map((_, i) => 'c' + i), 'base', 'lamp', 'gloss', 'matte', 'line', 'halo', 'chrome', 'glitter', 'aurora', 'touch'], ['gem', 'sticker', 'pen', 'dot', 'line', 'halo', 'glitter', 'aurora', 'chrome']];
 const categories = ['케어', '젤', '장식', '시술'];
 let page = 0, sub = '', orderCardSample = null;
-let set = Array.from({length:5},fresh), index = 2, group = 1, tool = 'color', ci = 0, coat = 1, shape = 0, gem = 0, sticker = 0, chosen = null, zoomed = false, mode = 'free', orderSet = null, undos = [], sound = true, ac, noise, lastSound = 0, cureUntil = 0, frame = 0, active = null, phase = 0, W = 0, H = 0, ratio = 1, view = { s: 1, x: 0, y: 0 }, cursor = null;
+let set = Array.from({length:5},fresh), index = 2, group = 1, tool = 'color', ci = 0, coat = 1, shape = 0, gem = 0, sticker = 0, chosen = null, zoomed = false, mode = 'free', orderSet = null, undos = [], sound = true, cureUntil = 0, frame = 0, active = null, phase = 0, W = 0, H = 0, ratio = 1, view = { s: 1, x: 0, y: 0 }, cursor = null;
 let lengthPick=1, shapePick=0, ordersDone=0, credited=false;
 try {ordersDone=Math.max(0,Number(localStorage.getItem('slimelab.orders'))||0);} catch {}
 let album = [];
@@ -24,67 +24,8 @@ try {
         album = a.map(v => typeof v === 'string' ? { url: v } : v).filter(v => v && typeof v.url === 'string' && /^data:image\/(jpeg|webp|png);base64,/.test(v.url)).slice(0, 24);
 }
 catch { }
-function soundOff() {
-    let host = null;
-    try { if (window.parent !== window) { host = window.parent; void host.SlimeSound; } } catch { host = null; }
-    const setting = window.SlimeSound || host?.SlimeSound;
-    return setting?.on?.() === false || host?.slimeAudioActive?.() === false;
-}
-window.addEventListener('pagehide', e => { if (e.persisted || !ac) return; try { ac.close().catch(() => { }); } catch { } ac = null; });
-function audio(kind) {
-    if (!sound || soundOff())
-        return;
-    if (['file', 'wet', 'wipe'].includes(kind)) return; // 11/26 사용자: 칠하는(문지르는) 소리는 없앰
-    try {
-        ac ||= new (window.AudioContext || window.webkitAudioContext)();
-        if (ac.state !== 'running')
-            ac.resume().catch(() => { });
-        const t = ac.currentTime, sw = ['file', 'wet', 'wipe','foil','peel'].includes(kind);
-        if (sw && performance.now() - lastSound < 58)
-            return;
-        lastSound = performance.now();
-        const g = ac.createGain();
-        g.connect(ac.destination);
-        let src, filter;
-        let dur = kind === 'hum' ? 1.94 : kind === 'ding' ? .52 : sw ? .095 : .09;
-        if (sw) {
-            if (!noise) {
-                noise = ac.createBuffer(1, ac.sampleRate * .25, ac.sampleRate);
-                let data = noise.getChannelData(0);
-                for (let i = 0; i < data.length; i++)
-                    data[i] = Math.random() * 2 - 1;
-            }
-            src = ac.createBufferSource();
-            src.buffer = noise;
-            src.playbackRate.value = kind === 'file' ? .63 + Math.min(1, strokeSpeed) * 1.6 : 1;
-            filter = ac.createBiquadFilter();
-            filter.type = 'bandpass';
-            filter.frequency.value = kind === 'file' ? 1100 + Math.min(1, strokeSpeed) * 4200 : kind === 'foil' ? 5200 : kind === 'peel' ? 900 : kind === 'wipe' ? 1600 : 670;
-            filter.Q.value = kind === 'wet' ? .9 : .55;
-            src.connect(filter);
-            filter.connect(g);
-        }
-        else {
-            src = ac.createOscillator();
-            src.type = kind === 'hum' ? 'sine' : kind === 'tick' ? 'triangle' : 'sine';
-            let f = kind.startsWith('fx') ? 280+([...kind].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,0)%1100) : kind === 'ding' ? 1130 : kind === 'hum' ? 112 : kind === 'tick' ? 1650 : kind === 'bubble' ? 430 : 700;
-            src.frequency.setValueAtTime(f, t);
-            src.frequency.exponentialRampToValueAtTime(kind === 'hum' ? 109 : f * .76, t + dur);
-            src.connect(g);
-        }
-        g.gain.setValueAtTime(.0001, t);
-        g.gain.exponentialRampToValueAtTime(sw ? .11 : .055, t + .009);
-        g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-        src.start(t);
-        src.stop(t + dur + .01);
-        src.onended = () => {
-            src.disconnect();
-            filter?.disconnect();
-            g.disconnect();
-        };
-    }
-    catch { }
-}
+// No recorded nail effects are bundled yet.
+function audio() {}
 function remember(appearance = false) {
     undos.push(appearance ? [index,null,copyLook()] : [index,clone(set[index])]);
     if (undos.length > 24)
@@ -320,7 +261,7 @@ function draw(t) {
     // During a macro stroke the wet surface is a separate composited layer.
     // Keep the full-resolution material canvas intact until its contents change.
     const wetNail=zoomed&&!flight&&active?.drawing;
-    const fixedBackdrop=wetNail&&!wetNail.items.length&&!wetNail.ext&&!wetNail.old&&!wetNail.oil&&
+    const fixedBackdrop=wetNail&&!wetNail.thickness&&!wetNail.items.length&&!wetNail.ext&&!wetNail.old&&!wetNail.oil&&
         !wetNail.push&&!wetNail.drops.length && !mobileFinger;
     const reuseBackdrop=fixedBackdrop&&wetBackdropKey===key;
     wetBackdropKey=fixedBackdrop?key:'';
@@ -331,7 +272,7 @@ function draw(t) {
         if(placing){const offset=pressOffset(i,t);p=[p[0],p[1]-offset,p[2],p[3],p[4]];}
         if (n.wet && n.settle) {
             level(n);
-            dirty(n);
+            dirty(n,false);
             moving = true;
         }
         if (n.wet && n.pull) {
@@ -378,6 +319,7 @@ function draw(t) {
             const pp=plateFor(n,p);
             ctx.translate(pp[0], pp[1]);ctx.rotate(pp[4]);
             ctx.scale(pp[2], pp[3]);
+            if(active?.grab && partTrash.lifted)drawNailPart(ctx,n,active.grab.item,gems,pp[2]/pp[3],false,false);
             if(tool==="extend" && (n.ext?.stage===0 || n.ext?.stage>=4)) extensionOverlay(ctx,n,true);
             if(n.old||curls.has(n)||reactions.has(n)){
                 ctx.save();ctx.clip(platePath(n));
@@ -490,7 +432,7 @@ function drawHeldTool(t,context=cv.getContext('2d'),pos=heldPoint(t),load=paintS
     if(tool==='micro')return MicroParts.held(context,pos);
     const ctx=context;
     const n=set[index];
-    let k=({gradient:'sponge',encase:'brush',bloom:'oil',marble:'push',aura:'sponge',mirror:'buffer',jelly:'brush',crackle:'brush',velvet:'sponge',builder:'brush',drops:'oil',foilPress:'tweezers',french:'tweezers',sugar:'brush',magnet:'line',flash:'halo',pagePlace:'tweezers',pageFill:'brush',penInk:'brush',crayon:'brush',air:'oil',spongeInk:'sponge',blend:'sponge',erase:'cotton'})[tool]||tool;
+    let k=({resin:'brush',gradient:'sponge',encase:'brush',bloom:'oil',marble:'push',aura:'sponge',mirror:'buffer',jelly:'brush',crackle:'brush',velvet:'sponge',builder:'brush',drops:'oil',foilPress:'tweezers',french:'tweezers',sugar:'brush',magnet:'line',flash:'halo',pagePlace:'tweezers',pageFill:'brush',penInk:'brush',crayon:'brush',air:'oil',spongeInk:'sponge',blend:'sponge',erase:'cotton'})[tool]||tool;
     if(k==='strip') k=['file','cotton','towel',null,'push','towel'][oldStage(n)];
     if(k==='extend') k=[null,n.ext?.bead?'brush':'tube','brush',null,'clip','file'][n.ext?.stage];
     if(!k || k==='lamp' || k==='soak')return;
@@ -528,14 +470,18 @@ function drawHeldTool(t,context=cv.getContext('2d'),pos=heldPoint(t),load=paintS
             const turn=Math.min(1,(t-brushIdleAt)/260);
             ctx.translate(pos.x,pos.y);ctx.rotate(-1.75*turn);ctx.translate(-pos.x,-pos.y);
         }
-        renderBenchTool(ctx,pos,head,overview&&head==='fan_brush'?Math.min(len,W*.20/toolScale):len,width,coatTint[tool]||colors[ci],bend,wet);
+        renderBenchTool(ctx,pos,head,overview&&head==='fan_brush'?Math.min(len,W*.20/toolScale):len,width,tool==='resin'&&!paintSettings.resinTint?'#e3f5fc':coatTint[tool]||colors[ci],bend,wet);
         ctx.restore();
         if(pinch && k!=='tweezers' && !active){ // 집은 크기 = 놓일 크기
             const item=partImage(k==='stones'?'n1_'+(stoneColor+1):selectedPart),plate=screenPlate().w/toolScale;
             if(item?.naturalWidth){
                 ctx.save();ctx.translate(pos.x,pos.y);
                 if(k==='stones')drawStone(ctx,{stone:{shape:stoneShape}},stoneSizes[stoneSize]*plate,item,phase);
-                else{const [iw,ih]=partSize(item,selectedPart,plate);ctx.drawImage(item,-iw/2,-ih/2,iw,ih);}
+                else{
+                    const [iw,ih]=partSize(item,selectedPart,plate),p=partsById.get(selectedPart);
+                    const dye=p?.bottleTint && pickedPartMaterial(p);
+                    ctx.drawImage(dye?PhotoFinish.partImage(item,dye):item,-iw/2,-ih/2,iw,ih);
+                }
                 ctx.restore();
             }
         }
@@ -604,7 +550,7 @@ function nearest(pos) {
     return id;
 }
 function isPaintTool(){
-    return tool in media || ['pagePlace','pageFill','color','base','gloss','matte','chrome','aurora','glitter','pen','dot','motif','pattern','stamp','sponge','cotton'].includes(tool);
+    return tool in media || ['partErase','pagePlace','pageFill','color','base','gloss','matte','chrome','aurora','glitter','pen','dot','motif','pattern','stamp','sponge','cotton'].includes(tool);
 }
 function mark(n, q, last, first) {
     if(active&&!active.usedLacquer&&lacquerTool()&&nailContact(q,index))active.usedLacquer=true;
@@ -666,9 +612,11 @@ function mark(n, q, last, first) {
         smear(n, x, y, dx, dy);
         audio('wet');
     }
+    // 12/12 아스트라: 도트펜은 닿는 순간에만 현재 색과 지름으로 한 점을 남긴다.
     else if ((tool === 'pen' || tool === 'dot') && near) {
-        if (n.marks.length < 2400 && (tool === 'pen' || first))
-            n.marks.push({ x: inkRound(last.x), y: inkRound(last.y), ex: inkRound(x), ey: inkRound(y), size: tool === 'pen' ? brushWidth() : .063, color: colors[ci], dot: tool === 'dot' || first, at: topAt(n) });
+        if(tool==='dot' && (!first || !inside))return;
+        if (n.marks.length < 2400)
+            n.marks.push({ x: inkRound(last.x), y: inkRound(last.y), ex: inkRound(x), ey: inkRound(y), size: tool === 'pen' ? brushWidth() : inkRound(brushWidth()/2), color: colors[ci], dot: tool === 'dot' || first, at: topAt(n) });
         n.wet = true;
         audio('wet');
     }
@@ -694,6 +642,14 @@ function cure() {
     update();
     setTimeout(() => {
         n.wet = false;
+        n.thicknessWet = false;
+        // 12/12 아스트라: 같은 램프로 붙임 젤과 표면을 굳힌다.
+        for(const it of n.items)if(it.gelSet===false)it.gelSet=true;
+        dirty(n);
+        if(n.paint?.some(needsLamp)){
+            for(const stroke of n.paint)if(needsLamp(stroke))stroke.cured=1;
+            paintCache.delete(n);react(n,'shine');
+        }
         if(n.ext?.stage===3) n.ext.stage=4;
         if(n.finish==='gloss')react(n,'shine');
         n.settle = 0;
@@ -736,12 +692,14 @@ cv.onpointerdown = e => {
     if (!isPaintTool() && (Math.abs(q.x) > 1.65 || Math.abs(q.y) > 1.2))
         return;
     cv.setPointerCapture(e.pointerId);
-    remember();
+    if(!partToolSelected() && tool!=='color' && tool!=='stones')remember();
     active = { id: e.pointerId, origin:q, serviceStage:tool==='strip'?oldStage(set[index]):set[index].ext?.stage, tip:tool==='extend' && set[index].ext?.stage===0 && Math.abs(q.x)<.5 && Math.abs(q.y+.70)<.19, last: q, start: performance.now() };
     lastMoveTime = performance.now();
     cursor = pos;
     paintingLayout(true);
     mark(set[index], q, q, true);
+    if(active?.grab)partTrash.start(e,active.grab);
+    if(partToolSelected()&&!chosen)active=cursor=null;
     requestDraw();
 };
 cv.onpointermove = e => {
@@ -770,15 +728,21 @@ cv.onpointermove = e => {
     active.bend=Math.max(-8,Math.min(8,((cursor.x-pos.x)*.85-(cursor.y-pos.y)*.52)*.25));
     cursor = pos;
     active.last = q;
+    if(active.grab && e.type==='pointermove')partTrash.move(e);
     requestDraw();
 };
 function release(e) {
     if (!active || active.id !== e.pointerId)
         return;
-    if (e.type==='pointerup' && isPaintTool()) {
+    if(tool==='partErase'&&e.type!=='pointerup'){
+        active=cursor=null;undoChange();return;
+    }
+    if (e.type==='pointerup' && (isPaintTool()||active.grab)) {
         const end=local(position(e));
         if(Math.hypot(end.x-active.last.x,end.y-active.last.y)>.001)cv.onpointermove(e);
     }
+    const handledGrab=active.grab && partTrash.finish(e,active.grab);
+    if(!handledGrab && active.grab?.priorIndex<0)usedPart(active.grab.item.id);
     if(tool==='stamp' && active.ink && active.roll>.23 && e.type==='pointerup'){
         set[index].stamp={...active.ink,at:topAt(set[index])};audio('tick');
     }
@@ -788,7 +752,8 @@ function release(e) {
         set[index].wear.fill(0);dirty(set[index]);
         audio('tick');
     }
-    if (tool === 'gem' && chosen && set[index].wet) {
+    // 12/12 아스트라: 젖은 손톱에도 평면 스티커는 젤을 누르거나 파고들지 않는다.
+    if (!handledGrab && tool === 'gem' && chosen && !partsById.get(chosen.id)?.flatDecal && set[index].wet) {
         chosen.depth = Math.min(1, .32 + (performance.now() - active.start) / 900);
         deposit(set[index], chosen.x, chosen.y, 'base', ci, coat);
         dirty(set[index]);
@@ -799,12 +764,13 @@ function release(e) {
     }
     finishAtelier();
     if(tool==='pagePlace'&&set[index].page){tool='pageFill';glassControls();}
-    finishGlassStroke(e);
+    if(!handledGrab)finishGlassStroke(e);
+    if(handledGrab||tool==='gloss'||tool==='gem')syncCureBtn(); // 12/12 아스트라: 붓을 떼면 램프를 표시한다.
     if(e.type==='pointerup')finishRub();
     paintingLayout(false);
     active = null;
     cursor = null;
-    $('undo').disabled=!undos.length;saveDraft();requestDraw();
+    $('undo').disabled=!undos.length;scheduleDraft();requestDraw();
 }
 cv.onpointerup = cv.onpointercancel = cv.onlostpointercapture = release;
 function button(parent, label, html, selected, fn, cl = 'tool') {
@@ -910,7 +876,7 @@ function update() {
     stonePlaced=false;orderSet ||= order();
     for(const key of cv.children)key.hidden=zoomed;
     glassControls();
-    saveDraft();
+    scheduleDraft();
     requestDraw();
 }
 
@@ -975,9 +941,11 @@ function order(){
         return n;
     });
 }
-function newHand(kind,tips){
-    keepDraft(workplace);
-    paintSettings.size=1;paintSettings.bottle=-1;
+async function newHand(kind,tips){
+    const version=dialogVersion;
+    if(!await keepDraft(workplace)){if(version===dialogVersion)chooseWorkplace();return;}
+    if(version!==dialogVersion)return;
+    paintSettings.size=1;paintSettings.bottle=-1;paintSettings.bottleInk=null;paintSettings.lastGelHex=null;paintSettings.custom=null;paintSettings.partFinish={};
     for(const k of Object.keys(specialWidths))delete paintSettings[k+'Size'];
     resetLens();draftActive=true;mode=kind;set=Array.from({length:5},fresh);
     resetSalon();placing=0;look.room=0;
@@ -1117,9 +1085,9 @@ function pngURL(c) {
 }
 // New entries carry an editable set alongside the original album's image URLs.
 // Empty fields cost no storage. Pigment and height maps use one byte per cell.
-const mapScale = { height: 128, r: 1, g: 1, b: 1, a: 255, fx: 255, top: 127 };
+const mapScale = { height: 128, r: 1, g: 1, b: 1, a: 255, fx: 255, top: 127, reflect: 1, materialId: 1 };
 // 11/25: 같은 값이 이어지는 칸은 묶어서(PackBits) 담아요. '~0'은 그대로, '~1'은 윗줄과의 차이. 옛 저장(접두어 없음)도 읽어요.
-const mapStep = { height: 4, r: 4, g: 4, b: 4, a: 3, fx: 5, top: 4 };
+const mapStep = { height: 4, r: 4, g: 4, b: 4, a: 3, fx: 5, top: 4, reflect: 1, materialId: 1 };
 function packBits(bytes) {
     const out = [];
     for (let i = 0; i < bytes.length;) {
@@ -1159,13 +1127,18 @@ function unpackMap(saved) {
     if (raw.length !== NN) throw Error('Invalid nail map');
     return Uint8Array.from(raw, c => c.charCodeAt(0));
 }
+const packedPaths=new WeakMap();
 function packPoints(pts) {
+    const prior=packedPaths.get(pts);
+    if(prior?.points.length===pts.length*2 && pts.every(([x,y],i)=>x===prior.points[2*i] && y===prior.points[2*i+1]))return prior.text;
     const a = new Int16Array(pts.length * 2);
     pts.forEach(([x, y], i) => { a[i * 2] = Math.max(-32000, Math.min(32000, Math.round(x * 1e4))); a[i * 2 + 1] = Math.max(-32000, Math.min(32000, Math.round(y * 1e4))); });
     const bytes = new Uint8Array(a.buffer);
     let text = '';
     for (let i = 0; i < bytes.length; i += 4096) text += String.fromCharCode(...bytes.subarray(i, i + 4096));
-    return btoa(text);
+    const encoded=btoa(text);
+    packedPaths.set(pts,{text:encoded,points:Float64Array.from(pts.flat())});
+    return encoded;
 }
 function unpackPoints(saved) {
     if (typeof saved !== 'string') return saved;
@@ -1174,22 +1147,39 @@ function unpackPoints(saved) {
     return pts;
 }
 const roundAll = o => { const c = { ...o }; for (const k in c) if (typeof c[k] === 'number') c[k] = inkRound(c[k]); return c; };
+const packedMaps=new WeakMap();
+function packedField(values,key,step){
+    const old=packedMaps.get(values);
+    if(old?.step===step){
+        let i=0;
+        while(i<values.length && old.values[i]===values[i])i++;
+        if(i===values.length)return old.text;
+    }
+    const text=values.some(Boolean)?packMap(Array.from(values,v=>key==='top'
+        ? Math.trunc(v*127/step)*step+128
+        : Math.max(0,Math.min(255,Math.round(v*mapScale[key]/step)*step)))):undefined;
+    packedMaps.set(values,{step,values:values.slice(),text});
+    return text;
+}
 function packNail(n) {
     const copy = { ...n, grains: null };
+    if(n.color>=MyPolish.stockCount){copy.colorHex=colors[n.color];copy.color=-1;}
     if (n.wear.some(Boolean)) copy.wear = Array.from(n.wear, inkRound); else delete copy.wear;
     if (n.buff.some(Boolean)) copy.buff = Array.from(n.buff, v => Math.round(v * 255)); else delete copy.buff;
     for (const k of fields) {
-        if (!n[k].some(Boolean)) {
-            delete copy[k];
-            continue;
-        }
-        const step = mapStep[k];
-        copy[k] = packMap(Array.from(n[k], v => k === 'top' ? Math.trunc(v * 127 / step) * step + 128 : Math.max(0, Math.min(255, Math.round(v * mapScale[k] / step) * step))));
+        const step=n.materials?.length && ['r','g','b','a'].includes(k)?1:mapStep[k];
+        const text=packedField(n[k],k,step);
+        if(text===undefined)delete copy[k];
+        else copy[k]=text;
     }
     copy.items = n.items.map(roundAll);
     copy.dust = n.dust.slice(-120).map(roundAll);
-    copy.marks = n.marks.map(m => [Math.round(m.x * 1e4), Math.round(m.y * 1e4), Math.round(m.ex * 1e4), Math.round(m.ey * 1e4), inkRound(m.size), Math.max(colors.indexOf(m.color), -1) < 0 ? m.color : colors.indexOf(m.color), m.dot ? 1 : 0, m.swab || 0, m.at ?? topAt(n)]);
-    if (n.paint) copy.paint = n.paint.map(s => ({ ...s, pts: packPoints(s.pts) }));
+    copy.marks = n.marks.map(m => [Math.round(m.x * 1e4), Math.round(m.y * 1e4), Math.round(m.ex * 1e4), Math.round(m.ey * 1e4), inkRound(m.size), MyPolish.storedInk(m.color), m.dot ? 1 : 0, m.swab || 0, m.at ?? topAt(n)]);
+    if (n.paint) copy.paint = n.paint.map(s => {
+        const stroke={...s,pts:packPoints(s.pts)};
+        if(stroke.materialSlot && n.materials?.[stroke.materialSlot-1]===s.material)delete stroke.material;
+        return stroke;
+    });
     const packMotif = p => ({ ...p, ...(p.passes ? { passes: p.passes.map(q => ({ ...q, pts: packPoints(q.pts) })) } : {}), ...(p.under ? { under: p.under.map(packMotif) } : {}) });
     if (n.pattern) copy.pattern = packMotif(n.pattern);
     return copy;
@@ -1204,10 +1194,14 @@ function unpackNail(saved, i) {
     if(saved.micro)n.micro=MicroParts.read(saved.micro);
     if(saved.firstShelf===true)n.firstShelf=true;
     n.oval=saved.oval===true;
+    if(Number.isFinite(saved.thickness)&&saved.thickness>=0&&saved.thickness<=3)n.thickness=saved.thickness;
+    n.thicknessWet=n.thickness>0 && saved.thicknessWet===true;
     for (const key of ['shape', 'file', 'push', 'wet', 'finish', 'oil', 'effect', 'angle', 'mx', 'my', 'mag', 'color', 'coat', 'settle', 'pull', 'dirt', 'soaked']) {
         if (typeof saved[key] === typeof n[key])
             n[key] = saved[key];
     }
+    if(/^#[0-9a-f]{6}$/i.test(saved.colorHex))n.color=MyPolish.register(saved.colorHex);
+    if(Array.isArray(saved.materials))n.materials=saved.materials.slice(0,255).map(MyPolish.material);
     for (const k of ['items', 'marks', 'tags', 'dust', 'drops'])
         if (Array.isArray(saved[k]))
             n[k] = k === 'marks' ? saved[k].map(readMark).filter(m => m && !(m.swab?.length > 24)).map(m => ({ ...m })) : saved[k].map(v => typeof v === 'object' ? { ...v } : v);
@@ -1221,7 +1215,8 @@ function unpackNail(saved, i) {
                 n[k][j] = (bytes[j] - (k === 'top' ? 128 : 0)) / mapScale[k];
         }
     for(const k of ['paint','page','pole','encased','covered'])if(saved[k]!=null)n[k]=JSON.parse(JSON.stringify(saved[k]));
-    if(n.paint)n.paint=n.paint.map(s=>({...s,pts:unpackPoints(s.pts)}));
+    if(n.paint)n.paint=n.paint.map(s=>({...s,pts:unpackPoints(s.pts),
+        ...(s.materialSlot?{material:s.material||n.materials?.[s.materialSlot-1]}:{})}));
     if(validTip(saved.tip))n.tip={...saved.tip};
     const readMotif=p=>({...p,...(Array.isArray(p.passes)?{passes:p.passes.map(q=>({...q,pts:unpackPoints(q.pts)}))}:{}),under:Array.isArray(p.under)?p.under.filter(validMotif).map(readMotif):undefined});
     if(validMotif(saved.pattern))n.pattern=readMotif(saved.pattern);
@@ -1232,7 +1227,7 @@ function unpackNail(saved, i) {
     if(saved.ext && saved.ext.ridge?.length===12 && saved.ext.build?.length===12 && lengths[saved.ext.length] && shapes[saved.ext.shape]) n.ext=JSON.parse(JSON.stringify(saved.ext));
     return n;
 }
-// 11/25: 앨범은 24장, 다 합쳐 100만 자까지. 넘치면 오래된 것부터 다시 고치는 데이터를 덜고, 그래도 넘치면 빼요.
+// Keep up to 24 album slots and move older designs to durable overflow storage when needed.
 const albumLimit=24, albumBudget=1000000;
 function slimEntry(entry){
     if(entry.design?.length!==5||!entry.design.some(n=>Array.isArray(n.buff)&&!n.buff.some(Boolean)||fields.some(k=>typeof n[k]==='string'&&n[k][0]!=='~')))return entry;
@@ -1242,40 +1237,60 @@ function slimEntry(entry){
 function albumStore(mode) {
     try { return draftDB?.transaction('benches', mode).objectStore('benches') || null; } catch { return null; }
 }
-function writeAlbum(list) {
-    let next = list.slice(0, albumLimit).map(slimEntry), text = JSON.stringify(next);
-    for (let i = next.length - 1; i > 0 && text.length > albumBudget; i--) {
-        if (!next[i].design) continue;
-        const id = next[i].id || Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
-        let kept = false;
-        try { const store = albumStore('readwrite'); if (store) { store.put(next[i].design, 'album:' + id); kept = true; } } catch { }
-        next[i] = { ...next[i], id, kept, mark: entryMark(next[i]), design: undefined };
-        text = JSON.stringify(next);
-    }
-    for (const e of [...list, ...album]) if (e.kept && e.id && !next.some(v => v.id === e.id)) try { albumStore('readwrite')?.delete('album:' + e.id); } catch { }
-    while (next.length > 1 && text.length > albumBudget) { next.pop(); text = JSON.stringify(next); }
-    album = next;
-    try {
-        localStorage.setItem(albumKey, text);
+let albumWrites=Promise.resolve();
+const temporaryEntries=new WeakSet();
+function writeAlbum(change){
+    const pending=albumWrites.then(async()=>{
+        const list=change(album),next=list.slice(0,albumLimit).map(slimEntry);
+        let text=JSON.stringify(next);
+        for(let i=next.length-1;i>0 && text.length>albumBudget;i--){
+            const entry=next[i];
+            if(!entry.design)continue;
+            const id=entry.id||Date.now().toString(36)+Math.random().toString(36).slice(2);
+            const kept=await new Promise(resolve=>{
+                const store=albumStore('readwrite');
+                if(!store){resolve(false);return;}
+                try{
+                    store.transaction.oncomplete=()=>resolve(true);
+                    store.transaction.onabort=()=>resolve(false);
+                    store.put(entry.design,'album:'+id);
+                }catch{resolve(false);}
+            });
+            if(!kept)break;
+            next[i]={...entry,id,kept:true,mark:entryMark(entry),design:undefined};
+            text=JSON.stringify(next);
+        }
+        try{localStorage.setItem(albumKey,text);}
+        catch{
+            // Keep new photos available for this session and preserve the durable album.
+            if(list.length>album.length){temporaryEntries.add(list[0]);album=list;}
+            return false;
+        }
+        album=next;
+        for(const entry of album)temporaryEntries.delete(entry);
         return true;
-    }
-    catch {
-        return false;
-    }
+    });
+    albumWrites=pending.catch(()=>false);
+    return albumWrites;
 }
-// 같은 작품인지 보는 짧은 지문(젖은 정도처럼 저절로 변하는 값은 빼요)
-function entryMark(e) { return e.mark ?? (e.design?.length === 5 ? artMark(e.design) : ''); }
-function artMark(design) {
-    const text = JSON.stringify(design.map(n => [n.color, n.finish, n.effect, n.tip || 0, n.pattern?.id ?? -1, n.pattern?.passes?.length ?? -1, n.stamp?.id ?? -1, n.page ? [n.page.id, n.page.inks] : 0,
-        (n.items || []).map(it => [it.id, Math.round(it.x * 1000), Math.round(it.y * 1000)]), n.paint?.length || 0, n.marks?.length || 0, n.micro?.p?.length || 0]));
-    let h = 2166136261;
-    for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619) >>> 0;
-    return h.toString(36) + text.length;
+function entryMark(e){return e.design?.length===5?artMark(e.design):e.mark;}
+function artMark(design){
+    // Compare packed, restorable artwork. Ignore transient settling counters.
+    const text=JSON.stringify(design,(k,v)=>['grains','settle','pull','firstShelf'].includes(k)?undefined:v);
+    let h=2166136261;
+    for(let i=0;i<text.length;i++)h=Math.imul(h^text.charCodeAt(i),16777619)>>>0;
+    return 'v2-'+h.toString(36)+'-'+text.length;
 }
 function hasArt(design) {
-    return design.some(n => n.color >= 0 || n.pattern || n.stamp || n.page || n.items?.length || n.paint?.length || n.marks?.length || n.micro?.p?.length || n.ext);
+    return design.some(n => n.thickness || n.color >= 0 || n.pattern || n.stamp || n.page || n.items?.length || n.paint?.length || n.marks?.length || n.micro?.p?.length || n.ext);
 }
-function storePicture(design, appearance, place, before, glow) {
+async function storePicture(design, appearance, place, before, glow, saved) {
+    // Freeze the exact work selected for this asynchronous export.
+    const packed=saved||JSON.parse(JSON.stringify(design.map(packNail)));
+    design=design.map(clone);
+    appearance=readLook(appearance);
+    await preparePrint();
+    if(design.some(n=>n.micro?.p.length))await MicroParts.prepareAtlas();
     const hasParts=design.some(n=>n.items.some(it=>partsById.has(it.id)));
     const aspect=$('app').clientHeight/$('app').clientWidth;
     let thumb = snap(true,false,design,appearance,false,aspect), url, bakedParts=false;
@@ -1291,20 +1306,24 @@ function storePicture(design, appearance, place, before, glow) {
     catch { }
     if (!url?.startsWith('data:image/'))
         url = pngURL(thumb);
-    return writeAlbum([{ workplace:place, portrait:7, bakedParts, aspect, url, before, skinGlow:glow, look:JSON.parse(JSON.stringify(appearance)), design: design.map(packNail) }, ...album]);
+    const entry={ workplace:place, portrait:7, bakedParts, aspect, url, before, skinGlow:glow, look:JSON.parse(JSON.stringify(appearance)), design: packed };
+    return writeAlbum(list=>[entry,...list]);
 }
-function savePicture() {
-    return storePicture(set,look,workplace,beforePhoto,spa.glow) ? '앨범 저장' : '임시 보관';
+async function savePicture() {
+    return await storePicture(set,look,workplace,beforePhoto,spa.glow).catch(()=>false) ? '앨범 저장' : '임시 보관';
 }
 // 덮이게 될 작업은 먼저 앨범에 담아 둬요(이미 같은 작품이 있으면 그대로)
-function keepDraft(place) {
+const archivingDrafts=new WeakMap();
+async function keepDraft(place){
     const d=drafts.get(place);
-    if(!d||!hasArt(d.design))return;
+    if(!d||!hasArt(d.design))return true;
+    if(archivingDrafts.has(d))return archivingDrafts.get(d);
     try{
-        const design=d.design.map(unpackNail),mark=artMark(design);
-        if(album.some(e=>entryMark(e)===mark))return;
-        storePicture(design,readLook(d.look),place,d.portrait===7?d.beforePhoto||'':'',!!d.spa?.glow);
-    }catch{}
+        const mark=artMark(d.design);
+        if(album.some(e=>!temporaryEntries.has(e)&&e.workplace===place&&entryMark(e)===mark&&JSON.stringify(readLook(e.look))===JSON.stringify(readLook(d.look))))return true;
+        const pending=storePicture(d.design.map(unpackNail),readLook(d.look),place,d.portrait===7?d.beforePhoto||'':'',!!d.spa?.glow,d.design).catch(()=>false);
+        archivingDrafts.set(d,pending);return await pending;
+    }catch{return false;}finally{archivingDrafts.delete(d);}
 }
 function finishPhoto(){
     if (cureUntil)
@@ -1325,8 +1344,10 @@ function finishPhoto(){
     label.textContent = '♥'.repeat(hearts) + '♡'.repeat(3 - hearts);
     if(mode==='order')c.append(label);
     modalButton(c, '계속 작업', close);
-    modalButton(c, '완성 저장', () => {
-        let result = savePicture();
+    const save=modalButton(c, '완성 저장', async () => {
+        save.disabled=true;
+        const result=await savePicture();
+        if(!save.isConnected)return;
         window.parent?.postMessage({ type: 'nail-done', hearts }, '*');
         let box = modal(result);box.classList.add('saved-photo');box.append(print);
         modalButton(box, '계속 작업', close);
@@ -1340,7 +1361,7 @@ function albumImage(entry){
     const hasParts=entry.design?.some(n=>n.items?.some(it=>partsById.has(it.id)));
     if(current && (entry.bakedParts||!hasParts))return imageEl(entry.url);
     // Image-only originals remain downloadable. Their flattened pixels have no nail mask.
-    if(entry.design?.length!==5)return imageEl(entry.url);
+    if(entry.design?.length!==5 || !printGems.length)return imageEl(entry.url);
     let design;
     try {design=entry.design.map(unpackNail);} catch {return imageEl(asset('prop29'));}
     const appearance=readLook(entry.look),aspect=entry.aspect||H/W;
@@ -1354,10 +1375,16 @@ function albumImage(entry){
     }
     const paint=()=>canvas.getContext('2d').drawImage(snap(true,false,design,appearance,hasParts,aspect),0,0);
     for(const im of images)if(im&&!im.complete)im.addEventListener('load',paint,{once:true});
+    if(design.some(n=>n.micro?.p.length))MicroParts.prepareAtlas().then(paint).catch(()=>{});
     paint();return canvas;
 }
 const trashIcon='<svg class="trash" viewBox="0 0 24 24" aria-hidden="true"><g class="lid"><path d="M4 6.5h16M9.5 6V4h5v2"/></g><path d="M6 8.5l1 11.5h10l1-11.5M10 11.5v5.5M14 11.5v5.5"/></svg>';
-function openAlbum(){
+async function openAlbum(){
+    const version=dialogVersion;
+    if(album.some(entry=>entry.design?.length===5 && (entry.portrait!==7 || !entry.bakedParts && entry.design.some(n=>n.items?.some(it=>partsById.has(it.id)))))){
+        try{await preparePrint();}catch{}
+        if(version!==dialogVersion)return;
+    }
     if (cureUntil)
         return;
     let c = modal('네일 앨범'), box = document.createElement('div');
@@ -1373,10 +1400,10 @@ function openAlbum(){
         b.onclick = () => {
             let v = modal('네일 사진');
             comparison(v,before,albumImage(entry));
-            const offer = saved => modalButton(v, '불러오기', () => {
+            const offer = saved => modalButton(v, '불러오기', async () => {
                     try {
                         const restored = saved.map(unpackNail);
-                        saveDraft();keepDraft(entry.workplace==='tips'?'tips':'hand');
+                        saveDraft();if(!await keepDraft(entry.workplace==='tips'?'tips':'hand')||!bin.isConnected)return;
                         Object.assign(overviewZoom,{scale:1,x:0,y:0});cameraTarget='';flight=null;
                         draftActive=true;workplace=entry.workplace==='tips'?'tips':'hand';category=0;placing=0;resetSalon();beforePhoto=before||'';set = restored;restoreLook(entry.look);spa.spots=[];spa.glow=!!entry.skinGlow;
                         mode='free';group=1;page=0;sub='';tool='color';
@@ -1404,9 +1431,9 @@ function openAlbum(){
                 download.ariaLabel=t('원본 사진 저장');download.textContent='↓';
                 v.append(download);
             }
-            const bin=button(v,'삭제',trashIcon,false,()=>{
+            const bin=button(v,'삭제',trashIcon,false,async()=>{
                 if(!bin.classList.contains('armed')){bin.classList.add('armed');setTimeout(()=>bin.classList.remove('armed'),2600);audio('tick');return;}
-                writeAlbum(album.filter(e=>e!==entry));audio('wipe');openAlbum();
+                await writeAlbum(list=>list.filter(e=>e!==entry));if(bin.isConnected)openAlbum();
             },'key trash-key');
             modalButton(v, '앨범', openAlbum);
         };
@@ -1424,7 +1451,6 @@ document.addEventListener('visibilitychange', () => {
         if (frame)
             cancelAnimationFrame(frame);
         frame = 0;
-        ac?.suspend().catch(() => { });
     }
     else
         requestDraw();
@@ -1451,3 +1477,15 @@ new ResizeObserver(size).observe(cv);
 startScreen();
 size();
 update();
+
+// 12/14 사용자 "뭐 선택할 때마다 깜빡깜빡": 판을 새로 그릴 때 같은 그림(img)은 원래 것을 다시 써서 빈 칸이 안 보이게
+update=(inner=>function(){
+    const pool=new Map();
+    for(const box of [document.getElementById('tools'),document.getElementById('categories')])if(box)for(const im of box.querySelectorAll('img')){const k=im.getAttribute('src');if(k&&im.complete&&im.naturalWidth){(pool.get(k)||pool.set(k,[]).get(k)).push(im);}}
+    const out=inner.apply(this,arguments);
+    if(pool.size)for(const box of [document.getElementById('tools'),document.getElementById('categories')])if(box)for(const im of box.querySelectorAll('img')){
+        const list=pool.get(im.getAttribute('src'));if(!list||!list.length||im.complete&&im.naturalWidth)continue;
+        const old=list.pop();old.className=im.className;old.style.cssText=im.style.cssText;old.alt=im.alt;im.replaceWith(old);
+    }
+    return out;
+})(update);

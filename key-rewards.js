@@ -17,7 +17,14 @@
   const K = 'slime-key-rewards', FOREVER = 'slime-toy-adfree', UNTIL = 'slime-toy-adfree-until', SKIN = 'slime-keycap-skin-special';
   const read = () => { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch (e) { return {}; } };
   let st = Object.assign({n: 0, done: [], vt: 0}, read());
-  const save = () => { try { localStorage.setItem(K, JSON.stringify(st)); } catch (e) {} };
+  const save = () => {
+    try {
+      const latest = read();
+      st.done = [...new Set([...(latest.done || []), ...st.done])];
+      st.n = Math.max(st.n, latest.n || 0);
+      localStorage.setItem(K, JSON.stringify(st));
+    } catch (e) {}
+  };
   const T = s => window.I18N?.t ? window.I18N.t(s) : s;
   const fmt = n => n.toLocaleString('ko-KR');
   function toast(msg) {
@@ -28,11 +35,26 @@
   const until = () => { try { return +localStorage.getItem(UNTIL) || 0; } catch (e) { return 0; } };
   const toyAdFree = () => forever() || (Date.now() < until() && until() - Date.now() <= 24 * 3600e3 + 6e4); // 시계를 돌려도 24시간 넘게는 안 돼요
   const refreshLocks = () => { try { window.slimeMarkLocks?.(); window.slimeRefreshToyLocks?.(); document.dispatchEvent(new Event('slimetoyadfree')); } catch (e) {} };
-  function grant(s) {
+  const granting = new Set();
+  async function grant(s) {
     if (st.done.includes(s.at)) return;
     if (s.server) return; // 영구 보상은 서버 확인 뒤(applyServer)
+    if (s.kind === 'jelly') {
+      if (granting.has(s.at)) return;
+      granting.add(s.at);
+      try {
+        const next = await IslandLife.claimJelly(K, record => {
+          record.done ??= [];
+          if (record.done.includes(s.at)) return;
+          record.done.push(s.at);
+          record.n = Math.max(record.n || 0, st.n);
+          return s.n;
+        });
+        if (!next) return;
+      } finally { granting.delete(s.at); }
+    }
     st.done.push(s.at); save();
-    if (s.kind === 'jelly') { try { window.SlimeJelly?.add(s.n); } catch (e) {} toast(T('키캡 {n}번!').replace('{n}', fmt(s.at)) + ' ' + T('젤리 {n}개').replace('{n}', s.n)); }
+    if (s.kind === 'jelly') { toast(T('키캡 {n}번!').replace('{n}', fmt(s.at)) + ' ' + T('젤리 {n}개').replace('{n}', s.n)); }
     else if (s.kind === 'toyAdFree24h') { try { localStorage.setItem(UNTIL, String(Math.max(until(), Date.now()) + 24 * 3600e3)); } catch (e) {} refreshLocks(); toast(T('키캡 {n}번!').replace('{n}', fmt(s.at)) + ' ' + T('24시간 장난감 광고 없음')); }
     else if (s.kind === 'keycapSkin') { try { localStorage.setItem(SKIN, '1'); } catch (e) {} toast(T('키캡 {n}번!').replace('{n}', fmt(s.at)) + ' ' + T('특별 키캡 스킨')); }
   }
@@ -54,17 +76,23 @@
     if (!b) b = {n: 0, ms: 0, s1: 0, s2: 0, k: 0, min: 1e9};
     if (last && now - last < 2000) { const d = now - last; b.ms += d; b.s1 += d; b.s2 += d * d; b.k++; b.min = Math.min(b.min, d); } else if (last) b.ms += 2000;
     b.n++; last = now;
+    if (sending || performance.now() < retryAfter) return;
     if (b.n >= 200) send(); else { clearTimeout(sendT); sendT = setTimeout(send, 20000); }
   }
   // 못 보낸 묶음은 기기에 남겨 두고(앱을 꺼도) 1분 뒤 다시 보내요. 한 번에 3000번까지만 보내고 나머지는 다음에.
   const PEND = 'slime-key-pend', MAXB = 3000;
   const loadPend = () => { try { const p = JSON.parse(localStorage.getItem(PEND)); return p && p.n > 0 ? p : null; } catch (e) { return null; } };
   const savePend = p => { try { p && p.n > 0 ? localStorage.setItem(PEND, JSON.stringify(p)) : localStorage.removeItem(PEND); } catch (e) {} };
-  let pend = loadPend(), retryT = 0;
+  let pend = loadPend(), retryT = 0, retryAfter = 0;
   function merge(a, c) { if (!a) return c; if (!c) return a; return {n: Math.min(100000, a.n + c.n), ms: a.ms + c.ms, s1: a.s1 + c.s1, s2: a.s2 + c.s2, k: a.k + c.k, min: Math.min(a.min, c.min)}; }
   async function send() {
     clearTimeout(sendT);
-    const R = window.SlimeRank; if (sending || !R?.keySync) return;
+    const R = window.SlimeRank;
+    if (sending || performance.now() < retryAfter || !R?.keySync) {
+      savePend(merge(pend, b));
+      return;
+    }
+    clearTimeout(retryT);
     pend = merge(pend, b); b = null; savePend(pend);
     if (!pend) return;
     const all = pend, n = Math.min(MAXB, all.n), f = n / all.n; // 3000번 넘게 쌓였으면 비율대로 나눠 보내요
@@ -77,8 +105,19 @@
       else if (r && /^bad_/.test(r.error || '')) keep = false; // 서버가 받을 수 없는 묶음은 버려요
       else if (r && r.error === 'not_found') wait = 30 * 60000; // 서버에 아직 새 길이 없어요(배포 전): 30분에 한 번만 다시
     } catch (e) {} finally { sending = false; }
-    if (!keep) { const rest = all.n - n; pend = rest > 0 ? {n: rest, ms: all.ms - out.ms, s1: all.s1 - out.s1, s2: all.s2 - out.s2, k: all.k - out.k, min: all.min} : null; savePend(pend); if (pend) { clearTimeout(retryT); retryT = setTimeout(send, 3000); } }
-    else { clearTimeout(retryT); retryT = setTimeout(send, wait); } // 인터넷 안 됨·서버 바쁨·아직 새 서버 전: 1분 뒤 다시
+    if (keep) {
+      savePend(merge(pend, b));
+      retryAfter = performance.now() + wait;
+      retryT = setTimeout(() => { retryAfter = 0; send(); }, wait);
+      return;
+    }
+    const rest = all.n - n;
+    const remainder = rest > 0 ? {n: rest, ms: all.ms - out.ms, s1: all.s1 - out.s1,
+      s2: all.s2 - out.s2, k: all.k - out.k, min: all.min} : null;
+    pend = merge(remainder, b);
+    b = null;
+    savePend(pend);
+    if (pend) retryT = setTimeout(send, 3000);
   }
   // ToyCount.add('key')가 불릴 때 같이 세요(키캡 화면의 진짜 터치만 ToyCount로 와요: index.html 키캡 iframe pointerdown isTrusted)
   function hook() {
@@ -87,7 +126,7 @@
   }
   if (!hook()) addEventListener('load', hook);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); send(); } });
-  addEventListener('pagehide', save);
+  addEventListener('pagehide', () => { save(); savePend(merge(pend, b)); });
   setTimeout(() => { try { window.SlimeRank?.keyStatus?.().then(applyServer).catch(() => {}); } catch (e) {} }, 3000);
   const endWatch = () => { const u = until() - Date.now(); if (u > 0 && u < 24 * 3600e3 + 6e4) setTimeout(() => { refreshLocks(); }, u + 500); }; endWatch(); document.addEventListener('slimetoyadfree', () => setTimeout(endWatch, 100));
   setTimeout(send, 5000); // 지난번에 못 보낸 묶음 // 켤 때 서버 권한 다시 확인(다시 깐 경우 돌려받기)

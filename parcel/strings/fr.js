@@ -15,6 +15,7 @@ const strings = {
   "route": "Tournée",
   "sent": "Envois {n} / {total}",
   "resume": "Reprendre",
+  "adReward": "Voir une pub · {reward}",
   "retry": "Recommencer",
   "map": "Carte des tournées",
   "album": "Album de cartes",

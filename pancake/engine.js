@@ -5,7 +5,7 @@ const POINTS = {raw:1,good:2,perfect:3,brown:1,burnt:0};
 const emptyPan = () => ({phase:'empty',r:0,c1:0,c2:0,flipT:0});
 export class Kitchen {
   constructor(random = Math.random) { this.random=random; this.total=0; this.best=0; this.combo=0; this.resetDay(1); }
-  resetDay(day) { this.bestBefore=this.best; this.day=day; this.coins=0; this.made=0; this.served=0; this.time=150; this.pan=emptyPan(); this.stack=[]; this.tops={}; this.paused=false; this.over=false; this.orderWait=0; this.feedback=null; this.pouring=null; this.newOrder(); }
+  resetDay(day) { this.extraTimeUsed=false; this.bestBefore=this.best; this.day=day; this.coins=0; this.made=0; this.served=0; this.time=150; this.pan=emptyPan(); this.stack=[]; this.tops={}; this.paused=false; this.over=false; this.orderWait=0; this.feedback=null; this.pouring=null; this.newOrder(); }
   get heat(){return 1+Math.min(this.day-1,6)*.1;}
   get goal(){return 60+(this.day-1)*30;}
   get passed(){return this.coins>=this.goal;}

@@ -15,6 +15,7 @@ const strings = {
   "route": "Útvonal",
   "sent": "Elküldve {n} / {total}",
   "resume": "Folytatás",
+  "adReward": "Reklámért · {reward}",
   "retry": "Újra",
   "map": "Útvonaltérkép",
   "album": "Képeslapalbum",

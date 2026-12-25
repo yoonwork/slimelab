@@ -1,7 +1,8 @@
 // 12/06 섬 이야기 주문 · 달력 주문(금빛 한입 매일, 목요일의 꽃빛). 데이터·저장은 island/places.js (slimelab.island.places.v1).
 // 머지 저장(slime-starter-trial-v2)은 타일 하나 빼기 + 젤리 더하기 + 소품(decorDue)만 바꿔서 validSave 검사를 깨지 않아요.
 // 저장이 실패하면(act 가 되돌리면) 장소 저장도 되돌려요.
-(() => {
+(async () => {
+  await window.slimeResearchReady;
   const G = window.__srGH, P = window.IslandPlaces, root = document.getElementById('slime-research');
   if (!G || !P || !root) return;
   const Game = () => G.getGame().constructor;
@@ -28,7 +29,7 @@
   panel.addEventListener('close', () => { celebrating = null; refresh(); });
 
   const level = () => G.getGame().state.level || 1;
-  const list = () => P.orders(Game().families, level(), P.load(), P.day());
+  const list = (places=P.load(), day=P.day(places)) => P.orders(Game().families, level(), places, day).map(o=>({...o, day}));
   const noteSrc = (o) => 'island/' + o.place.art + o.note + '.webp';
   const decorSrc = (id) => 'island/' + (window.SlimeDecor ? SlimeDecor.asset(id) : 'art/shop/' + id + '.webp');
   const iconOf = (o) => o.type === 'story' ? noteSrc(o) : decorSrc(o.decor);
@@ -91,14 +92,14 @@
     const mark = 'pl' + Date.now() + '-' + (++token); let result = null;
     // act 는 IslandLife.serial 잠금 안에서 돌아요. 장소 저장 + 머지 저장(타일·젤리·소품·revision)을 한 번의 commit 으로 써요.
     const saving = G.act(() => {
-      const game = G.getGame(), s = game.state, now = list().find((x) => keyOf(x) === keyOf(o));
-      if (!now || now.given !== n) return { ok: false };
+      const game = G.getGame(), s = game.state, places = P.load(), day = P.day(places), now = list(places, day).find((x) => keyOf(x) === keyOf(o));
+      if (!now || now.given !== n || now.need[n] !== o.need[n] || (o.type === 'cal' && now.day !== o.day)) return { ok: false };
       const k = now.need[n], i = s.tiles.indexOf(k); if (i < 0) return { ok: false };
-      const r = P.give(now); if (!r) return { ok: false };
+      const r = P.give(now, places, day); if (!r) return { ok: false };
       if (r.complete && now.type === 'cal' && s.lab.decorDue) return { ok: false }; // 황금 주문 소품을 아직 못 옮겼으면 다음에
       const undo = { tile: s.tiles[i], jelly: s.jelly, decor: s.lab.decorDue, mark: s.lab.placeMark, rev: s.revision };
       s.tiles[i] = '';
-      if (r.complete) { if (now.type === 'story') s.jelly = (s.jelly | 0) + now.jelly; else s.lab.decorDue = now.decor; }
+      if (r.complete) { if (now.type === 'story') s.jelly = s.jelly + now.jelly; else s.lab.decorDue = now.decor; }
       s.lab.placeMark = mark; s.revision = Math.max(Date.now(), (s.revision || 0) + 1);
       if (!P.commit([[P.KEY, P.stamp(r.s)], [P.TRIAL, s]])) {
         s.tiles[i] = undo.tile; s.jelly = undo.jelly; s.revision = undo.rev;

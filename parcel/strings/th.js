@@ -15,6 +15,7 @@ const strings = {
   "route": "เส้นทาง",
   "sent": "ส่งแล้ว {n} / {total}",
   "resume": "เล่นต่อ",
+  "adReward": "ดูโฆษณา · {reward}",
   "retry": "เริ่มใหม่",
   "map": "แผนที่เส้นทาง",
   "album": "อัลบั้มโปสการ์ด",

@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
+<script src="../pack-gate.js" data-pack="coloring" data-mb="3"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>컬러링</title>
 <script src="../compat.js"></script><script src="../i18n-strings.js"></script><script src="../i18n.js"></script>
@@ -75,13 +76,71 @@ html:not([lang=ko]) #tools span{max-width:100%;padding:1px 2px;overflow:hidden;t
 
 /* 12/09 마감 점검: 갤럭시 좁은 폭 */
 .card span{word-break:keep-all}
+#reward{line-height:1.1;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}#reward small{display:flex;align-items:center;gap:3px;font-size:10px}#reward strong{font-size:12px}
+#colorChoice{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+#colorChoice input{width:32px;height:28px;padding:0;border:0;background:none}
+
 </style></head><body>
 <div id="home" class="scr"><div class="bar"><button class="kc" data-ic="back" id="hBack" aria-label="뒤로"></button><b>컬러링</b><button class="kc" id="hSnd" aria-label="소리"></button></div><div id="grid"></div></div>
 <div id="room" class="scr" hidden>
  <div class="bar"><button class="kc" data-ic="grid" id="bHome" aria-label="그림 고르기"></button><em style="flex:1"></em><button class="kc" data-ic="undo" id="bUndo" aria-label="되돌리기"></button><button class="kc" data-ic="redo" id="bRedo" aria-label="되살리기"></button><button class="kc" data-ic="lock" id="bLock" aria-label="칸 잠금"></button><button class="kc" id="bSnd" aria-label="소리"></button><em style="flex:1"></em><button class="kc on" id="bDone" aria-label="완성">완성</button></div>
  <div id="stage"><div class="wrap" id="under"><canvas id="paint"></canvas></div><canvas id="fx"></canvas><div class="wrap" id="over"><canvas id="line"></canvas></div><button class="kc" id="zoom" aria-label="맞춤" hidden>100%</button></div>
- <div id="panel"><div id="tools"></div><div id="row"></div><div id="sp"></div><div id="pal"></div></div>
+ <div id="panel"><div id="tools"></div><div id="row"><button type="button" class="kc" id="reward" hidden><small><svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="5" width="16" height="12" rx="3"/><path d="m7 2 3 3 3-3M8 8l5 3-5 3z"/></svg><span>광고 보기</span></small><strong>내 색 고르기</strong></button><label id="colorChoice" class="kc" hidden><input id="customColor" type="color" value="#ef88ae"><span>내 색</span></label></div><div id="sp"></div><div id="pal"></div></div>
 </div>
 <div id="pic" hidden><img id="picImg" alt=""><button class="kc" id="picX" aria-label="닫기">닫기</button></div>
 <script src="app.js"></script><script src="color.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const button = $('reward');
+  function adHost() { try { return parent !== window ? parent : null; } catch (e) { return null; } }
+  function adOK() { const P = adHost(); try { return !!P && ((P.SlimePremium && P.SlimePremium.active) || (P.slimeGiftAd && P.slimeAdsAvailable && P.slimeAdsAvailable())); } catch (e) { return false; } }
+  async function adGet() { const P = adHost(); if (!P) return 'none'; try { if (P.SlimePremium && P.SlimePremium.active) return 'open'; return P.slimeGiftAd ? await P.slimeGiftAd() : 'none'; } catch (e) { return 'none'; } }
+  let adBusy = false;
+
+  const room = $('room'), pic = $('pic'), picker = $('customColor');
+  let screen = 0, unlocked = false;
+  function refresh() {
+    const playing = !room.hidden && pic.hidden;
+    button.hidden = !playing || unlocked || !adOK();
+    if (!button.hidden) button.querySelector('small span').hidden = !!adHost().SlimePremium?.active;
+    button.disabled = adBusy;
+    $('colorChoice').hidden = !playing || !unlocked;
+  }
+  function useColor() {
+    if (!unlocked || room.hidden || !pic.hidden) return;
+    const game = window.__color;
+    if (game.s.tool === 'erase') document.querySelector('[data-t="crayon"]').click();
+    game.set({color: picker.value});
+  }
+  picker.addEventListener('input', useColor);
+  picker.addEventListener('change', useColor);
+  picker.addEventListener('click', useColor);
+  button.onclick = async () => {
+    refresh();
+    if (adBusy || button.hidden) return;
+    const request = screen;
+    adBusy = true;
+    refresh();
+    const result = await adGet();
+    adBusy = false;
+    if (result === 'open' && screen === request && !room.hidden && pic.hidden) {
+      unlocked = true;
+      useColor();
+    }
+    refresh();
+  };
+  const screens = new MutationObserver(changes => {
+    screen++;
+    if (changes.some(change => change.target === room)) unlocked = false;
+    refresh();
+  });
+  for (const view of [room, pic]) screens.observe(view, {attributes:true, attributeFilter:['hidden']});
+  addEventListener('pagehide', () => { screen++; });
+
+  addEventListener('focus', refresh);
+  document.addEventListener('visibilitychange', refresh);
+  refresh();
+})();
+</script>
 </body></html>

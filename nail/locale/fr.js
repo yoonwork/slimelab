@@ -54,7 +54,7 @@ NailStrings["fr"] = [
   "Cannelle|Citrine|Argent|Chaîne en argent|Gourmette en argent|Étoile à quatre branches|Bébé|Taille Asscher|Glace|Aqua|Grain|Alpaga",
   "Ambre|Nautile|Mouton|Glace|Émeraude|Taille émeraude|Vert clair|Rose pâle|Poisson tropical|Orange|Canard|Opale",
   "Blanc opale|Gaufre|Grand|Couronne|Lait|Blotti|Pierre fine|Rond|Serti rond en or|Verre|Bille de verre|Perle argentée",
-  "Trio de perles argentées|Muguet|Argenté|Voie lactée|Sirène|Nacre|Irisé|Prune|Pamplemousse|Améthyste|Pivoine|Petit",
+  "Trio de perles argentées|Muguet|Argenté|Voie lactée|Nageoire caudale|Nacre|Irisé|Prune|Pamplemousse|Améthyste|Pivoine|Petit",
   "À pois|Tacheté|Jais|Galet de gelée|Bonbon gélifié|Éclat|Somnolent|Orange|Canne|Azalée|Nacré|Grain de perle",
   "Raisin vert|Fleur de cerisier|Rose cerise|Vert|Chocolat|Pépite de chocolat|Gâteau au fromage|Cornaline|Cerf-volant|Capybara|Bonbon|Petit gâteau",
   "Taille|Gâteau|Éléphant|Corail|Cosmos|Koala|Coussin|Biscuit|Cube|Craquelé|Crêpe|Cristal",
@@ -62,6 +62,6 @@ NailStrings["fr"] = [
   "Gemme transparente|Taille trillion|Bleu canard|Bleu|Bleu|Parfait|Pastel|Ananas|Octogone|Étoile à huit branches|Violet|Péridot",
   "Manchot|Emballé|Flan|Bleu|Ballon|Princesse|Pêche|Bleu ciel|Bleu ciel|Gemme bleu ciel|Nacre bleu ciel|Blanc",
   "Howlite|Serti cœur en or|Anneau cœur|Rose vif|Hippocampe|Méduse|Hamster|Pierre d’ambre|Perles assorties|Blanc|Diamant noir|Poisson-clown",
-  "Épais|Normal|Fin|Photo de la main terminée|Branche de cerisier en fleurs|Biscuit fourré à la crème|Dollar des sables|Trois perles|Trois perles crème|Trois perles pastel|Glace à l’italienne|Queue de sirène",
+  "Épais|Normal|Fin|Photo de la main terminée|Branche de cerisier en fleurs|Biscuit fourré à la crème|Dollar des sables|Trois perles|Trois perles crème|Trois perles pastel|Glace à l’italienne|Queue de poisson",
   "Verre de mer|OVNI|Ongle du pouce|Ongle de l’index|Ongle du majeur|Ongle de l’annulaire|Ongle de l’auriculaire|Modèle · {0}|Aimant · {0}|Lime · {0}|Case de breloques"
 ].join('|');

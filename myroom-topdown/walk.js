@@ -8,13 +8,16 @@ const seatDirectionByPose = Object.freeze(Object.fromEntries(
 
   const directions = [[0, -1], [-1, 0], [1, 0], [0, 1]];
 
-  window.createWalker = function createWalker({grid, initial, onChange, speed = 5}) {
+  window.createWalker = function createWalker({grid, initial, onChange, onDirectionalStep, speed = 5}) {
     const {cols, rows} = grid;
     const state = {x: initial[0], y: initial[1], dir: 'down', phase: 0, moving: false, pose: 'stand'};
     let segment = null;
+    let segmentDirection = null; // Set only for a direction-pad tile, until arrival or cancellation.
     let route = [];
     let arrival = null;
     let held = null;
+    const queuedPresses = [];
+    let tilePhase = 0; // 0 and .5 start the two halves of the stride sheet.
 
     function face(dx, dy) {
       if (dx) state.dir = dx < 0 ? 'left' : 'right';
@@ -55,7 +58,6 @@ const seatDirectionByPose = Object.freeze(Object.fromEntries(
       state.moving = false;
       state.pose = arrival || 'stand';
       if (arrival) state.dir = arrival === 'lie' ? 'down' : seatDirectionByPose[arrival];
-      state.phase = 0;
       arrival = null;
     }
 
@@ -66,6 +68,8 @@ const seatDirectionByPose = Object.freeze(Object.fromEntries(
       const fresh = findPath(sx, sy, x, y);
       if (fresh === null) return false;
       held = null;
+      segmentDirection = null;
+      queuedPresses.length = 0;
       route = fresh;
       arrival = arrivalPose;
       state.moving = Boolean(segment || route.length);
@@ -87,29 +91,34 @@ const seatDirectionByPose = Object.freeze(Object.fromEntries(
 
     // Direction-pad steps share a continuous stride across tile boundaries.
     // A short tap always reaches the first tile, even if released before the first frame.
-    function startHeldTile() {
-      const [dx, dy] = held;
+    function startHeldTile(direction) {
+      const [dx, dy] = direction;
       face(dx, dy);
+      if (onDirectionalStep?.(state, dx, dy)) return false;
       if (!open(state.x + dx, state.y + dy)) return false;
       segment = [state.x + dx, state.y + dy];
+      segmentDirection = direction;
       state.moving = true;
       state.pose = 'stand';
       return true;
     }
 
-    function hold(dx, dy) {
+    function hold(dx, dy, newPress = true) {
       if (!Number.isInteger(dx) || !Number.isInteger(dy) || Math.abs(dx) + Math.abs(dy) !== 1) return false;
       held = [dx, dy];
       route = [];
       arrival = null;
-      if (!segment && !startHeldTile()) finish();
+      if (segment || queuedPresses.length) {
+        if (newPress) queuedPresses.push(held);
+      }
+      else if (!startHeldTile(held)) finish();
       onChange?.(state);
       return state.moving;
     }
 
     function release() {
       held = null;
-      if (state.moving && !segment && !route.length) finish();
+      if (state.moving && !segment && !route.length && !queuedPresses.length) finish();
     }
 
     function tick(dt) {
@@ -118,7 +127,14 @@ const seatDirectionByPose = Object.freeze(Object.fromEntries(
       while (budget > 0 && state.moving) {
         if (!segment) {
           if (route.length) segment = route.shift();
-          else if (!held || !startHeldTile()) { finish(); break; }
+          else {
+            const direction = queuedPresses.shift() || held;
+            if (!direction || !startHeldTile(direction)) {
+              if (queuedPresses.length) continue;
+              finish();
+              break;
+            }
+          }
         }
         const dx = segment[0] - state.x;
         const dy = segment[1] - state.y;
@@ -127,14 +143,18 @@ const seatDirectionByPose = Object.freeze(Object.fromEntries(
         face(dx, dy);
         state.x += Math.sign(dx) * advance;
         state.y += Math.sign(dy) * advance;
-        state.phase = (state.phase + advance * .109) % 1; // 11/28 섬과 같은 박자: 초당 10칸이면 한 장 0.115초(달리기 1.75배=0.066초). 예전 .33은 0.038초로 3배 빨랐어요
+        state.phase = tilePhase + (1 - distance + advance) * .5;
         budget -= advance;
         // Floating-point addition can reach the destination even when this
         // frame's budget is a fraction smaller than the remaining distance.
         if (advance >= distance || (state.x === segment[0] && state.y === segment[1])) {
           [state.x, state.y] = segment;
+          tilePhase = tilePhase === 0 ? .5 : 0;
+          state.phase = tilePhase;
           segment = null;
-          if (!route.length && !held) finish();
+          if (segmentDirection) onDirectionalStep?.(state, ...segmentDirection);
+          segmentDirection = null;
+          if (!route.length && !held && !queuedPresses.length) finish();
         }
       }
       onChange?.(state);
@@ -143,6 +163,8 @@ const seatDirectionByPose = Object.freeze(Object.fromEntries(
 
     function stopAfterTile() {
       release();
+      segmentDirection = null;
+      queuedPresses.length = 0;
       route = [];
       arrival = null;
       if (!segment) finish();

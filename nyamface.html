@@ -42,13 +42,22 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2b2236;color:#5a2350;
 .card .lock{display:inline-flex;align-items:center;gap:5px;font-size:11px;opacity:.7}
 .dev{position:fixed;left:12px;bottom:84px;z-index:7;font:11px ui-monospace,monospace;color:#fff;background:rgba(0,0,0,.5);padding:4px 6px;white-space:pre}
 </style>
-<script src="i18n-strings.js"></script><script src="i18n.js"></script><script src="sound-setting.js"></script><script src="continue.js"></script><script src="audio-unmute.js"></script><script src="pixel-icons.js"></script><script src="game-center.js"></script>
+<script src="i18n-strings.js"></script><script src="i18n.js"></script><script src="winter.js"></script><script src="nyam-text.js"></script><script src="sound-setting.js"></script><script src="continue.js"></script><script src="audio-unmute.js"></script><script src="pixel-icons.js"></script><script src="game-center.js"></script>
 <style>/* 12/09 갤럭시 좁은 폭 검토: 오른쪽 최고 점수가 잘리던 것 · 12/10 폴드 커버(폭 344)도 넘쳐서 350까지 */@media (max-width:350px){.hud{gap:6px;padding-left:8px;padding-right:8px}.hud b{font-size:17px}.hud .k{font-size:9px;letter-spacing:0}.hud button{width:40px;height:40px;min-width:40px;min-height:40px}body{word-break:keep-all}}</style>
+<style>/* 12/23 곶감 먹기(?kind=gam): 떨어지는 곶감을 내 입으로. 사용자 '하나씩만 떨어지게, 기와 ㄴㄴ' → 한 번에 하나 */
+.gam #stage{background:linear-gradient(#cfe2ff,#f3e3f1 70%,#e7c9a8)}
+.gam .tray img,.gam .card .snk img{image-rendering:auto}.gam .tray{padding-right:76px}.gam .card .snk img{width:52px;height:52px}
+/* 12/24 사용자 '이거 지워줘': 목숨 칸(곶감 세 개)은 안 보여요. 세 번 놓치면 끝나는 건 그대로 */
+#tg{position:fixed;right:12px;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 8px);width:78px;height:78px;z-index:6;pointer-events:none;transform-origin:50% 100%}#tg[hidden]{display:none}#tg img{position:absolute;inset:0;width:100%;height:100%;opacity:0}#tg img.on{opacity:1}#tg.hop{animation:tghop .28s}#tg.no{animation:tgno .4s}
+@keyframes tghop{40%{transform:translateY(-10px) scale(.97,1.04)}}@keyframes tgno{25%{transform:translateX(-7px)}50%{transform:translateX(7px)}75%{transform:translateX(-5px)}}
+.gold #stage:after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(255,214,90,.12) 30%,rgba(255,190,40,.45));pointer-events:none}
+@media(min-width:700px){#tg{width:112px;height:112px}}</style>
 </head>
 <body>
-<div id="stage"><video id="cam" playsinline muted autoplay></video><img id="still" alt=""><canvas id="fx"></canvas></div>
+<div id="stage"><video id="cam" playsinline muted autoplay poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video><img id="still" alt=""><canvas id="fx"></canvas></div>
 <div class="hud"><div><span class="k">SCORE</span><b id="sc">000000</b></div><div class="mid"><button id="back" aria-label="홈으로">⌂</button><button id="snd" aria-label="소리">♫</button></div><div class="r"><span class="k">BEST</span><b id="tm">000000</b></div></div>
 <div class="tray" id="tray"></div>
+<div id="tg" hidden aria-hidden="true"></div>
 <div class="msg" id="msg" hidden></div>
 <div class="combo" id="combo"></div>
 <div class="over" id="start"><div class="card">
@@ -66,20 +75,28 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2b2236;color:#5a2350;
   <button id="again">다시 하기</button><button id="home2" class="sub">홈으로</button>
 </div></div>
 <script type="module">
-import { FaceLandmarker, FilesetResolver } from './nyamface/vendor/vision_bundle.mjs';
+// 12/15: 아이폰 앱은 MediaPipe(18MB) 대신 iOS Vision(SlimeFace 플러그인)으로 입을 찾아요 → 아이폰 설치본엔 nyamface/vendor 가 없어요.
+// 안드로이드·웹만 MediaPipe 를 그때 불러와요(맨 위에서 import 하면 파일이 없는 아이폰에서 화면 전체가 멈춰요).
+let FaceLandmarker = null, FilesetResolver = null;
+const FACE_NATIVE = (() => { let w = window; for (let i = 0; i < 6 && w; i++) { try { const C = w.Capacitor; if (C && C.getPlatform && C.getPlatform() === 'ios' && C.Plugins && C.Plugins.SlimeFace) return C.Plugins.SlimeFace; } catch (e) {} if (w === w.parent) break; w = w.parent; } return null; })();
 const $ = id => document.getElementById(id);
-const Q = new URLSearchParams(location.search), DEV = Q.get('dev') === '1', SRC = Q.get('src');
+const Q = new URLSearchParams(location.search), DEV = Q.get('dev') === '1', SRC = Q.get('src'), GAM = Q.get('kind') === 'gam'; // gam: 12/23 겨울 스페셜 '곶감 먹기'(사용자 '과자 게임처럼')
+if (GAM) { document.body.classList.add('gam'); $('t1').textContent = '곶감 먹기'; }
+const K_BEST = GAM ? 'gam-eat-best' : 'nyamface-best';
 const EN = { '냠냠 페이스':'Nyam Face','냠냠페이스 과자먹기':'Nyam Face Snack Catch','입을 크게 벌려서 떨어지는 과자를 받아먹어요':'Open your mouth wide to catch the falling snacks','카메라로 내 얼굴을 비춰요. 영상은 이 폰 안에서만 쓰고 어디에도 보내거나 저장하지 않아요.':'Your camera shows your face. The video stays on this device and is never sent or saved.','시작하기':'Start','홈으로':'Home','다시 하기':'Play again','끝!':'Time up!','점수':'Score','최고 기록 {n}':'Best {n}','새 최고 기록!':'New best!','얼굴이 화면에 보이게 해 주세요':'Show your face on the screen','카메라를 켜는 중…':'Turning on the camera…','얼굴 인식 준비 중…':'Getting face tracking ready…','카메라를 쓸 수 없어요. 설정에서 카메라를 허용한 뒤 다시 눌러 주세요.':'Camera is not available. Allow the camera in Settings and tap again.','다시 시도':'Try again','이 기기에서는 얼굴 인식을 켤 수 없어요':'Face tracking is not available on this device','소리':'Sound' };
-const T = s => { try { const t = window.I18N && I18N.t ? I18N.t(s) : s, l = window.I18N && I18N.lang; return t === s && l && l !== 'ko' && EN[s] ? EN[s] : t; } catch (e) { return s; } };
-['t1','t2','t3','go','home1','again','home2','t4','t5'].forEach(id => $(id).textContent = T($(id).textContent));
+const T = s => { try { const n = window.NYAM_TEXT && NYAM_TEXT[s]; if (n) return n; if (s === '시작하기' && window.I18N && I18N.lang && I18N.lang !== 'ko') s = '시작'; const t = window.I18N && I18N.t ? I18N.t(s) : s, l = window.I18N && I18N.lang; return t === s && l && l !== 'ko' && EN[s] ? EN[s] : t; } catch (e) { return s; } };
+['t1','t2','t3','go','home1','again','home2','t4','t5'].forEach(id => $(id).textContent = T($(id).textContent)); $('t4').textContent = T('끝!'); // 화면 번역이 먼저 바꿔 둔 말 대신 게임에 맞는 말로
 
 // ── 설정 ──
 const GAME_S = 60, PTS = 10, COMBO_N = 3, MAX_ON = 3;
 const OPEN_ON = .38, OPEN_OFF = .26;   // 입 벌림(입 높이 ÷ 입 너비, 얼굴 크기와 상관없음) + jawOpen 섞은 값
+const NATIVE_GAIN = 1;               // 아이폰 Vision 값에 곱하는 수. 사진으로 맞춰 보니 1 그대로 MediaPipe 와 비슷해요   // 입 벌림(입 높이 ÷ 입 너비, 얼굴 크기와 상관없음) + jawOpen 섞은 값
 const EAT_COOLDOWN = 260;              // 같은 순간 두 개 연속 오인식 막기(ms)
-const SNACKS = ['choco-chip-cookie','pretzel','butter-cracker','star-cookie','choco-donut','strawberry-wafer','choco-bar','rainbow-sprinkle-cookie'];
-const IMG = {}; SNACKS.forEach(k => { const i = new Image(); i.src = 'nyamface/snacks/' + k + '.png'; IMG[k] = i; });
-$('snk').innerHTML = SNACKS.slice(0, 6).map(k => '<img src="nyamface/snacks/' + k + '.png" alt="">').join('');
+const RAW = ['raw_green'], FEVER = 5;     // 초록 떫은 감: 먹으면 하트 하나. 황금 곶감: 5초 동안 전부 황금(20점, 놓쳐도 괜찮아요)
+const SNACKS = GAM ? ['dry_1','dry_2','dry_3','raw_orange'] /* 12/24 사용자 '감도 먹고': 주황 감도 먹어요, 피하는 건 초록 감만 */ : ['choco-chip-cookie','pretzel','butter-cracker','star-cookie','choco-donut','strawberry-wafer','choco-bar','rainbow-sprinkle-cookie'];
+const pic = k => GAM ? 'img/winter/gam/' + k + '.webp' : 'nyamface/snacks/' + k + '.png';
+const IMG = {}; (GAM ? [...SNACKS, ...RAW, 'gold'] : SNACKS).forEach(k => { const i = new Image(); i.src = pic(k); IMG[k] = i; });
+$('snk').innerHTML = (GAM ? ['dry_1', 'tiger_open', 'dry_3'] : SNACKS.slice(0, 6)).map(k => '<img src="' + pic(k) + '" alt=""' + (k === 'tiger_open' ? ' style="width:120px;height:120px;margin:-6px 0"' : '') + '>').join('');
 
 // ── 소리 ──
 let ac = null; const bufs = { crunch: [], pop: [] };
@@ -87,13 +104,18 @@ try { ac = new (window.AudioContext || window.webkitAudioContext)();
   const ld = (k, f) => fetch(f).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(x => bufs[k].push(x)).catch(() => {});
   for (let i = 1; i <= 5; i++) ld('crunch', 'sfx/real/crunch_cookie_0' + i + '.m4a'); for (let i = 1; i <= 6; i++) ld('pop', 'sfx/popit/pop_0' + i + '.wav');
 } catch (e) { ac = null; }
+// 곶감: 게임 소리(전자음). 이어서 먹을수록 음이 올라가요
+let gOut = null; const tone = (f0, f1, dur, vol, type = 'triangle', at = 0) => { try { if (!ac || (window.SlimeSound && !SlimeSound.on())) return; if (ac.state !== 'running') ac.resume().catch(() => {}); if (!gOut) { gOut = ac.createGain(); gOut.gain.value = .6; gOut.connect(ac.destination); } const t0 = ac.currentTime + at, o = ac.createOscillator(), a = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t0 + dur); a.gain.setValueAtTime(.0001, t0); a.gain.exponentialRampToValueAtTime(vol, t0 + .006); a.gain.exponentialRampToValueAtTime(.0001, t0 + dur); o.connect(a).connect(gOut); o.start(t0); o.stop(t0 + dur + .02); } catch (e) {} };
+const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24], up = k => 2 ** (k / 12);
+const sEat = n => { const f = 392 * up(PENTA[(n - 1) % PENTA.length]); tone(f, f * 1.02, .17, .36); tone(f * 2, f * 2, .09, .1, 'sine'); tone(210, 90, .07, .3, 'sine', .02); };
+const sSour = () => { tone(330, 150, .34, .28, 'sawtooth'); tone(247, 110, .36, .2, 'square', .03); }, sGold = () => [0, 4, 7, 12, 16].forEach((k, i) => tone(523 * up(k), 523 * up(k), .22, .26, 'triangle', i * .06)), sEnd = () => [7, 4, 0].forEach((k, i) => tone(330 * up(k), 320 * up(k), .26, .28, 'triangle', i * .13));
 const play = (k, rate = 1, gain = .7) => { try { if (!ac || !bufs[k].length || (window.SlimeSound && !SlimeSound.on())) return; if (ac.state !== 'running') ac.resume().catch(() => {}); const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = bufs[k][Math.random() * bufs[k].length | 0]; s.playbackRate.value = rate; g.gain.value = gain; s.connect(g).connect(ac.destination); s.start(); } catch (e) {} };
 const hap = st => { try { const C = parent.Capacitor; if (C && C.isNativePlatform && C.isNativePlatform()) C.Plugins.Haptics.impact({ style: st }).catch(() => {}); } catch (e) {} };
 
 // ── 화면 ──
 const cam = $('cam'), still = $('still'), cv = $('fx'), cx = cv.getContext('2d');
 let W = 0, H = 0, DPR = 1;
-function resize() { DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; cx.setTransform(DPR, 0, 0, DPR, 0, 0); cx.imageSmoothingEnabled = false; }
+function resize() { DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; cx.setTransform(DPR, 0, 0, DPR, 0, 0); cx.imageSmoothingEnabled = GAM; if (GAM) { cx.imageSmoothingQuality = 'high'; } }
 addEventListener('resize', resize); resize();
 const srcEl = () => SRC && !/\.(mp4|webm|mov)(\?|$)/i.test(SRC) ? still : cam;
 // 영상 좌표(0~1) → 화면 좌표. object-fit:cover + 거울(좌우 반전)과 똑같이 계산해요
@@ -101,11 +123,13 @@ function toScreen(nx, ny) { const el = srcEl(), vw = el.videoWidth || el.natural
 
 // ── 얼굴 인식 ──
 let detErr = 0, badRuns = 0, rebuilding = null, hiddenAt = 0;
-function rebuildLm() { if (rebuilding) return rebuilding; const old = lm; lm = null; try { old && old.close(); } catch (e) {} face.ok = false; roi = null; miss = 0;
+function rebuildLm() { if (rebuilding) return rebuilding; nReset(); const old = lm; lm = null; try { old && old.close(); } catch (e) {} face.ok = false; roi = null; miss = 0;
   return rebuilding = makeLandmarker(badRuns >= 2).then(x => { lm = x; }).catch(e => console.warn(e)).finally(() => { rebuilding = null; detErr = 0; }); }
 let lm = null, stream = null, lastVT = -1, lastDet = 0, detMs = 30;
 const face = { ok: false, x: 0, y: 0, r: 30, open: false, val: 0, lostAt: 0, seenAt: 0 };
 async function makeLandmarker(cpuOnly) {
+  if (FACE_NATIVE) return { native: true, close() {} };
+  if (!FaceLandmarker) ({ FaceLandmarker, FilesetResolver } = await import('./nyamface/vendor/vision_bundle.mjs'));
   const files = await FilesetResolver.forVisionTasks('nyamface/vendor');
   const opt = d => ({ baseOptions: { modelAssetPath: 'nyamface/vendor/face_landmarker.task', delegate: d }, runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true, minFaceDetectionConfidence: .5, minFacePresenceConfidence: .5, minTrackingConfidence: .5 });
   if (cpuOnly) return await FaceLandmarker.createFromOptions(files, opt('CPU'));
@@ -138,6 +162,7 @@ function detect(now) {
   if (el === cam) { if (cam.readyState < 2 || cam.currentTime === lastVT) return; lastVT = cam.currentTime; } else if (!still.complete || !still.naturalWidth) return;
   if (now - lastDet < Math.max(30, detMs * 1.2)) return; // 느린 기기는 자동으로 덜 자주
   const vw = el.videoWidth || el.naturalWidth, vh = el.videoHeight || el.naturalHeight; if (!vw || !vh) return;
+  if (lm.native) return detectNative(el, vw, vh, now);
   // 12/5 아이패드 앞 카메라는 아주 넓게 찍혀서 얼굴이 작으면 못 찾아요 → 못 찾으면 가운데를 여러 크기로 잘라 찾고, 찾은 뒤엔 얼굴 둘레만 잘라 따라가요
   const r = pickRoi(vw, vh);
   let input = el;
@@ -160,39 +185,78 @@ function detect(now) {
   const up = P(13), lo = P(14), lc = P(78), rc = P(308), ol = P(61), or = P(291);
   const ratio = D(up, lo) / Math.max(1, D(lc, rc));                 // 입 높이 ÷ 입 너비
   const bs = res.faceBlendshapes && res.faceBlendshapes[0] ? res.faceBlendshapes[0].categories.find(c => c.categoryName === 'jawOpen') : null;
-  const v = Math.max(ratio, bs ? bs.score * .8 : 0);
+  setMouth(Math.max(ratio, bs ? bs.score * .8 : 0), (L[13].x + L[14].x) / 2, (L[13].y + L[14].y) / 2, D(ol, or), now);
+}
+// 입 벌림 값 v, 입 가운데(영상 0~1), 입 바깥 너비(영상 픽셀) → face
+function setMouth(v, mx, my, mwPx, now) {
   face.val = face.ok ? face.val * .5 + v * .5 : v;                  // 흔들림 줄이기
   face.open = face.open ? face.val > OPEN_OFF : face.val > OPEN_ON; // 열림·닫힘 문턱을 다르게(깜빡임 방지)
-  const [sx, sy, s] = toScreen((L[13].x + L[14].x) / 2, (L[13].y + L[14].y) / 2);
-  const mw = D(ol, or) * s;
+  const [sx, sy, s] = toScreen(mx, my);
+  const mw = mwPx * s;
   face.x = face.ok ? face.x * .35 + sx * .65 : sx; face.y = face.ok ? face.y * .35 + sy * .65 : sy; face.r = Math.max(26, mw * .5);
   if (!face.ok) face.seenAt = now; face.ok = true;
+}
+function lostFace(now) { if (face.ok) face.lostAt = now; face.ok = false; face.open = false; }
+// 아이폰: 카메라 한 장을 작게 줄여 JPEG 로 → SlimeFace(Vision) → 입술 점. 답이 오기 전엔 다음 장을 안 보내요
+const NCV = document.createElement('canvas'), NCX = NCV.getContext('2d');
+let nBusy = false, nMiss = 0, nSent = 0, nGen = 0;
+function nReset() { nGen++; nBusy = false; nMiss = 0; }   // 카메라를 끄거나 새 판이면 날아오던 답은 버려요
+function detectNative(el, vw, vh, now) {
+  if (nBusy && performance.now() - nSent < 1500) return;  // 답이 안 오면 1.5초 뒤 다시 보내요(앱이 뒤로 갔다 온 경우 등)
+  const k = Math.min(1, (BIG ? 540 : 360) / Math.max(vw, vh)), w = Math.round(vw * k), h = Math.round(vh * k);
+  if (NCV.width !== w || NCV.height !== h) { NCV.width = w; NCV.height = h; }
+  try { NCX.drawImage(el, 0, 0, w, h); } catch (e) { return; }
+  let url; try { url = NCV.toDataURL('image/jpeg', .72); } catch (e) { return; }
+  const g = ++nGen; nBusy = true; lastDet = now; const t0 = nSent = performance.now();
+  FACE_NATIVE.detect({ image: url }).then(r => {
+    if (g !== nGen || (!stream && !SRC)) return;             // 그사이 카메라를 껐거나 새로 보낸 장이 있으면 버려요
+    const t1 = performance.now(); detMs = detMs * .8 + (t1 - t0) * .2;
+    if (!r || !r.ok || !r.inner || r.inner.length < 3 || !r.outer || r.outer.length < 3) { face.open = false; if (++nMiss >= 2) lostFace(t1); return; }
+    nMiss = 0;
+    let ix0 = 1, ix1 = 0, iy0 = 1, iy1 = 0, ox0 = 1, ox1 = 0;
+    for (const [x, y] of r.inner) { if (x < ix0) ix0 = x; if (x > ix1) ix1 = x; if (y < iy0) iy0 = y; if (y > iy1) iy1 = y; }
+    for (const [x] of r.outer) { if (x < ox0) ox0 = x; if (x > ox1) ox1 = x; }
+    // 입술 안쪽 높이 ÷ 입 바깥 너비. Vision 의 안쪽 입술 너비는 MediaPipe(78–308)보다 훨씬 좁아서 바깥 너비로 나눠야 같은 값이 나와요
+    // (12/15 사진 4장: 다문 입 .02/.00, 말하는 입 .17/.20, 크게 벌림 1.33/1.21 — Vision/MediaPipe)
+    const ratio = ((iy1 - iy0) * vh) / Math.max(1, (ox1 - ox0) * vw);
+    setMouth(ratio * NATIVE_GAIN, (ix0 + ix1) / 2, (iy0 + iy1) / 2, (ox1 - ox0) * vw, t1);
+  }).catch(() => { if (g === nGen) lostFace(performance.now()); }).finally(() => { if (g === nGen) nBusy = false; });
 }
 
 // ── 게임 ──
 let state = 'idle', score = 0, left = 0, combo = 0, snacks = [], fx = [], lastT = 0, spawnIn = 0, eatAt = 0, eaten = [], best = 0;
-try { best = +localStorage.getItem('nyamface-best') || 0; } catch (e) {}
+try { best = +localStorage.getItem(K_BEST) || 0; } catch (e) {}
+let hp = 3, fever = 0, nextGold = 14, made = 0, rawRun = 0, tgT = 0;
+const TG = {}; if (GAM) for (const k of ['idle', 'open', 'chew', 'sour', 'happy']) { const i = document.createElement('img'); i.alt = ''; i.src = pic('tiger_' + k); TG[k] = i; $('tg').append(i); }
+let tgF = ''; const tiger = (k, hold = 0) => { if (hold) tgT = performance.now() + hold; if (k === tgF) return; tgF = k; for (const n in TG) TG[n].classList.toggle('on', n === k); };
+const shakeTg = c => { const e = $('tg'); e.classList.remove('hop', 'no'); void e.offsetWidth; e.classList.add(c); };
+function hurt() { hp--; combo = 0; hap('HEAVY'); sSour(); tiger('sour', 700); shakeTg('no'); if (hp <= 0) { finish(); return true; } return false; }
 const pad = n => String(n).padStart(6, '0');
 const hud = () => { $('sc').textContent = pad(score); $('tm').textContent = pad(Math.max(best, score)); }; /* 11/23 사용자 '한도 없이, 초 없이': 시간 대신 최고 기록 */
-function snackSize() { return Math.max(56, Math.min(96, W * .19)); }
+function snackSize() { if (GAM) return Math.max(84, Math.min(150, W * .25)); return Math.max(56, Math.min(96, W * .19)); }
 function spawn() {
-  const sz = snackSize(), k = SNACKS[Math.random() * SNACKS.length | 0];
+  let seed = 0; const sz = snackSize() * (GAM ? .74 : 1); /* 12/24 사용자 '너무 커' */ let k = SNACKS[Math.random() * SNACKS.length | 0];
+  if (GAM) { if (fever > 0) k = 'gold'; else if (++made >= nextGold) { nextGold = made + 26; k = 'gold'; seed = 1; rawRun = 0; } else if (made > 3 && rawRun < 2 && Math.random() < Math.min(.4, .2 + left / 300)) { k = RAW[Math.random() * RAW.length | 0]; rawRun++; } else rawRun = 0; }
   // 11/26 사용자 '왼쪽에서만 떨어져': 얼굴 근처만 쓰면 얼굴이 한쪽에 있을 때 한쪽에서만 나와요 → 화면 전체 3칸을 돌아가며 고르게, 가끔(20%)만 얼굴 근처
-  const lo = sz / 2 + 8, hi = W - sz / 2 - 8;
+  const side = GAM ? Math.max(0, (W - 720) / 2) : 0, lo = side + sz / 2 + (GAM ? 20 : 8), hi = W - lo;
   let x;
   if (face.ok && Math.random() < .2) x = face.x + (Math.random() - .5) * W * .5;
   else { spawn.lane = ((spawn.lane ?? Math.random() * 3 | 0) + 1 + (Math.random() * 2 | 0)) % 3; x = lo + (hi - lo) * (spawn.lane + Math.random()) / 3; }
   x = Math.max(lo, Math.min(hi, x));
   const prog = Math.min(1, left / GAME_S);
-  snacks.push({ k, x, y: -sz, sz, vy: H * (.17 + prog * .17) * (.9 + Math.random() * .2), rot: (Math.random() - .5) * .6, vr: (Math.random() - .5) * 1.2, wob: Math.random() * 6 });
+  const more = GAM ? .13 + prog * .12 + Math.max(0, left - GAME_S) / 400 + (fever > 0 ? .3 : RAW.includes(k) ? .16 : 0) : 0; // 하나씩이라 조금 빠르게, 떫은 감은 얼른 지나가게
+  snacks.push({ k, seed, x, y: -sz, sz, vy: H * (.17 + prog * .17 + more) * (.9 + Math.random() * .2), rot: (Math.random() - .5) * .6, vr: (Math.random() - .5) * 1.2, wob: Math.random() * 6 });
 }
 function eat(s, i, now) {
-  snacks.splice(i, 1); score += PTS; combo++; eaten.push(s.k); eatAt = now;
-  const tray = $('tray'); const im = document.createElement('img'); im.src = 'nyamface/snacks/' + s.k + '.png'; im.alt = ''; tray.appendChild(im); while (tray.children.length > 6) tray.firstChild.remove();
-  fx.push({ t: 0, x: face.ok ? face.x : s.x, y: face.ok ? face.y : s.y, txt: '+' + PTS });
+  snacks.splice(i, 1); eatAt = now;
+  if (GAM && RAW.includes(s.k)) { fx.push({ t: 0, x: face.ok ? face.x : s.x, y: face.ok ? face.y : s.y, im: s.k, sz: s.sz, out: 1 }); return hurt(); }
+  const pts = GAM && s.k === 'gold' ? PTS * 2 : PTS; score += pts; combo++; eaten.push(s.k);
+  if (GAM) { fx.push({ t: 0, x: s.x, y: s.y, im: s.k, sz: s.sz }); sEat(combo); tiger(fever > 0 || s.k === 'gold' ? 'happy' : 'chew', 420); shakeTg('hop'); if (s.seed && fever <= 0) { fever = FEVER; spawnIn = 0; sGold(); hap('HEAVY'); document.body.classList.add('gold'); snacks.forEach(q => { q.k = 'gold'; }); } }
+  const tray = $('tray'); const im = document.createElement('img'); im.src = pic(s.k); im.alt = ''; tray.appendChild(im); while (tray.children.length > (GAM ? W < 380 ? 4 : 5 : 6)) tray.firstChild.remove();
+  fx.push({ t: 0, x: face.ok ? face.x : s.x, y: face.ok ? face.y : s.y, txt: '+' + pts });
   for (let j = 0; j < 7; j++) fx.push({ t: 0, x: s.x, y: s.y, sp: 1, a: j / 7 * 6.28, c: ['#fff2b8', '#ff9fd0', '#ffffff'][j % 3] });
-  play('crunch', .95 + Math.random() * .15, .8); hap('LIGHT');
-  if (combo >= COMBO_N && combo % COMBO_N === 0) { const c = $('combo'); c.textContent = 'COMBO ×' + combo; c.classList.add('on'); clearTimeout(c._t); c._t = setTimeout(() => c.classList.remove('on'), 900); play('pop', 1.5, .5); setTimeout(() => play('pop', 1.8, .4), 90); hap('MEDIUM'); }
+  if (!GAM) play('crunch', .95 + Math.random() * .15, .8); hap('LIGHT');
+  if (combo >= COMBO_N && combo % COMBO_N === 0) { const c = $('combo'); c.textContent = 'COMBO ×' + combo; c.classList.add('on'); clearTimeout(c._t); c._t = setTimeout(() => c.classList.remove('on'), 900); if (!GAM) { play('pop', 1.5, .5); setTimeout(() => play('pop', 1.8, .4), 90); } hap('MEDIUM'); }
   hud();
 }
 function step(dt, now) {
@@ -201,19 +265,21 @@ function step(dt, now) {
   if (state === 'play' && !face.ok) { if (now - face.lostAt > 400 || !face.seenAt) { m.textContent = T('얼굴이 화면에 보이게 해 주세요'); m.hidden = false; } } else if (state === 'play') m.hidden = true;
   if (state !== 'play' || paused) return;
   left += dt; /* left = 이번 판에서 지난 시간(끝나는 시간 없음) */
-  spawnIn -= dt; const prog = Math.min(1, left / GAME_S), gap = 1.35 - prog * .55;
-  if (spawnIn <= 0 && snacks.length < (prog > .5 ? MAX_ON : 2)) { spawn(); spawnIn = gap * (.8 + Math.random() * .4); }
+  if (GAM && fever > 0 && (fever -= dt) <= 0) { fever = 0; document.body.classList.remove('gold'); }
+  spawnIn -= dt; const prog = Math.min(1, left / GAME_S), gap = GAM ? (fever > 0 ? .05 : .35 - prog * .2) : 1.35 - prog * .55;
+  if (spawnIn <= 0 && snacks.length < (GAM ? 1 : prog > .5 ? MAX_ON : 2)) { spawn(); spawnIn = gap * (.8 + Math.random() * .4); }
   for (let i = snacks.length - 1; i >= 0; i--) {
-    const s = snacks[i]; s.y += s.vy * dt; s.rot += s.vr * dt; s.wob += dt * 3;
-    if (face.ok && face.open && now - eatAt > EAT_COOLDOWN && Math.hypot(s.x - face.x, s.y - face.y) < face.r + s.sz * .32) { eat(s, i, now); continue; }
-    if (s.y - s.sz / 2 > H) { snacks.splice(i, 1); combo = 0; play('pop', .6, .6); hap('HEAVY'); return finish(); } /* 11/23 사용자 '과자 놓치면 게임 오버' */
+    const s = snacks[i]; s.y += s.vy * dt; s.wob += dt * 3; s.rot += s.vr * dt;
+    if (face.ok && face.open && now - eatAt > EAT_COOLDOWN && Math.hypot(s.x - face.x, s.y - face.y) < face.r + s.sz * (GAM ? .43 : .32)) { if (eat(s, i, now)) return; continue; }
+    if (s.y - s.sz / 2 > H) { snacks.splice(i, 1); if (GAM) { if (RAW.includes(s.k) || s.k === 'gold') continue; if (hurt()) return; continue; } combo = 0; play('pop', .6, .6); hap('HEAVY'); return finish(); } /* 11/23 사용자 '과자 놓치면 게임 오버' */
   }
   hud();
 }
 function draw(now) {
   cx.clearRect(0, 0, W, H);
-  for (const s of snacks) { const im = IMG[s.k]; if (!im.complete) continue; cx.save(); cx.translate(s.x + Math.sin(s.wob) * 2, s.y); cx.rotate(s.rot); cx.drawImage(im, -s.sz / 2, -s.sz / 2, s.sz, s.sz); cx.restore(); }
-  for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.t += 1 / 60; if (f.t > .8) { fx.splice(i, 1); continue; } const a = 1 - f.t / .8;
+  if (GAM && now > tgT) tiger(fever > 0 ? 'happy' : face.ok && face.open ? 'open' : 'idle');
+  for (const s of snacks) { const im = IMG[s.k]; if (!im.complete) continue; cx.save(); cx.translate(s.x + (GAM ? 0 : Math.sin(s.wob) * 2), s.y); if (GAM && s.k === 'gold') { const h = cx.createRadialGradient(0, 0, 0, 0, 0, s.sz * .85); h.addColorStop(0, 'rgba(255,230,120,.9)'); h.addColorStop(1, 'rgba(255,230,120,0)'); cx.fillStyle = h; cx.fillRect(-s.sz, -s.sz, s.sz * 2, s.sz * 2); } cx.rotate(s.rot); cx.drawImage(im, -s.sz / 2, -s.sz / 2, s.sz, s.sz); cx.restore(); }
+  for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; if (f.im) { f.t += 1 / 60; const e = f.t / (f.out ? .5 : .16); if (e >= 1) { fx.splice(i, 1); continue; } const X = f.out ? f.x + e * 60 : f.x + ((face.ok ? face.x : f.x) - f.x) * e, Y = f.out ? f.y - Math.sin(e * 3) * 70 + e * 60 : f.y + ((face.ok ? face.y : f.y) - f.y) * e, z = f.sz * (f.out ? .7 : 1 - e * .75); cx.save(); cx.globalAlpha = f.out ? 1 - e : 1; cx.translate(X, Y); cx.rotate(f.out ? e * 4 : 0); cx.drawImage(IMG[f.im], -z / 2, -z / 2, z, z); cx.restore(); continue; } f.t += 1 / 60; if (f.t > .8) { fx.splice(i, 1); continue; } const a = 1 - f.t / .8;
     if (f.txt) { cx.globalAlpha = a; cx.font = '700 26px Galmuri11, monospace'; cx.textAlign = 'center'; cx.lineWidth = 5; cx.strokeStyle = '#5a2350'; const y = f.y - 20 - f.t * 50; cx.strokeText(f.txt, f.x + 30, y); cx.fillStyle = '#fff2b8'; cx.fillText(f.txt, f.x + 30, y); cx.globalAlpha = 1; }
     else { const d = 10 + f.t * 70; cx.globalAlpha = a; cx.fillStyle = f.c; const x = f.x + Math.cos(f.a) * d, y = f.y + Math.sin(f.a) * d, z = 4 * a + 2; cx.fillRect(x - z / 2, y - z * 1.5, z, z * 3); cx.fillRect(x - z * 1.5, y - z / 2, z * 3, z); cx.globalAlpha = 1; } }
   if (DEV && face.ok) { cx.strokeStyle = face.open ? '#3fdf7f' : '#ff4f8f'; cx.lineWidth = 3; cx.beginPath(); cx.arc(face.x, face.y, face.r, 0, 6.28); cx.stroke(); }
@@ -230,7 +296,7 @@ async function startCamera() {
   stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: BIG ? 1280 : 640 }, height: { ideal: BIG ? 960 : 480 } }, audio: false });
   cam.srcObject = stream; await cam.play().catch(() => {});
 }
-function stopCamera() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } try { cam.srcObject = null; } catch (e) {} }
+function stopCamera() { nReset(); if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } try { cam.srcObject = null; } catch (e) {} }
 function showMsg(t) { const m = $('msg'); m.textContent = t; m.hidden = false; }
 
 async function begin() {
@@ -240,22 +306,22 @@ async function begin() {
   if (rebuilding) await rebuilding;
   if (!lm) { showMsg(T('얼굴 인식 준비 중…')); try { lm = await makeLandmarker(badRuns >= 2); } catch (e) { console.warn(e); stopCamera(); showMsg(T('이 기기에서는 얼굴 인식을 켤 수 없어요')); $('start').hidden = false; $('go').disabled = false; return; } }
   $('msg').hidden = true; $('go').disabled = false;
-  CR && CR.reset(); rec = null; score = 0; left = 0; combo = 0; snacks = []; fx = []; eaten = []; spawnIn = .8; $('tray').innerHTML = ''; face.ok = false; face.seenAt = 0; hud(); state = 'play';
+  nReset(); CR && CR.reset(); rec = null; score = 0; left = 0; combo = 0; snacks = []; fx = []; eaten = []; spawnIn = .8; $('tray').innerHTML = ''; hp = 3; fever = 0; nextGold = 14; made = rawRun = 0; document.body.classList.remove('gold'); if (GAM) { $('tg').hidden = false; tiger('idle'); resize(); } face.ok = false; face.seenAt = 0; hud(); state = 'play';
   if (!raf) { lastT = 0; raf = requestAnimationFrame(loop); }
 }
 const CR = window.SlimeContinue ? SlimeContinue.round() : null; let rec = null; /* 11/26 이어하기 광고: 처음 끝난 점수만 랭킹·최고 기록 */
 function finish() {
-  state = 'end'; snacks = []; stopCamera();
-  if (!rec) { const nb = score > best; if (nb) { best = score; try { localStorage.setItem('nyamface-best', best); } catch (e) {} } if (score > 0) window.SlimeGC?.submit('nyamface_best', score, { quiet: true }); /* 세계 랭킹(서버) */ rec = { nb, R: rankAdd(score) }; }
-  if (CR && CR.gate({ score, best }, async () => { showMsg(T('카메라를 켜는 중…')); try { await startCamera(); } catch (e) { CR.declined = true; $('msg').hidden = true; return finish(); } $('msg').hidden = true; face.ok = false; face.seenAt = 0; combo = 0; spawnIn = 1; state = 'play'; hud(); }, finish)) return;
+  state = 'end'; snacks = []; fever = 0; document.body.classList.remove('gold'); stopCamera(); if (GAM) setTimeout(sEnd, 200);
+  if (!rec) { const nb = score > best; if (nb) { best = score; try { localStorage.setItem(K_BEST, best); } catch (e) {} } if (score > 0) { if (GAM) window.SlimeGC?.rankOnly('gameat_best', score); else window.SlimeGC?.submit('nyamface_best', score, { quiet: true }); } /* 세계 랭킹(서버) */ rec = { nb, R: rankAdd(score) }; }
+  if (CR && CR.gate({ score, best }, async () => { showMsg(T('카메라를 켜는 중…')); try { await startCamera(); } catch (e) { CR.declined = true; $('msg').hidden = true; return finish(); } $('msg').hidden = true; face.ok = false; face.seenAt = 0; combo = 0; spawnIn = 1; if (GAM) { hp = Math.max(2, hp); } state = 'play'; hud(); }, finish)) return;
   const cont = !!(CR && CR.n), nb = rec.nb && !cont;
   $('fin').textContent = score; $('bst').textContent = nb && score > 0 ? T('새 최고 기록!') : T('최고 기록 {n}').replace('{n}', best);
-  $('ate').innerHTML = eaten.slice(-8).map(k => '<img src="nyamface/snacks/' + k + '.png" alt="">').join('');
+  $('ate').innerHTML = eaten.slice(-8).map(k => '<img src="' + pic(k) + '" alt="">').join('');
   const R = rec.R; rankFill(R.list, cont ? -1 : R.me); $('rkT').textContent = T('랭킹');
   $('end').hidden = false; stopCamera(); play('pop', 1.2, .6);
 }
 // 11/22 사용자 '냠냠페이스도 랭킹': 이 기기 점수 상위 10개(날짜와 함께). 전 세계 랭킹은 랭킹 서버에 'nyamface_best'를 넣고 배포한 뒤에
-const RK = 'nyamface-rank';
+const RK = GAM ? 'gam-eat-rank' : 'nyamface-rank';
 function rankGet() { try { const a = JSON.parse(localStorage.getItem(RK) || '[]'); return Array.isArray(a) ? a.filter(x => x && Number.isFinite(x.s)).slice(0, 10) : []; } catch (e) { return []; } }
 function rankAdd(sc) { const a = rankGet(); if (!(sc > 0)) return { list: a, me: -1 }; const d = new Date(), e = { s: sc, d: d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0'), t: Date.now() }; a.push(e); a.sort((x, y) => y.s - x.s || x.t - y.t); const top = a.slice(0, 10); try { localStorage.setItem(RK, JSON.stringify(top)); } catch (er) {} return { list: top, me: top.indexOf(e) }; }
 function rankFill(list, me) { const el = $('rkL'); el.innerHTML = ''; if (!list.length) { const li = document.createElement('li'); li.className = 'e'; li.textContent = T('아직 기록이 없어요'); el.appendChild(li); return; } list.forEach((x, i) => { const li = document.createElement('li'); if (i === me) li.className = 'me'; const a = document.createElement('span'), b = document.createElement('span'); a.textContent = (i + 1) + '. ' + x.s; b.className = 'd'; b.textContent = x.d; li.append(a, b); el.appendChild(li); }); }
@@ -267,8 +333,9 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { hid
 addEventListener('pagehide', () => { stopCamera(); try { lm && lm.close(); } catch (e) {} });
 // 개발용: 과자를 눌러도 먹혀요(?dev=1 일 때만)
 if (DEV) cv.addEventListener('pointerdown', e => { for (let i = snacks.length - 1; i >= 0; i--) { const s = snacks[i]; if (Math.hypot(s.x - e.clientX, s.y - e.clientY) < s.sz * .6) { eat(s, i, performance.now()); break; } } });
-window.__nyam = { face, finish, setScore(v) { score = +v || 0; }, get state() { return state; }, get score() { return score; }, get snacks() { return snacks; }, begin, toScreen, stopCamera, get stream() { return stream; }, get lm() { return lm; } };
+let simT = 1e7; window.__nyam = { face, finish, setScore(v) { score = +v || 0; }, get state() { return state; }, get score() { return score; }, get snacks() { return snacks; }, get hp() { return hp; }, get fever() { return fever; }, step(n, bot) { for (let i = 0; i < n && state === 'play'; i++) { simT += 1000 / 60; bot && bot(); step(1 / 60, simT); } return left; }, begin, toScreen, stopCamera, get stream() { return stream; }, get lm() { return lm; } };
 hud();
+if (GAM) { const first = () => { if (state === 'idle') { resize(); draw(performance.now()); } }; first(); addEventListener('resize', first); }
 </script>
 </body>
 </html>

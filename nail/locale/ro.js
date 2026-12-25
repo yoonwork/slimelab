@@ -54,7 +54,7 @@ NailStrings["ro"] = [
   "Scorțișoară|Citrin|Argint|Lanț de argint|Lanț de argint cu zale plate|Stea în patru colțuri|Bebeluș|Tăietură Asscher|Înghețată|Aqua|Mărgea|Alpaca",
   "Chihlimbar|Nautil|Oaie|Gheață|Smarald|Tăietură smarald|Verde deschis|Roz pal|Pește tropical|Portocaliu|Rață|Opal",
   "Alb opalin|Gofră|Mare|Coroană|Lapte|Ghemuit|Piatră prețioasă|Rotund|Montură rotundă aurie|Sticlă|Mărgea de sticlă|Mărgea de argint",
-  "Trei mărgele de argint|Lăcrămioară|Argintiu|Calea Lactee|Sirenă|Sidef|Irizat|Prună|Grepfrut|Ametist|Bujor|Mic",
+  "Trei mărgele de argint|Lăcrămioară|Argintiu|Calea Lactee|Înotătoare caudală|Sidef|Irizat|Prună|Grepfrut|Ametist|Bujor|Mic",
   "Cu buline|Pătat|Gagat|Piatră de jeleu|Jeleu boabă|Bucățică|Somnoros|Portocaliu|Baston|Azalee|Perlat|Mărgea perlată",
   "Strugure verde|Floare de cireș|Roz cireșiu|Verde|Ciocolată|Bucățică de ciocolată|Prăjitură cu brânză|Carneol|Zmeu|Capibara|Bomboană|Brioșă",
   "Fațetat|Tort|Elefant|Coral|Floare de cosmos|Koala|Pernă|Fursec|Cub|Crăpat|Clătită|Cristal",
@@ -62,6 +62,6 @@ NailStrings["ro"] = [
   "Nestemată transparentă|Tăietură trilion|Verde-albăstrui|Albastru|Albastru|Parfeu|Pastel|Ananas|Octogon|Stea în opt colțuri|Mov|Peridot",
   "Pinguin|Împachetat|Budincă|Albastru|Balon|Tăietură prințesă|Piersică|Azuriu|Azuriu|Nestemată azurie|Sidef azuriu|Alb",
   "Howlit|Montură aurie în inimă|Inel cu inimă|Roz aprins|Căluț de mare|Meduză|Hamster|Piatră de chihlimbar|Mărgele asortate|Alb|Diamant negru|Pește clovn",
-  "Gros|Normal|Subțire|Fotografia mâinii decorate|Ramură de cireș înflorit|Biscuit cu cremă|Dolar de nisip|Trei perle|Trei perle crem|Trei perle pastel|Înghețată la cornet|Coadă de sirenă",
+  "Gros|Normal|Subțire|Fotografia mâinii decorate|Ramură de cireș înflorit|Biscuit cu cremă|Dolar de nisip|Trei perle|Trei perle crem|Trei perle pastel|Înghețată la cornet|Coadă de pește",
   "Sticlă de mare|OZN|Unghia degetului mare|Unghia arătătorului|Unghia degetului mijlociu|Unghia inelarului|Unghia degetului mic|Model {0}|Magnet {0}|Pilă {0}|Compartiment de ornamente"
 ].join('|');

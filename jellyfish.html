@@ -51,14 +51,14 @@
 // 젤리 물고기: 작은 젤리 물고기로 시작해 나보다 작은 물고기·사탕을 먹으며 커져요. 나보다 큰 물고기에 닿으면 먹혀요. 혼자 하는 게임이에요(인터넷 안 써요)
 (() => {
 const P0 = window.parent !== window ? window.parent : null, T = window.JT, cv = document.getElementById('c'), cx = cv.getContext('2d'), $ = id => document.getElementById(id);
-const Q = new URLSearchParams(location.search), THUMB = Q.has('thumb'), DEV = Q.has('dev'); if (THUMB) document.body.classList.add('thumb');
-const TAU = Math.PI * 2, WW = 7200, WH = 3600, rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const PAL = [['#ff8fc4', '#e2559a', '#ffd6ea'], ['#ffb36b', '#e57a2a', '#ffe0bf'], ['#ffe066', '#e0b020', '#fff6c2'], ['#8ee07a', '#43a63a', '#d6f7c9'], ['#7fd0ff', '#3a8fd8', '#cfeeff'], ['#b39bff', '#7656e0', '#e4dbff'], ['#7fe8d0', '#2ea88f', '#d2faf0'], ['#ff8a8a', '#d84848', '#ffd0d0']];
+const Q = new URLSearchParams(location.search), THUMB = Q.has('thumb'), DEV = Q.has('dev'), BREAD = Q.get('kind') === 'bread'; /* 12/23 겨울 기간제 '붕어빵 물고기': 그림·기록만 바꿔 써요(사용자 '물고기를 붕어빵으로') */ const K_BEST = BREAD ? 'bread-fish-best' : 'jelly-fish-best', K_RANK = BREAD ? 'bread-fish-rank' : 'jelly-fish-rank', BOARD = BREAD ? 'breadfish_best' : 'jellyfish_best'; if (THUMB) document.body.classList.add('thumb');
+const TAU = Math.PI * 2, BIGSEA = new URLSearchParams(location.search).get('kind') === 'bread', WW = BIGSEA ? 14400 : 7200, WH = BIGSEA ? 7200 : 3600, /* 12/23 사용자 '물고기의 공간이 더 크면': 붕어빵 바다는 넓이 4배 */ rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const PAL = BREAD ? [['#d98a3d', '#9c5a22', '#ffd9a0'], ['#ffd873', '#d9a531', '#fff3c4'], ['#8a5a3c', '#5b3623', '#d8b08f'], ['#ff9fc0', '#d9688f', '#ffdbe7'], ['#b9d777', '#84a743', '#e8f5c4']] : [['#ff8fc4', '#e2559a', '#ffd6ea'], ['#ffb36b', '#e57a2a', '#ffe0bf'], ['#ffe066', '#e0b020', '#fff6c2'], ['#8ee07a', '#43a63a', '#d6f7c9'], ['#7fd0ff', '#3a8fd8', '#cfeeff'], ['#b39bff', '#7656e0', '#e4dbff'], ['#7fe8d0', '#2ea88f', '#d2faf0'], ['#ff8a8a', '#d84848', '#ffd0d0']];
 const LV = [[0, '아기 물고기'], [26, '꼬마 물고기'], [40, '어른 물고기'], [58, '큰 물고기'], [80, '왕 젤리 물고기']];
 let W = 0, H = 0, DPR = 1, zoom = 1, camX = 0, camY = 0, t = 0, rafId = 0, last = 0, alive = true, paused = false;
 let me = null, fish = [], candy = [], parts = [], bubbles = [], over = false, overT = 0, shown = false, score = 0, best = 0, lvl = 0, revived = false, shield = 0, rankT = 0, god = false;
 let joy = null, joyAng = null, keys = {}, keyAng = null;
-try { best = +localStorage.getItem('jelly-fish-best') || 0; } catch (e) {} $('bs').textContent = best;
+try { best = +localStorage.getItem(K_BEST) || 0; } catch (e) {} $('bs').textContent = best;
 
 // ---- 젤리 물고기 그림(색마다 한 번 그려 두고 찍어요) ----
 const SPR = 160;
@@ -77,7 +77,10 @@ function candySprite(c) { const s = document.createElement('canvas'); s.width = 
   gr = g.createRadialGradient(28, 27, 2, 32, 32, 13); gr.addColorStop(0, '#fff'); gr.addColorStop(.4, c[0]); gr.addColorStop(1, c[1]); g.fillStyle = gr; g.beginPath(); g.arc(32, 32, 12, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.ellipse(27, 26, 4, 2.4, -.5, 0, TAU); g.fill(); return s; }
 const FS = PAL.map(fishSprite), FIN = PAL.map(finSprite), CS = PAL.map(candySprite);
 // 사용자가 고른 젤리 물고기 그림(img/jelly-fish-sprite.png, 오른쪽을 봐요). 색마다 색조만 바꿔 입혀요(눈·반짝임은 그대로). 불러오기 전엔 위 그림으로
-let JF = null; const JFI = new Image(); JFI.onload = () => { JF = PAL.map((c, i) => { const s = document.createElement('canvas'); s.width = JFI.width; s.height = JFI.height; const g = s.getContext('2d'); g.drawImage(JFI, 0, 0); if (i !== 4 && i !== 6) { g.globalCompositeOperation = 'hue'; g.fillStyle = c[0]; g.fillRect(0, 0, s.width, s.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(JFI, 0, 0); } return s; }); }; JFI.src = 'img/jelly-fish-sprite.png?v=1110';
+let JF = null; const JFI = new Image(); JFI.onload = () => { JF = PAL.map((c, i) => { const s = document.createElement('canvas'); s.width = JFI.width; s.height = JFI.height; const g = s.getContext('2d'); g.drawImage(JFI, 0, 0); if (i !== 4 && i !== 6) { g.globalCompositeOperation = 'hue'; g.fillStyle = c[0]; g.fillRect(0, 0, s.width, s.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(JFI, 0, 0); } return s; }); }; if (!BREAD) JFI.src = 'img/jelly-fish-sprite.png?v=1110';
+// 붕어빵: 팥·슈크림·초코·딸기·녹차 다섯 가지. 제일 큰 단계가 되면 황금 왕붕어빵, 먹이는 팥알과 슈크림
+let KING = null, FOOD = null, BG = null; if (BREAD) { $('hint').hidden = true; $('lvN').innerHTML = '<img src="img/winter/bread-0.webp" alt="" style="height:16px;display:block">'; $('lvl').insertAdjacentHTML('beforeend', '<img src="img/winter/bread-king.webp" alt="" style="height:20px;display:block">'); const im = (f, ok) => new Promise(r => { const q = new Image(); q.onload = () => r(q); q.onerror = () => r(null); q.src = 'img/winter/' + f; });
+  Promise.all([0, 1, 2, 3, 4].map(i => im('bread-' + i + '.webp'))).then(a => { if (a.every(Boolean)) JF = a; }); im('bread-king.webp').then(q => KING = q); Promise.all([im('bean.webp'), im('cream.webp')]).then(a => { if (a[0] && a[1]) FOOD = a; }); im('sea.jpg').then(q => BG = q); }
 
 // ---- 소리·진동 ----
 let ac = null, out = null; const bufs = { squish: [], press: [], pop: [], plop: [] };
@@ -92,10 +95,14 @@ const toastEl = $('toast'); let toastT = 0; function toast(m) { toastEl.textCont
 // ---- 물고기 ----
 function makeFish(x, y, r, ci, ai) { return { x, y, r, ci, ai, vx: 0, vy: 0, dir: 1, a: 0, wob: rnd(0, TAU), gulp: 0, think: 0, tx: x, ty: y, alive: true }; }
 const speedOf = r => 230 * Math.pow(18 / r, .28); // 클수록 조금 느려요
+// 넓은 바다에서는 내 둘레(7200×4800)에만 채우고 멀어진 건 치워요 → 바다가 커져도 물고기가 드물어지거나 느려지지 않아요
+const NF = BIGSEA ? 113 : 85, NC = BIGSEA ? 330 : 250, BX = 3600, BY = 2400;
+const spot = (px, y0, y1) => { if (!BIGSEA) return [rnd(px, WW - px), rnd(y0, WH - y1)]; const mx = clamp(me.x, BX, WW - BX), my = clamp(me.y, BY, WH - BY); return [rnd(Math.max(px, mx - BX), Math.min(WW - px, mx + BX)), rnd(Math.max(y0, my - BY), Math.min(WH - y1, my + BY))]; };
+const gone = o => { const mx = clamp(me.x, BX, WW - BX), my = clamp(me.y, BY, WH - BY); return Math.abs(o.x - mx) > BX + 300 || Math.abs(o.y - my) > BY + 300; };
 function spawnFish(far) { const r0 = me.r; let r; const u = Math.random(); r = u < .7 ? rnd(r0 * .3, r0 * .85) : u < .85 ? rnd(r0 * .9, r0 * 1.15) : rnd(r0 * 1.3, r0 * 2.2); /* 70%는 먹을 수 있는 작은 물고기, 15%만 무서운 큰 물고기 */ r = clamp(r, 7, 220); /* 반은 먹을 수 있게, 가끔 무서운 큰 물고기 */
-  let x, y; for (let k = 0; k < 20; k++) { x = rnd(80, WW - 80); y = rnd(120, WH - 160); const d = Math.hypot(x - me.x, y - me.y); if (!far || d > Math.max(W, H) / zoom * .6 + r) break; }
+  let x, y; for (let k = 0; k < 20; k++) { [x, y] = spot(80, 120, 160); const d = Math.hypot(x - me.x, y - me.y); if (!far || d > Math.max(W, H) / zoom * .6 + r) break; }
   const f = makeFish(x, y, r, Math.random() * PAL.length | 0, true); f.vx = (Math.random() < .5 ? -1 : 1) * speedOf(r) * .4; fish.push(f); return f; }
-function spawnCandy() { candy.push({ x: rnd(60, WW - 60), y: rnd(100, WH - 140), r: rnd(6, 10), ci: Math.random() * PAL.length | 0, ph: rnd(0, TAU) }); }
+function spawnCandy(far) { let [x, y] = spot(60, 100, 140); if (far) for (let k = 0; k < 8 && Math.abs(x - camX) < W / 2 / zoom + 40 && Math.abs(y - camY) < H / 2 / zoom + 40; k++) [x, y] = spot(60, 100, 140); candy.push({ x, y, r: rnd(6, 10), ci: Math.random() * PAL.length | 0, ph: rnd(0, TAU) }); }
 const levelOf = r => { let k = 0; for (let i = 0; i < LV.length; i++) if (r >= LV[i][0]) k = i; return k; };
 
 function steerAI(f, dt) { f.think -= dt; if (f.think > 0) return; f.think = rnd(.25, .6); const d = Math.hypot(me.x - f.x, me.y - f.y), see = 260 + f.r * 3;
@@ -105,7 +112,7 @@ function moveFish(f, dt, ax, ay, sp) { const L = Math.hypot(ax, ay); if (L > 1) 
   f.x = clamp(f.x + f.vx * dt, f.r * .8, WW - f.r * .8); f.y = clamp(f.y + f.vy * dt, f.r * .6 + 40, WH - f.r * .6 - 70); if (Math.abs(f.vx) > 8) f.dir = f.vx > 0 ? 1 : -1; f.a += (clamp(f.vy / Math.max(60, Math.abs(f.vx) + 60), -.5, .5) - f.a) * Math.min(1, dt * 6); f.wob += dt * (4 + Math.hypot(f.vx, f.vy) / 40); if (f.gulp > 0) f.gulp = Math.max(0, f.gulp - dt * 3.5); }
 
 function burstAt(x, y, c, n, sp) { for (let i = 0; i < n; i++) { const a = rnd(0, TAU), v = rnd(.3, 1) * sp; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, r: rnd(2, 5), c: PAL[c][0], l: rnd(.4, .8), t: 0 }); } }
-function grow(by) { const r0 = me.r; me.r = Math.min(150, Math.sqrt(me.r * me.r + by)); me.gulp = 1; const L = levelOf(me.r); if (L > lvl) { lvl = L; toast(LV[L][1] + '!'); play('plop', 1.1, .8); play('pop', .8, .6, .05); Hap.hit('MEDIUM', 0); burstAt(me.x, me.y, me.ci, 24, 260); } return me.r - r0; }
+function grow(by) { const r0 = me.r; me.r = Math.min(150, Math.sqrt(me.r * me.r + by)); me.gulp = 1; const L = levelOf(me.r); if (L > lvl) { lvl = L; if (!BREAD) toast(LV[L][1] + '!'); play('plop', 1.1, .8); play('pop', .8, .6, .05); Hap.hit('MEDIUM', 0); burstAt(me.x, me.y, me.ci, 24, 260); } return me.r - r0; }
 let committed = null, runId = newRun();
 function newRun() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
 function eaten() { me.alive = false; over = true; overT = 0; commitOver(); play('squish', .7, .9); play('plop', .6, .7, .05); Hap.hit('HEAVY', 0); burstAt(me.x, me.y, me.ci, 30, 300); }
@@ -119,18 +126,18 @@ function step(dt) { t += dt; if (shield > 0) shield -= dt;
       else if (f.r > me.r * 1.08 && shield <= 0 && !god) { f.gulp = 1; eaten(); } } }
   for (let i = candy.length - 1; i >= 0; i--) { const c = candy[i]; if (me.alive && Math.hypot(c.x - me.x, c.y - me.y) < me.r * .8 + c.r) { candy.splice(i, 1); grow(c.r * c.r * .9); score += 3; play('pop', 1.25 + Math.random() * .3, .3); burstAt(c.x, c.y, c.ci, 5, 100); } }
   fish = fish.filter(f => f.alive && !(f.r < me.r * .25 && Math.hypot(f.x - me.x, f.y - me.y) > 1400)); /* 너무 작아진 먼 물고기는 정리 */
-  while (fish.length < 85) spawnFish(true); while (candy.length < 250) spawnCandy();
+  if (BIGSEA) { fish = fish.filter(f => !gone(f)); candy = candy.filter(c => !gone(c)); } while (fish.length < NF) spawnFish(true); while (candy.length < NC) spawnCandy(BIGSEA);
   for (const p of parts) { p.t += dt; p.vy += 60 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .97; } parts = parts.filter(p => p.t < p.l);
-  for (const b of bubbles) { b.y -= b.v * dt; b.x += Math.sin(t * 2 + b.ph) * 10 * dt; if (b.y < -20) { b.y = WH + 20; b.x = rnd(0, WW); } }
-  const L = LV[lvl], nx = LV[lvl + 1], bw = Math.round(nx ? clamp((me.r - L[0]) / (nx[0] - L[0]), 0, 1) * 100 : 100); // 바뀔 때만 글자·막대를 고쳐요(매 프레임 쓰면 폰이 힘들어요)
-  if (score !== hudSc) { hudSc = score; scEl.textContent = score; } if (lvl !== hudLv) { hudLv = lvl; lvNEl.textContent = T(L[1]); } if (bw !== hudBw) { hudBw = bw; lvBEl.style.width = bw + '%'; } }
+  for (const b of bubbles) { b.y -= b.v * dt; b.x += Math.sin(t * 2 + b.ph) * 10 * dt; if (b.y < -20) { b.y = WH + 20; b.x = rnd(0, WW); } if (BIGSEA) { const w = 2400, h = 2400; if (b.x < camX - w) b.x += w * 2; else if (b.x > camX + w) b.x -= w * 2; if (b.y < camY - h) b.y += h * 2; else if (b.y > camY + h) b.y -= h * 2; } }
+  const L = LV[lvl], nx = LV[lvl + 1], bf = nx ? clamp((me.r - L[0]) / (nx[0] - L[0]), 0, 1) : 1, bw = Math.round(BREAD ? Math.min(1, (lvl + bf) / 4) * 100 : bf * 100); /* 붕어빵은 황금 왕붕어빵까지 한 줄로 */ // 바뀔 때만 글자·막대를 고쳐요(매 프레임 쓰면 폰이 힘들어요)
+  if (score !== hudSc) { hudSc = score; scEl.textContent = score; } if (lvl !== hudLv) { hudLv = lvl; if (!BREAD) lvNEl.textContent = T(L[1]); } if (bw !== hudBw) { hudBw = bw; lvBEl.style.width = bw + '%'; } }
 let hudSc = -1, hudLv = -1, hudBw = -1; const scEl = $('sc'), lvNEl = $('lvN'), lvBEl = $('lvB');
 
 // ---- 그리기 ----
 const aeroOcean = document.documentElement.classList.contains('skinaero');
 const kelpColors = aeroOcean ? ['#41965e', '#78b752', '#348d71'] : ['#7fd6a0', '#a5e3b8', '#69c58f'];
 let reef = null;
-if (aeroOcean) {
+if (aeroOcean && !BREAD) {
   const art = new Image();
   art.onload = () => {
     reef = document.createElement('canvas');
@@ -147,32 +154,33 @@ if (aeroOcean) {
 }
 const SEAWEED = Array.from({ length: Math.ceil(WW / 92) }, (_, i) => ({ x: i * 92 + rnd(-30, 30), h: rnd(90, 200), c: kelpColors[i % 3], ph: rnd(0, TAU) }));
 function drawFish(f) { const k = f.r / (SPR * .42), w = SPR * 1.5 * k, h = SPR * k, sq = 1 + Math.sin(f.wob * 1.3) * .04 + f.gulp * .14, tail = Math.sin(f.wob * 2) * .35;
-  cx.save(); cx.translate(f.x, f.y); cx.rotate(f.a * f.dir); cx.scale(f.dir * sq, 1 / sq);
-  if (JF) { const im = JF[f.ci], W2 = f.r * 2.9, H2 = W2 * im.height / im.width; cx.transform(1, 0, tail * .06, 1, 0, 0); cx.drawImage(im, -W2 * .6, -H2 * .5, W2, H2); } else { // 꼬리 쪽이 살랑
+  cx.save(); cx.translate(f.x, f.y); cx.rotate(f.a * f.dir); if (BREAD) { const p = 1 + f.gulp * .07; cx.rotate(Math.sin(f.wob * 2) * .05); cx.scale(f.dir * p, p); } else cx.scale(f.dir * sq, 1 / sq); /* 12/23 사용자 '붕어빵이 왤케 늘어나노': 빵은 안 늘어나고 살랑 흔들리기만, 먹으면 통째로 살짝 커졌다 돌아와요 */
+  if (JF) { const im = BREAD && f === me && lvl >= 4 && KING ? KING : JF[f.ci], W2 = f.r * 2.9, H2 = W2 * im.height / im.width; if (!BREAD) cx.transform(1, 0, tail * .06, 1, 0, 0); cx.drawImage(im, -W2 * .6, -H2 * .5, W2, H2); } else { // 꼬리 쪽이 살랑
   cx.save(); cx.translate(-f.r * .85, 0); cx.rotate(tail); cx.drawImage(FIN[f.ci], -f.r * .95, -f.r * .55, f.r * .95, f.r * 1.1); cx.restore(); // 꼬리
   cx.drawImage(FS[f.ci], -SPR * .62 * k, -h / 2, w, h); } cx.restore();
-  if (f !== me && me.alive && f.r > me.r * 1.08) { cx.save(); cx.globalAlpha = .45 + .25 * Math.sin(t * 6); cx.strokeStyle = '#ff4f7a'; cx.lineWidth = 3 / zoom; cx.setLineDash([8 / zoom, 6 / zoom]); cx.beginPath(); cx.ellipse(f.x + (JF ? f.dir * f.r * .1 : 0), f.y, f.r * (JF ? 1.5 : 1.08), f.r * (JF ? 1 : .9), 0, 0, TAU); cx.stroke(); cx.restore(); } } /* 나보다 큰 물고기는 빨간 점선: 조심! */
+  if (!BREAD /* 12/23 사용자: 큰 물고기 표시는 없어도 돼요 */ && f !== me && me.alive && f.r > me.r * 1.08) { cx.save(); cx.globalAlpha = .45 + .25 * Math.sin(t * 6); cx.strokeStyle = '#ff4f7a'; cx.lineWidth = 3 / zoom; cx.setLineDash([8 / zoom, 6 / zoom]); cx.beginPath(); cx.ellipse(f.x + (JF ? f.dir * f.r * .1 : 0), f.y, f.r * (JF ? 1.5 : 1.08), f.r * (JF ? 1 : .9), 0, 0, TAU); cx.stroke(); cx.restore(); } } /* 나보다 큰 물고기는 빨간 점선: 조심! */
 function draw() { cx.setTransform(DPR, 0, 0, DPR, 0, 0);
   const sky = cx.createLinearGradient(0, 0, 0, H);
   sky.addColorStop(0, aeroOcean ? '#b3f1ed' : '#bfe9ff');
   sky.addColorStop(.6, aeroOcean ? '#69cbd6' : '#cfeefa');
   sky.addColorStop(1, aeroOcean ? '#4aabc5' : '#f3e6ff');
   cx.fillStyle = sky; cx.fillRect(0, 0, W, H);
+  if (BG) { const k = Math.max(W / BG.width, H / BG.height) * 1.12, bw = BG.width * k, bh = BG.height * k; cx.drawImage(BG, -(bw - W) * clamp(camX / WW, 0, 1), -(bh - H) * clamp(camY / WH, 0, 1), bw, bh); }
   if (reef) {
     const height = Math.min(H * .37, W * reef.height / reef.width);
     cx.save(); cx.globalAlpha = .74; cx.imageSmoothingEnabled = false;
     cx.drawImage(reef, 0, H - height, W, height);
     cx.restore();
   }
-  const target = Math.min(W, H) / 330 * Math.pow(22 / Math.max(12, me.r), .62); /* 내 물고기가 화면에서 늘 비슷한 크기로 */ zoom += (target - zoom) * .05; if (THUMB) zoom = Math.min(W, H) / 420;
+  const target = Math.min(W, H) / 330 * Math.pow(22 / Math.max(12, me.r), .62) * (BIGSEA ? .92 - .17 * clamp((me.r - 15) / 65, 0, 1) : 1); /* 내 물고기가 화면에서 늘 비슷한 크기로 */ zoom += (target - zoom) * .05; if (THUMB) zoom = Math.min(W, H) / 420;
   camX += (clamp(me.x, W / 2 / zoom, WW - W / 2 / zoom) - camX) * .12; camY += (clamp(me.y, H / 2 / zoom, WH - H / 2 / zoom) - camY) * .12;
   cx.save(); cx.translate(W / 2, H / 2); cx.scale(zoom, zoom); cx.translate(-camX, -camY);
   const hw = W / 2 / zoom, hh = H / 2 / zoom, inV = (x, y, m) => Math.abs(x - camX) < hw + m && Math.abs(y - camY) < hh + m; // 화면 밖은 안 그려요(세상이 넓어서)
-  cx.fillStyle = 'rgba(255,255,255,.18)'; for (let i = 0; i < WW / 400; i++) { const x = i * 420 + Math.sin(t * .3 + i) * 40; cx.beginPath(); cx.moveTo(x, 0); cx.lineTo(x + 140, 0); cx.lineTo(x + 340, WH); cx.lineTo(x + 220, WH); cx.fill(); } // 물빛 줄기
-  cx.fillStyle = '#f6dcc0'; cx.beginPath(); cx.moveTo(0, WH); for (let x = 0; x <= WW; x += 60) cx.lineTo(x, WH - 60 + Math.sin(x * .01) * 14); cx.lineTo(WW, WH); cx.fill(); // 모래
-  for (const s of SEAWEED) { if (!inV(s.x, WH - 120, 240)) continue; cx.strokeStyle = s.c; cx.lineWidth = 14; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(s.x, WH - 50); for (let k = 1; k <= 6; k++) cx.lineTo(s.x + Math.sin(t * 1.4 + s.ph + k * .7) * 10 * k / 3, WH - 50 - s.h * k / 6); cx.stroke(); }
+  cx.fillStyle = 'rgba(255,255,255,.18)'; if (!BG) for (let i = 0; i < WW / 400; i++) { const x = i * 420 + Math.sin(t * .3 + i) * 40; cx.beginPath(); cx.moveTo(x, 0); cx.lineTo(x + 140, 0); cx.lineTo(x + 340, WH); cx.lineTo(x + 220, WH); cx.fill(); } // 물빛 줄기
+  cx.fillStyle = BREAD ? '#ffffff' : '#f6dcc0'; cx.beginPath(); cx.moveTo(0, WH); for (let x = Math.max(0, Math.floor((camX - hw) / 60 - 1) * 60), x1 = Math.min(WW, camX + hw + 120); x <= x1; x += 60) cx.lineTo(x, WH - 60 + Math.sin(x * .01) * 14); cx.lineTo(WW, WH); cx.fill(); // 모래
+  if (!BREAD) for (const s of SEAWEED) { if (!inV(s.x, WH - 120, 240)) continue; cx.strokeStyle = s.c; cx.lineWidth = 14; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(s.x, WH - 50); for (let k = 1; k <= 6; k++) cx.lineTo(s.x + Math.sin(t * 1.4 + s.ph + k * .7) * 10 * k / 3, WH - 50 - s.h * k / 6); cx.stroke(); }
   for (const b of bubbles) { if (!inV(b.x, b.y, 20)) continue; cx.strokeStyle = 'rgba(255,255,255,.7)'; cx.lineWidth = 2; cx.beginPath(); cx.arc(b.x, b.y, b.r, 0, TAU); cx.stroke(); }
-  for (const c of candy) { if (!inV(c.x, c.y, 40)) continue; const s = c.r * 2.6, y = c.y + Math.sin(t * 2 + c.ph) * 5; cx.drawImage(CS[c.ci], c.x - s, y - s, s * 2, s * 2); }
+  for (const c of candy) { if (!inV(c.x, c.y, 40)) continue; const s = c.r * (FOOD ? 1.25 : 2.6), y = c.y + Math.sin(t * 2 + c.ph) * 5; cx.drawImage(FOOD ? FOOD[c.ci === 1 || c.ci === 3 ? 1 : 0] : CS[c.ci], c.x - s, y - s, s * 2, s * 2); }
   for (const f of fish) if (f.alive && f.r <= me.r && inV(f.x, f.y, f.r * 3)) drawFish(f);
   if (me.alive) { if (shield > 0 && Math.floor(t * 10) % 2) cx.globalAlpha = .5; drawFish(me); cx.globalAlpha = 1; }
   for (const f of fish) if (f.alive && f.r > me.r && inV(f.x, f.y, f.r * 3)) drawFish(f); // 큰 물고기가 위에
@@ -192,8 +200,8 @@ addEventListener('keydown', e => { keys[e.key] = true; keyDir(); }); addEventLis
 
 // ---- 랭킹·끝 화면 ----
 const today = () => { const d = new Date(); return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`; };
-function rankGet() { try { const a = JSON.parse(localStorage.getItem('jelly-fish-rank') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
-function rankAdd(s) { if (s <= 0) return -1; const a = rankGet().filter(x => !rankT || x.k !== rankT), e = { s, d: today(), k: Date.now() }; rankT = e.k; a.push(e); a.sort((x, y) => y.s - x.s || x.k - y.k); const top = a.slice(0, 10); try { localStorage.setItem('jelly-fish-rank', JSON.stringify(top)); } catch (er) {} return top.indexOf(e); } /* 이어하기 뒤 다시 끝나면 같은 판 기록을 바꿔 써요 */
+function rankGet() { try { const a = JSON.parse(localStorage.getItem(K_RANK) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function rankAdd(s) { if (s <= 0) return -1; const a = rankGet().filter(x => !rankT || x.k !== rankT), e = { s, d: today(), k: Date.now() }; rankT = e.k; a.push(e); a.sort((x, y) => y.s - x.s || x.k - y.k); const top = a.slice(0, 10); try { localStorage.setItem(K_RANK, JSON.stringify(top)); } catch (er) {} return top.indexOf(e); } /* 이어하기 뒤 다시 끝나면 같은 판 기록을 바꿔 써요 */
 function rankFill(el, hi) { const a = rankGet(); el.innerHTML = ''; if (!a.length) { const li = document.createElement('li'); li.className = 'e'; li.textContent = T('아직 기록이 없어요'); el.appendChild(li); return; }
   a.forEach((e, i) => { const li = document.createElement('li'); if (i === hi) li.className = 'me'; const l = document.createElement('span'); l.textContent = `${i + 1}. ${e.s}`; const d = document.createElement('span'); d.className = 'd'; d.textContent = e.d; li.append(l, d); el.appendChild(li); }); }
 const rkClose = () => { if (!$('rank').classList.contains('on')) return; $('rank').classList.remove('on'); paused = document.hidden; last = 0; kick(); }; // 랭킹을 보는 동안은 게임을 멈춰요(읽다가 먹히지 않게)
@@ -201,22 +209,22 @@ $('rkb').onclick = () => { rankFill($('rkL'), -1); $('rank').classList.add('on')
 const passN = () => { try { return P0 && P0.slimeAdPass ? P0.slimeAdPass.count : 0; } catch (e) { return 0; } }, prem = () => { try { return !!(P0 && P0.SlimePremium && P0.SlimePremium.active); } catch (e) { return false; } };
 function contLabel() { const n = passN(); $('cont').textContent = prem() ? '▶ ' + T('이어하기') : n > 0 ? '🫧 ' + T('젤리로 이어하기') + ' (' + n + ')' : '📺 ' + T('광고 보고 이어하기'); }
 const CR = window.SlimeContinue ? SlimeContinue.round() : null; /* 11/22 이어하기 창: 광고 또는 젤리, 이어한 판은 기록 X */
-function commitOver() { if (!over || committed || THUMB) return; if (CR && CR.n) { committed = { nb: false, idx: -1, cont: true }; return; } const nb = score > best, idx = rankAdd(score); if (nb) { best = score; try { localStorage.setItem('jelly-fish-best', best); } catch (e) {} } committed = { nb, idx }; window.SlimeGC?.submit('jellyfish_best', score, { runId, quiet: true }); }
+function commitOver() { if (!over || committed || THUMB) return; if (CR && CR.n) { committed = { nb: false, idx: -1, cont: true }; return; } const nb = score > best, idx = rankAdd(score); if (nb) { best = score; try { localStorage.setItem(K_BEST, best); } catch (e) {} } committed = { nb, idx }; window.SlimeGC?.[BREAD ? 'rankOnly' : 'submit'](BOARD, score, { runId, quiet: true }); }
 function showOver() { if (!alive || !over || shown) return; commitOver(); if (!committed) return; if (CR && CR.gate({ score, best }, doRevive, showOver)) return; shown = true; $('bs').textContent = best;
-  $('ovN').textContent = score; $('ovB').textContent = committed.cont ? T('이어한 판은 기록에 안 남아요') : committed.nb ? T('새 최고 점수!') : T('{name}까지 자랐어요').replace('{name}', T(LV[lvl][1])); rankFill($('ovL'), committed.idx); $('cont').style.display = 'none'; contLabel(); if (!document.hidden) $('again').dispatchEvent(new Event('pointerenter'));
-  if (!committed.cont) window.SlimeGC?.submit('jellyfish_best', score, { runId, quiet: document.hidden }); $('gcb').style.display = window.SlimeGC?.on ? '' : 'none'; $('over').classList.add('on'); }
+  $('ovN').textContent = score; $('ovB').textContent = committed.cont ? T('이어한 판은 기록에 안 남아요') : committed.nb ? T('새 최고 점수!') : BREAD ? '' : T('{name}까지 자랐어요').replace('{name}', T(LV[lvl][1])); rankFill($('ovL'), committed.idx); $('cont').style.display = 'none'; contLabel(); if (!document.hidden) $('again').dispatchEvent(new Event('pointerenter'));
+  if (!committed.cont) if (!BREAD) window.SlimeGC?.submit(BOARD, score, { runId, quiet: document.hidden }); $('gcb').style.display = window.SlimeGC?.on && !BREAD ? '' : 'none'; $('over').classList.add('on'); }
 async function revive() { const b = $('cont'); b.disabled = true; let r = 'open'; try { if (P0 && P0.slimeRewardAd) r = await P0.slimeRewardAd(); } catch (e) {} b.disabled = false;
   if (r !== 'open') { if (r === 'skip') { b.textContent = T('광고를 끝까지 보면 이어할 수 있어요'); setTimeout(contLabel, 2200); } return; } doRevive(); }
 function doRevive() {
   revived = true; $('over').classList.remove('on'); over = false; committed = null; runId = newRun(); overT = 0; shown = false; me.alive = true; shield = 3; for (const f of fish) if (f.r > me.r && Math.hypot(f.x - me.x, f.y - me.y) < 700) f.alive = false; /* 주변 큰 물고기는 비켜요, 3초 무적 */ toast('다시 헤엄쳐요!'); kick(); }
 function restart() { $('over').classList.remove('on'); fish = []; candy = []; parts = []; over = false; committed = null; runId = newRun(); overT = 0; shown = false; score = 0; lvl = 0; revived = false; CR && CR.reset(); shield = 2; rankT = 0; me = makeFish(WW / 2, WH / 2, 15, 0, false); camX = me.x; camY = me.y; joy = null; joyAng = null;
-  for (let i = 0; i < 26; i++) spawnFish(true); for (let i = 0; i < 70; i++) spawnCandy(); kick(); }
+  for (let i = 0; i < 26; i++) spawnFish(true); for (let i = 0; i < (BIGSEA ? NC : 70); i++) spawnCandy(); kick(); }
 function thumbSetup() { me = makeFish(0, 0, 46, 0, false); me.x = WW / 2; me.y = WH / 2; me.dir = 1; camX = me.x; camY = me.y; fish = []; candy = [];
   [[-150, -90, 18, 4, 1], [140, 70, 14, 2, -1], [-120, 110, 12, 3, 1], [165, -95, 20, 5, -1], [40, -140, 10, 6, 1]].forEach(([x, y, r, c, d]) => { const f = makeFish(me.x + x, me.y + y, r, c, true); f.dir = d; fish.push(f); });
   [[-40, 120], [90, -40], [-180, 10], [200, 140]].forEach(([x, y], i) => candy.push({ x: me.x + x, y: me.y + y, r: 8, ci: i + 1, ph: 0 })); for (let i = 0; i < 24; i++) bubbles.push({ x: me.x + rnd(-300, 300), y: me.y + rnd(-260, 260), r: rnd(3, 9), v: 0, ph: 0 });
   const fin = () => { draw(); window.__thumbReady = true; }; JF ? fin() : JFI.addEventListener('load', () => setTimeout(fin, 0)); JFI.addEventListener('error', fin); } // 물고기 그림이 오면 그때 완성
 window.AdRetry ? AdRetry.wire($('again'), restart) : ($('again').onclick = restart);
-$('cont').onclick = revive; $('gcb').onclick = () => window.SlimeGC && SlimeGC.show('jellyfish_best'); $('gcb').style.display = 'none';
+$('cont').onclick = revive; $('gcb').onclick = () => window.SlimeGC && SlimeGC.show(BOARD); $('gcb').style.display = 'none';
 
 // ---- 돌리기 ----
 function frame(now) { rafId = 0; if (!alive) return; if (THUMB) { draw(); window.__thumbReady = true; return; } const raw = now - (last || now - 16); last = now; const dt = Math.min(.033, raw / 1000) || .016;
