@@ -185,3 +185,13 @@ body:has(#desk.printed) #finished>p,#maker.printed .stepbox p{display:none}
  body:not(.trade-view) #workspace #desk:is(.printed,.wrapped,.wrapping){height:clamp(180px,59dvh,320px)!important}
  body:not(.trade-view) #desk:is(.printed,.wrapping) #editorWrap{width:min(86%,53dvh)}
 }
+
+/* 12/25 넓은 화면(아이패드·PC)에서 종이 칸이 0폭으로 접혀 안 보이던 것: 가로는 나란히, 세로는 꽉 차게 */
+@media(orientation:landscape) and (min-width:700px) and (min-height:581px){
+ body:not(.trade-view) #workspace:not([hidden]){display:grid!important;grid-template-columns:minmax(0,1.15fr) minmax(300px,1fr);gap:14px;align-items:start}
+ body:not(.trade-view) #workspace #desk{width:auto!important;height:min(66dvh,600px)!important}
+}
+@media(orientation:portrait) and (min-width:700px){
+ body:not(.trade-view) #workspace:not([hidden]){align-items:stretch!important}
+ body:not(.trade-view) #workspace>*{width:100%!important;max-width:none!important}
+}
