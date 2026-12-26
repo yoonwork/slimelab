@@ -49,16 +49,22 @@ const f = $('f'), end = $('end'), seen = new Set(), ua = navigator.userAgent, io
 const ST = [['App Store', 'https://apps.apple.com/app/id6817754472'], ['Google Play', 'https://play.google.com/store/apps/details?id=com.clearslimelab.app']], GET = ios ? [ST[0]] : aos ? [ST[1]] : ST;
 document.documentElement.lang = L; document.title = (SOLO ? X[8] : X[0].replace(/[!！]/, '')) + ' - SLIME LAB'; $('hook').textContent = X[0]; $('app').lastElementChild.textContent = X[1]; $('mt').textContent = X[2]; $('stay').textContent = X[3];
 $('gets').innerHTML = GET.map(([n, u]) => `<a class="get" href="${u}" target="_blank" rel="noopener">${X[11]}<small>${n}</small></a>`).join('');
-const KEY = 'play-try' + (window.SOLO || ''), FREE = 60, DAY = new Date().toDateString(); let first = 0, cur = '', back, used = 0, hold = 0, locked = false;
+const KEY = SOLO ? 'play-bags-' + SOLO : 'play-try', FREE = SOLO ? 3 : 60, DAY = new Date().toDateString(); let first = 0, cur = '', back, used = 0, hold = 0, locked = false;
 try { const v = JSON.parse(localStorage.getItem(KEY) || '{}'); if (v.d === DAY) used = v.n | 0; } catch (e) {}
 const open = () => { back = document.activeElement; if (!$('toys').firstChild) $('toys').innerHTML = ['keycap-frog-3d', 'jelly-merge', 'cookie-3d', 'jellypet', 'cloud-3d', 'boba-3d', 'keycap-cat-3d', 'food-mala-3d'].map(n => `<img src="../img/thumb/${n}.jpg" alt="" onerror="this.remove()">`).join(''); end.hidden = false; $('box').focus({ preventScroll: true }); }, shut = () => { if (locked) return; end.hidden = true; back?.focus?.({ preventScroll: true }); };
 $('app').onclick = open; $('x').onclick = $('stay').onclick = shut; end.onclick = e => e.target === end && shut(); addEventListener('keydown', e => e.key === 'Escape' && !end.hidden && shut());
 const lock = () => { if (locked) return; locked = true; document.body.classList.add('lock', 'hot'); $('mt').innerHTML = X[10]; f.inert = $('dock').inert = $('app').inert = true; open(); };
-setInterval(() => { if (locked || !first || document.hidden || !end.hidden) return; used++; try { localStorage.setItem(KEY, JSON.stringify({ d: DAY, n: used })); } catch (e) {} if (used >= FREE && (!hold || used >= FREE + 6)) lock(); }, 1000);
+const add = () => { used++; try { localStorage.setItem(KEY, JSON.stringify({ d: DAY, n: used })); } catch (e) {} };
+if (!SOLO) setInterval(() => { if (locked || !first || document.hidden || !end.hidden) return; add(); if (used >= FREE && (!hold || used >= FREE + 6)) lock(); }, 1000);
+// 떡볶이만: 봉지를 다 깨면 한 번, 세 봉지째를 다 깨고 조금 더 만지면 박스
+if (SOLO) { let done = 0, rest = 0; const st = () => { try { return f.contentWindow.__fb.info(); } catch (e) { return null; } }, blink = on => { try { f.contentDocument.getElementById('again').classList.toggle('next', on); } catch (e) {} };
+  const finish = () => { if (!done) { done = 1; add(); } };
+  window.slimeAgain = run => { const i = st(); if (i && i.alive < i.items) finish(); if (used >= FREE) return lock(); done = rest = 0; blink(false); run(); };
+  setInterval(() => { if (locked || !first || document.hidden || !end.hidden) return; const i = st(); if (!i || !i.items) return; if (!i.alive) finish(); if (!done) return; rest++; if (used >= FREE) { if (rest > 8 && (!hold || rest > 24)) lock(); } else if (rest === 4) blink(true); }, 500); }
 const go = k => { if (k === cur) return; const t = TOY.find(t => t[0] === k); if (k === 'slime') return location.href = t[1]; cur = k; seen.add(k); f.classList.add('off'); try { f.contentWindow.location.replace(new URL(t[1], location.href)); } catch (e) { f.src = t[1]; } for (const b of $('dock').children) b.setAttribute('aria-pressed', b.dataset.k === k); };
 TOY.forEach(([k], i) => { const b = document.createElement('button'); b.className = 'k'; b.dataset.k = k; b.setAttribute('aria-pressed', 'false'); b.innerHTML = `<i style="background-image:url(t-${k}.webp)"></i><span>${X[4 + i]}</span>`; b.onclick = () => go(k); $('dock').append(b); });
 f.onload = () => { let d; try { d = f.contentDocument; if (f.contentWindow.location.href === 'about:blank') return; } catch (e) { f.classList.remove('off'); return; }
-  const s = d.createElement('style'); s.textContent = '#back,.homebtn{visibility:hidden!important}.bar{padding:0 16px!important}#snd{margin-right:0!important}header{top:14px!important}.palette{bottom:14px!important}'; d.head.append(s); requestAnimationFrame(() => f.classList.remove('off'));
+  const s = d.createElement('style'); s.textContent = '#back,.homebtn{visibility:hidden!important}.bar{padding:0 16px!important}#snd{margin-right:0!important}header{top:14px!important}.palette{bottom:14px!important}@keyframes nx{50%{transform:translateY(-7px) scale(1.12)}}#again.next{animation:nx .8s ease-in-out infinite}'; d.head.append(s); requestAnimationFrame(() => f.classList.remove('off'));
   d.addEventListener('pointerdown', () => { hold = 1; if (!first) { first = 1; document.body.classList.add('hot'); } }, true);
   for (const t of ['pointerup', 'pointercancel']) d.addEventListener(t, () => { hold = 0; }, true); };
 go(SOLO || (TOY.some(t => t[0] === Q.get('t') && t[0] !== 'slime') ? Q.get('t') : 'egg'));
