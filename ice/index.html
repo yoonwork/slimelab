@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>얼린 과일 깨기 - SLIME LAB</title><meta name="description" content="얼음을 톡톡 깨면 과일이 슬라임처럼 쭈욱 늘어나요. 안 깔아도 바로 돼요."><link rel="canonical" href="https://slimelab.jsoperation.kr/ice/"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<meta property="og:type" content="website"><meta property="og:site_name" content="SLIME LAB"><meta property="og:title" content="얼린 과일 깨기 · Frozen Fruit Smash"><meta property="og:description" content="톡톡 깨고 쭈욱 늘려봐 · Crack it, then stretch it"><meta property="og:url" content="https://slimelab.jsoperation.kr/ice/"><meta property="og:image" content="https://slimelab.jsoperation.kr/ice/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="preload" as="image" href="i/watermelon.webp"><link rel="preload" as="image" href="i/watermelon-goo.webp"><link rel="preload" as="image" href="i/watermelon-ice.webp"><meta name="theme-color" content="#f6e2ea">
+<style>
+@font-face{font-family:Gal;font-weight:700;src:url(g.woff2) format("woff2");font-display:swap}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+:root{--ink:#a3245f;--sh:#f3a9cf;--dock:calc(88px + env(safe-area-inset-bottom))}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#f6e2ea;font:700 14px/1.1 Gal,"Hiragino Sans","PingFang TC","Noto Sans CJK TC",Verdana,sans-serif;color:#7a1f55;touch-action:none}
+:lang(zh) body,:lang(ja) body{font-family:"PingFang TC","Hiragino Sans","Noto Sans CJK TC","Noto Sans TC",sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;padding:0;touch-action:manipulation}button:focus-visible,a:focus-visible{outline:3px solid #7a1f55;outline-offset:2px}
+#bg{position:fixed;inset:0;background:#f6e2ea url(i/table.webp) center/cover}
+#stage{position:fixed;left:0;right:0;top:0;height:calc(100% - var(--dock));touch-action:none;will-change:transform}#stage canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}#ice{pointer-events:none}
+.pill{position:fixed;z-index:5;top:calc(env(safe-area-inset-top) + 12px);display:flex;align-items:center;gap:7px;height:42px;padding:0 12px;background:#fff8fc;border:3px solid var(--ink);border-radius:13px;box-shadow:0 4px 0 var(--sh);font-size:14px;white-space:nowrap}.pill:active{transform:translateY(3px);box-shadow:0 1px 0 var(--sh)}
+#app{left:max(12px,env(safe-area-inset-left));padding-left:4px}#app img{width:30px;height:30px;border-radius:7px}
+#brag{right:max(12px,env(safe-area-inset-right));background:#ff79bd;color:#fff;box-shadow:inset 0 3px 0 #ffb3dc,0 4px 0 #c94a8d;animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+#hook{position:fixed;z-index:4;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 74px);text-align:center;font-size:36px;line-height:1.12;color:#ff5fb0;-webkit-text-stroke:7px #fff;paint-order:stroke fill;filter:drop-shadow(0 4px 0 #f3a9cf);pointer-events:none;transition:opacity .3s}
+#hook.n{font-size:64px}#hook{text-wrap:balance;word-break:keep-all}#hook.m{font-size:46px}#app.s{padding:0;width:42px;justify-content:center}#app.s span{display:none}#hook.bump{animation:bump .18s steps(4)}#hook.win{animation:win .5s cubic-bezier(.3,1.7,.5,1)}#hook.off{opacity:0}
+@keyframes bump{0%{transform:scale(1.28)}}@keyframes win{0%{transform:scale(.5)}}@keyframes pop{0%{transform:scale(.7);opacity:0}}
+#dock{position:fixed;z-index:6;left:0;right:0;bottom:0;height:var(--dock);padding:12px max(12px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(12px,env(safe-area-inset-left));background:linear-gradient(#ffd3e8 0 6px,#ffe6f2 6px);border-top:3px solid var(--ink);display:flex;justify-content:center;gap:10px}
+.k{flex:0 1 60px;height:60px;border:3px solid var(--ink);border-radius:14px;background:#fff;box-shadow:0 5px 0 var(--sh);display:grid;place-items:center;overflow:hidden}.k img{width:90%;aspect-ratio:1;object-fit:contain;display:block}.k:active,.k[aria-pressed=true]{transform:translateY(4px);box-shadow:0 1px 0 var(--sh)}.k[aria-pressed=true]{border-color:#ff4fa6;background:#fff0f7}
+#re{background:#ff79bd;box-shadow:inset 0 3px 0 #ffb3dc,0 5px 0 #c94a8d}#re svg{width:28px;height:28px}#re.go{animation:beat .9s steps(8) infinite}@keyframes beat{50%{transform:translateY(-4px)}}
+.end{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:16px;background:#7a285a59}
+.box{outline:0;width:min(100%,340px);max-height:100%;background:#fff8fc;border:3px solid var(--ink);border-radius:16px;box-shadow:0 6px 0 #d978ab;overflow:hidden;animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+.bar{display:flex;align-items:center;gap:8px;height:44px;padding:0 5px 0 9px;background:linear-gradient(#ffd3e8 0 50%,#ffc0de 50%);border-bottom:3px solid var(--ink);font-size:14px}.bar img{width:27px;height:27px;border-radius:6px}.x{margin-left:auto;width:40px;height:40px;border:0;background:none}.x svg{width:20px;height:20px;display:block;margin:auto}
+.in{padding:14px;display:flex;flex-direction:column;gap:13px;text-align:center}.in p{margin:0;font-size:18px;line-height:1.35}#card{display:block;width:auto;max-width:100%;max-height:56vh;margin:auto;border:3px solid var(--ink);border-radius:12px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+.get{display:grid;place-content:center;height:54px;border:3px solid var(--ink);border-radius:13px;background:#ff79bd;box-shadow:inset 0 3px 0 #ffb3dc,0 5px 0 #c94a8d;color:#fff;font-size:17px;text-decoration:none;width:100%}.get:active{transform:translateY(4px);box-shadow:inset 0 3px 0 #ffb3dc,0 1px 0 #c94a8d}#x{height:44px;font-size:15px;background:#fff;color:#a3245f;box-shadow:0 4px 0 var(--sh)}#gets{display:flex;flex-direction:column;gap:12px;padding-bottom:4px}
+@media(max-width:374px){#hook{font-size:28px;top:calc(env(safe-area-inset-top) + 66px)}#hook.n{font-size:48px}#hook.m{font-size:38px}}
+@media(min-width:700px) and (min-height:700px){:root{--dock:calc(120px + env(safe-area-inset-bottom))}#hook{font-size:58px}#hook.n{font-size:96px}#hook.m{font-size:76px}#app.s{width:54px}#dock{gap:16px;padding-top:16px}.k{flex-basis:86px;height:86px;border-radius:19px}#re svg{width:40px;height:40px}.pill{height:54px;font-size:18px;border-radius:16px;padding:0 16px}#app img{width:40px;height:40px}.box{width:min(100%,440px)}}
+@media(max-height:480px){:root{--dock:64px}#dock{padding-top:7px}.k{height:46px;flex-basis:46px;border-radius:11px}#hook{top:8px;font-size:26px}#hook.n{font-size:40px}#hook.m{font-size:32px}}
+@media(prefers-reduced-motion:reduce){#hook,#re,.box{animation:none!important}}
+</style></head><body>
+<div id="bg"></div><div id="stage"><canvas id="goo"></canvas><canvas id="ice"></canvas></div>
+<button id="app" class="pill s" aria-label="SLIME LAB"><img src="icon.png" alt=""><span></span></button><button id="brag" class="pill" hidden></button>
+<div id="hook"></div><div id="dock"></div>
+<div id="end" class="end" hidden><div class="box" role="dialog" aria-modal="true" tabindex="-1"><div class="bar"><img src="icon.png" alt=""><span>SLIME LAB</span><button class="x" aria-label="close"></button></div><div class="in"><p id="mt"></p><div id="gets"></div></div></div></div>
+<div id="show" class="end" hidden><div class="box" role="dialog" aria-modal="true" tabindex="-1"><div class="bar"><img src="icon.png" alt=""><span>SLIME LAB</span><button class="x" aria-label="close"></button></div><div class="in"><img id="card" alt=""><button id="send" class="get"></button><a id="x" class="get w" target="_blank" rel="noopener" href="https://x.com/intent/post"></a></div></div></div>
+<script src="audio-unmute.js"></script><script src="info.js"></script><script src="goo.js"></script><script src="ice.js"></script></body></html>
